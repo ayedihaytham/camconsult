@@ -8,7 +8,7 @@ import { effacerTousLesBrouillons } from "@/lib/brouillons";
 import { CollecteEditorPage } from "./CollecteEditorPage";
 import { useApercuExport } from "./ApercuExportDialog";
 
-const { saveLignes, fetchOne, clearCurrent, collecte, perms, update, setStatut, submitRecap, transmettreSection, exportSectionXlsx, downloadSectionPdf, printSection, exportAllXlsx } = vi.hoisted(() => {
+const { saveLignes, fetchOne, clearCurrent, collecte, perms, update, marquerRecu, setStatut, submitRecap, transmettreSection, exportSectionXlsx, downloadSectionPdf, printSection, exportAllXlsx } = vi.hoisted(() => {
   const collecte = {
     id: "collecte-1",
     societeId: "soc-1",
@@ -33,6 +33,7 @@ const { saveLignes, fetchOne, clearCurrent, collecte, perms, update, setStatut, 
     collecte,
     perms,
     update: vi.fn().mockResolvedValue(undefined),
+    marquerRecu: vi.fn().mockResolvedValue(undefined),
     setStatut: vi.fn().mockResolvedValue(undefined),
     submitRecap: vi.fn().mockResolvedValue(undefined),
     transmettreSection: vi.fn().mockResolvedValue(undefined),
@@ -70,7 +71,7 @@ vi.mock("@/pages/etatSwift/EtatSwiftSocietePage", () => ({
   ),
 }));
 vi.mock("@/store/collectes", () => {
-  const getState = () => ({ current: collecte, loadingOne: false, fetchOne, clearCurrent, saveLignes, update, setStatut, submitRecap, transmettreSection });
+  const getState = () => ({ current: collecte, loadingOne: false, fetchOne, clearCurrent, saveLignes, update, marquerRecu, setStatut, submitRecap, transmettreSection });
   return {
     useCollectes: Object.assign((selector: (state: Record<string, unknown>) => unknown) => selector(getState()), { getState }),
   };
@@ -161,10 +162,9 @@ function choisirTableau(name: string) {
 
 function ajouterTableau(name: string) {
   ouvrirSection("Checklist");
-  fireEvent.click(screen.getByRole("button", { name: "Ajouter des tableaux" }));
-  const dialog = screen.getByRole("dialog", { name: "Ajouter des tableaux" });
-  fireEvent.click(within(dialog).getByRole("checkbox", { name }));
-  fireEvent.click(within(dialog).getByRole("button", { name: "Ajouter (1)" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Ajouter un tableau complémentaire" }), { target: { value: name } });
+  fireEvent.mouseDown(within(screen.getByRole("listbox", { name: "Tableaux disponibles" })).getByRole("option", { name }));
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter au dossier" }));
 }
 
 function ouvrirArchive(name: string) {
@@ -198,7 +198,8 @@ describe("Collecte : onglets de feuille et actions visibles", () => {
     const contenu = document.querySelector('[data-tour="collecte-content"]') as HTMLElement;
     // La navigation reste visible avant la longue zone de saisie.
     expect(nav.compareDocumentPosition(contenu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const noms = within(nav).getAllByRole("button", { hidden: true }).map((b) => b.textContent);
+    // L'effectif « (n) » est visuel : on compare les noms des sections.
+    const noms = within(nav).getAllByRole("button", { hidden: true }).map((b) => b.textContent?.replace(/\(\d+\)$/, ""));
     expect(noms.slice(0, 3)).toEqual(["Checklist", "Récap", "Documents"]);
     expect(screen.getByRole("heading", { name: "Checklist" })).toBeTruthy();
     // Les 14 tableaux sont accessibles dans un sélecteur groupé sans seconde barre latérale.
@@ -223,10 +224,12 @@ describe("Collecte : onglets de feuille et actions visibles", () => {
     ouvrirSection("Souche de chèques");
     expect(screen.getByRole("heading", { name: "Souche de chèques" })).toBeTruthy();
     // Elle suit le circuit du client (il la transfère, le cabinet la valide).
-    expect(screen.getByText(/Le client n'a pas encore transféré ce tableau/)).toBeTruthy();
+    // Côté cabinet, plus de ligne d'état sous la barre : l'état est dans l'en-tête du tableau.
+    expect(screen.queryByText(/Le client n'a pas encore transféré ce tableau/)).toBeNull();
     ouvrirSection("État des chèques émis");
     expect(screen.getByText("Repris de la souche")).toBeTruthy();
-    expect(screen.getByText(/Le client n'a pas encore transféré ce tableau/)).toBeTruthy();
+    // Côté cabinet, plus de ligne d'état sous la barre : l'état est dans l'en-tête du tableau.
+    expect(screen.queryByText(/Le client n'a pas encore transféré ce tableau/)).toBeNull();
     expect(screen.getByRole("button", { name: "Reprendre la souche de chèques" })).toBeTruthy();
   });
 
@@ -239,16 +242,24 @@ describe("Collecte : onglets de feuille et actions visibles", () => {
   it("la checklist propose au cabinet d'ajouter les tableaux pas encore demandés, états compris", async () => {
     renderPage();
     ouvrirSection("Checklist");
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter des tableaux" }));
-    const zone = screen.getByRole("dialog", { name: "Ajouter des tableaux" });
+    expect(screen.queryByRole("button", { name: "Ajouter des tableaux" })).toBeNull();
+    const champ = screen.getByRole("combobox", { name: "Ajouter un tableau complémentaire" });
     // Les deux tableaux de l'état des chèques sont déjà demandés : ils ne sont pas proposés.
-    expect(within(zone).queryByRole("checkbox", { name: "Bordereaux remise de chèques" })).toBeNull();
-    expect(within(zone).queryByRole("checkbox", { checked: true })).toBeNull();
-    fireEvent.click(within(zone).getByRole("checkbox", { name: "Virements émis" }));
-    fireEvent.click(within(zone).getByRole("checkbox", { name: "Traites escomptées" }));
-    fireEvent.click(within(zone).getByRole("button", { name: "Ajouter (2)" }));
-    await waitFor(() => expect(update).toHaveBeenCalledWith("collecte-1", { onglets: ["bordereaux_remise_cheques", "etat_cheques_emis", "virements_emis", "traites_escomptees", "souche_cheques"] }));
+    fireEvent.change(champ, { target: { value: "Bordereaux remise" } });
+    expect(screen.queryByRole("option", { name: "Bordereaux remise de chèques" })).toBeNull();
+    fireEvent.change(champ, { target: { value: "Virements émis" } });
+    fireEvent.mouseDown(screen.getByRole("option", { name: "Virements émis" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter au dossier" }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith("collecte-1", { onglets: ["bordereaux_remise_cheques", "etat_cheques_emis", "virements_emis", "souche_cheques"] }));
     expect(update).toHaveBeenCalledOnce();
+  });
+
+  it("« Valider la collecte » est dans le bandeau d'une collecte transmise", () => {
+    collecte.statut = "transmis";
+    renderPage();
+    const bandeau = document.querySelector('[data-tour="collecte-identity"]') as HTMLElement;
+    expect(within(bandeau).getAllByRole("button", { name: /Valider la collecte/ })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /Tout marquer comme reçu/ })).toBeNull();
   });
 
   it("garde les sections du cabinet et le choix des tableaux dans une seule navigation", () => {
@@ -337,7 +348,9 @@ describe("Collecte : onglets de feuille et actions visibles", () => {
     openBordereaux();
     const barre = screen.getByRole("region", { name: "Suivi et actions du tableau" });
     expect(within(barre).queryByRole("button", { name: "Ajouter une ligne" })).toBeNull();
-    expect(within(barre).queryByRole("button", { name: "Enregistrer et voir le récap" })).toBeNull();
+    // « Enregistrer et voir le récap » reste à sa place mais inactif : rien n'est modifiable.
+    expect((within(barre).getByRole("button", { name: "Enregistrer et voir le récap" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Collecte archivée : les lignes sont en lecture seule jusqu'au désarchivage.")).toBeTruthy();
     fireEvent.keyDown(within(barre).getByRole("button", { name: "Exporter le tableau" }), { key: "Enter" });
     for (const outil of ["Excel", "PDF", "Imprimer"]) {
       expect(screen.getByRole("menuitem", { name: outil })).toBeTruthy();
@@ -627,7 +640,8 @@ describe("Collecte : circuit par tableau", () => {
     collecte.lignes = [{ id: "l1", onglet: "bordereaux_remise_cheques", ordre: 0, data: { date_remise: "2026-05-22", num_bordereau: "293", montant: 100, banque: "btk" } }] as never;
     renderPage();
     ouvrirSection("Bordereaux remise de chèques");
-    expect(screen.getByText("À corriger")).toBeTruthy();
+    // Le bandeau liste aussi les états de la collecte : on lit l'état du tableau dans le contenu.
+    expect(within(document.querySelector('[data-tour="collecte-content"]') as HTMLElement).getAllByText("À corriger").length).toBeGreaterThan(0);
     expect(screen.queryByText(/uniquement les cases marquées/)).toBeNull();
     expect(screen.getAllByRole("button", { name: /Ajouter une ligne/ }).length).toBeGreaterThan(0);
   });
@@ -644,11 +658,22 @@ describe("Collecte : circuit par tableau", () => {
     expect(options[1].textContent).toContain("À examiner");
     fermerSelecteurTableaux();
     ouvrirSection("Souche de chèques");
-    expect(screen.getByRole("button", { name: "Valider ce tableau" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Renvoyer au client" })).toBeTruthy();
-    ouvrirSection("Bordereaux remise de chèques");
+    // Les actions sont celles de la collecte, dans le bandeau : plus de boutons par tableau sous la barre.
     expect(screen.queryByRole("button", { name: "Valider ce tableau" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Archiver ce tableau" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Archiver ce tableau" })).toBeNull();
+  });
+
+  it("« Renvoyer la collecte » ouvre la fenêtre du motif et renvoie les tableaux reçus", async () => {
+    collecte.statut = "transmis";
+    collecte.sections = [section("souche_cheques", "transmis"), section("bordereaux_remise_cheques", "valide")];
+    renderPage();
+    const bandeau = document.querySelector('[data-tour="collecte-identity"]') as HTMLElement;
+    fireEvent.click(within(bandeau).getByRole("button", { name: "Renvoyer la collecte" }));
+    const fenetre = await screen.findByRole("dialog");
+    const valider = within(fenetre).getByRole("button", { name: "Renvoyer au client" });
+    expect((valider as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(fenetre).getByRole("textbox", { name: "Motif du renvoi" }), { target: { value: "Il manque le relevé de fin de mois" } });
+    expect((valider as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("masque les chèques émis dans la navigation client et refuse aussi leur accès par lien direct", () => {
@@ -831,7 +856,7 @@ describe("Collecte : espace limité du responsable de société", () => {
     expect(within(bandeau).getByRole("button", { name: "Outils" })).toBeTruthy();
     expect(within(bandeau).getByRole("button", { name: "Retour aux collectes" })).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "Sections du dossier", hidden: true });
-    const noms = within(nav).getAllByRole("button", { hidden: true }).map((b) => b.textContent ?? "");
+    const noms = within(nav).getAllByRole("button", { hidden: true }).map((b) => (b.textContent ?? "").replace(/\(\d+\)$/, ""));
     expect(noms.slice(0, 3)).toEqual(["Checklist", "Récap", "Documents"]);
   });
 });

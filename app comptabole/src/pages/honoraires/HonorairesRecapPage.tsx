@@ -1,15 +1,36 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowUpRight, Receipt, Search } from "lucide-react";
+import { ArrowUpRight, ChevronDown, CircleAlert, CircleCheck, Download, Filter, Receipt, Search, Users, Wallet } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SignatureLedgerBanner } from "@/components/ledger/SignatureLedgerBanner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { totauxClients, trierParSolde } from "@/lib/honoraires/recap";
 import { fmtMontant } from "@/lib/stockRecap";
 import { cn, formatDate } from "@/lib/utils";
 import { useHonoraires } from "@/store/honoraires";
+import { exportToCsv, type ExportColumn } from "@/lib/export";
+import type { HonoraireRecapClient } from "@/types";
 
-const th = "overflow-hidden text-ellipsis whitespace-nowrap px-2 py-2.5 text-[0.66rem] font-bold uppercase tracking-[0.12em] text-muted-foreground";
-const td = "overflow-hidden text-ellipsis whitespace-nowrap px-2 py-3 align-middle";
+const th = "overflow-hidden text-ellipsis whitespace-nowrap px-4 py-4 text-[0.72rem] font-bold uppercase tracking-[0.12em] text-muted-foreground first:pl-7";
+const td = "overflow-hidden text-ellipsis whitespace-nowrap px-4 py-[1.15rem] align-middle text-[0.95rem] first:pl-7";
+
+/** Filtre sur le solde : tous les clients, seulement ceux qui doivent quelque chose, ou seulement ceux qui ne doivent rien (soldés ou en avoir). */
+type FiltreSolde = "tous" | "avec" | "sans";
+
+/** Montant pour le CSV : virgule décimale, 3 décimales, sans séparateur de milliers (lu comme un nombre par Excel en français). */
+const montantCsv = (n: number) => n.toFixed(3).replace(".", ",");
+
+const COLONNES_CSV: ExportColumn<HonoraireRecapClient>[] = [
+  { header: "Client", value: (r) => r.raisonSociale },
+  { header: "Code", value: (r) => r.code },
+  { header: "Lignes", value: (r) => r.nbLignes },
+  { header: "Déclaré", value: (r) => montantCsv(r.declare) },
+  { header: "Honoraires", value: (r) => montantCsv(r.honoraires) },
+  { header: "Total dû", value: (r) => montantCsv(r.total) },
+  { header: "Règlements", value: (r) => montantCsv(r.reglements) },
+  { header: "Solde", value: (r) => montantCsv(r.solde) },
+  { header: "Dernier règlement", value: (r) => (r.dernierReglement ? formatDate(r.dernierReglement) : "") },
+];
 
 /** Récapitulatif de tous les clients : une ligne par société avec ce qu'elle doit au cabinet,
  * les plus gros soldes d'abord. Un clic ouvre le compte détaillé de la société. */
@@ -19,7 +40,7 @@ export function HonorairesRecapPage() {
   const loading = useHonoraires((s) => s.loadingRecap);
   const fetchRecap = useHonoraires((s) => s.fetchRecap);
   const [recherche, setRecherche] = useState("");
-  const [soldeSeul, setSoldeSeul] = useState(false);
+  const [filtreSolde, setFiltreSolde] = useState<FiltreSolde>("tous");
 
   useEffect(() => {
     void fetchRecap().catch(() => {});
@@ -29,60 +50,115 @@ export function HonorairesRecapPage() {
   const visibles = useMemo(() => {
     const q = recherche.trim().toLocaleLowerCase("fr");
     return triees.filter(
-      (r) => (!soldeSeul || r.solde > 0) && (!q || `${r.raisonSociale} ${r.code}`.toLocaleLowerCase("fr").includes(q)),
+      (r) =>
+        (filtreSolde === "tous" || (filtreSolde === "avec" ? r.solde > 0 : !(r.solde > 0))) &&
+        (!q || `${r.raisonSociale} ${r.code}`.toLocaleLowerCase("fr").includes(q)),
     );
-  }, [triees, recherche, soldeSeul]);
+  }, [triees, recherche, filtreSolde]);
+  const filtresActifs = recherche.trim() !== "" || filtreSolde !== "tous";
+
+  function reinitialiser() {
+    setRecherche("");
+    setFiltreSolde("tous");
+  }
+
+  function exporterCsv() {
+    const jour = new Date().toISOString().slice(0, 10);
+    exportToCsv(`honoraires-recapitulatif-${jour}.csv`, visibles, COLONNES_CSV);
+  }
   const total = totauxClients(visibles);
   const general = totauxClients(recap);
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="honoraires-page flex flex-1 flex-col">
       <SignatureLedgerBanner
         icon={Receipt}
         eyebrow="Comptabilité · Financial Ledger"
         title="Honoraires"
         description="Récapitulatif des comptes clients : ce que chaque société doit au cabinet, les plus gros soldes d'abord."
+        presentation="cartes"
         metrics={[
-          { label: general.clients > 1 ? "Clients" : "Client", value: general.clients, loading },
-          { label: "Avec solde dû", value: general.avecSolde, tone: general.avecSolde > 0 ? "warning" : "default", loading },
-          { label: "Solde total dû", value: fmtMontant(general.solde), tone: general.solde > 0 ? "warning" : "default", loading },
-          { label: "Règlements reçus", value: fmtMontant(general.reglements), tone: "success", loading },
+          { label: general.clients > 1 ? "Clients" : "Client", value: general.clients, icon: Users, loading },
+          { label: "Avec solde dû", value: general.avecSolde, icon: CircleAlert, tone: "warning", loading },
+          { label: "Solde total dû", value: fmtMontant(general.solde), unite: "DT", icon: Wallet, tone: "warning", loading },
+          { label: "Règlements reçus", value: fmtMontant(general.reglements), unite: "DT", icon: CircleCheck, tone: "success", loading },
         ]}
       />
 
-      <div className="mt-4 overflow-hidden rounded-xl border border-primary/10 bg-card" data-tour="honoraires-summary">
-        <div className="flex flex-wrap items-center gap-3 border-b border-primary/10 px-5 py-4">
-          <div className="relative min-w-[14rem] flex-1 sm:max-w-sm">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+      <div className="mt-4 overflow-hidden rounded-2xl border border-[#E6EBF1] bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]" data-tour="honoraires-summary">
+        <div className="hon-barre">
+          <div className="hon-recherche">
+            <span className="hon-recherche__icone" aria-hidden="true"><Search /></span>
             <input
               value={recherche}
               onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Rechercher une société ou un code"
+              placeholder="Rechercher une société ou un code…"
               aria-label="Rechercher une société"
-              className="h-11 w-full rounded-lg border border-accent/35 bg-card pl-10 pr-3 text-base outline-none placeholder:text-muted-foreground/60 focus-visible:border-primary focus-visible:shadow-[0_0_0_3px_hsl(var(--accent)/0.22)]"
             />
+            <Popover>
+              <PopoverTrigger asChild>
+                <button type="button" className={cn("hon-recherche__filtres", filtreSolde !== "tous" && "is-actif")} aria-label={`Filtres${filtreSolde !== "tous" ? " (1 actif)" : ""}`}>
+                  <Filter aria-hidden="true" />
+                  Filtres
+                  <ChevronDown aria-hidden="true" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" sideOffset={10} className="w-64 rounded-xl border-[#E6EBF1] p-0 shadow-[0_18px_40px_-18px_rgba(13,33,66,0.32)]">
+                <p className="border-b border-[#EEF2F6] bg-[#F8FAFC] px-4 py-2.5 text-[13.5px] font-bold text-[#0D2142]">Filtrer par solde</p>
+                <div role="group" aria-label="Solde" className="grid gap-1 p-2">
+                  {([
+                    ["tous", "Tous les clients"],
+                    ["avec", "Avec solde dû"],
+                    ["sans", "Sans solde dû (soldés ou en avoir)"],
+                  ] as const).map(([valeur, libelle]) => (
+                    <button
+                      key={valeur}
+                      type="button"
+                      aria-pressed={filtreSolde === valeur}
+                      onClick={() => setFiltreSolde(valeur)}
+                      className={cn("rounded-lg px-3 py-2 text-left text-[13.5px] font-semibold transition-colors", filtreSolde === valeur ? "bg-[#0D2142] text-white" : "text-[#334155] hover:bg-[#F5F7FA]")}
+                    >
+                      {libelle}
+                    </button>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
-          <label className="flex h-11 cursor-pointer items-center gap-3 rounded-lg border border-accent/35 px-4 text-base text-primary">
-            <Checkbox checked={soldeSeul} onCheckedChange={(c) => setSoldeSeul(Boolean(c))} className="size-5 rounded-md" />
+          <label className={cn("hon-case", filtreSolde === "avec" && "is-actif")}>
+            <Checkbox checked={filtreSolde === "avec"} onCheckedChange={(c) => setFiltreSolde(c ? "avec" : "tous")} className="size-[18px] rounded-[5px]" />
             Avec solde dû seulement
           </label>
-          <span className="ml-auto text-sm tabular-nums text-muted-foreground">
-            {visibles.length} client{visibles.length > 1 ? "s" : ""}
-          </span>
+          <div className="ml-auto flex items-center gap-3">
+            <span className="hon-nb">{visibles.length} client{visibles.length > 1 ? "s" : ""}</span>
+            <button type="button" onClick={exporterCsv} disabled={visibles.length === 0} className="hon-exporter">
+              <Download aria-hidden="true" />
+              Exporter CSV
+            </button>
+          </div>
         </div>
 
         {visibles.length === 0 ? (
-          <div className="px-6 py-12 text-center">
-            <p className="font-serif text-2xl font-medium text-primary">
+          <div className="px-6 py-16 text-center">
+            <p className="font-display text-2xl font-extrabold text-primary">
               {loading ? "Chargement…" : recap.length === 0 ? "Aucune société" : "Aucun client ne correspond"}
             </p>
             <p className="mt-1 text-base text-muted-foreground">
               {recap.length === 0 ? "Créez une société pour suivre son compte d'honoraires." : "Modifiez la recherche ou le filtre."}
             </p>
+            {recap.length > 0 && filtresActifs && (
+              <button
+                type="button"
+                onClick={reinitialiser}
+                className="mt-5 inline-flex h-11 items-center rounded-lg border border-accent/45 bg-accent/10 px-5 text-sm font-semibold text-primary transition-colors hover:bg-accent/20"
+              >
+                Réinitialiser les filtres
+              </button>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[52rem] table-fixed border-collapse text-sm">
+            <table className="w-full min-w-[60rem] table-fixed border-collapse text-sm">
               <colgroup>
                 <col style={{ width: "22%" }} />
                 <col style={{ width: "6%" }} />
@@ -95,7 +171,7 @@ export function HonorairesRecapPage() {
                 <col style={{ width: "5%" }} />
               </colgroup>
               <thead>
-                <tr className="border-b border-primary/10 bg-accent/[0.07]">
+                <tr className="border-b border-accent/25 bg-accent/[0.09]">
                   <th className={`${th} text-left`}>Client</th>
                   <th className={`${th} text-right`}>Lignes</th>
                   <th className={`${th} text-right`}>Déclaré</th>
@@ -115,7 +191,7 @@ export function HonorairesRecapPage() {
                     key={r.societeId}
                     onClick={() => navigate(`/honoraires/${r.societeId}`)}
                     className={cn(
-                      "cursor-pointer border-b border-accent/20 transition-colors hover:bg-accent/[0.06]",
+                      "group cursor-pointer border-b border-primary/[0.07] transition-colors even:bg-[#FAFBFD] hover:bg-accent/[0.06]",
                       r.statut !== "actif" && "text-muted-foreground",
                     )}
                   >
@@ -142,7 +218,9 @@ export function HonorairesRecapPage() {
                     </td>
                     <td className={`${td} text-right text-muted-foreground`}>{r.dernierReglement ? formatDate(r.dernierReglement) : "—"}</td>
                     <td className={`${td} text-right`}>
-                      <ArrowUpRight className="ml-auto h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                      <span className="ml-auto grid size-8 place-items-center rounded-md text-muted-foreground transition-colors group-hover:bg-primary/[0.06] group-hover:text-primary">
+                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                      </span>
                     </td>
                   </tr>
                 ))}

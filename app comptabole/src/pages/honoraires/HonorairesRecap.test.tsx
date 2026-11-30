@@ -44,7 +44,7 @@ describe("récapitulatif d'une société", () => {
     render(<HonoraireRecapCard list={list} />);
     const carte = within(screen.getByLabelText("Récapitulatif du compte client"));
     expect(carte.getByText("Déclarations à reverser")).toBeTruthy();
-    expect(carte.getByText("Solde dû").nextElementSibling?.textContent).toBe("179,667");
+    expect(carte.getByText("Solde dû").nextElementSibling?.textContent).toBe("179,667DT");
     expect(carte.getByText("03/05/2026")).toBeTruthy();
   });
 
@@ -117,6 +117,39 @@ describe("récapitulatif de tous les clients", () => {
     expect(screen.queryByText("05-I CARGO LINE")).toBeNull();
     expect(screen.getByText("01-RUSPINA")).toBeTruthy();
     expect(screen.getByText("Total (2)")).toBeTruthy();
+  });
+
+  it("ne garde que les clients sans solde dû sur demande, un seul filtre de solde à la fois", () => {
+    afficher(recap);
+    fireEvent.click(screen.getByLabelText("Avec solde dû seulement"));
+    fireEvent.click(screen.getByRole("button", { name: /^Filtres/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Sans solde dû/ }));
+    expect(screen.getByText("05-I CARGO LINE")).toBeTruthy();
+    expect(screen.queryByText("01-RUSPINA")).toBeNull();
+    expect(screen.getByText("Total (1)")).toBeTruthy();
+  });
+
+  it("réinitialise la recherche et les filtres depuis l'état vide", () => {
+    afficher(recap);
+    fireEvent.click(screen.getByRole("button", { name: /^Filtres/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Sans solde dû/ }));
+    fireEvent.change(screen.getByLabelText("Rechercher une société"), { target: { value: "ruspina" } });
+    expect(screen.getByText("Aucun client ne correspond")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Réinitialiser les filtres" }));
+    expect(screen.getByText("Total (3)")).toBeTruthy();
+    expect((screen.getByLabelText("Rechercher une société") as HTMLInputElement).value).toBe("");
+  });
+
+  it("exporte les clients affichés en CSV", async () => {
+    const exporter = await import("@/lib/export");
+    const spy = vi.spyOn(exporter, "exportToCsv").mockImplementation(() => {});
+    afficher(recap);
+    fireEvent.click(screen.getByLabelText("Avec solde dû seulement"));
+    fireEvent.click(screen.getByRole("button", { name: "Exporter CSV" }));
+    expect(spy).toHaveBeenCalledTimes(1);
+    const [, lignes] = spy.mock.calls[0];
+    expect((lignes as HonoraireRecapClient[]).map((r) => r.raisonSociale)).toEqual(["01-RUSPINA", "03-ACME"]);
+    spy.mockRestore();
   });
 
   it("recherche une société", () => {

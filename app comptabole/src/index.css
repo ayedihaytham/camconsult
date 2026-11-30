@@ -29,9 +29,9 @@
     --muted: 216 33% 96%;
     --muted-foreground: 216.923 11.304% 45.098%;
 
-    /* Accent — or CAMCONSULT (#C9A96A) : fond de bouton/badge + décoratif
+    /* Accent — or CAMCONSULT (#E8A93F) : fond de bouton/badge + décoratif
        uniquement, jamais en texte de paragraphe (voir DESIGN-SYSTEM.md §2). */
-    --accent: 39.789 46.798% 60.196%;
+    --accent: 37.6 78.7% 57.8%;
     --accent-foreground: 213.103 72.5% 15.686%;
 
     --destructive: 0 72% 45%;
@@ -47,7 +47,7 @@
 
     --border: 42 15.152% 87.059%;
     --input: 42 11.364% 82.745%;
-    --ring: 39.789 46.798% 60.196%;
+    --ring: 37.6 78.7% 57.8%;
     /* Ledger Rule : filet renforcé toutes les 5 lignes des tableaux denses. */
     --rule-strong: 215 18% 74%;
 
@@ -72,12 +72,12 @@
     --sidebar-deep: 213 65% 9%;
     --sidebar-foreground: 210 30% 88%;
     --sidebar-muted: 211 30% 62%;
-    --sidebar-primary: 39.789 46.798% 60.196%;
+    --sidebar-primary: 37.6 78.7% 57.8%;
     --sidebar-primary-foreground: 213 65% 9%;
     --sidebar-accent: 212 44% 20%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 212 44% 20%;
-    --sidebar-ring: 39.789 46.798% 60.196%;
+    --sidebar-ring: 37.6 78.7% 57.8%;
   }
 
   * {
@@ -918,7 +918,7 @@
 .lx {
   --lx-navy: #0b2545;
   --lx-navy-d: #071a33;
-  --lx-gold: #c9a96a;
+  --lx-gold: #E8A93F;
   --lx-gold-l: #e6d3a6;
   --lx-ivory: #fef4e8;
   --lx-paper: #f4f3ef;
@@ -1060,7 +1060,7 @@
 }
 .lx-ln.hl {
   border-color: var(--lx-gold);
-  background: rgba(201, 169, 106, 0.09);
+  background: rgba(232, 169, 63, 0.09);
 }
 .lx-ln.hl.am {
   border-color: #e7b25a;
@@ -1096,7 +1096,7 @@
   position: absolute;
   inset: 0;
   width: 0;
-  background: rgba(201, 169, 106, 0.7);
+  background: rgba(232, 169, 63, 0.7);
   transition: width 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s;
 }
 .lx-lanes.lit .lx-gc {
@@ -1199,7 +1199,7 @@
 .lx-cd.lit {
   filter: none;
   opacity: 1;
-  outline-color: rgba(201, 169, 106, 0.95);
+  outline-color: rgba(232, 169, 63, 0.95);
 }
 .lx-cd h4 {
   margin-bottom: 8px;
@@ -1338,7 +1338,7 @@
   border-radius: 50%;
   background: var(--lx-navy);
   color: var(--lx-gold);
-  box-shadow: 0 0 0 5px rgba(201, 169, 106, 0.22);
+  box-shadow: 0 0 0 5px rgba(232, 169, 63, 0.22);
 }
 .lx-av span {
   font-family: "Playfair Display", Georgia, serif;
@@ -1596,7 +1596,7 @@
   transition: border-color 0.25s, transform 0.25s, background 0.25s;
 }
 .lx-otp-case.f {
-  background: rgba(201, 169, 106, 0.16);
+  background: rgba(232, 169, 63, 0.16);
   border-color: var(--lx-ac);
 }
 .lx-otp:focus-within .lx-otp-case.cur {
@@ -1825,41 +1825,73 @@
 }
 
 /* ===== Barre du haut et bande d'exercice (maquette plateforme) ===== */
-.dossier-tabs { display: flex; min-width: 0; align-items: flex-end; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+/* Zone des onglets : flèches de défilement (présentes seulement s'il reste des onglets du côté visé), liste défilante, « + » et menu « calques ». */
+.dossier-barre { display: flex; min-width: 0; flex: 1 1 auto; align-items: flex-end; height: 100%; gap: 4px; }
+.dossier-barre__actions { display: flex; flex: none; align-items: center; gap: 6px; align-self: center; margin-left: auto; padding-left: 4px; }
+.dossier-fleche { display: grid; width: 30px; height: 36px; flex: none; place-items: center; align-self: center; border: 1px solid rgba(254, 244, 232, .14); border-radius: 9px; background: rgba(254, 244, 232, .07); color: #dbe4ee; transition: background-color .2s, border-color .2s, color .2s; }
+.dossier-fleche:hover { background: rgba(254, 244, 232, .15); border-color: hsl(var(--accent)); color: #fff; }
+.dossier-calques { display: inline-flex; height: 36px; flex: none; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid rgba(254, 244, 232, .14); border-radius: 10px; background: rgba(254, 244, 232, .07); color: #fff; font-size: 13px; font-weight: 700; transition: background-color .2s, border-color .2s; }
+.dossier-calques:hover, .dossier-calques[data-state="open"] { background: rgba(254, 244, 232, .15); border-color: hsl(var(--accent)); }
+.dossier-fleche:focus-visible, .dossier-calques:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; }
+.dossier-tabs { display: flex; min-width: 0; flex: 0 1 auto; height: 100%; align-items: flex-end; gap: 2px; padding: 0 11px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .dossier-tabs::-webkit-scrollbar { display: none; }
-.dossier-tab { position: relative; display: flex; height: 40px; max-width: 200px; flex: none; align-items: center; gap: 8px; padding: 0 12px; border-radius: 11px 11px 0 0; color: #b9c9d8; font-size: 12.8px; font-weight: 600; transition: background-color .2s, color .2s; }
-.dossier-tab--societe { padding: 0 6px 0 0; }
+.dossier-tab { position: relative; display: flex; height: 46px; flex: 0 1 172px; min-width: 104px; max-width: 220px; align-items: center; gap: 9px; padding: 0 14px; border-radius: 12px 12px 0 0; color: #b9c9d8; font-size: 13.5px; font-weight: 600; transition: background-color .2s, color .2s; }
+/* « Cabinet » garde toujours la même largeur, quelle que soit la page (la place manquante est prise sur la recherche et « Reprendre »). */
+.dossier-tab--cabinet { flex: none; width: 172px; font-weight: 700; }
+.dossier-tab--societe { padding: 0 8px 0 0; }
 .dossier-tab:hover { background: rgba(254, 244, 232, .09); }
+.dossier-tab[data-actif="true"] { font-weight: 700; }
 .dossier-tab[data-actif="true"] { background: hsl(var(--card)); color: hsl(var(--primary)); }
 .dossier-tab[data-actif="true"]::before, .dossier-tab[data-actif="true"]::after { content: ""; position: absolute; bottom: 0; width: 11px; height: 11px; pointer-events: none; }
 .dossier-tab[data-actif="true"]::before { left: -11px; background: radial-gradient(circle at 0 0, transparent 10.5px, hsl(var(--card)) 11px); }
 .dossier-tab[data-actif="true"]::after { right: -11px; background: radial-gradient(circle at 100% 0, transparent 10.5px, hsl(var(--card)) 11px); }
-.dossier-tab__corps { display: flex; min-width: 0; align-items: center; gap: 8px; height: 100%; padding: 0 4px 0 12px; font-weight: 600; }
-.dossier-tab__point { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #7a8ca0; box-shadow: 0 0 0 3px rgba(122, 140, 160, .25); }
-.dossier-tab[data-actif="true"] .dossier-tab__point { background: hsl(var(--accent)); box-shadow: 0 0 0 3px hsl(var(--accent) / .25); }
-.dossier-tab__fermer { display: grid; width: 20px; height: 20px; flex: none; place-items: center; border-radius: 6px; opacity: .55; }
+.dossier-tab__corps { display: flex; min-width: 0; flex: 1 1 auto; align-items: center; gap: 8px; height: 100%; padding: 0 4px 0 14px; font-weight: inherit; }
+.dossier-tab__fermer { display: grid; width: 22px; height: 22px; flex: none; place-items: center; border-radius: 6px; opacity: .55; }
 .dossier-tab__fermer:hover { background: rgba(127, 145, 165, .3); opacity: 1; }
-.dossier-tab__plus { display: grid; width: 32px; height: 32px; flex: none; place-items: center; margin-bottom: 4px; border-radius: 9px; color: #b9c9d8; }
+.dossier-tab__plus { display: grid; width: 34px; height: 34px; flex: none; place-items: center; border-radius: 9px; color: #dbe4ee; }
 .dossier-tab__plus:hover { background: rgba(254, 244, 232, .12); color: #fff; }
 .dossier-tab:focus-visible, .dossier-tab__corps:focus-visible, .dossier-tab__fermer:focus-visible, .dossier-tab__plus:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: -2px; }
 
-.topbar-search { display: flex; height: 38px; width: 230px; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid rgba(254, 244, 232, .14); border-radius: 10px; background: rgba(254, 244, 232, .09); color: #c5d3e0; font-size: 13px; transition: background-color .2s, border-color .2s; }
+.topbar-search { display: flex; height: 38px; width: 420px; align-items: center; gap: 10px; padding: 0 8px 0 14px; border: 1px solid hsl(var(--accent) / .75); border-radius: 10px; background: rgba(254, 244, 232, .05); color: #e6edf4; font-size: 13.5px; font-weight: 500; transition: background-color .2s, border-color .2s; }
+.topbar-search > svg { color: hsl(var(--accent)); }
+@media (max-width: 1439px) { .topbar-search { width: 340px; } }
 /* Gabarit commun de la barre du haut : 38 px, coin à 10 px, même contour et même fond ; le bouton « Reprendre » (or) et l'avatar (cercle or) sont les seules teintes différentes. */
 .topbar-ctrl { display: inline-flex; height: 38px; min-width: 38px; flex: none; align-items: center; justify-content: center; border: 1px solid rgba(254, 244, 232, .14); border-radius: 10px; background: rgba(254, 244, 232, .09); color: #c5d3e0; font-size: 13px; font-weight: 600; transition: background-color .2s, border-color .2s, color .2s; }
 .topbar-ctrl--icone { width: 38px; padding: 0; }
 .topbar-ctrl:hover, .topbar-ctrl--ouvert { background: rgba(254, 244, 232, .15); border-color: hsl(var(--accent)); color: #fff; }
 .topbar-ctrl:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; }
-.topbar-search:hover { background: rgba(254, 244, 232, .15); border-color: hsl(var(--accent)); }
+.topbar-search:hover { background: rgba(254, 244, 232, .1); border-color: hsl(var(--accent)); }
+.topbar-search:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; }
 .topbar-search__texte { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.topbar-search kbd { margin-left: auto; padding: 2px 6px; border: 1px solid rgba(254, 244, 232, .2); border-radius: 5px; background: rgba(254, 244, 232, .1); font: 600 10.5px Inter, system-ui, sans-serif; color: #c5d3e0; white-space: nowrap; }
+.topbar-search kbd { margin-left: auto; padding: 3px 7px; border: 1px solid hsl(var(--accent) / .55); border-radius: 6px; background: hsl(var(--accent) / .14); font: 700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .04em; color: hsl(var(--accent)); white-space: nowrap; }
 @media (max-width: 1279px) { .topbar-search { width: 38px; justify-content: center; padding: 0; } .topbar-search__texte, .topbar-search kbd { display: none; } }
 
-.topbar-reprise { display: flex; height: 38px; max-width: 250px; align-items: center; gap: 10px; padding: 0 12px 0 14px; border: 1px solid rgba(201, 169, 106, .6); border-radius: 10px; background: rgba(201, 169, 106, .16); color: #fef4e8; white-space: nowrap; transition: background-color .2s, transform .2s; }
-.topbar-reprise:hover { background: rgba(201, 169, 106, .28); transform: translateY(-1px); }
-.topbar-reprise__texte { display: flex; min-width: 0; flex-direction: column; line-height: 1.15; text-align: left; }
-.topbar-reprise__texte b { font-size: 12.5px; font-weight: 700; }
-.topbar-reprise__texte small { overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; font-weight: 600; color: #e6d3a6; }
+.topbar-reprise { display: flex; height: 38px; max-width: 260px; align-items: center; gap: 9px; padding: 0 14px; border: 1px solid rgba(254, 244, 232, .14); border-radius: 10px; background: rgba(254, 244, 232, .05); color: #fff; white-space: nowrap; transition: background-color .2s, border-color .2s; }
+.topbar-reprise:hover { background: rgba(254, 244, 232, .12); border-color: hsl(var(--accent)); }
+.topbar-reprise:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; }
+.topbar-reprise__texte { display: flex; min-width: 0; align-items: baseline; gap: 6px; line-height: 1.2; text-align: left; }
+.topbar-reprise__texte small { flex: none; font-size: 13px; font-weight: 500; color: #9fb0c2; }
+.topbar-reprise__texte b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; font-weight: 700; }
 @media (max-width: 1399px) { .topbar-reprise__texte small { display: none; } }
+
+/* Mode resserré (au moins une société ouverte en onglet) : recherche, « Reprendre » et sélecteur plus étroits mais toujours lisibles. */
+.topbar-search, .topbar-reprise, .topbar-societe { transition: width .25s ease, max-width .25s ease, padding .25s ease, background-color .2s, border-color .2s; }
+.topbar--compacte .topbar-search { width: 260px; height: 36px; gap: 8px; padding: 0 6px 0 11px; font-size: 13px; }
+.topbar--compacte .topbar-search kbd { padding: 2px 5px; font-size: 10.5px; }
+.topbar--compacte .topbar-reprise { height: 36px; max-width: 200px; gap: 7px; padding: 0 11px; }
+.topbar--compacte .topbar-reprise__texte b { font-size: 13px; }
+.topbar--compacte .topbar-societe { height: 36px; max-width: 11.5rem; padding: 0 10px; }
+@media (max-width: 1599px) {
+  .topbar--compacte .topbar-search { width: 210px; }
+  .topbar--compacte .topbar-reprise__texte small { display: none; }
+  .topbar--compacte .topbar-reprise { max-width: 170px; }
+}
+@media (max-width: 1439px) {
+  .topbar--compacte .topbar-search { width: 170px; }
+  .topbar--compacte .topbar-search kbd { display: none; }
+  .topbar--compacte .topbar-societe { max-width: 9.5rem; }
+}
+@media (max-width: 1279px) { .topbar--compacte .topbar-search { width: 36px; padding: 0; } }
 @media (max-width: 1179px) { .topbar-reprise { display: none; } }
 
 .bande-exercice { display: flex; min-height: 46px; flex: none; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 6px 12px; background: hsl(var(--sheet)); position: sticky; top: 0; z-index: 20; }
@@ -1939,14 +1971,25 @@
   .bande-exercice--integree .bande-statut { flex: 1 1 auto; justify-content: center; padding: 0 10px; }
 }
 
-/* La rangée de contrôles se pose sur la ligne basse de la barre, comme le texte des onglets de dossiers (au lieu d'être centrée plus haut). */
+/* Barre stable d'une page à l'autre : la zone des onglets garde au moins la place de « Cabinet » et du « + » ; quand la droite manque
+   de place (ex. « Reprendre » qui apparaît après navigation), la recherche puis « Reprendre » rétrécissent, jamais les onglets en dessous de ce minimum. */
 @media (min-width: 1024px) {
-  .topbar-rangee { align-items: flex-end; padding-bottom: 2px; }
-  .topbar-rangee > * { margin-bottom: 0; }
+  .topbar-onglets { min-width: 250px; }
+  .topbar-droite { flex: 0 1 auto; }
+  .topbar-droite > * { flex-shrink: 0; }
+  .topbar-droite > .topbar-champs { flex-shrink: 1; }
+  .topbar-search { flex: 0 1 auto; min-width: 160px; }
+  .topbar-reprise { flex: 0 1 auto; min-width: 120px; }
+}
+
+/* Grand écran : les contrôles restent centrés verticalement ; seuls les onglets de dossiers descendent jusqu'au bas de la barre pour se fondre dans la feuille claire. */
+@media (min-width: 1024px) {
+  .topbar-rangee { align-items: center; }
+  .topbar-onglets { align-self: stretch; align-items: flex-end; }
 }
 
 /* Repère de l'entrée active du menu : un seul élément qui glisse (fond doré translucide et barre dorée à gauche). */
-.signature-sidebar__indicateur { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 6px; background: rgba(201, 169, 106, .16); pointer-events: none; }
+.signature-sidebar__indicateur { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 6px; background: rgba(232, 169, 63, .16); pointer-events: none; }
 .signature-sidebar__indicateur::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: hsl(var(--sidebar-primary)); }
 .signature-sidebar__indicateur[data-anime="true"] { transition: transform .38s cubic-bezier(.32, .72, 0, 1), width .3s cubic-bezier(.32, .72, 0, 1), height .3s cubic-bezier(.32, .72, 0, 1); }
 .group[data-collapsible="icon"] .signature-sidebar__indicateur::before { display: none; }

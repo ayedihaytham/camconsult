@@ -29,6 +29,7 @@ import type {
   BordereauVolet,
 } from "@/types";
 import type { BordereauInput } from "@/store/bordereaux";
+import { demanderConfirmation } from "@/components/common/ConfirmationGlobale";
 
 type LigneDraft = Omit<BordereauLigne, "id">;
 
@@ -243,7 +244,7 @@ export function BordereauFormSheet({
                       <td className="px-1.5 py-2.5 text-center">
                         <button
                           type="button"
-                          onClick={() => setLignes((ls) => ls.filter((_, idx) => idx !== i))}
+                          onClick={() => void demanderConfirmation({ titre: "Supprimer cette ligne ?", message: `La ligne ${i + 1} sera retirée du bordereau.` }).then((ok) => { if (ok) setLignes((ls) => ls.filter((_, idx) => idx !== i)); })}
                           className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           aria-label={`Supprimer la ligne ${i + 1}`}
                         >

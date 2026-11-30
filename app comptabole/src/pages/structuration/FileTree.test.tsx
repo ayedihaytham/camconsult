@@ -34,7 +34,7 @@ describe("explorateur de documents (tableau et arborescence réunis)", () => {
   it("liste des résultats de recherche avec le dossier où se trouve chaque élément", () => {
     afficher({ items: [NODES[3], NODES[4]], resultats: true });
     expect(screen.getByText("2 résultats dans toute l'arborescence")).toBeTruthy();
-    expect(screen.getAllByText("01-RUSPINA › Comptabilité générale 2026 › achat")).toHaveLength(2);
+    expect(screen.getAllByText("01-RUSPINA · Comptabilité générale 2026 · achat")).toHaveLength(2);
   });
 
   it("sélectionne des éléments pour une action groupée", () => {
@@ -70,28 +70,60 @@ describe("explorateur de documents (tableau et arborescence réunis)", () => {
   });
 });
 
+describe("explorateur : presse-papiers", () => {
+  it("copie la sélection puis colle dans le dossier ouvert", () => {
+    const onCopier = vi.fn();
+    const onColler = vi.fn();
+    afficher({ currentId: "a", selectedIds: ["f1"], onSelectedIdsChange: vi.fn(), presse: { nb: 0, enCours: false, onCopier, onColler, onVider: vi.fn() } });
+    fireEvent.click(screen.getByRole("button", { name: "Copier (1)" }));
+    expect(onCopier).toHaveBeenCalledWith(["f1"]);
+    cleanup();
+    afficher({ currentId: "a", presse: { nb: 2, enCours: false, onCopier, onColler, onVider: vi.fn() } });
+    fireEvent.click(screen.getByRole("button", { name: "Coller (2)" }));
+    expect(onColler).toHaveBeenCalled();
+    expect(screen.getByText(/Presse-papiers/)).toBeTruthy();
+  });
+});
+
 describe("explorateur : compte de société (ajout de fichiers sans création de dossier)", () => {
-  it("propose « Ajouter un fichier » dans un dossier, sans « Nouveau dossier »", () => {
+  it("propose « Nouveau fichier » dans un dossier, sans « Nouveau dossier »", () => {
     const h = afficher({ currentId: "a", canCreate: false, canAddFile: true, canEdit: false, canDelete: false, items: [NODES[3]] });
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter un fichier" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nouveau fichier" }));
     expect(h.onAddFile).toHaveBeenCalledWith("a");
     expect(screen.queryByRole("button", { name: "Nouveau dossier" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Nouveau dossier racine" })).toBeNull();
   });
 
-  it("dans un dossier vide : « Ajouter un fichier » seulement, pas « Sous-dossier »", () => {
-    afficher({ currentId: "a", canCreate: false, canAddFile: true, items: [] });
-    expect(screen.getAllByRole("button", { name: "Ajouter un fichier" }).length).toBeGreaterThan(0); // barre et message du dossier vide
+  it("dans un dossier vide : « Nouveau fichier » et la zone de dépôt, pas « Sous-dossier »", () => {
+    const h = afficher({ currentId: "a", canCreate: false, canAddFile: true, items: [] });
+    expect(screen.getByRole("button", { name: "Nouveau fichier" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Parcourir →" }));
+    expect(h.onAddFile).toHaveBeenCalledWith("a");
     expect(screen.queryByRole("button", { name: /Sous-dossier/ })).toBeNull();
   });
 
-  it("à la racine (aucun dossier ouvert), rien à ajouter", () => {
+  it("à la racine (aucun dossier ouvert), « Nouveau fichier » est inactif", () => {
     afficher({ currentId: null, canCreate: false, canAddFile: true });
-    expect(screen.queryByRole("button", { name: "Ajouter un fichier" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Nouveau fichier" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("sans aucun droit, aucun bouton d'ajout", () => {
     afficher({ currentId: "a", canCreate: false, canAddFile: false, items: [] });
-    expect(screen.queryByRole("button", { name: "Ajouter un fichier" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Nouveau fichier" })).toBeNull();
+  });
+});
+
+describe("explorateur : filtres du dossier ouvert", () => {
+  it("« Racine » et un sous-dossier filtrent la liste, même quand la page fournit le contenu", () => {
+    const nodes = [...NODES, noeud("s", "Imports", "dossier", "a"), noeud("f3", "DOUANE-01.pdf", "fichier", "s")];
+    const contenu = nodes.filter((n) => n.parentId === "a");
+    const handlers = { onNavigate: vi.fn(), onAddFolder: vi.fn(), onAddFile: vi.fn(), onRename: vi.fn(), onMove: vi.fn(), onPreview: vi.fn(), onReparent: vi.fn(), onDelete: vi.fn() };
+    render(<FileTree nodes={nodes} items={contenu} currentId="a" canCreate canEdit canDelete {...handlers} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Imports \(1\)/ }));
+    expect(screen.getByText("DOUANE-01.pdf")).toBeTruthy();
+    expect(screen.queryByText("FA-0012.pdf")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Racine (2)" }));
+    expect(screen.getByText("FA-0012.pdf")).toBeTruthy();
+    expect(screen.queryByText("DOUANE-01.pdf")).toBeNull();
   });
 });

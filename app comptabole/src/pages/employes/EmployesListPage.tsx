@@ -184,7 +184,7 @@ function MobileCollaboratorRow({
   return (
     <article
       data-state={selected ? "selected" : undefined}
-      className="relative min-w-0 border-b border-border/80 px-3 py-3 sm:px-1 data-[state=selected]:bg-[#C9A96A]/10 data-[state=selected]:before:absolute data-[state=selected]:before:inset-y-1 data-[state=selected]:before:left-0 data-[state=selected]:before:w-0.5 data-[state=selected]:before:bg-[#C9A96A]"
+      className="relative min-w-0 border-b border-border/80 px-3 py-3 sm:px-1 data-[state=selected]:bg-[#E8A93F]/10 data-[state=selected]:before:absolute data-[state=selected]:before:inset-y-1 data-[state=selected]:before:left-0 data-[state=selected]:before:w-0.5 data-[state=selected]:before:bg-[#E8A93F]"
     >
       <div className="flex min-w-0 items-start gap-2.5">
         {selecting && (

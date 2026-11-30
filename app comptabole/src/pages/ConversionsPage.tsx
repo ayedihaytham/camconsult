@@ -57,7 +57,7 @@ export function ConversionsPage() {
               onClick={() => changerSens(s.value)}
               className={cn(
                 "-mb-px border-b-[3px] pb-3 pt-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                actif ? "border-[#C9A96A] text-primary" : "border-transparent text-muted-foreground hover:text-primary",
+                actif ? "border-[#E8A93F] text-primary" : "border-transparent text-muted-foreground hover:text-primary",
               )}
             >
               {s.titre}

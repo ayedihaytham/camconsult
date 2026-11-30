@@ -20,6 +20,7 @@ COPY index.html vite.config.ts tsconfig.json tsconfig.build.json tailwind.config
 COPY public ./public
 COPY shared ./shared
 COPY src ./src
+COPY scripts/build-front.mjs ./scripts/build-front.mjs
 # Les types (tsc) sont contrôlés par la CI avant la publication : l'image ne refait que la construction.
 RUN npm run build:prod
 

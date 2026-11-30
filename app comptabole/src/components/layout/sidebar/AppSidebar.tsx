@@ -55,7 +55,7 @@ function SidebarDossier() {
         <ChevronLeft className="size-3.5" aria-hidden="true" />
         Retour au cabinet
       </button>
-      <div className="flex items-center gap-2.5 rounded-xl border border-[rgba(201,169,106,.4)] bg-[rgba(254,244,232,.05)] p-2.5">
+      <div className="flex items-center gap-2.5 rounded-xl border border-[rgba(232, 169, 63,.4)] bg-[rgba(254,244,232,.05)] p-2.5">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-[11px] font-bold text-sidebar-deep" aria-hidden="true">{initiales}</span>
         <div className="min-w-0 text-[13px] font-bold leading-4 text-[#FEF4E8]">
           <p className="truncate">{societe.raisonSociale}</p>

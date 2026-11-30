@@ -3,6 +3,7 @@ import { Route, Routes, Navigate, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
+import { ConfirmationGlobale } from "@/components/common/ConfirmationGlobale";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { RequireAuth } from "@/components/auth/RequireAuth";
@@ -675,6 +676,7 @@ export default function App() {
         </Routes>
       </Suspense>
       <Toaster />
+      <ConfirmationGlobale />
     </TooltipProvider>
   );
 }

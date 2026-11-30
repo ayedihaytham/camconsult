@@ -48,7 +48,7 @@ interface CollectesState {
     patch: Partial<
       Pick<
         Collecte,
-        "periode" | "onglets" | "devise" | "statut" | "echeance" | "relanceCadenceJours" | "envoiParLignes"
+        "periode" | "onglets" | "devise" | "statut" | "echeance" | "relanceCadenceJours" | "envoiParLignes" | "consigne"
       >
     >,
   ) => Promise<void>;

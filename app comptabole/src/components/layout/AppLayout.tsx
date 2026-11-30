@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Topbar } from "./Topbar";
 import { CommandPalette } from "./CommandPalette";
@@ -15,7 +16,10 @@ import { useConfig } from "@/store/config";
 const EDGE_TO_EDGE_REGISTERS = new Set(["/societes", "/employes", "/collectes", "/taches", "/etats-financiers"]);
 
 export function AppLayout() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const noterPage = useUi((state) => state.noterPage);
+  // Retient la page précédente (bouton « Retour à … » des pages de détail).
+  useEffect(() => noterPage(pathname, search), [pathname, search, noterPage]);
   const collapsed = useUi((state) => state.collapsed);
   const setCollapsed = useUi((state) => state.setCollapsed);
   const bandeauIntegre = useUi((state) => state.bandeauIntegre > 0);
@@ -27,7 +31,7 @@ export function AppLayout() {
   return (
     <TourProvider>
       {environnement === "test" && (
-        <div role="status" className="no-print pointer-events-none fixed bottom-[4.75rem] left-3 z-[60] rounded-full bg-[#C9A96A] px-2.5 py-px text-[9.5px] lg:bottom-0.5 lg:left-[17rem] font-extrabold uppercase tracking-[0.14em] text-[#0B2545] shadow-md">
+        <div role="status" className="no-print pointer-events-none fixed bottom-[4.75rem] left-3 z-[60] rounded-full bg-[#E8A93F] px-2.5 py-px text-[9.5px] lg:bottom-0.5 lg:left-[17rem] font-extrabold uppercase tracking-[0.14em] text-[#0B2545] shadow-md">
           Environnement de test
         </div>
       )}

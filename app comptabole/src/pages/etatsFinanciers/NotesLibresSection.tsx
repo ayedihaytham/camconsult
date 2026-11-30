@@ -4,6 +4,7 @@ import { LedgerSheet } from "@/components/ledger/LedgerSheet";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { BlocLibre } from "@/types";
+import { demanderConfirmation } from "@/components/common/ConfirmationGlobale";
 
 /**
  * Notes narratives libres (faits marquants, régularisation intergroupe,
@@ -61,9 +62,12 @@ export function NotesLibresSection({
               />
               <button
                 onClick={() => {
-                  const next = local.filter((_, j) => j !== i);
-                  update(next);
-                  onSave(next);
+                  void demanderConfirmation({ titre: "Supprimer cette note ?", message: "La note sera supprimée de l'état financier." }).then((ok) => {
+                    if (!ok) return;
+                    const next = local.filter((_, j) => j !== i);
+                    update(next);
+                    onSave(next);
+                  });
                 }}
                 className="flex h-8 w-8 items-center justify-center self-start rounded-[5px] text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                 title="Supprimer"

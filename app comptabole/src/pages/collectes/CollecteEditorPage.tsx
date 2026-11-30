@@ -2,18 +2,27 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
+  AlertTriangle,
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
   BellRing,
+  Building2,
+  CalendarDays,
+  CheckCheck,
   CheckCircle2,
   ChevronDown,
+  Clock3,
+  Send,
   CornerUpLeft,
   Download,
   Eye,
-  File as FileIcon,
   FileText,
   FileUp,
   History,
   Layers,
-  LogOut,
+  Lock,
+  MoreHorizontal,
   Paperclip,
   Printer,
   RotateCcw,
@@ -26,15 +35,19 @@ import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { PageHeaderBar } from "@/components/ledger/PageHeaderBar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocietes } from "@/store/data";
 import { useCollectes } from "@/store/collectes";
-import { COLLECTE_STATUT_LABELS, TAB_BY_KEY, ordonnerTableaux } from "@/lib/collecte/tabs";
+import { useUi } from "@/store/ui";
+import { isOverdueCollection } from "@/lib/dashboard/dashboardData";
+import { COLLECTE_STATUT_LABELS, TAB_BY_KEY, cellNumber, familleTableau, ordonnerTableaux, sigleTableau, type TabDef } from "@/lib/collecte/tabs";
 import { checklistRows } from "@/lib/collecte/checklist";
 import { computeManques } from "@/lib/collecte/manques";
 import { sectionRecapStatut } from "@/lib/collecte/recap";
-import { sectionOuverte, sectionStatut, tableauxVisiblesClient } from "@/lib/collecte/sections";
+import { SECTION_STATUT_LABELS, sectionOuverte, sectionStatut, tableauxVisiblesClient } from "@/lib/collecte/sections";
 import {
   exportCollecteXlsx,
   printCollecteSection,
@@ -42,8 +55,9 @@ import {
 import { ApercuExportDialog, useApercuExport } from "./ApercuExportDialog";
 import { downloadDataUrl } from "@/lib/file";
 import { PiecesDemandees } from "./PiecesDemandees";
-import { cn, formatDate, formatRelative } from "@/lib/utils";
-import type { CollecteFull, CollecteJournalEntry, CollecteStatut } from "@/types";
+import { cn, formatDate, formatRelative, initials } from "@/lib/utils";
+import { SocieteViewSheet } from "@/pages/societes/SocieteViewSheet";
+import type { CollecteFull, CollecteJournalEntry, CollecteStatut, SectionStatut } from "@/types";
 import { CollecteGrid, type CollecteGridHandle } from "./CollecteGrid";
 import { EtatSwiftSociete } from "@/pages/etatSwift/EtatSwiftSocietePage";
 import { useEtatSwift } from "@/store/etatSwift";
@@ -54,7 +68,7 @@ import { RecapTab } from "./RecapTab";
 import { OngletNotes } from "./OngletNotes";
 import { SectionCircuit } from "./SectionCircuit";
 import { lignesSouchePourEtat } from "@/lib/collecte/souche";
-import { TableauxNonDemandes } from "./TableauxNonDemandes";
+import { AjoutTableauRapide } from "./TableauxNonDemandes";
 import { CollecteWorkNavigation } from "./CollecteWorkNavigation";
 import {
   FileUploadDialog,
@@ -63,6 +77,32 @@ import {
 import { DocPreviewDialog } from "../stock/DocPreviewDialog";
 import { fileExtension, formatFileSize, readFileAsDataUrl } from "@/lib/file";
 import { alleger, estImageDataUrl } from "@/lib/image";
+import { demanderConfirmation } from "@/components/common/ConfirmationGlobale";
+
+/** Libellés des pages d'où l'on peut ouvrir une collecte, pour le bouton « Retour à … ». */
+const PAGES_RETOUR: Record<string, string> = {
+  "/": "Retour au tableau de bord",
+  "/taches": "Retour aux tâches",
+  "/societes": "Retour aux sociétés",
+  "/messagerie": "Retour à la messagerie",
+  "/structuration": "Retour à la structuration",
+  "/stock": "Retour au stock",
+  "/journal": "Retour au journal",
+  "/honoraires": "Retour aux honoraires",
+};
+
+/** Page précédente et libellé du bouton retour ; sans page connue, la liste des collectes. */
+function pageDeRetour(precedente: string | null, nomSociete: (id: string) => string | undefined): { chemin: string; libelle: string } {
+  if (!precedente) return { chemin: "/collectes", libelle: "Retour aux collectes" };
+  const [pathname, recherche = ""] = precedente.split("?");
+  if (pathname === "/collectes") {
+    const societeId = new URLSearchParams(recherche).get("societe");
+    const nom = societeId ? nomSociete(societeId) : undefined;
+    return { chemin: precedente, libelle: nom ? `Retour à ${nom}` : "Retour aux collectes" };
+  }
+  if (pathname.startsWith("/collectes/")) return { chemin: precedente, libelle: "Retour à la collecte précédente" };
+  return { chemin: precedente, libelle: PAGES_RETOUR[pathname] ?? "Retour à la page précédente" };
+}
 
 /** Taille maximale d'un fichier joint à une ligne de tableau (hors images, qui sont allégées). */
 const MAX_PIECE_LIGNE = 8 * 1024 * 1024;
@@ -92,7 +132,6 @@ export function CollecteEditorPage() {
   const demanderPieceLigne = useCollectes((s) => s.demanderPieceLigne);
   const saveComment = useCollectes((s) => s.saveComment);
   const saveSuivi = useCollectes((s) => s.saveSuivi);
-  const marquerRecu = useCollectes((s) => s.marquerRecu);
   const transmettreSection = useCollectes((s) => s.transmettreSection);
   const validerSection = useCollectes((s) => s.validerSection);
   const renvoyerSection = useCollectes((s) => s.renvoyerSection);
@@ -128,9 +167,13 @@ export function CollecteEditorPage() {
     dataUrl: string | null;
   } | null>(null);
   const [relancing, setRelancing] = useState(false);
+  const [ficheOuverte, setFicheOuverte] = useState(false);
+  const [renvoiCollecte, setRenvoiCollecte] = useState(false);
+  const pagePrecedente = useUi((s) => s.pagePrecedente);
   const [journal, setJournal] = useState<CollecteJournalEntry[] | null>(null);
   const [journalLoading, setJournalLoading] = useState(false);
   const [journalError, setJournalError] = useState(false);
+  const [filtreJournal, setFiltreJournal] = useState<(typeof FILTRES_JOURNAL)[number]["cle"]>("tout");
   const [detailError, setDetailError] = useState(false);
 
   useEffect(() => {
@@ -238,10 +281,6 @@ export function CollecteEditorPage() {
   const validee = collecte.statut === "valide";
   const enAttente =
     collecte.statut === "brouillon" || collecte.statut === "a_corriger";
-  const enRetard =
-    enAttente &&
-    Boolean(collecte.echeance) &&
-    collecte.echeance! < new Date().toISOString().slice(0, 10);
   // Validée : le client de société passe en lecture seule (cabinet toujours modifiable).
   // Archivée : lecture seule pour TOUT LE MONDE, admin compris.
   const isClient = poste === "societe_employe";
@@ -284,7 +323,9 @@ export function CollecteEditorPage() {
     !archivee &&
     (canManageCollaborateurs || sectionRecapStatut(collecte, key) !== "none");
   const rows = checklistRows(collecte);
-  const codeSociete = societes.find((so) => so.id === collecte.societeId)?.code ?? "";
+  const societeCollecte = societes.find((so) => so.id === collecte.societeId);
+  const codeSociete = societeCollecte?.code ?? "";
+  const retour = pageDeRetour(pagePrecedente, (sid) => societes.find((so) => so.id === sid)?.raisonSociale);
 
   function requestTab(next: string, forcer = false, target?: { ordre: number | null; col: string | null }) {
     if (next === "recap" && !canRecap) return;
@@ -307,11 +348,15 @@ export function CollecteEditorPage() {
   }
 
   function completeNavigation(next: string, target?: { ordre: number | null; col: string | null }) {
-    if (next === "__back__") navigate("/collectes");
+    if (next === "__back__") navigate(retour.chemin);
+    else if (next === "__liste__") navigate("/collectes");
+    else if (next.startsWith("__societe__:")) navigate(`/collectes?societe=${next.slice("__societe__:".length)}`);
+    else if (next.startsWith("__dossiers__:")) navigate(`/structuration?societe=${next.slice("__dossiers__:".length)}`);
     else if (next === "__preview__") setPreview((value) => !value);
     else if (next === "__confirm_valide__") setConfirm("valide");
     else if (next === "__confirm_archive__") setConfirm("archive");
     else if (next === "__confirm_a_corriger__") setConfirm("a_corriger");
+    else if (next === "__renvoi_collecte__") setRenvoiCollecte(true);
     else if (next === "__confirm_reopen__") setConfirm("reopen");
     else {
       if (target) focusTableCell(next, target);
@@ -392,9 +437,31 @@ export function CollecteEditorPage() {
     );
   }
 
+  /** Joint un fichier à un tableau (scan, PDF) ; les images sont allégées. */
+  async function joindreAuTableau(key: string, file: File) {
+    const image = file.type.startsWith("image/");
+    if (!image && file.size > MAX_PIECE_LIGNE) {
+      toast.error("Fichier trop volumineux (8 Mo maximum).");
+      throw new Error("trop volumineux");
+    }
+    let dataUrl = await readFileAsDataUrl(file);
+    if (estImageDataUrl(dataUrl)) dataUrl = await alleger(dataUrl);
+    const cree = await joindreFichier(id, {
+      onglet: key,
+      nom: file.name,
+      format: fileExtension(file.name),
+      taille: formatFileSize(file.size),
+      dataUrl,
+    });
+    toast.success("Pièce jointe ajoutée");
+    return { id: cree.id, nom: cree.nom };
+  }
+
   /** Boutons du circuit d'une section (transmettre, valider, renvoyer, archiver) : au-dessus de la grille, ou de l'écran du module intégré. */
   function circuitDe(key: string, def: { label: string; cabinetSeul?: boolean }) {
     if (preview || retainedDraft || !(isClient || sectionStatut(collecte!, key) !== "a_corriger") || !(!archivee || sectionStatut(collecte!, key) === "archive") || def.cabinetSeul) return null;
+    // Collecte archivée : le bandeau « Désarchiver pour modifier » suffit ; un tableau archivé seul garde son « Désarchiver ».
+    if (!isClient && (archivee || sectionStatut(collecte!, key) !== "archive")) return null;
     const motifRenvoi = collecte!.sections.find((section) => section.onglet === key)?.motifRenvoi ?? "";
     return (
       <SectionCircuit
@@ -432,21 +499,124 @@ export function CollecteEditorPage() {
     );
   }
 
+  const periode = collecte.periode.trim();
+  const titreCollecte = periode ? `${socNom} · ${periode}` : socNom;
+  const recusChecklist = rows.filter((row) => row.recu).length;
+  const pourcentRecus = rows.length ? Math.round((recusChecklist / rows.length) * 100) : 0;
+  const totalSaisi = rows.reduce((somme, row) => somme + (row.recu && row.total != null ? row.total : 0), 0);
+  const symboleDevise = collecte.devise === "EUR" ? "€" : collecte.devise === "USD" ? "$" : collecte.devise;
+  // Retard : même règle que la liste et le tableau de bord (échéance passée, collecte ni validée ni archivée).
+  const maintenant = new Date();
+  const enRetardCollecte = isOverdueCollection(collecte, maintenant);
+  const joursRetard = enRetardCollecte && collecte.echeance ? Math.max(1, Math.round((new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate()).getTime() - new Date(`${collecte.echeance.slice(0, 10)}T00:00:00`).getTime()) / 86400000)) : 0;
+  // La relance n'est acceptée par le serveur que tant que la collecte attend le client.
+  const peutRelancer = !isClient && canManageCollaborateurs && enAttente;
+  const restantes = rows.length - recusChecklist;
+  const ETAT_ENTETE: Record<CollecteStatut, { libelle: string; point: string }> = {
+    brouillon: { libelle: "Chez le client", point: "bg-[#9fb0c6]" },
+    transmis: { libelle: "À examiner", point: "bg-[#38bdf8]" },
+    a_corriger: { libelle: "À corriger", point: "bg-warning" },
+    valide: { libelle: "Validée", point: "bg-[#4ade9a]" },
+    archive: { libelle: "Archivée", point: "bg-[#9fb0c6]" },
+  };
+  const boutonSombre = "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-white/15 bg-white/[0.06] px-3.5 text-[13.5px] font-bold text-white transition-colors hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-accent";
+  const boutonOr = "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg bg-accent px-4 text-[13.5px] font-bold text-primary shadow-[0_8px_18px_-10px_hsl(var(--accent))] transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary [&_svg]:size-4 [&_svg]:shrink-0";
+
   return (
-    <div>
+    <div className="collectes-page">
       <div className="reg-bloc">
       <PageHeaderBar
         tourTarget="collecte-identity"
-        eyebrow="Collecte de pièces · Clients & travail"
-        title={socNom}
-        description={[codeSociete, collecte.periode.trim() ? `Collecte de ${collecte.periode.trim().charAt(0).toLowerCase()}${collecte.periode.trim().slice(1)}` : "Collecte de pièces"].filter(Boolean).join(" · ")}
-        actions={<>
+        className="collecte-entete"
+        presentation="cartes"
+        eyebrow={false}
+        title={titreCollecte}
+        visibleTitle={titreCollecte}
+        avatar={initials(socNom)}
+        description={
+          <span className="collecte-entete__infos">
+            <span className="inline-flex items-center gap-2 font-bold text-white">
+              <span aria-hidden="true" className={cn("size-2 rounded-full", ETAT_ENTETE[collecte.statut].point)} />
+              {ETAT_ENTETE[collecte.statut].libelle}
+            </span>
+            <span className="collecte-entete__sep" aria-hidden="true">·</span>
+            <span className={cn("inline-flex items-center gap-1.5", enRetardCollecte && "font-semibold text-[#f38b7e]")}>
+              <CalendarDays className={cn("size-4", enRetardCollecte ? "text-[#f38b7e]" : "text-accent")} aria-hidden="true" />
+              {!collecte.echeance ? "Aucune échéance" : enRetardCollecte ? `Échéance dépassée (Retard de ${joursRetard} j)` : `Échéance ${formatDate(collecte.echeance)}`}
+            </span>
+            <span className="collecte-entete__sep" aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock3 className="size-4 text-[#9fb0c6]" aria-hidden="true" />
+              Activité : {formatRelative(collecte.majLe)}
+            </span>
+            {collecte.envoiParLignes && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-2.5 py-0.5 text-xs font-medium" title="Chaque ligne complète part au cabinet à l'enregistrement">
+                <Layers className="size-3.5" aria-hidden="true" /> Envoi par lignes
+              </span>
+            )}
+          </span>
+        }
+        metrics={isClient ? [] : [
+          { label: "Pièces reçues", value: `${recusChecklist}/${rows.length}`, unite: `(${pourcentRecus}%)`, tone: "warning" },
+          enRetardCollecte
+            ? { label: "En retard", value: String(restantes), unite: `+${joursRetard} j`, tone: "destructive" as const }
+            : { label: "À compléter", value: String(restantes) },
+          { label: "Total saisi", value: totalSaisi.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }), unite: symboleDevise },
+        ]}
+        haut={<>
+          <button type="button" className="collectes-retour-btn" aria-label={retour.libelle} title={retour.libelle} disabled={savingDraft} onClick={() => requestTab("__back__")}>
+            <ArrowLeft className="size-4" aria-hidden="true" /> Retour
+          </button>
+          <nav aria-label="Fil d'Ariane" className="collectes-fil">
+            <button type="button" className="collectes-fil__lien" disabled={savingDraft} onClick={() => requestTab("__liste__")}>Collectes de pièces</button>
+            <span className="collectes-fil__sep" aria-hidden="true">·</span>
+            {societeCollecte ? (
+              <button type="button" className="collectes-fil__lien font-bold text-white" disabled={savingDraft} onClick={() => requestTab(`__societe__:${societeCollecte.id}`)}>{socNom}</button>
+            ) : (
+              <b>{socNom}</b>
+            )}
+            {codeSociete && (
+              <>
+                <span className="collectes-fil__sep" aria-hidden="true">·</span>
+                <span className="collectes-eyebrow__code">{codeSociete}</span>
+              </>
+            )}
+          </nav>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {!isClient && canManageCollaborateurs && collecte.statut === "transmis" && (
+              <button
+                type="button"
+                onClick={() => requestTab("__confirm_valide__")}
+                className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-[#34D399]/45 bg-[#10B981]/[0.14] px-3.5 text-[13.5px] font-bold text-white transition-colors hover:bg-[#10B981]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399]"
+              >
+                <CheckCheck className="size-4 text-[#6EE7B7]" aria-hidden="true" /> Valider la collecte
+              </button>
+            )}
+            {peutRelancer && enRetardCollecte && (
+              <button
+                type="button"
+                disabled={relancing}
+                onClick={() => {
+                  setRelancing(true);
+                  void relanceNow(id).then(() => toast.success("Relance envoyée au client")).catch(() => {}).finally(() => setRelancing(false));
+                }}
+                className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-[#f38b7e]/60 bg-[#f38b7e]/[0.14] px-3.5 text-[13.5px] font-bold text-white transition-colors hover:bg-[#f38b7e]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f38b7e] disabled:opacity-60"
+              >
+                <Send className="size-4 text-[#ffb4a9]" aria-hidden="true" />
+                {relancing ? "Envoi…" : `Relancer (Retard de ${joursRetard} j)`}
+              </button>
+            )}
+            {!isClient && societeCollecte && (
+              <button type="button" className={boutonSombre} onClick={() => setFicheOuverte(true)}>
+                <Building2 aria-hidden="true" /> Fiche Société
+              </button>
+            )}
             {!isClient && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button data-tour="collecte-tools" variant="outline" size="sm" disabled={savingDraft} className="min-h-9 gap-1.5 border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
-                    Outils <ChevronDown className="size-3.5" aria-hidden="true" />
-                  </Button>
+                  <button type="button" data-tour="collecte-tools" disabled={savingDraft} className={boutonSombre}>
+                    <MoreHorizontal aria-hidden="true" /> Outils <ChevronDown className="!size-3.5 !text-white/70" aria-hidden="true" />
+                  </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => void exportCollecteXlsx(collecte, socNom).catch(() => toast.error("Export impossible"))}>
@@ -483,46 +653,49 @@ export function CollecteEditorPage() {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            <Button variant="outline" size="sm" className="min-h-9 gap-1.5 border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground" disabled={savingDraft} onClick={() => requestTab("__back__")}>
-              <LogOut className="size-4" /> Retour aux collectes
-            </Button>
-        </>}
-        complement={<>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold">
-              <span aria-hidden="true" className={cn("size-2 rounded-full", validee ? "bg-success" : collecte.statut === "a_corriger" || enRetard ? "bg-warning" : archivee ? "bg-primary-foreground/50" : "bg-accent")} />
-              {COLLECTE_STATUT_LABELS[collecte.statut]}
-            </span>
-            {collecte.envoiParLignes && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-foreground/25 px-2.5 py-0.5 text-xs font-medium text-primary-foreground" title="Chaque ligne complète part au cabinet à l'enregistrement">
-                <Layers className="size-3.5" aria-hidden="true" /> Envoi par lignes
-              </span>
-            )}
-            {collecte.echeance && (
-              <span className="text-xs text-primary-foreground/85">Échéance {formatDate(collecte.echeance)}{enRetard ? " · dépassée" : ""}</span>
-            )}
-        </div>
-        {!isClient && canManageCollaborateurs && (collecte.statut === "transmis" || validee || archivee) && (
-          <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-primary-foreground/20 pt-2">
-            {canManageCollaborateurs && collecte.statut === "transmis" && (
+            {!isClient && canManageCollaborateurs && collecte.statut === "transmis" && (
               <>
-                <Button variant="outline" size="sm" className="module-banner__primary min-h-9 gap-1.5 border-primary-foreground/30 bg-primary-foreground text-primary hover:bg-primary-foreground/90" onClick={() => requestTab("__confirm_valide__")}><CheckCircle2 className="size-4" /> Valider la collecte</Button>
-                <Button variant="outline" size="sm" className="min-h-9 gap-1.5 border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground" onClick={() => requestTab("__confirm_a_corriger__")}>Renvoyer la collecte</Button>
+                <button type="button" className={boutonSombre} onClick={() => requestTab("__renvoi_collecte__")}>Renvoyer la collecte</button>
               </>
             )}
-            {canManageCollaborateurs && validee && (
+            {!isClient && canManageCollaborateurs && validee && (
               <>
-                <Button variant="outline" size="sm" className="min-h-9 gap-1.5 border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground" onClick={() => requestTab("__confirm_archive__")}>Archiver</Button>
-                <Button variant="outline" size="sm" className="min-h-9 gap-1.5 border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground" onClick={() => requestTab("__confirm_a_corriger__")}><RotateCcw className="size-4" /> Rouvrir</Button>
+                <button type="button" className={boutonSombre} onClick={() => requestTab("__confirm_a_corriger__")}><RotateCcw aria-hidden="true" /> Rouvrir</button>
+                <button type="button" className={boutonOr} onClick={() => requestTab("__confirm_archive__")}><Archive aria-hidden="true" /> Archiver</button>
               </>
             )}
-            {canManageCollaborateurs && archivee && (
-              <Button variant="outline" size="sm" className="min-h-9 gap-1.5 border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground" onClick={() => requestTab("__confirm_reopen__")}><RotateCcw className="size-4" /> Désarchiver</Button>
+            {!isClient && canManageCollaborateurs && archivee && (
+              <button type="button" className={boutonOr} onClick={() => requestTab("__confirm_reopen__")}><ArchiveRestore aria-hidden="true" /> Désarchiver</button>
             )}
           </div>
-        )}
         </>}
+        // Pas de rangée en bas du bandeau, et pas de rangée d'exercice globale au-dessus.
+        pied={false}
       />
+      <RenvoiCollecteDialog
+        open={renvoiCollecte}
+        onOpenChange={setRenvoiCollecte}
+        titre={titreCollecte}
+        onRenvoyer={async (motif) => {
+          // Chaque tableau reçu (transmis ou validé) est renvoyé avec le motif : le client le lit sur le tableau, qui redevient modifiable.
+          const recus = collecte.onglets.filter((k) => !TAB_BY_KEY[k]?.cabinetSeul && ["transmis", "valide"].includes(sectionStatut(collecte, k)));
+          if (recus.length === 0) await setStatut(id, "a_corriger");
+          for (const k of recus) await renvoyerSection(id, k, motif);
+          toast.success("Collecte renvoyée au client");
+        }}
+      />
+      {/* Montée à l'ouverture seulement : la fiche charge les comptes de la société. */}
+      {!isClient && ficheOuverte && (
+        <SocieteViewSheet
+          open={ficheOuverte}
+          onOpenChange={setFicheOuverte}
+          societe={societeCollecte ?? null}
+          onOpenDossiers={(s) => {
+            setFicheOuverte(false);
+            requestTab(`__dossiers__:${s.id}`);
+          }}
+        />
+      )}
       {(savingDraft || draftError) && (
         <p role={draftError ? "alert" : "status"} aria-live="polite" className={cn("mt-2 rounded-lg border px-3 py-2 text-xs", draftError ? "border-destructive/25 bg-destructive/5 text-destructive" : "border-primary/20 bg-primary/5 text-primary")}>
           {draftError ? "Le brouillon n’a pas été enregistré. Restez sur ce tableau et réessayez." : "Enregistrement en cours…"}
@@ -536,7 +709,7 @@ export function CollecteEditorPage() {
 
       <ApercuExportDialog />
       <Tabs value={tab} onValueChange={requestTab}>
-        <div className="min-w-0 bg-card">
+        <div className="mt-4 min-w-0 overflow-clip rounded-2xl border border-[#E6EBF1] bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
           <CollecteWorkNavigation
             collecte={collecte}
             active={tab}
@@ -547,12 +720,72 @@ export function CollecteEditorPage() {
             missingByTable={manqueCount}
             visibleMissing={showFlagsFor}
             recapCount={collecte.sections.filter((section) => section.recapStatut === "envoye").length}
+            historyCount={journal?.length}
             onSelect={requestTab}
+            outils={!isClient && tab === "checklist" ? <SectionExport collecte={collecte} section="checklist" societeNom={socNom} nav /> : undefined}
           />
           <main data-tour="collecte-content" className="min-w-0">
+            {isClient && collecte.consigne && (
+              <div className="px-4 pt-5 lg:px-6">
+                <div role="note" aria-label="Consigne du cabinet" className="rounded-xl border border-[#E9C46A] bg-[#FFF8E6] px-4 py-3 text-[13.5px] text-[#5B4210]">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#B8862F]">Consigne du cabinet</p>
+                  <p className="mt-1 whitespace-pre-wrap">{collecte.consigne}</p>
+                </div>
+              </div>
+            )}
+            {!isClient && enRetardCollecte && (
+              <div className="px-4 pt-5 lg:px-6">
+                <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#FBCFD8] bg-[#FFF1F3] px-4 py-2.5 text-[13px] text-[#9F1239]">
+                  <AlertTriangle className="size-4 shrink-0 text-[#E11D48]" aria-hidden="true" />
+                  <p className="min-w-0 flex-1">
+                    <b className="font-bold">Collecte en retard (Retard de {joursRetard} j)</b>
+                    {" — "}
+                    {restantes > 0
+                      ? `${restantes} tableau${restantes > 1 ? "x" : ""} toujours attendu${restantes > 1 ? "s" : ""} auprès de ${socNom}.`
+                      : `échéance dépassée pour ${socNom}.`}
+                  </p>
+                  {peutRelancer && (
+                    <button
+                      type="button"
+                      disabled={relancing}
+                      onClick={() => {
+                        setRelancing(true);
+                        void relanceNow(id).then(() => toast.success("Relance envoyée au client")).catch(() => {}).finally(() => setRelancing(false));
+                      }}
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#FBA4B4] bg-white px-3 text-[12.5px] font-bold text-[#BE123C] transition-colors hover:bg-[#FFF5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48] disabled:opacity-60"
+                    >
+                      <Send className="size-3.5" aria-hidden="true" /> {relancing ? "Envoi…" : "Relancer le client"}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
             {canRecap && (
               <TabsContent value="recap" className="m-0">
-                <RecapTab collecte={collecte} canManageRecap={canManageRecap} isClient={false} onNavigate={(key, target) => requestTab(key, false, target)} />
+                <RecapTab
+                  collecte={collecte}
+                  canManageRecap={canManageRecap}
+                  isClient={false}
+                  onNavigate={(key, target) => requestTab(key, false, target)}
+                  societe={societeCollecte ?? null}
+                  onSaveConsigne={async (texte) => {
+                    await update(id, { consigne: texte });
+                    toast.success(texte ? "Consigne enregistrée : le client la voit sur la collecte" : "Consigne retirée");
+                  }}
+                  actionEntete={peutRelancer ? (
+                    <button
+                      type="button"
+                      disabled={relancing}
+                      onClick={() => {
+                        setRelancing(true);
+                        void relanceNow(id).then(() => toast.success("Relance envoyée au client")).catch(() => {}).finally(() => setRelancing(false));
+                      }}
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E9C46A] bg-[#FFF8E6] px-3 text-[12.5px] font-semibold text-[#0D2142] transition-colors hover:bg-[#FFF1D0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 [&_svg]:size-4 [&_svg]:text-[#B8862F]"
+                    >
+                      <Send aria-hidden="true" /> {relancing ? "Envoi…" : "Relancer le client"}
+                    </button>
+                  ) : undefined}
+                />
               </TabsContent>
             )}
             {isClient && visibleTables.length === 0 && (
@@ -563,14 +796,7 @@ export function CollecteEditorPage() {
 
             {/* ── Checklist ─────────────────────────── */}
             {!isClient && <TabsContent value="checklist" className="m-0">
-              <SectionHeader
-                title="Checklist"
-                description={
-                  editable
-                    ? "Cochez la pièce reçue puis saisissez le total : tout s'enregistre automatiquement."
-                    : "Pièces attendues par tableau"
-                }
-              />
+              <h2 className="sr-only">Checklist</h2>
               <CollecteChecklist
                 rows={rows}
                 devise={collecte.devise}
@@ -578,30 +804,35 @@ export function CollecteEditorPage() {
                 onSelectTab={requestTab}
                 onSaveComment={(key, value) => saveComment(id, key, value)}
                 onSaveSuivi={(key, patch) => saveSuivi(id, key, patch)}
-                onMarkAll={(keys) => marquerRecu(id, keys, true)}
-                exports={<SectionExport collecte={collecte} section="checklist" societeNom={socNom} toolbar />}
                 exportMenu={<SectionExport collecte={collecte} section="checklist" societeNom={socNom} menu />}
                 onRemove={canManageCollaborateurs && !archivee ? async (key) => {
                   await update(id, { onglets: collecte.onglets.filter((k) => k !== key) });
                   toast.success(`« ${TAB_BY_KEY[key]?.label ?? key} » retiré de la collecte`, { description: "Il est de nouveau dans « Ajouter des tableaux »." });
                 } : undefined}
                 removable={(key) => !["valide", "archive"].includes(sectionStatut(collecte, key))}
-                actions={canManageCollaborateurs && !archivee && (
-                  <TableauxNonDemandes
-                    demandes={collecte.onglets}
-                    onAjouter={async (keys) => {
-                      await update(id, { onglets: ordonnerTableaux([...collecte.onglets, ...keys]) });
-                      toast.success(keys.length === 1 ? `« ${TAB_BY_KEY[keys[0]]?.label ?? keys[0]} » ajouté à la collecte` : `${keys.length} tableaux ajoutés à la collecte`);
-                    }}
-                  />
-                )}
                 notice={
                   !editable
                     ? archivee
-                      ? "Collecte archivée : désarchivez-la pour modifier les pièces."
+                      ? "Collecte archivée : les lignes sont en lecture seule jusqu'au désarchivage."
                       : `Collecte ${COLLECTE_STATUT_LABELS[collecte.statut].toLowerCase()} : le cabinet peut la renvoyer pour correction afin de modifier les pièces.`
                     : undefined
                 }
+                noticeAction={archivee && canManageCollaborateurs ? (
+                  <button type="button" onClick={() => requestTab("__confirm_reopen__")} className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E9C46A] bg-white px-3 text-[12.5px] font-bold text-[#8A5A12] transition-colors hover:bg-[#FFF8E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <ArchiveRestore className="size-4" aria-hidden="true" /> Désarchiver pour modifier
+                  </button>
+                ) : undefined}
+                onJoindre={editable ? () => setFichiersOpen(true) : undefined}
+                nbDocuments={collecte.fichiers.length}
+                ajoutRapide={canManageCollaborateurs && !archivee ? (
+                  <AjoutTableauRapide
+                    demandes={collecte.onglets}
+                    onAjouter={async (keys) => {
+                      await update(id, { onglets: ordonnerTableaux([...collecte.onglets, ...keys]) });
+                      toast.success(`« ${TAB_BY_KEY[keys[0]]?.label ?? keys[0]} » ajouté à la collecte`);
+                    }}
+                  />
+                ) : undefined}
               />
             </TabsContent>}
 
@@ -609,16 +840,16 @@ export function CollecteEditorPage() {
             <TabsContent value="documents" className="m-0">
               <SectionHeader
                 title="Documents"
-                description={isClient ? "Pièces que le cabinet vous demande" : "Scans et PDF liés à cette collecte"}
+                description={isClient ? "Pièces que le cabinet vous demande" : "Scans, PDF et justificatifs liés à cette collecte"}
                 action={
                   !isClient && editable && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
+                    <button
+                      type="button"
                       onClick={() => setFichiersOpen(true)}
+                      className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12.5px] font-semibold text-[#0D2142] shadow-[0_1px_2px_rgba(13,33,66,0.05)] transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <UploadCloud className="h-4 w-4" /> Ajouter des pièces
-                    </Button>
+                      <UploadCloud className="size-3.5 text-[#B8862F]" aria-hidden="true" /> Ajouter des pièces
+                    </button>
                   )
                 }
               />
@@ -631,7 +862,9 @@ export function CollecteEditorPage() {
                   await demanderPiece(id, demande);
                   toast.success(demande.categorie === "fournisseur" ? "Demande de pièce fournisseur envoyée" : "Demande de pièce client envoyée");
                 }}
-                onSupprimer={(demandeId) => supprimerDemandePiece(id, demandeId)}
+                onSupprimer={async (demandeId) => {
+                  if (await demanderConfirmation({ titre: "Retirer cette demande de pièce ?", message: "La demande sera retirée de la collecte ; le client ne la verra plus." })) await supprimerDemandePiece(id, demandeId);
+                }}
                 onFournir={async (demandeId, fichiers: NewFichier[]) => {
                   let ajoutes = 0;
                   for (const f of fichiers) {
@@ -644,69 +877,17 @@ export function CollecteEditorPage() {
                 }}
                 onPreview={(f) => setPreviewFichier({ title: f.nom, dataUrl: f.dataUrl ?? null })}
               />
-              {isClient ? null : collecte.fichiers.length === 0 ? (
-                <div className="flex items-start gap-3 px-4 py-5">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Paperclip className="size-4" aria-hidden="true" /></span>
-                  <div>
-                    <p className="text-sm font-medium text-foreground">Aucun document déposé</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">Ajoutez un scan ou un PDF en complément des tableaux chiffrés.</p>
-                  </div>
-                </div>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {collecte.fichiers.map((f) => (
-                    <li
-                      key={f.id}
-                      className="flex items-center gap-3 px-3 py-2.5"
-                    >
-                      <FileIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm text-foreground">
-                          {f.nom}
-                        </p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {f.taille || "—"} · déposé par {f.deposePar || "?"} ·{" "}
-                          {formatRelative(f.creeLe)}
-                        </p>
-                      </div>
-                      {f.dataUrl && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPreviewFichier({
-                                title: f.nom,
-                                dataUrl: f.dataUrl!,
-                              })
-                            }
-                            className="flex h-10 w-10 shrink-0 items-center justify-center text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                            aria-label={`Aperçu de ${f.nom}`}
-                          >
-                            <Eye className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => downloadDataUrl(f.dataUrl!, f.nom)}
-                            className="flex h-10 w-10 shrink-0 items-center justify-center text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                            aria-label={`Télécharger ${f.nom}`}
-                          >
-                            <Download className="h-4 w-4" />
-                          </button>
-                        </>
-                      )}
-                      {editable && (
-                        <button
-                          type="button"
-                          onClick={() => setFichierToDelete(f.id)}
-                          className="flex h-10 w-10 shrink-0 items-center justify-center text-muted-foreground hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
-                          aria-label={`Supprimer ${f.nom}`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+              {isClient ? null : (
+                <ListeDocuments
+                  fichiers={collecte.fichiers}
+                  libelleTableau={(onglet) => TAB_BY_KEY[onglet]?.label ?? onglet}
+                  onPreview={(f) => setPreviewFichier({ title: f.nom, dataUrl: f.dataUrl ?? null })}
+                  onSupprimer={editable ? (f) => setFichierToDelete(f.id) : undefined}
+                  onRemplacer={editable ? async (ancien, file) => {
+                    await joindreAuTableau(ancien.onglet, file);
+                    await deleteFichier(id, ancien.id);
+                  } : undefined}
+                />
               )}
             </TabsContent>
 
@@ -717,11 +898,31 @@ export function CollecteEditorPage() {
               const motifRenvoi = collecte.sections.find((section) => section.onglet === key)?.motifRenvoi ?? "";
               return (
                 <TabsContent key={key} value={key} className="m-0">
-                  <SectionHeader
-                    title={def.label}
-                    description={isClient ? (def.aide ?? "Tableau à compléter") : "Tableau de saisie · chiffres et justificatifs"}
-                  />
-                  <div className="space-y-3 p-2 sm:p-3">
+                  <div className="space-y-4 px-4 pb-5 pt-5 lg:px-6">
+                    {archivee && !isClient && (
+                      <div role="note" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#F3D98B] bg-[#FFFBEB] px-4 py-2.5 text-[13px] text-[#7A4A0E]">
+                        <Lock className="size-[18px] shrink-0 text-[#D97706]" aria-hidden="true" />
+                        <p className="min-w-0 flex-1">Collecte archivée : les lignes sont en lecture seule jusqu'au désarchivage.</p>
+                        {canManageCollaborateurs && (
+                          <button type="button" onClick={() => requestTab("__confirm_reopen__")} className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E9C46A] bg-white px-3 text-[12.5px] font-bold text-[#8A5A12] transition-colors hover:bg-[#FFF8E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <ArchiveRestore className="size-4" aria-hidden="true" /> Désarchiver pour modifier
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    <EnteteTableau
+                      sigle={sigleTableau(key)}
+                      famille={familleTableau(key)}
+                      titre={def.label}
+                      statut={sectionStatut(collecte, key)}
+                      majLe={(() => { const section = collecte.sections.find((x) => x.onglet === key); return section?.valideLe ?? section?.transmisLe ?? collecte.majLe; })()}
+                      nbLignes={collecte.lignes.filter((l) => l.onglet === key).length}
+                      total={totalEntete(def, collecte.lignes.filter((l) => l.onglet === key), rows.find((row) => row.onglet === key)?.total ?? null)}
+                      devise={symboleDevise}
+                      retour={isClient ? undefined : { libelle: `Checklist (${rows.length})`, onClick: () => requestTab("checklist") }}
+                    />
+                    {isClient && def.aide && <p className="text-[12.5px] text-[#64748B]">{def.aide}</p>}
+
                     {retainedDraft && tab === key && (
                       <p role="status" className="border-b border-warning/25 px-2 py-2 text-sm text-foreground">La demande a changé pendant votre saisie. Vos modifications restent affichées : enregistrez-les avant de quitter.</p>
                     )}
@@ -764,10 +965,16 @@ export function CollecteEditorPage() {
                         )}
                       </div>
                     )}
-                    {!preview && collecte.fichiers.some((fichier) => !fichier.onglet || fichier.onglet === key) && (
+                    {!preview && !def.module && (collecte.fichiers.some((fichier) => !fichier.onglet || fichier.onglet === key) || editableTab(key)) && (
                       <DocumentsDuTableau
                         fichiers={collecte.fichiers.filter((fichier) => !fichier.onglet || fichier.onglet === key)}
                         onPreview={(fichier) => setPreviewFichier({ title: fichier.nom, dataUrl: fichier.dataUrl ?? null })}
+                        onJoindre={editableTab(key) ? (file) => joindreAuTableau(key, file) : undefined}
+                        onRemplacer={editableTab(key) ? async (ancien, file) => {
+                          await joindreAuTableau(key, file);
+                          await deleteFichier(id, ancien.id);
+                        } : undefined}
+                        remplacable={(fichier) => fichier.onglet === key}
                       />
                     )}
                     {(() => {
@@ -835,30 +1042,14 @@ export function CollecteEditorPage() {
                           saveAndContinue={canRecap && editableTab(key) ? saveAndOpenRecap : undefined}
                           continueLabel="Enregistrer et voir le récap"
                           workflowActions={circuitDe(key, def)}
+                          enregistrementFige={archivee && canRecap}
                           exportActions={isClient ? undefined : <SectionExport collecte={collecte} section={key} societeNom={socNom} menu />}
                           exportButtons={isClient ? undefined : <SectionExport collecte={collecte} section={key} societeNom={socNom} toolbar />}
                           flagged={
                             !inRecap && showFlagsFor(key) ? hl : undefined
                           }
                           devise={collecte.devise}
-                          onJoindre={async (file) => {
-                            const image = file.type.startsWith("image/");
-                            if (!image && file.size > MAX_PIECE_LIGNE) {
-                              toast.error("Fichier trop volumineux (8 Mo maximum).");
-                              throw new Error("trop volumineux");
-                            }
-                            let dataUrl = await readFileAsDataUrl(file);
-                            if (estImageDataUrl(dataUrl)) dataUrl = await alleger(dataUrl);
-                            const cree = await joindreFichier(id, {
-                              onglet: key,
-                              nom: file.name,
-                              format: fileExtension(file.name),
-                              taille: formatFileSize(file.size),
-                              dataUrl,
-                            });
-                            toast.success("Pièce jointe ajoutée");
-                            return { id: cree.id, nom: cree.nom };
-                          }}
+                          onJoindre={(file) => joindreAuTableau(key, file)}
                           onVoirPiece={(fichierId) => {
                             const f = collecte.fichiers.find((x) => x.id === fichierId);
                             if (f?.dataUrl) setPreviewFichier({ title: f.nom, dataUrl: f.dataUrl });
@@ -888,6 +1079,24 @@ export function CollecteEditorPage() {
                 <SectionHeader
                   title="Historique"
                   description="Actions enregistrées pour cette collecte"
+                  action={journal && journal.length > 0 ? (
+                    <div role="group" aria-label="Filtrer l'historique" className="flex flex-wrap items-center gap-2">
+                      {FILTRES_JOURNAL.map((filtre) => (
+                        <button
+                          key={filtre.cle}
+                          type="button"
+                          aria-pressed={filtreJournal === filtre.cle}
+                          onClick={() => setFiltreJournal(filtre.cle)}
+                          className={cn(
+                            "inline-flex h-8 items-center rounded-lg border px-3 text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            filtreJournal === filtre.cle ? "border-[#0D2142] bg-[#0D2142] text-white" : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#CBD5E1]",
+                          )}
+                        >
+                          {filtre.libelle}
+                        </button>
+                      ))}
+                    </div>
+                  ) : undefined}
                 />
                 {journalLoading ? (
                   <p className="px-4 py-4 text-sm text-muted-foreground">
@@ -920,23 +1129,30 @@ export function CollecteEditorPage() {
                     />
                   </div>
                 ) : (
-                  <div className="px-5 py-4">
-                    {groupeParJour(journal).map((jour) => (
-                      <section key={jour.cle} aria-label={jour.libelle} className="mb-4 last:mb-0">
-                        <h3 className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{jour.libelle}</h3>
-                        <ol className="relative ml-1.5 space-y-3.5 border-l border-border pl-5">
-                          {jour.entrees.map((entry) => (
-                            <li key={entry.id} className="relative">
-                              <span aria-hidden="true" className={cn("absolute -left-[26px] top-[5px] size-[9px] rounded-full border-2 bg-card", tonJournal(entry.label))} />
-                              <p className="text-sm font-semibold text-foreground">{entry.label}</p>
-                              <p className="text-xs text-muted-foreground">
-                                {entry.actor} · {new Date(entry.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
-                              </p>
-                            </li>
-                          ))}
+                  <div className="px-4 pb-5 pt-3 lg:px-6">
+                    {groupeParJour(journal.filter((entry) => FILTRES_JOURNAL.find((x) => x.cle === filtreJournal)!.test(entry))).map((jour) => (
+                      <section key={jour.cle} aria-label={jour.libelle} className="mb-5 last:mb-0">
+                        <h3 className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#94A3B8]">{jour.libelle}</h3>
+                        <ol className="space-y-4">
+                          {jour.entrees.map((entry) => {
+                            const [titre, ...suite] = entry.label.split(" — ");
+                            return (
+                              <li key={entry.id} className="relative pl-6">
+                                <span aria-hidden="true" className={cn("absolute left-0 top-[4px] size-[11px] rounded-full border-2 bg-white", /valid/i.test(entry.label) ? "border-[#10B981]" : tonJournal(entry.label))} />
+                                <p className="text-[14px] font-semibold text-[#0D2142]">{titre}</p>
+                                {suite.length > 0 && <p className="mt-0.5 text-[13px] text-[#334155]">{suite.join(" — ")}</p>}
+                                <p className="mt-0.5 text-[12px] text-[#94A3B8]">
+                                  {entry.actor} · le {formatDate(entry.at)} à {new Date(entry.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                                </p>
+                              </li>
+                            );
+                          })}
                         </ol>
                       </section>
                     ))}
+                    {journal.filter((entry) => FILTRES_JOURNAL.find((x) => x.cle === filtreJournal)!.test(entry)).length === 0 && (
+                      <p className="text-[14px] text-[#64748B]">Aucune action de ce type pour cette collecte.</p>
+                    )}
                   </div>
                 )}
               </TabsContent>
@@ -1092,6 +1308,14 @@ export function CollecteEditorPage() {
 }
 
 /** Couleur du point d'une action de l'historique : or pour une transmission, terracotta pour un renvoi, marine sinon. */
+/** Filtres de l'historique : d'après le libellé enregistré par le journal. */
+const FILTRES_JOURNAL = [
+  { cle: "tout", libelle: "Tout", test: () => true },
+  { cle: "transmissions", libelle: "Transmissions", test: (e: CollecteJournalEntry) => /transmis/i.test(e.label) },
+  { cle: "relances", libelle: "Relances", test: (e: CollecteJournalEntry) => /relanc/i.test(e.label) },
+  { cle: "validations", libelle: "Validations", test: (e: CollecteJournalEntry) => /valid/i.test(e.label) },
+] as const;
+
 function tonJournal(label: string): string {
   if (/renvoy/i.test(label)) return "border-[#A8402B]";
   if (/transmis/i.test(label)) return "border-accent";
@@ -1126,11 +1350,11 @@ function SectionHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-14 flex-wrap items-center gap-2 border-b-[3px] border-double border-border bg-card px-5 py-3">
+    <div className="flex flex-wrap items-start gap-3 bg-card px-4 pb-1 pt-5 lg:px-6">
       <div className="min-w-0 flex-1">
-        <h2 className="font-serif text-xl font-semibold leading-tight text-primary">{title}</h2>
+        <h2 className="text-[19px] font-bold leading-tight tracking-[-0.02em] text-[#0D2142]">{title}</h2>
         {description && (
-          <p className="max-w-3xl text-[12.5px] leading-snug text-muted-foreground">{description}</p>
+          <p className="mt-0.5 max-w-3xl text-[13px] leading-snug text-[#64748B]">{description}</p>
         )}
       </div>
       {action}
@@ -1138,39 +1362,321 @@ function SectionHeader({
   );
 }
 
+/** Total affiché en tête d'un tableau : le TTC quand le tableau en calcule un (achats, ventes), sinon le total de la checklist. */
+function totalEntete(def: TabDef, lignes: CollecteFull["lignes"], total: number | null): number | null {
+  if (!def.columns.some((c) => c.key === "montant_ttc") || lignes.length === 0) return total;
+  const derivees = def.derive ? def.derive(lignes.map((l) => l.data)) : lignes.map((l) => l.data);
+  return derivees.reduce((somme, r) => somme + cellNumber(r.montant_ttc), 0);
+}
+
+const PASTILLE_TABLEAU: Record<SectionStatut, { classe: string; point: string }> = {
+  brouillon: { classe: "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]", point: "bg-[#94A3B8]" },
+  transmis: { classe: "border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1]", point: "bg-[#0EA5E9]" },
+  a_corriger: { classe: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]", point: "bg-[#F59E0B]" },
+  valide: { classe: "border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]", point: "bg-[#10B981]" },
+  archive: { classe: "border-[#E2E8F0] bg-[#F1F5F9] text-[#64748B]", point: "bg-[#94A3B8]" },
+};
+
+/** En-tête d'un tableau (maquette) : sigle, retour à la checklist et famille, titre avec son état et sa mise à jour ; lignes et total à droite. */
+function EnteteTableau({ sigle, famille, titre, statut, majLe, nbLignes, total, devise, retour }: {
+  sigle: string;
+  famille: string;
+  titre: string;
+  statut: SectionStatut;
+  majLe: string;
+  nbLignes: number;
+  total: number | null;
+  devise: string;
+  retour?: { libelle: string; onClick: () => void };
+}) {
+  const pastille = PASTILLE_TABLEAU[statut];
+  return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-[#E6EBF1] bg-card px-5 py-4 shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
+      <span aria-hidden="true" className="grid size-[52px] shrink-0 place-items-center rounded-xl bg-[#0D2142] text-[13px] font-bold tracking-wide text-accent">
+        {sigle}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2 text-[12px]">
+          {retour && (
+            <>
+              <button
+                type="button"
+                onClick={retour.onClick}
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[13px] font-semibold text-[#0D2142] transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ArrowLeft className="size-3.5" aria-hidden="true" /> {retour.libelle}
+              </button>
+              <span className="text-[#CBD5E1]" aria-hidden="true">/</span>
+            </>
+          )}
+          <span className="font-bold uppercase tracking-[0.1em] text-[#94A3B8]">{famille}</span>
+        </div>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0D2142]">{titre}</h2>
+          <span className={cn("inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[13px] font-semibold", pastille.classe)}>
+            <span aria-hidden="true" className={cn("size-1.5 rounded-full", pastille.point)} />
+            {SECTION_STATUT_LABELS[statut]}
+          </span>
+          <span className="text-[13px] text-[#94A3B8]">· Màj {formatDate(majLe)}</span>
+        </div>
+      </div>
+      <dl className="ml-auto flex shrink-0 divide-x divide-[#EEF2F6] rounded-xl border border-[#E6EBF1] bg-white">
+        <div className="px-5 py-2.5 text-center">
+          <dt className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#94A3B8]">Lignes</dt>
+          <dd className="mt-1 text-[18px] font-bold tabular-nums text-[#0D2142]">{nbLignes}</dd>
+        </div>
+        <div className="px-5 py-2.5 text-right">
+          <dt className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#94A3B8]">Total tableau</dt>
+          <dd className="mt-1 whitespace-nowrap text-[18px] font-bold tabular-nums text-[#0D2142]">
+            {total == null ? "—" : total.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+            <span className="ml-1 text-[11px] font-bold uppercase text-[#64748B]">{devise}</span>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+/** Pièces justificatives liées au tableau (maquette) : une ligne par pièce avec Aperçu, Télécharger et Remplacer ; sinon, de quoi en joindre une. */
 function DocumentsDuTableau({
   fichiers,
   onPreview,
+  onJoindre,
+  onRemplacer,
+  remplacable,
 }: {
   fichiers: CollecteFull["fichiers"];
   onPreview: (fichier: CollecteFull["fichiers"][number]) => void;
+  onJoindre?: (file: File) => Promise<unknown>;
+  onRemplacer?: (ancien: CollecteFull["fichiers"][number], file: File) => Promise<void>;
+  remplacable: (fichier: CollecteFull["fichiers"][number]) => boolean;
 }) {
+  const champ = useRef<HTMLInputElement>(null);
+  const [cible, setCible] = useState<CollecteFull["fichiers"][number] | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const bouton = "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent px-3 text-[13.5px] font-semibold text-[#334155] transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 [&_svg]:size-4 [&_svg]:text-[#64748B]";
+  const choisir = (fichier: CollecteFull["fichiers"][number] | null) => {
+    setCible(fichier);
+    champ.current?.click();
+  };
   return (
-    <section aria-label="Pièces liées au tableau" className="rounded-lg border border-border bg-muted/20 px-3 py-2.5">
-      <div className="mb-2 flex items-center gap-2">
-        <Paperclip className="size-4 text-primary" aria-hidden="true" />
-        <h3 className="text-xs font-semibold text-foreground">Pièces liées à ce tableau</h3>
-        <span className="text-[11px] tabular-nums text-muted-foreground">{fichiers.length}</span>
+    <section aria-label="Pièces liées au tableau" className="divide-y divide-[#EEF2F6] rounded-2xl border border-[#E6EBF1] bg-card">
+      <input
+        ref={champ}
+        type="file"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          setEnvoi(true);
+          const action = cible && onRemplacer ? onRemplacer(cible, file) : onJoindre?.(file);
+          void Promise.resolve(action).catch(() => {}).finally(() => setEnvoi(false));
+        }}
+      />
+      {fichiers.length === 0 ? (
+        <div className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B]">
+            <FileText className="size-[18px]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#94A3B8]">Pièce justificative liée</p>
+            <p className="text-[14px] text-[#64748B]">Aucune pièce jointe à ce tableau.</p>
+          </div>
+          {onJoindre && (
+            <button type="button" className={cn(bouton, "h-9 border-[#E2E8F0] bg-white")} disabled={envoi} onClick={() => choisir(null)}>
+              <Paperclip aria-hidden="true" /> {envoi ? "Envoi…" : "Joindre un fichier"}
+            </button>
+          )}
+        </div>
+      ) : (
+        fichiers.map((fichier) => (
+          <div key={fichier.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B]">
+              <FileText className="size-[18px]" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#94A3B8]">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-[#10B981]" />
+                {fichier.onglet ? "Pièce justificative liée" : "Pièce de la collecte"}
+                {fichier.format && <span className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-px font-mono text-[10.5px] tracking-normal text-[#475569]">{fichier.format.toUpperCase()}</span>}
+              </p>
+              <p className="truncate text-[15px] font-semibold text-[#0D2142]" title={fichier.nom}>{fichier.nom}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#E6EBF1] bg-[#F8FAFC] p-1">
+              {fichier.dataUrl && (
+                <>
+                  <button type="button" className={cn(bouton, "border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(13,33,66,0.06)] [&_svg]:text-[#B8862F]")} onClick={() => onPreview(fichier)}>
+                    <Eye aria-hidden="true" /> Aperçu
+                  </button>
+                  <button type="button" className={bouton} onClick={() => downloadDataUrl(fichier.dataUrl!, fichier.nom)}>
+                    <Download aria-hidden="true" /> Télécharger
+                  </button>
+                </>
+              )}
+              {onRemplacer && remplacable(fichier) && (
+                <button type="button" className={bouton} disabled={envoi} onClick={() => choisir(fichier)} aria-label={`Remplacer ${fichier.nom}`}>
+                  <Paperclip aria-hidden="true" /> {envoi && cible?.id === fichier.id ? "Envoi…" : "Remplacer"}
+                </button>
+              )}
+            </div>
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
+
+/** Documents de la collecte (maquette) : une carte, une ligne par pièce avec son tableau lié et sa date ; Aperçu, Télécharger, Remplacer et Supprimer. */
+function ListeDocuments({
+  fichiers,
+  libelleTableau,
+  onPreview,
+  onSupprimer,
+  onRemplacer,
+}: {
+  fichiers: CollecteFull["fichiers"];
+  libelleTableau: (onglet: string) => string;
+  onPreview: (fichier: CollecteFull["fichiers"][number]) => void;
+  onSupprimer?: (fichier: CollecteFull["fichiers"][number]) => void;
+  onRemplacer?: (ancien: CollecteFull["fichiers"][number], file: File) => Promise<void>;
+}) {
+  const champ = useRef<HTMLInputElement>(null);
+  const [cible, setCible] = useState<CollecteFull["fichiers"][number] | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const icone = "grid size-8 shrink-0 place-items-center rounded-lg text-[#94A3B8] transition-colors hover:bg-[#F1F5F9] hover:text-[#0D2142] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  if (fichiers.length === 0) {
+    return (
+      <div className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-[#E6EBF1] bg-white px-4 py-3 lg:mx-6">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#F3E3BF] bg-[#FFF8E6] text-[#B8862F]"><Paperclip className="size-[18px]" aria-hidden="true" /></span>
+        <div>
+          <p className="text-[15px] font-semibold text-[#0D2142]">Aucun document déposé</p>
+          <p className="mt-0.5 text-[13.5px] text-[#64748B]">Ajoutez un scan ou un PDF en complément des tableaux chiffrés.</p>
+        </div>
       </div>
-      <ul className="flex flex-wrap gap-2">
-        {fichiers.map((fichier) => (
-          <li key={fichier.id} className="flex min-w-0 items-center gap-2 rounded-md border border-border bg-card px-2 py-1.5">
-            <FileIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="max-w-56 truncate text-xs font-medium" title={fichier.nom}>{fichier.nom}</span>
-            {fichier.dataUrl && (
-              <>
-                <Button type="button" variant="ghost" size="sm" className="h-8 px-2" onClick={() => onPreview(fichier)}>
-                  Aperçu
-                </Button>
-                <Button type="button" variant="ghost" size="sm" className="h-8 px-2" onClick={() => downloadDataUrl(fichier.dataUrl!, fichier.nom)}>
-                  Télécharger
-                </Button>
-              </>
-            )}
+    );
+  }
+  return (
+    <div className="px-4 pb-5 pt-3 lg:px-6">
+      <input
+        ref={champ}
+        type="file"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file || !cible || !onRemplacer) return;
+          setEnvoi(true);
+          void onRemplacer(cible, file).catch(() => {}).finally(() => setEnvoi(false));
+        }}
+      />
+      <ul className="divide-y divide-[#EEF2F6] overflow-hidden rounded-2xl border border-[#E6EBF1] bg-white">
+        {fichiers.map((f) => (
+          <li key={f.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg border border-[#F3E3BF] bg-[#FFF8E6] text-[#B8862F]">
+              <FileText className="size-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13.5px] font-semibold text-[#0D2142]" title={f.nom}>{f.nom}</p>
+              <p className="truncate text-[12px] text-[#64748B]" title={`${f.taille || "—"} · déposé par ${f.deposePar || "?"}`}>
+                {f.onglet ? `Lié au tableau « ${libelleTableau(f.onglet)} »` : "Pièce générale de la collecte"} · {formatDate(f.creeLe)}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              {f.dataUrl && (
+                <>
+                  <button type="button" onClick={() => onPreview(f)} className={icone} aria-label={`Aperçu de ${f.nom}`}>
+                    <Eye className="size-4" aria-hidden="true" />
+                  </button>
+                  <button type="button" onClick={() => downloadDataUrl(f.dataUrl!, f.nom)} className={icone} aria-label={`Télécharger ${f.nom}`}>
+                    <Download className="size-4" aria-hidden="true" />
+                  </button>
+                </>
+              )}
+              {onRemplacer && (
+                <button
+                  type="button"
+                  disabled={envoi}
+                  onClick={() => {
+                    setCible(f);
+                    champ.current?.click();
+                  }}
+                  aria-label={`Remplacer ${f.nom}`}
+                  className="mx-1 inline-flex h-8 items-center rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12.5px] font-semibold text-[#0D2142] transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                >
+                  {envoi && cible?.id === f.id ? "Envoi…" : "Remplacer"}
+                </button>
+              )}
+              {onSupprimer && (
+                <button type="button" onClick={() => onSupprimer(f)} className={cn(icone, "hover:text-destructive")} aria-label={`Supprimer ${f.nom}`}>
+                  <Trash2 className="size-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
           </li>
         ))}
       </ul>
-    </section>
+    </div>
+  );
+}
+
+/** Renvoi de la collecte au client (même fenêtre que « Renvoyer au client » d'un tableau) : le motif dit ce qu'il doit corriger ou compléter. */
+function RenvoiCollecteDialog({ open, onOpenChange, titre, onRenvoyer }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  titre: string;
+  onRenvoyer: (motif: string) => Promise<void>;
+}) {
+  const [motif, setMotif] = useState("");
+  const [occupe, setOccupe] = useState(false);
+  const fermer = (o: boolean) => {
+    if (occupe) return;
+    onOpenChange(o);
+    if (!o) setMotif("");
+  };
+  return (
+    <Dialog open={open} onOpenChange={fermer}>
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-lg p-4 sm:p-6">
+        <DialogHeader>
+          <DialogTitle>Renvoyer « {titre} » au client</DialogTitle>
+          <DialogDescription>Dites au client ce qu'il doit corriger ou compléter. Les tableaux reçus redeviennent modifiables pour lui.</DialogDescription>
+        </DialogHeader>
+        <Textarea
+          autoFocus
+          value={motif}
+          onChange={(e) => setMotif(e.target.value)}
+          rows={4}
+          placeholder="Ex. : il manque les chèques du 15 au 20 janvier ; le montant du bordereau 255558 est à vérifier."
+          aria-label="Motif du renvoi"
+        />
+        <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" disabled={occupe} onClick={() => fermer(false)}>
+            Annuler
+          </Button>
+          <Button
+            type="button"
+            variant="ledger"
+            disabled={occupe || !motif.trim()}
+            onClick={() => {
+              setOccupe(true);
+              void onRenvoyer(motif.trim())
+                .then(() => {
+                  setMotif("");
+                  onOpenChange(false);
+                })
+                .catch(() => {})
+                .finally(() => setOccupe(false));
+            }}
+          >
+            Renvoyer au client
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -1181,12 +1687,15 @@ function SectionExport({
   societeNom,
   menu = false,
   toolbar = false,
+  nav = false,
 }: {
   collecte: Parameters<typeof printCollecteSection>[0];
   section: string;
   societeNom: string;
   menu?: boolean;
   toolbar?: boolean;
+  /** Boutons encadrés de la barre des sections (maquette). */
+  nav?: boolean;
 }) {
   // Excel et PDF s'ouvrent d'abord en aperçu ; le téléchargement se fait depuis la fenêtre d'aperçu.
   const exportExcel = () => useApercuExport.getState().ouvrir({ format: "excel", collecte, section, societeNom });
@@ -1200,6 +1709,20 @@ function SectionExport({
       <DropdownMenuItem onSelect={print}><Printer className="size-4" aria-hidden="true" /> Imprimer</DropdownMenuItem>
     </>
   );
+
+  if (nav || toolbar) {
+    // Barre d'un tableau : boutons texte sans cadre (maquette) ; barre des sections : boutons encadrés.
+    const bouton = toolbar
+      ? "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium text-[#475569] transition-colors hover:bg-[#F1F5F9] hover:text-[#0D2142] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-[#64748B]"
+      : "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-card px-3 text-[12.5px] font-semibold text-[#0D2142] transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-[#B8862F]";
+    return (
+      <>
+        <button type="button" className={bouton} onClick={exportExcel}><Download aria-hidden="true" /> Excel</button>
+        <button type="button" className={bouton} onClick={exportPdf}><FileText aria-hidden="true" /> PDF</button>
+        <button type="button" className={bouton} onClick={print}><Printer aria-hidden="true" /> Imprimer</button>
+      </>
+    );
+  }
 
   const buttons = (
     <>

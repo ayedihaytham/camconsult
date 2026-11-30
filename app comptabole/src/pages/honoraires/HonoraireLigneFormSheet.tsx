@@ -1,19 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Download, Paperclip, Trash2, Upload } from "lucide-react";
-import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Download, Paperclip, Trash2, X } from "lucide-react";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -25,8 +13,10 @@ import { AmountInput } from "@/components/common/AmountInput";
 import { round3 } from "@/lib/amount";
 import { downloadDataUrl, fileExtension, formatFileSize, readFileAsDataUrl } from "@/lib/file";
 import { suggestLibelle } from "@/lib/honoraires/labels";
+import { cn } from "@/lib/utils";
 import { useHonoraires, type HonoraireLigneInput } from "@/store/honoraires";
 import { HONORAIRE_TYPE_LABELS, type HonoraireLigne, type HonoraireType } from "@/types";
+import { demanderConfirmation } from "@/components/common/ConfirmationGlobale";
 
 interface Props {
   open: boolean;
@@ -35,10 +25,16 @@ interface Props {
   ligne?: HonoraireLigne | null;
   /** Rejette en cas d'échec (le formulaire reste ouvert, la saisie est conservée). */
   onSubmit: (data: HonoraireLigneInput) => void | Promise<void>;
+  /** Affichage seulement : « Sidi Bouzid Énergie · SOC-012 » en tête de la fenêtre. */
+  societeNom?: string;
+  societeCode?: string;
 }
 
 /** Limite de la pièce jointe (base64 ≈ ×1,37 côté serveur, plafonné à ~8 Mo de fichier). */
 const MAX_PIECE_BYTES = 8 * 1024 * 1024;
+
+/** Raccourcis du champ « Nature » : remplissent simplement le champ texte. */
+const NATURES_RAPIDES = ["TVA", "IS", "CNSS", "RS", "TCL"];
 
 const empty = (societeId: string): HonoraireLigneInput => ({
   societeId,
@@ -55,12 +51,77 @@ const empty = (societeId: string): HonoraireLigneInput => ({
   note: "",
 });
 
+const fmt = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+// Gabarit de la maquette : champs de 48 px, coins de 12 px, texte 16 px.
+const champ =
+  "h-12 w-full rounded-xl border border-[#DCE3EC] bg-white px-4 text-[16px] text-primary shadow-none outline-none transition-colors placeholder:text-[#94A3B8] focus-visible:border-accent focus-visible:ring-0 focus-visible:shadow-[0_0_0_3px_hsl(var(--accent)/0.18)]";
+const libelle = "mb-2 block text-[15px] font-semibold text-[#334155]";
+
+function Section({
+  numero,
+  titre,
+  aside,
+  ton,
+  children,
+}: {
+  numero: number;
+  titre: string;
+  aside?: ReactNode;
+  ton: "neutre" | "or" | "blanc";
+  children: ReactNode;
+}) {
+  return (
+    <section
+      className={cn(
+        "rounded-[14px] border px-5 pb-5 pt-[18px]",
+        ton === "neutre" && "border-[#E6EBF2] bg-[#F9FAFC]",
+        ton === "or" && "border-[#F1E2C4] bg-[#FFFAF1]",
+        ton === "blanc" && "border-[#E6EBF2] bg-white",
+      )}
+    >
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h3 className="flex items-center gap-3 text-[17px] font-bold text-primary">
+          <span
+            className={cn(
+              "grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-bold",
+              ton === "neutre" && "bg-primary text-white",
+              ton === "or" && "bg-accent text-primary",
+              ton === "blanc" && "bg-[#E8EDF4] text-primary",
+            )}
+            aria-hidden="true"
+          >
+            {numero}
+          </span>
+          {titre}
+        </h3>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function ChampMontant({ id, label, value, onValueChange }: { id: string; label: string; value: number; onValueChange: (n: number) => void }) {
+  return (
+    <div>
+      <label htmlFor={id} className={libelle}>{label}</label>
+      <div className="relative">
+        <AmountInput id={id} value={value} onValueChange={onValueChange} className={cn(champ, "pr-12 tabular-nums")} />
+        <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-[#94A3B8]">DT</span>
+      </div>
+    </div>
+  );
+}
+
 export function HonoraireLigneFormSheet({
   open,
   onOpenChange,
   societeId,
   ligne,
   onSubmit,
+  societeNom,
+  societeCode,
 }: Props) {
   const isEdit = Boolean(ligne);
   const fetchPiece = useHonoraires((st) => st.fetchPiece);
@@ -133,202 +194,250 @@ export function HonoraireLigneFormSheet({
     });
   }
 
+  /** « Réutiliser la suggestion auto » : revient au libellé calculé et le laisse de nouveau suivre type, nature et période. */
+  function reutiliserSuggestion() {
+    setLibelleTouched(false);
+    setV((s) => ({ ...s, libelle: suggestLibelle(s.type, s.nature, s.periode) }));
+  }
+
+  const total = round3(v.montantDeclaration + v.honoraire);
+  const reste = round3(v.montantDeclaration + v.honoraire - v.reglement);
+  const entete = [societeNom, societeCode].filter(Boolean).join(" · ");
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="sm:max-w-lg">
-        <SheetHeader>
-          <SheetTitle>{isEdit ? "Modifier la ligne" : "Nouvelle ligne"}</SheetTitle>
-          <SheetDescription>
-            Une déclaration traitée pour cette société — le libellé se
-            suggère automatiquement, mais reste modifiable.
-          </SheetDescription>
-        </SheetHeader>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className="honoraires-reduit flex max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-[756px] flex-col gap-0 overflow-hidden rounded-[22px] border-0 bg-white p-0 shadow-[0_30px_80px_-20px_rgba(10,26,51,0.55)] [&>button:last-child]:hidden"
+      >
+        {/* En-tête marine */}
+        <div className="relative shrink-0 bg-[#0D2142] px-8 pb-5 pt-6">
+          {entete && <p className="mb-1.5 text-[14px] font-bold text-accent">{entete}</p>}
+          <DialogTitle className="text-[26px] font-bold leading-tight tracking-[-0.01em] text-white">
+            {isEdit ? "Modifier la ligne" : "Nouvelle ligne"}
+          </DialogTitle>
+          <DialogDescription className="mt-1.5 text-[15px] text-[#C9D5E3]">
+            Remplissez simplement les étapes ci-dessous — le libellé et le solde se calculent automatiquement.
+          </DialogDescription>
+          <DialogClose className="absolute right-6 top-6 grid size-9 place-items-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <X className="size-5" aria-hidden="true" />
+            <span className="sr-only">Fermer</span>
+          </DialogClose>
+        </div>
 
-        <SheetBody className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Type</Label>
-              <Select
-                value={v.type}
-                onValueChange={(val) => set("type", val as HonoraireType)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(HONORAIRE_TYPE_LABELS).map(([key, label]) => (
-                    <SelectItem key={key} value={key}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Période</Label>
-              <Input
-                value={v.periode}
-                onChange={(e) => set("periode", e.target.value)}
-                placeholder="Ex. Avril 2026, T1 2026, 2025…"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>Nature (optionnel)</Label>
-            <Input
-              value={v.nature}
-              onChange={(e) => set("nature", e.target.value)}
-              placeholder="Ex. CNSS, IS, TVA…"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>Libellé affiché</Label>
-            <Input
-              value={v.libelle}
-              onChange={(e) => {
-                setLibelleTouched(true);
-                set("libelle", e.target.value);
-              }}
-              placeholder="Ex. AP 01-2025"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Réf. CNSS</Label>
-              <Input value={v.cnss} onChange={(e) => set("cnss", e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>N° Quittance</Label>
-              <Input
-                value={v.numQuittance}
-                onChange={(e) => set("numQuittance", e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
-            <div className="space-y-1.5">
-              <Label>Montant déclaration</Label>
-              <AmountInput
-                value={v.montantDeclaration}
-                onValueChange={(n) => set("montantDeclaration", n)}
-                className="text-right tabular-nums"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Honoraire</Label>
-              <AmountInput
-                value={v.honoraire}
-                onValueChange={(n) => set("honoraire", n)}
-                className="text-right tabular-nums"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Règlement reçu</Label>
-              <AmountInput
-                value={v.reglement}
-                onValueChange={(n) => set("reglement", n)}
-                className="text-right tabular-nums"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="honoraire-date-reglement">Date du règlement</Label>
-              <Input
-                id="honoraire-date-reglement"
-                type="date"
-                value={v.dateReglement ?? ""}
-                onChange={(e) => set("dateReglement", e.target.value || null)}
-              />
-            </div>
-          </div>
-          <div className="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm">
-            <span className="text-muted-foreground">Total de la ligne (déclaration + honoraire)</span>
-            <span className="font-semibold tabular-nums">
-              {round3(v.montantDeclaration + v.honoraire).toLocaleString("fr-FR", {
-                minimumFractionDigits: 3,
-                maximumFractionDigits: 3,
-              })}
-            </span>
-          </div>
-          <div className="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm">
-            <span className="text-muted-foreground">Reste sur cette ligne (total − règlement)</span>
-            <span className="font-semibold tabular-nums">
-              {round3(v.montantDeclaration + v.honoraire - v.reglement).toLocaleString("fr-FR", {
-                minimumFractionDigits: 3,
-                maximumFractionDigits: 3,
-              })}
-            </span>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>Note</Label>
-            <Textarea
-              rows={2}
-              value={v.note}
-              onChange={(e) => set("note", e.target.value)}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>Pièce jointe (facultatif)</Label>
-            {pieceNom ? (
-              <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
-                <Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">{pieceNom}</p>
-                  {pieceTaille && <p className="text-xs text-muted-foreground">{pieceTaille}</p>}
-                </div>
-                <Button type="button" variant="outline" size="sm" onClick={openPiece}>
-                  <Download className="h-3.5 w-3.5" />
-                  Ouvrir
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  aria-label="Retirer la pièce jointe"
-                  onClick={() => setV((s) => ({ ...s, pieceDataUrl: null, pieceNom: "", pieceFormat: "", pieceTaille: "" }))}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
+        {/* Étapes */}
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-8 py-7">
+          <Section numero={1} titre="Type & description de la déclaration" ton="neutre" aside={<span className="text-[14px] text-[#94A3B8]">Champs principaux</span>}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <span className={libelle} id="honoraire-type-label">Type</span>
+                <Select value={v.type} onValueChange={(val) => set("type", val as HonoraireType)}>
+                  <SelectTrigger aria-labelledby="honoraire-type-label" className={cn(champ, "justify-between")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(HONORAIRE_TYPE_LABELS).map(([key, label]) => (
+                      <SelectItem key={key} value={key}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-            ) : (
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-input px-3 py-3 text-sm text-muted-foreground transition-colors hover:border-accent/50 hover:bg-secondary/40">
-                <Upload className="h-4 w-4" />
-                Choisir un fichier depuis l'ordinateur (PDF, image, Excel… 8 Mo max)
-                <input type="file" className="hidden" onChange={pickPiece} />
-              </label>
-            )}
-          </div>
-        </SheetBody>
+              <div>
+                <label htmlFor="honoraire-periode" className={libelle}>Période</label>
+                <input
+                  id="honoraire-periode"
+                  value={v.periode}
+                  onChange={(e) => set("periode", e.target.value)}
+                  placeholder="Ex. Avril 2026, T1 2026, 2025…"
+                  className={champ}
+                />
+              </div>
+            </div>
 
-        <SheetFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Annuler
-          </Button>
-          <Button
-            type="button"
-            variant="ledger"
-            disabled={saving}
-            onClick={async () => {
-              setSaving(true);
-              try {
-                await onSubmit(v);
-                onOpenChange(false);
-              } catch {
-                // le store a déjà affiché l'erreur : on garde la saisie et la pièce
-              } finally {
-                setSaving(false);
-              }
-            }}
+            <div className="mt-4">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="honoraire-nature" className="text-[15px] font-semibold text-[#334155]">
+                  Nature de l'impôt ou cotisation <span className="font-normal text-[#94A3B8]">(optionnel)</span>
+                </label>
+                <div className="flex gap-1.5" role="group" aria-label="Natures fréquentes">
+                  {NATURES_RAPIDES.map((n) => {
+                    const actif = v.nature.trim().toUpperCase() === n;
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        aria-pressed={actif}
+                        onClick={() => set("nature", n)}
+                        className={cn(
+                          "h-8 rounded-lg border px-2.5 text-[13px] font-bold transition-colors",
+                          actif ? "border-primary bg-primary text-white" : "border-[#DCE3EC] bg-white text-[#334155] hover:border-primary/40",
+                        )}
+                      >
+                        {n}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <input
+                id="honoraire-nature"
+                value={v.nature}
+                onChange={(e) => set("nature", e.target.value)}
+                placeholder="Ex. CNSS, IS, TVA…"
+                className={champ}
+              />
+            </div>
+
+            <div className="mt-4">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="honoraire-libelle" className="text-[15px] font-semibold text-[#334155]">Libellé affiché dans le tableau</label>
+                <button type="button" onClick={reutiliserSuggestion} className="text-[14px] font-semibold text-[#B7791F] hover:underline">
+                  Réutiliser la suggestion auto
+                </button>
+              </div>
+              <input
+                id="honoraire-libelle"
+                value={v.libelle}
+                onChange={(e) => {
+                  setLibelleTouched(true);
+                  set("libelle", e.target.value);
+                }}
+                placeholder="Ex. AP 01-2025"
+                className={champ}
+              />
+            </div>
+          </Section>
+
+          <Section
+            numero={2}
+            titre="Montants & règlement (en DT)"
+            ton="or"
+            aside={
+              <button
+                type="button"
+                onClick={() => set("reglement", total)}
+                disabled={total <= 0}
+                className="h-9 rounded-lg border border-[#E8C98F] bg-[#FFF4DD] px-3.5 text-[14px] font-bold text-primary transition-colors hover:bg-[#FDEBC6] disabled:opacity-50"
+              >
+                Tout marquer réglé ({fmt(total)} DT)
+              </button>
+            }
           >
-            {saving ? "Enregistrement…" : isEdit ? "Enregistrer" : "Ajouter la ligne"}
-          </Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <ChampMontant id="honoraire-montant" label="Montant déclaration" value={v.montantDeclaration} onValueChange={(n) => set("montantDeclaration", n)} />
+              <ChampMontant id="honoraire-honoraire" label="Honoraire cabinet" value={v.honoraire} onValueChange={(n) => set("honoraire", n)} />
+              <ChampMontant id="honoraire-reglement" label="Règlement reçu" value={v.reglement} onValueChange={(n) => set("reglement", n)} />
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-[#E6EBF2] bg-white px-5 py-4">
+              <div className="pr-6 sm:border-r sm:border-[#E6EBF2]">
+                <p className="text-[14px] text-[#64748B]">Total ligne</p>
+                <p className="mt-0.5 text-[18px] font-bold tabular-nums text-primary">{fmt(total)} DT</p>
+              </div>
+              <div>
+                <p className={cn("text-[14px]", reste > 0 ? "text-[#B7791F]" : "text-[#64748B]")}>Reste à payer (Solde)</p>
+                <p className={cn("mt-0.5 text-[18px] font-bold tabular-nums", reste > 0 ? "text-[#D98A12]" : "text-[#15803D]")}>{fmt(reste)} DT</p>
+              </div>
+              <div className="ml-auto flex items-center gap-3">
+                <label htmlFor="honoraire-date-reglement" className="text-[15px] text-[#475569]">Date du règlement :</label>
+                <input
+                  id="honoraire-date-reglement"
+                  type="date"
+                  value={v.dateReglement ?? ""}
+                  onChange={(e) => set("dateReglement", e.target.value || null)}
+                  className="h-12 rounded-xl border border-[#DCE3EC] bg-white px-4 text-[16px] text-primary outline-none focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_hsl(var(--accent)/0.18)]"
+                />
+              </div>
+            </div>
+          </Section>
+
+          <Section numero={3} titre="Références & pièce jointe" ton="blanc" aside={<span className="text-[14px] text-[#94A3B8]">Optionnel</span>}>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label htmlFor="honoraire-cnss" className={libelle}>Réf. CNSS</label>
+                <input id="honoraire-cnss" value={v.cnss} onChange={(e) => set("cnss", e.target.value)} placeholder="Si déclaration sociale" className={champ} />
+              </div>
+              <div>
+                <label htmlFor="honoraire-quittance" className={libelle}>N° Quittance</label>
+                <input id="honoraire-quittance" value={v.numQuittance} onChange={(e) => set("numQuittance", e.target.value)} placeholder="Ex. Q-26-0425" className={champ} />
+              </div>
+              <div>
+                <span className={libelle}>Pièce justificative</span>
+                {pieceNom ? (
+                  <div className="flex h-12 items-center gap-2 rounded-xl border border-[#E8C98F] bg-[#FFF8EA] pl-3.5 pr-1.5">
+                    <Paperclip className="size-4 shrink-0 text-[#B7791F]" aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-primary" title={pieceTaille ? `${pieceNom} · ${pieceTaille}` : pieceNom}>
+                      {pieceNom}
+                    </span>
+                    <button type="button" onClick={openPiece} aria-label="Ouvrir la pièce jointe" className="grid size-8 place-items-center rounded-lg text-[#64748B] hover:bg-white hover:text-primary">
+                      <Download className="size-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Retirer la pièce jointe"
+                      onClick={() => void demanderConfirmation({ titre: "Retirer la pièce jointe ?", message: "La pièce jointe sera retirée de cette ligne d'honoraires." }).then((ok) => { if (ok) setV((s) => ({ ...s, pieceDataUrl: null, pieceNom: "", pieceFormat: "", pieceTaille: "" })); })}
+                      className="grid size-8 place-items-center rounded-lg text-[#64748B] hover:bg-white hover:text-destructive"
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="flex h-12 cursor-pointer items-center gap-3 rounded-xl border border-[#E8C98F] bg-[#FFF8EA] px-4 text-[15px] font-semibold text-primary transition-colors hover:bg-[#FDEFD2]">
+                    <Paperclip className="size-4 shrink-0 text-[#B7791F]" aria-hidden="true" />
+                    Joindre un fichier
+                    <input type="file" className="hidden" onChange={pickPiece} />
+                  </label>
+                )}
+              </div>
+            </div>
+            <div className="mt-4">
+              <label htmlFor="honoraire-note" className={libelle}>
+                Note <span className="font-normal text-[#94A3B8]">(optionnel)</span>
+              </label>
+              <textarea
+                id="honoraire-note"
+                rows={2}
+                value={v.note}
+                onChange={(e) => set("note", e.target.value)}
+                className={cn(champ, "h-auto min-h-[72px] resize-y py-3")}
+              />
+            </div>
+          </Section>
+        </div>
+
+        {/* Pied */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#E6EBF2] bg-[#F8FAFC] px-8 py-5">
+          <p className="text-[15px] text-[#64748B]">Les totaux du tableau seront recalculés immédiatement.</p>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              className="h-12 rounded-xl border border-[#DCE3EC] bg-white px-5 text-[17px] font-bold text-primary transition-colors hover:bg-[#F1F5F9]"
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={async () => {
+                setSaving(true);
+                try {
+                  await onSubmit(v);
+                  onOpenChange(false);
+                } catch {
+                  // le store a déjà affiché l'erreur : on garde la saisie et la pièce
+                } finally {
+                  setSaving(false);
+                }
+              }}
+              className="h-12 rounded-xl bg-[linear-gradient(180deg,#F2B95A_0%,hsl(var(--accent))_100%)] px-6 text-[17px] font-bold text-primary shadow-[0_10px_22px_-12px_hsl(var(--accent)/0.95),inset_0_1px_0_rgba(255,255,255,0.25)] transition-[filter] hover:brightness-105 disabled:opacity-60"
+            >
+              {saving ? "Enregistrement…" : isEdit ? "Enregistrer" : "Ajouter la ligne"}
+            </button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

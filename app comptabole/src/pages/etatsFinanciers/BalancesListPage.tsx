@@ -78,6 +78,7 @@ import {
   type Aoa,
 } from "@/lib/etatsFinanciers/exportClasseur";
 import type { Balance } from "@/types";
+import { demanderConfirmation } from "@/components/common/ConfirmationGlobale";
 
 type Vue = FinancialView;
 
@@ -662,7 +663,7 @@ export function BalancesListPage() {
           ) : vue === "flux" ? (
             <FluxTable exercices={postesParExercice} immoMouvements={effectiveImmoMouvements} financementMouvements={financementMouvements} onSaveFinancement={(ex, data) => saveFinancementMouvement(societeId, ex, data)} />
           ) : vue === "tdrf" ? (
-            <TdrfTable exercices={postesParExercice} lignes={tdrfLignes} parametres={tdrfParametres} onAdd={(ex, kind, libelle, montant) => addTdrfLigne(societeId, ex, kind, libelle, montant)} onUpdate={updateTdrfLigne} onRemove={removeTdrfLigne} onSaveParametres={(ex, data) => saveTdrfParametres(societeId, ex, data)} />
+            <TdrfTable exercices={postesParExercice} lignes={tdrfLignes} parametres={tdrfParametres} onAdd={(ex, kind, libelle, montant) => addTdrfLigne(societeId, ex, kind, libelle, montant)} onUpdate={updateTdrfLigne} onRemove={(ligneId) => void demanderConfirmation({ titre: "Supprimer cette ligne ?", message: "La ligne sera supprimée du tableau." }).then((ok) => { if (ok) void removeTdrfLigne(ligneId); })} onSaveParametres={(ex, data) => saveTdrfParametres(societeId, ex, data)} />
           ) : vue === "controle" ? (
             <ControleTable exercices={postesParExercice} immoMouvements={effectiveImmoMouvements} financementMouvements={financementMouvements} tdrfLignes={tdrfLignes} tdrfParametres={tdrfParametres} />
           ) : (

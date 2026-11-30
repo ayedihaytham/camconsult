@@ -53,9 +53,9 @@ export function SocieteActiveSelect() {
           type="button"
           aria-label={active ? `Société active : ${active.raisonSociale}. Changer de société` : "Choisir la société sur laquelle travailler"}
           className={cn(
-            "topbar-ctrl min-w-0 max-w-[9.5rem] gap-2 px-3 text-[13px] sm:max-w-[16rem]",
+            "topbar-ctrl topbar-societe min-w-0 max-w-[9.5rem] gap-2 px-3 text-[13px] sm:max-w-[16rem]",
             open && "topbar-ctrl--ouvert",
-            active ? "font-semibold text-accent" : "text-[#c5d3e0]",
+            active ? "font-semibold text-accent" : "font-semibold text-[#e6edf4]",
           )}
         >
           {active ? (

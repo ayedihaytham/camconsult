@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TableauxNonDemandes } from "./TableauxNonDemandes";
+import { AjoutTableauRapide, TableauxNonDemandes } from "./TableauxNonDemandes";
 
 afterEach(cleanup);
 function openPopup(onAjouter = vi.fn().mockResolvedValue(undefined)) {
@@ -55,5 +55,21 @@ describe("ajout de plusieurs tableaux", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Ajout…" }));
     expect(onAjouter).toHaveBeenCalledOnce();
     await act(async () => finish());
+  });
+});
+
+describe("Ajout rapide d'un tableau", () => {
+  it("propose les tableaux non demandés et n'ajoute qu'après un choix", async () => {
+    const onAjouter = vi.fn().mockResolvedValue(undefined);
+    render(<AjoutTableauRapide demandes={["virements_recus"]} onAjouter={onAjouter} />);
+    const bouton = screen.getByRole("button", { name: "Ajouter au dossier" });
+    expect(bouton.hasAttribute("disabled")).toBe(true);
+    const champ = screen.getByRole("combobox", { name: "Ajouter un tableau complémentaire" });
+    fireEvent.change(champ, { target: { value: "chèques émis" } });
+    const liste = screen.getByRole("listbox", { name: "Tableaux disponibles" });
+    expect(within(liste).queryByRole("option", { name: "Virements reçus" })).toBeNull();
+    fireEvent.mouseDown(within(liste).getByRole("option", { name: "État des chèques émis" }));
+    fireEvent.click(bouton);
+    await waitFor(() => expect(onAjouter).toHaveBeenCalledWith(["etat_cheques_emis"]));
   });
 });

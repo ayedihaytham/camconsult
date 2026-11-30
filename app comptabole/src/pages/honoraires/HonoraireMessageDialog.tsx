@@ -126,7 +126,7 @@ export function HonoraireMessageDialog({ open, onOpenChange, societeId, societeN
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="honoraires-reduit max-w-[460px]">
         <DialogHeader>
           <DialogTitle>Envoyer à la messagerie</DialogTitle>
           <DialogDescription>

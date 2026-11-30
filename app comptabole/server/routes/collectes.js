@@ -522,12 +522,13 @@ collectesRouter.patch("/:id", async (req, res) => {
     onglets: b.onglets === undefined ? c.onglets : cleanOnglets(b.onglets),
     statut: STATUTS.includes(b.statut) ? b.statut : c.statut,
     envoiParLignes: typeof b.envoiParLignes === "boolean" ? b.envoiParLignes : Boolean(c.envoi_par_lignes),
+    consigne: typeof b.consigne === "string" ? b.consigne.trim().slice(0, 2000) : (c.consigne ?? ""),
   };
 
   await withTransaction(async (client) => {
     await client.query(
       `update collectes set periode=$1, devise=$2, onglets=$3::jsonb, statut=$4, echeance=$6,
-         relance_cadence_jours=$7, envoi_par_lignes=$9,
+         relance_cadence_jours=$7, envoi_par_lignes=$9, consigne=$10,
          rappel_avant_envoye = case when $8 then false else rappel_avant_envoye end,
          transmis_le = case when $4='transmis' and transmis_le is null then now() else transmis_le end,
          valide_le   = case when $4='valide' then now() else valide_le end,
@@ -535,7 +536,7 @@ collectesRouter.patch("/:id", async (req, res) => {
        where id=$5`,
       [
         next.periode, next.devise, JSON.stringify(next.onglets), next.statut, req.params.id,
-        next.echeance, next.relanceCadenceJours, echeanceChanged, next.envoiParLignes,
+        next.echeance, next.relanceCadenceJours, echeanceChanged, next.envoiParLignes, next.consigne,
       ],
     );
     // Un changement de statut de la collecte s'applique à ses tableaux (le circuit se joue tableau par tableau).

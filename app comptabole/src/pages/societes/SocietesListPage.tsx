@@ -21,7 +21,11 @@ import {
   ListChecks,
   Send,
   User,
+  CircleCheck,
+  Filter,
+  Search,
 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { ColumnDef, Table as TanstackTable } from "@tanstack/react-table";
 import { LedgerRowMenu } from "@/components/ledger/LedgerRowMenu";
 import { OperationalFab } from "@/components/ledger/OperationalFab";
@@ -176,6 +180,91 @@ function SocietesFilterControls({
       </div>
     </div>
   );
+}
+
+/** Panneau de filtres : Tous / Structures / Statuts, recherche, une case par valeur avec son nombre de sociétés, puis « Appliquer ». */
+function SocietesFiltrePanel({ rows, affichees, themeFilter, statutFilter, onSetTheme, onSetStatut }: {
+  rows: Societe[];
+  affichees: number;
+  themeFilter: string;
+  statutFilter: string;
+  onSetTheme: (theme: string) => void;
+  onSetStatut: (statut: string) => void;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const [onglet, setOnglet] = useState<"tous" | "structures" | "statuts">("tous");
+  const [recherche, setRecherche] = useState("");
+  const q = recherche.trim().toLowerCase();
+  const themes = THEME_OPTIONS.map((t) => ({ valeur: t as string, nom: t as string, n: rows.filter((r) => r.theme === t).length })).filter((t) => t.n > 0 || t.valeur === themeFilter);
+  const statuts = (Object.keys(STATUT_LABELS) as Statut[]).map((st) => ({ valeur: st as string, nom: STATUT_LABELS[st], n: rows.filter((r) => r.statut === st).length })).filter((t) => t.n > 0 || t.valeur === statutFilter);
+  const actifs = (themeFilter !== "all" ? 1 : 0) + (statutFilter !== "all" ? 1 : 0);
+  const section = (titre: string, valeurs: { valeur: string; nom: string; n: number }[], choisi: string, choisir: (v: string) => void) => {
+    const visibles = valeurs.filter((v) => !q || v.nom.toLowerCase().includes(q));
+    return (
+      <section aria-label={titre} className="fp-section">
+        <h3>{titre}<span>{valeurs.length}</span></h3>
+        {visibles.length === 0 && <p className="fp-vide">Aucun résultat.</p>}
+        <ul>
+          {visibles.map((v) => (
+            <li key={v.valeur}>
+              <button type="button" aria-pressed={choisi === v.valeur} onClick={() => choisir(choisi === v.valeur ? "all" : v.valeur)} className="fp-item">
+                <span className={cn("fp-case", choisi === v.valeur && "is-coche")} aria-hidden="true">{choisi === v.valeur && <Check />}</span>
+                <span className="fp-nom">{v.nom}</span>
+                <span className="fp-nb">{v.n}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  };
+  return (
+    <Popover open={ouvert} onOpenChange={setOuvert}>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label={`Filtres${actifs > 0 ? ` (${actifs} actif${actifs > 1 ? "s" : ""})` : ""}`} className={cn("fp-declencheur", (actifs > 0 || ouvert) && "is-actif")}>
+          <Filter aria-hidden="true" />
+          Filtres
+          {actifs > 0 && <b>{actifs}</b>}
+          <ChevronDown className={cn("fp-chevron", ouvert && "rotate-180")} aria-hidden="true" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" sideOffset={10} className="fp w-[min(31rem,calc(100vw-1.5rem))] p-0">
+        <header className="fp-tete">
+          <h2>Filtrer les sociétés</h2>
+          <span>{rows.length} société{rows.length > 1 ? "s" : ""}</span>
+        </header>
+        <div className="fp-outils">
+          <div role="group" aria-label="Type de filtre" className="fp-onglets">
+            {([["tous", "Tous"], ["structures", `Structures (${themes.length})`], ["statuts", `Statuts (${statuts.length})`]] as const).map(([valeur, nom]) => (
+              <button key={valeur} type="button" aria-pressed={onglet === valeur} onClick={() => setOnglet(valeur)}>{nom}</button>
+            ))}
+          </div>
+          <label className="fp-recherche">
+            <Search aria-hidden="true" />
+            <input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher un type ou statut…" aria-label="Rechercher un type ou un statut" />
+          </label>
+        </div>
+        <div className="fp-listes">
+          {onglet !== "statuts" && section("Type de structure", themes, themeFilter, onSetTheme)}
+          {onglet !== "structures" && section("Statut", statuts, statutFilter, onSetStatut)}
+        </div>
+        <footer className="fp-pied">
+          <span><b>{affichees}</b> société{affichees > 1 ? "s" : ""} affichée{affichees > 1 ? "s" : ""}</span>
+          <span className="flex items-center gap-2">
+            {actifs > 0 && <button type="button" className="fp-reinit" onClick={() => { onSetTheme("all"); onSetStatut("all"); }}>Réinitialiser</button>}
+            <button type="button" className="fp-appliquer" onClick={() => setOuvert(false)}>Appliquer</button>
+          </span>
+        </footer>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** « Lundi 30 Novembre 2026 » : la date du jour, en tête du bandeau. */
+function dateDuJour(): string {
+  return new Date()
+    .toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    .replace(/(^|\s)(\p{L})/gu, (_, espace: string, lettre: string) => espace + lettre.toUpperCase());
 }
 
 type Densite = "compact" | "aere";
@@ -953,18 +1042,36 @@ export function SocietesListPage() {
       )}
     >
       {/* Bandeau et tableau forment UN bloc : même cadre, même ombre, aucun espace entre eux. */}
-      <div className="reg-bloc">
+      <div className="flex flex-col gap-4">
       <PageHeaderBar
+        presentation="cartes"
         title="Sociétés"
-        description={`${rows.length} dossier${rows.length > 1 ? "s" : ""} client${rows.length > 1 ? "s" : ""} · ${isAdmin ? "registre du cabinet" : "sociétés auxquelles vous avez accès"}`}
+        eyebrow={dateDuJour()}
+        eyebrowSuite={`${rows.length} dossier${rows.length > 1 ? "s" : ""} client${rows.length > 1 ? "s" : ""} · ${isAdmin ? "registre du cabinet" : "sociétés auxquelles vous avez accès"}`}
+        description="Répertoire central des entreprises suivies — statut juridique, RNE, dossiers en cours et accès direct au suivi des déclarations."
+        metrics={[
+          { label: "Sociétés", value: rows.length, icon: Building2, onSelect: () => setStatutFilter("all"), active: statutFilter === "all" },
+          { label: "Actives", value: rows.filter((x) => x.statut === "actif").length, icon: CircleCheck, tone: "success", onSelect: () => setStatutFilter(statutFilter === "actif" ? "all" : "actif"), active: statutFilter === "actif" },
+          { label: "En retard", value: rows.filter((x) => retardDe(x) > 0).length, icon: AlertCircle, tone: "warning" },
+        ]}
         action={canEdit ? { label: "Nouvelle société", onClick: startCreate } : undefined}
+        exerciceSocieteId={null}
       />
 
       <LedgerWorkSurface className="societes-ledger-surface">
       {selectedIds.length === 0 && (
         <OperationalLedgerToolbar
           label="Outils du registre des sociétés"
-          search={<div className="flex min-w-0 items-center gap-3">{onglets}<div className="min-w-0 flex-1">{renderSearchFilter("max-w-none")}</div></div>}
+          search={
+            <div className="flex min-w-0 items-center gap-3">
+              {onglets}
+              <div className="fp-barre-recherche">
+                <span className="fp-barre-recherche__icone" aria-hidden="true"><Search /></span>
+                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher une société, un code ou un RNE…" aria-label="Rechercher une société" />
+                <SocietesFiltrePanel rows={rows} affichees={filtered.length} themeFilter={themeFilter} statutFilter={statutFilter} onSetTheme={setThemeFilter} onSetStatut={setStatutFilter} />
+              </div>
+            </div>
+          }
           resultCount={!isDataLoading ? `${filtered.length} société${filtered.length > 1 ? "s" : ""}` : undefined}
           tools={<>
             <SocietesUtilityMenu

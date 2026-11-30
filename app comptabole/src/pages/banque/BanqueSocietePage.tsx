@@ -33,6 +33,7 @@ import { RelierChangesDialog } from "./RelierChangesDialog";
 import { CoherenceBanque } from "./CoherenceBanque";
 import { BarreChargement, LegendeChargement, SqueletteOr, SqueletteTableau } from "@/components/ledger/Chargement";
 import { propositionsChange } from "@/lib/banqueChange";
+import { demanderConfirmation } from "@/components/common/ConfirmationGlobale";
 
 
 export function BanqueSocietePage() {
@@ -350,7 +351,9 @@ export function BanqueSocietePage() {
               lectureSeule={lectureSeule}
               onSoldeReel={(v) => saveReleve(compte.id, periode.mois, v)}
               onAjouterEnCours={(data) => addEnCours(compte.id, periode.mois, data)}
-              onRetirerEnCours={(o) => removeEnCours(o.id)}
+              onRetirerEnCours={async (o) => {
+                if (await demanderConfirmation({ titre: "Retirer cette opération en cours ?", message: `« ${o.designation} » sera retirée du rapprochement de ce mois.` })) await removeEnCours(o.id);
+              }}
             />
           )}
           {vueCoherence && alertes !== null && <CoherenceBanque alertes={alertes} />}

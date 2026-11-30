@@ -725,6 +725,27 @@ export const COLLECTE_ETATS: EtatCollecte[] = [
 /** L'état auquel appartient un tableau (undefined pour les tableaux qui n'en font pas partie). */
 export const etatDeTableau = (key: string): EtatCollecte | undefined => COLLECTE_ETATS.find((e) => e.tableaux.includes(key));
 
+/** Sigle court d'un tableau (en-têtes, Récap) : celui de son état (CHQ, VRT, TR), sinon le sien. */
+const SIGLES_TABLEAU: Record<string, string> = {
+  chiffre_affaires: "VTE",
+  detail_achats: "ACH",
+  etat_caisse: "CS",
+  etat_clients: "CL",
+  etat_fournisseurs: "FR",
+  reglements_cb: "CB",
+  etat_swift: "SW",
+};
+export const sigleTableau = (key: string): string => SIGLES_TABLEAU[key] ?? etatDeTableau(key)?.code ?? key.slice(0, 2).toUpperCase();
+
+/** Famille affichée au-dessus du titre d'un tableau. */
+export function familleTableau(key: string): string {
+  const etat = etatDeTableau(key);
+  if (etat) return etat.label;
+  if (key === "chiffre_affaires" || key === "detail_achats") return "Factures & notes";
+  if (key === "etat_clients" || key === "etat_fournisseurs") return "Clients & fournisseurs";
+  return "Trésorerie & banque";
+}
+
 /** Consigne affichée au client sous le titre de chaque tableau : quoi saisir, dans quel ordre. */
 const AIDES: Record<string, string> = {
   souche_cheques:

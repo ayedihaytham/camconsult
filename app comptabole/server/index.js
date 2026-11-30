@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { staticCompresse } from "./staticCompresse.js";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -109,6 +110,8 @@ app.use("/api/events", eventsRouter);
 // sont hashés → cache long.
 const dist = join(__dirname, "..", "dist");
 if (existsSync(dist)) {
+  // Versions Brotli / gzip produites au build (scripts/build-front.mjs) : envoyées telles quelles aux navigateurs qui les acceptent.
+  app.use(staticCompresse(dist));
   app.use(
     express.static(dist, {
       setHeaders: (res, filePath) => {

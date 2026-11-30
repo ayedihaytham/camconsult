@@ -19,6 +19,9 @@ vi.mock("./FactureApercuDialog", () => ({
 
 import { FactureFormSheet, manquesClientEinvoice } from "./FactureFormSheet";
 
+// Les suppressions demandent une confirmation : ici, elle est acceptée.
+vi.mock("@/components/common/ConfirmationGlobale", () => ({ demanderConfirmation: vi.fn(() => Promise.resolve(true)) }));
+
 const source = {
   id: "f1",
   societeId: "s1",
@@ -155,14 +158,14 @@ describe("FactureFormSheet : nouvelle présentation", () => {
     expect(screen.getByText(/Client complet : facture électronique possible/)).toBeTruthy();
   });
 
-  it("Entrée dans le prix de la dernière ligne ajoute une ligne ; la suppression n'est possible qu'à partir de deux lignes", () => {
+  it("Entrée dans le prix de la dernière ligne ajoute une ligne ; la suppression n'est possible qu'à partir de deux lignes", async () => {
     monter("nouvelle");
     expect((screen.getByLabelText("Supprimer la ligne 1") as HTMLButtonElement).disabled).toBe(true);
     fireEvent.keyDown(screen.getByLabelText("Prix unitaire HT, ligne 1"), { key: "Enter" });
     expect(screen.getByLabelText("Description, ligne 2")).toBeTruthy();
     expect((screen.getByLabelText("Supprimer la ligne 2") as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByLabelText("Supprimer la ligne 2"));
-    expect(screen.queryByLabelText("Description, ligne 2")).toBeNull();
+    await waitFor(() => expect(screen.queryByLabelText("Description, ligne 2")).toBeNull());
   });
 
   it("aperçu : activé seulement une fois le client choisi, il reçoit le brouillon avec le numéro prévu et le net à payer", () => {

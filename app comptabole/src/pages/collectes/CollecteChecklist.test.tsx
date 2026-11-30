@@ -44,16 +44,15 @@ describe("CollecteChecklist", () => {
     expect(screen.getAllByRole("button", { name: "Ouvrir « Virements reçus »" }).length).toBeGreaterThan(0);
   });
 
-  it("filtre les pièces par statut avec leur effectif dans un sélecteur compact", () => {
+  it("filtre les pièces par statut avec leur effectif dans des boutons", () => {
     monter();
-    const filtre = screen.getByRole("combobox", { name: "Filtrer les pièces" });
+    const filtre = screen.getByRole("group", { name: "Filtrer les pièces" });
+    expect(screen.getByRole("button", { name: "Toutes (3)" }).getAttribute("aria-pressed")).toBe("true");
     expect(filtre.textContent).toContain("Toutes (3)");
-    fireEvent.click(filtre);
-    fireEvent.click(screen.getByRole("option", { name: "En attente (1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "À remplir (1)" }));
     expect(screen.queryByText("Virements reçus")).toBeNull();
     expect(screen.getAllByText("Détail des achats").length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("combobox", { name: "Filtrer les pièces" }));
-    fireEvent.click(screen.getByRole("option", { name: "Reçues (2)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reçues / Validées (2)" }));
     expect(screen.queryByText("Détail des achats")).toBeNull();
   });
 

@@ -40,7 +40,8 @@ describe("vue générale : onglets de tiroirs et tableau", () => {
     expect(onglets.getByRole("tab", { name: "Tiroir achat, 2 fichiers" })).toBeTruthy();
     expect(onglets.getByRole("tab", { name: "Tiroir vente, 0 fichier" })).toBeTruthy();
     expect(onglets.getByRole("tab", { name: "Tiroir banque, 3 fichiers" })).toBeTruthy();
-    expect(screen.getByText(/2 tiroirs remplis sur 3 · 5 fichiers/)).toBeTruthy();
+    expect(screen.getAllByText("2/3 tiroirs remplis").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("5 fichiers").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Ajouter une arborescence" })).toBeTruthy();
   });
 
@@ -83,7 +84,7 @@ describe("vue générale : onglets de tiroirs et tableau", () => {
     expect(within(screen.getByRole("region", { name: "Contenu du tiroir banque" })).getAllByText(/releve/)).toHaveLength(3);
   });
 
-  it("un tiroir vide dit qu'il est vide ; Ouvrir dans Documents (bouton ou double clic) ouvre le dossier, et « Ouvrir l'armoire » le dossier d'année", () => {
+  it("un tiroir vide dit qu'il est vide ; Ouvrir dans Documents (bouton ou double clic) ouvre le dossier, et un double clic sur l'armoire le dossier d'année", () => {
     const { onOpenNode } = afficher();
     fireEvent.click(screen.getByRole("tab", { name: "Tiroir vente, 0 fichier" }));
     const contenu = within(screen.getByRole("region", { name: "Contenu du tiroir vente" }));
@@ -92,16 +93,16 @@ describe("vue générale : onglets de tiroirs et tableau", () => {
     expect(onOpenNode).toHaveBeenCalledWith(NODES[3]);
     fireEvent.doubleClick(screen.getByRole("tab", { name: "Tiroir banque, 3 fichiers" }));
     expect(onOpenNode).toHaveBeenLastCalledWith(NODES[4]);
-    fireEvent.click(screen.getByRole("button", { name: "Ouvrir l'armoire" }));
+    fireEvent.doubleClick(screen.getByRole("tab", { name: /Comptabilité générale 2026/ }));
     expect(onOpenNode).toHaveBeenLastCalledWith(NODES[1]);
   });
 
   it("la recherche met en évidence les tiroirs qui contiennent le fichier et estompe les autres", () => {
     afficher();
-    fireEvent.change(screen.getByLabelText("Chercher un fichier"), { target: { value: "zit" } });
+    fireEvent.change(screen.getByLabelText("Chercher un tiroir ou fichier"), { target: { value: "zit" } });
     expect(screen.getByRole("tab", { name: /Tiroir banque/ }).getAttribute("data-etat")).toBe("trouve");
     expect(screen.getByRole("tab", { name: /Tiroir achat/ }).getAttribute("data-etat")).toBe("estompe");
-    fireEvent.change(screen.getByLabelText("Chercher un fichier"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Chercher un tiroir ou fichier"), { target: { value: "" } });
     expect(screen.getByRole("tab", { name: /Tiroir banque/ }).getAttribute("data-etat")).toBeNull();
   });
 
@@ -173,9 +174,30 @@ describe("vue générale : plusieurs armoires", () => {
     expect(screen.queryByRole("region", { name: "Armoire Comptabilité générale 2026" })).toBeNull();
   });
 
-  it("avec une seule armoire, aucun sélecteur", () => {
+  it("avec une seule armoire, son onglet reste affiché (avec « Nouveau tiroir » quand on peut créer des dossiers)", () => {
+    const onAddFolder = vi.fn();
+    afficher({ onAddFolder });
+    const armoires = within(screen.getByRole("tablist", { name: "Armoires de la société" }));
+    expect(armoires.getAllByRole("tab")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: /Nouveau tiroir/ }));
+    expect(onAddFolder).toHaveBeenCalledWith(NODES[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Nouveau sous-dossier dans achat" }));
+    expect(onAddFolder).toHaveBeenLastCalledWith(NODES[2]);
+  });
+
+  it("le filtre « Racine » ne garde que les fichiers posés directement dans le tiroir ; la corbeille n'apparaît qu'avec le droit de supprimer", () => {
+    const avecRacine = [...NODES, noeud("f6", "releve-direct.pdf", "fichier", "b")];
+    const onDelete = vi.fn();
+    render(<VueGenerale nodes={avecRacine} roots={[avecRacine[0]]} getSocieteById={() => null} onOpenNode={vi.fn()} onDelete={onDelete} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Tiroir banque, 4 fichiers" }));
+    const contenu = within(screen.getByRole("region", { name: "Contenu du tiroir banque" }));
+    fireEvent.click(contenu.getByRole("button", { name: /Racine/ }));
+    expect(contenu.getAllByText(/releve/).map((n) => n.textContent)).toEqual(["releve-direct.pdf"]);
+    fireEvent.click(contenu.getByRole("button", { name: "Supprimer releve-direct.pdf" }));
+    expect(onDelete).toHaveBeenCalledWith(avecRacine[avecRacine.length - 1]);
+    cleanup();
     afficher();
-    expect(screen.queryByRole("tablist", { name: "Armoires de la société" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Supprimer / })).toBeNull();
   });
 });
 
@@ -198,7 +220,7 @@ describe("vue générale : coller et glisser des fichiers", () => {
     fireEvent.paste(document.body, collage);
     expect(onDeposer).toHaveBeenCalledTimes(1);
     expect(onDeposer).toHaveBeenLastCalledWith(NODES[3], [fichier]);
-    fireEvent.paste(screen.getByRole("textbox", { name: "Chercher un fichier" }), collage);
+    fireEvent.paste(screen.getByRole("textbox", { name: "Chercher un tiroir ou fichier" }), collage);
     expect(onDeposer).toHaveBeenCalledTimes(1);
   });
 

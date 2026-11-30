@@ -1,30 +1,19 @@
-import { useEffect, useRef, useState } from "react";
-import { FileUp, LoaderCircle, X } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Building2, CalendarDays, Check, ChevronDown, FileText, FileUp, Layers, LoaderCircle, Search, X } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { lignesParTableau, type EcritureLivre } from "@/lib/collecte/grandLivre";
 import { lireGrandLivrePdf } from "@/lib/collecte/lireGrandLivrePdf";
 import { periodesSuggerees } from "@/lib/collecte/periodes";
-import { TAB_BY_KEY, type TabRow } from "@/lib/collecte/tabs";
+import { COLLECTE_TABS, TAB_BY_KEY, type TabRow } from "@/lib/collecte/tabs";
 import { useSocietes } from "@/store/data";
+import { useAuth } from "@/store/auth";
 import { usePermissions } from "@/hooks/usePermissions";
+import type { Societe } from "@/types";
 import { CollecteTableSelection } from "./CollecteTableSelection";
+import "./collecte-assistant.css";
 
 interface CollecteFormData {
   societeId: string;
@@ -47,6 +36,122 @@ interface Props {
   defaultSocieteId?: string;
 }
 
+type Etape = 1 | 2 | 3;
+
+const DEVISES = [
+  { valeur: "TND", code: "DT", libelle: "DT (dinar tunisien)" },
+  { valeur: "EUR", code: "EUR", libelle: "EUR (euro)" },
+  { valeur: "USD", code: "USD", libelle: "USD (dollar US)" },
+];
+
+const ERREUR_SOCIETE = "Choisissez une société.";
+const ERREUR_TABLEAUX = "Sélectionnez au moins un tableau.";
+
+const codeDevise = (valeur: string) => DEVISES.find((d) => d.valeur === valeur)?.code ?? valeur;
+
+/** Date du jour décalée, au format du champ date (aaaa-mm-jj, heure locale). */
+function dateIso(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function dansJours(n: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return dateIso(d);
+}
+function finDuMois() {
+  const d = new Date();
+  return dateIso(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+}
+const dateFr = (iso: string) => {
+  const [a, m, j] = iso.split("-");
+  return a && m && j ? `${j}/${m}/${a}` : iso;
+};
+
+function initiales(nom: string) {
+  const mots = nom.replace(/\b(SARL|SA|SUARL|SAS|Ste|Société)\b/gi, "").trim().split(/\s+/).filter(Boolean);
+  return ((mots[0]?.[0] ?? "") + (mots[1]?.[0] ?? mots[0]?.[1] ?? "")).toUpperCase() || "—";
+}
+const detailSociete = (s: Societe) => [s.code, s.theme].filter(Boolean).join(" · ");
+
+/** Champ de recherche de la société cliente : suggestions à la frappe, liste complète avec la flèche. */
+function ChoixSociete({ societes, valeur, onChange, verrouille, invalide }: {
+  societes: Societe[];
+  valeur: string;
+  onChange: (id: string) => void;
+  verrouille: boolean;
+  invalide: boolean;
+}) {
+  const [texte, setTexte] = useState("");
+  const [ouvert, setOuvert] = useState(false);
+  const choisie = societes.find((s) => s.id === valeur);
+  const q = texte.trim().toLowerCase();
+  const liste = q
+    ? societes.filter((s) => [s.raisonSociale, s.code, s.theme].some((v) => v?.toLowerCase().includes(q)))
+    : societes;
+  const choisir = (id: string) => {
+    onChange(id);
+    setTexte("");
+    setOuvert(false);
+  };
+  return (
+    <div className="ca-societe" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOuvert(false); }}>
+      <div className={cn("ca-societe__champ", ouvert && "is-ouvert", invalide && "is-invalide")}>
+        <span className="ca-societe__loupe" aria-hidden="true"><Search /></span>
+        <input
+          id="collecte-societe"
+          role="combobox"
+          aria-expanded={ouvert}
+          aria-controls="collecte-societe-liste"
+          aria-invalid={invalide || undefined}
+          aria-describedby={invalide ? "collecte-societe-error" : undefined}
+          aria-label="Société cliente"
+          autoComplete="off"
+          disabled={verrouille}
+          value={texte}
+          placeholder={choisie ? `${choisie.raisonSociale} — rechercher une autre société…` : "Rechercher une société (nom, code, secteur)…"}
+          onChange={(e) => { setTexte(e.target.value); setOuvert(true); }}
+          onFocus={() => { if (texte) setOuvert(true); }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setOuvert(false);
+            if (e.key === "Enter" && ouvert && liste[0]) { e.preventDefault(); choisir(liste[0].id); }
+          }}
+        />
+        <button type="button" disabled={verrouille} className="ca-societe__fleche" aria-label={ouvert ? "Masquer les sociétés" : "Afficher toutes les sociétés"} onClick={() => setOuvert((o) => !o)}>
+          <ChevronDown aria-hidden="true" />
+        </button>
+      </div>
+      {ouvert && (
+        <div className="ca-societe__panneau">
+          <div className="ca-societe__tete">
+            <span>{q ? `${liste.length} résultat${liste.length > 1 ? "s" : ""}` : `Toutes les sociétés (${societes.length})`}</span>
+            {valeur && !verrouille && (
+              <button type="button" onClick={() => choisir("")}>Tout désélectionner</button>
+            )}
+          </div>
+          <ul id="collecte-societe-liste" role="listbox" aria-label="Sociétés" className="ca-societe__liste">
+            {liste.length === 0 && <li className="ca-societe__vide">Aucune société ne correspond.</li>}
+            {liste.map((s) => {
+              const actif = s.id === valeur;
+              return (
+                <li key={s.id} role="option" aria-selected={actif}>
+                  <button type="button" className={cn("ca-societe__option", actif && "is-actif")} onClick={() => choisir(s.id)}>
+                    <span className="ca-mono" aria-hidden="true">{initiales(s.raisonSociale)}</span>
+                    <span className="min-w-0 flex-1">
+                      <b>{s.raisonSociale}</b>
+                      {detailSociete(s) && <small>{detailSociete(s)}</small>}
+                    </span>
+                    {actif && <span className="ca-societe__coche" aria-hidden="true"><Check /></span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CollecteFormDrawer({
   open,
   onOpenChange,
@@ -55,8 +160,11 @@ export function CollecteFormDrawer({
   defaultSocieteId,
 }: Props) {
   const { canSeeSociete } = usePermissions();
-  const societes = useSocietes().filter((s) => canSeeSociete(s.id));
+  const toutes = useSocietes();
+  const societes = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)), [toutes, canSeeSociete]);
+  const cabinetNom = useAuth((s) => s.session?.cabinetNom);
   const isEdit = Boolean(initial);
+  const [etape, setEtape] = useState<Etape>(1);
   const [societeId, setSocieteId] = useState("");
   const [periode, setPeriode] = useState("");
   const [devise, setDevise] = useState("TND");
@@ -76,9 +184,11 @@ export function CollecteFormDrawer({
   const [lectureLivre, setLectureLivre] = useState(false);
   const [erreurLivre, setErreurLivre] = useState("");
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const corpsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    setEtape(1);
     setSocieteId(initial?.societeId ?? defaultSocieteId ?? "");
     setPeriode(initial ? initial.periode : "");
     setDevise(initial?.devise ?? "TND");
@@ -91,10 +201,26 @@ export function CollecteFormDrawer({
     setErreurLivre("");
   }, [open]);
 
+  // Changement d'étape : le contenu repart du haut.
+  useEffect(() => {
+    corpsRef.current?.scrollTo?.({ top: 0 });
+  }, [etape]);
+
   // Une écriture lue deux fois (même fichier choisi deux fois) ne compte qu'une fois.
   const ecritures = [...new Map(livres.flatMap((l) => l.ecritures).map((e) => [e.origine, e])).values()];
   const detectes = Object.entries(lignesParTableau(ecritures)).map(([onglet, lignes]) => ({ onglet, n: lignes.length }));
   const nonImportables = ecritures.filter((e) => e.nature === "report" || e.nature === "autre").length;
+
+  const societe = societes.find((s) => s.id === societeId) ?? null;
+  const periodeOk = periode.trim().length > 0;
+  const manque = !societeId
+    ? "Sélectionnez une société cliente."
+    : !periodeOk
+      ? "Indiquez la période concernée."
+      : onglets.length === 0
+        ? "Sélectionnez au moins un tableau pour créer la collecte."
+        : null;
+  const resumeParametres = [codeDevise(devise), echeance ? `Éch. ${dateFr(echeance)}` : null, envoiParLignes ? "Par lignes" : null].filter(Boolean).join(" · ");
 
   async function choisirLivres(e: React.ChangeEvent<HTMLInputElement>) {
     const fichiers = Array.from(e.target.files ?? []);
@@ -121,11 +247,9 @@ export function CollecteFormDrawer({
 
   async function submit() {
     if (submitting) return;
-    if (!societeId) return setError("Choisissez une société.");
-    if (!periode.trim()) return setError("La période est obligatoire : elle identifie la collecte.");
-    if (onglets.length === 0) {
-      return setError("Sélectionnez au moins un tableau.");
-    }
+    if (!societeId) { setEtape(1); return setError(ERREUR_SOCIETE); }
+    if (!periodeOk) { setEtape(1); return setError("La période est obligatoire : elle identifie la collecte."); }
+    if (onglets.length === 0) { setEtape(2); return setError(ERREUR_TABLEAUX); }
 
     setError(null);
     setSubmitting(true);
@@ -143,6 +267,12 @@ export function CollecteFormDrawer({
     }
   }
 
+  const etapes: { n: Etape; titre: string; detail: string; fait: boolean }[] = [
+    { n: 1, titre: "Société & Période", detail: societe ? [societe.raisonSociale, periode.trim()].filter(Boolean).join(" · ") : "Choisir le client", fait: Boolean(societeId) && periodeOk },
+    { n: 2, titre: "Tableaux demandés", detail: `${onglets.length} tableau${onglets.length > 1 ? "x" : ""}`, fait: onglets.length > 0 },
+    { n: 3, titre: "Paramètres & Envoi", detail: resumeParametres, fait: true },
+  ];
+
   return (
     <Dialog
       open={open}
@@ -152,7 +282,7 @@ export function CollecteFormDrawer({
       }}
     >
       <DialogContent
-        className="flex max-h-[90dvh] w-[calc(100vw-2rem)] max-w-3xl flex-col gap-0 overflow-hidden rounded-xl p-0"
+        className="ca-dialog flex h-[min(860px,92dvh)] w-[calc(100vw-2rem)] max-w-[1280px] flex-col gap-0 overflow-hidden rounded-2xl border-0 p-0"
         onOpenAutoFocus={() => {
           const activeElement = document.activeElement;
           returnFocusRef.current =
@@ -167,235 +297,288 @@ export function CollecteFormDrawer({
           }
         }}
       >
-        <DialogHeader className="shrink-0 border-b border-border px-5 py-4 pr-12 sm:px-6">
-          <DialogTitle>
-            {isEdit ? "Modifier la collecte" : "Nouvelle collecte de pièces"}
-          </DialogTitle>
-          <DialogDescription>
+        <header className="ca-tete">
+          <p className="ca-tete__eyebrow">{cabinetNom ?? "Cabinet"} · {isEdit ? "Modification" : "Création guidée"}</p>
+          <DialogTitle className="ca-tete__titre">{isEdit ? "Modifier la collecte" : "Nouvelle collecte de pièces"}</DialogTitle>
+          <DialogDescription className="ca-tete__desc">
             {isEdit
-              ? "Modifiez les paramètres de cette collecte."
-              : "Choisissez le client, la période et les tableaux qu'il devra remplir."}
+              ? "Modifiez la période, les tableaux demandés et les paramètres de cette collecte."
+              : "Sélectionnez la société, la période et les tableaux demandés en quelques clics."}
           </DialogDescription>
-        </DialogHeader>
-
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
-          <div className="min-w-0 space-y-1.5">
-              <Label htmlFor="collecte-societe">Société cliente</Label>
-              <Select
-                value={societeId}
-                onValueChange={setSocieteId}
-                disabled={isEdit || submitting}
-              >
-                <SelectTrigger
-                  id="collecte-societe"
-                  aria-invalid={error === "Choisissez une société."}
-                  aria-describedby={
-                    error === "Choisissez une société."
-                      ? "collecte-societe-error"
-                      : undefined
-                  }
-                >
-                  <SelectValue placeholder="Choisir…" />
-                </SelectTrigger>
-                <SelectContent>
-                  {societes.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.raisonSociale}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {error === "Choisissez une société." && (
-                <p id="collecte-societe-error" role="alert" className="text-xs text-destructive">
-                  {error}
-                </p>
-              )}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="collecte-periode">Période concernée <span className="text-destructive" aria-hidden="true">*</span></Label>
-            <Input
-              id="collecte-periode"
-              value={periode}
-              onChange={(e) => { setPeriode(e.target.value); if (error?.startsWith("La période")) setError(null); }}
-              disabled={submitting}
-              required
-              aria-invalid={error?.startsWith("La période") ? true : undefined}
-              aria-describedby={error?.startsWith("La période") ? "collecte-periode-error" : undefined}
-              placeholder="Ex. Octobre 2026, T3 2026, Exercice 2025"
-            />
-            <div className="flex flex-wrap gap-1.5 pt-1" role="group" aria-label="Périodes proposées">
-              {periodesSuggerees(new Date()).map((suggestion) => (
-                <button
-                  key={suggestion}
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => { setPeriode(suggestion); setError(null); }}
-                  className={`min-h-8 rounded-full border px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${periode.trim() === suggestion ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-accent"}`}
-                >
-                  {suggestion}
-                </button>
-              ))}
-            </div>
-            {error?.startsWith("La période") && <p id="collecte-periode-error" role="alert" className="text-xs text-destructive">{error}</p>}
-          </div>
-
-          <section className="space-y-3 rounded-lg border border-border bg-muted/10 p-3.5">
-            <div>
-              <h3 className="text-sm font-semibold text-foreground">Paramètres facultatifs</h3>
-              <p className="mt-0.5 text-xs text-muted-foreground">Les valeurs par défaut conviennent à la plupart des collectes.</p>
-            </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="min-w-0 space-y-1.5">
-              <Label htmlFor="collecte-devise">Devise</Label>
-              <Select value={devise} onValueChange={setDevise} disabled={submitting}>
-                <SelectTrigger id="collecte-devise"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="TND">DT (dinar tunisien)</SelectItem>
-                  <SelectItem value="EUR">€ (euro)</SelectItem>
-                  <SelectItem value="USD">$ (dollar américain)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="collecte-echeance">Échéance (optionnel)</Label>
-              <Input
-                id="collecte-echeance"
-                type="date"
-                value={echeance}
-                onChange={(e) => setEcheance(e.target.value)}
-                disabled={submitting}
-              />
-            </div>
-
-          {echeance && (
-            <div className="space-y-1.5">
-              <Label htmlFor="collecte-relance">Rythme des relances automatiques</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  type="number"
-                  id="collecte-relance"
-                  min={1}
-                  max={30}
-                  className="w-20"
-                  value={relanceCadenceJours}
-                  disabled={submitting}
-                  onChange={(e) =>
-                    setRelanceCadenceJours(
-                      Math.min(30, Math.max(1, Number(e.target.value) || 3)),
-                    )
-                  }
-                />
-                <span className="text-sm text-muted-foreground">
-                  jour(s) entre deux relances, une fois l'échéance dépassée
+          <nav aria-label="Étapes" className="ca-etapes">
+            {etapes.map((e) => (
+              <button key={e.n} type="button" aria-current={etape === e.n ? "step" : undefined} className={cn("ca-etape", etape === e.n && "is-actif")} onClick={() => setEtape(e.n)}>
+                <span className="min-w-0">
+                  <b>{e.n}. {e.titre}</b>
+                  <small>{e.detail}</small>
                 </span>
-              </div>
-            </div>
-          )}
+                {e.fait && etape !== e.n && <Check className="ca-etape__ok" aria-label="Étape complète" />}
+              </button>
+            ))}
+          </nav>
+        </header>
 
-          <div className="flex items-start gap-2.5 rounded-md border border-border bg-muted/30 p-3">
-            <Checkbox
-              id="collecte-envoi-lignes"
-              className="mt-0.5"
-              checked={envoiParLignes}
-              disabled={submitting}
-              onCheckedChange={(v) => setEnvoiParLignes(v === true)}
-            />
-            <div className="min-w-0">
-              <Label htmlFor="collecte-envoi-lignes" className="cursor-pointer">Envoi par lignes</Label>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Chaque ligne complétée par la société part au cabinet dès l'enregistrement (en vert pour vous) et disparaît de son tableau ;
-                elle peut la reprendre en cas d'erreur.
-              </p>
-            </div>
-          </div>
-            </div>
-          </section>
-
-          {!isEdit && (
-            <section className="space-y-3 rounded-lg border border-primary/10 bg-muted/10 p-3.5" aria-label="Grand-livre des comptes">
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">Grand-livre des comptes (facultatif)</h3>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Importez le grand-livre (PDF Sage 100) : d'après les libellés, les tableaux à remplir (chèques, virements, effets) sont détectés, ajoutés à la sélection
-                  ci-dessous et pré-remplis dès la création. Le document est lu dans votre navigateur, jamais envoyé au serveur.
-                </p>
-              </div>
-              <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-input bg-background px-3 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-accent/60 hover:bg-secondary">
-                {lectureLivre ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <FileUp className="size-4" aria-hidden="true" />}
-                {lectureLivre ? "Lecture en cours…" : livres.length > 0 ? "Ajouter un autre grand-livre" : "Choisir un grand-livre (.pdf)"}
-                <input type="file" accept=".pdf,application/pdf" multiple disabled={submitting || lectureLivre} className="sr-only" onChange={choisirLivres} />
-              </label>
-              {erreurLivre && <p role="alert" className="text-xs text-destructive">{erreurLivre}</p>}
-              {livres.length > 0 && (
-                <div className="space-y-2">
-                  <ul className="flex flex-wrap gap-2">
-                    {livres.map((l, i) => (
-                      <li key={`${l.nom}-${i}`} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs">
-                        {l.nom} · {l.ecritures.length} écritures
-                        <button type="button" aria-label={`Retirer ${l.nom}`} disabled={submitting} className="rounded-sm text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setLivres((courants) => courants.filter((_, j) => j !== i))}>
-                          <X className="size-3.5" aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  {detectes.length > 0 ? (
-                    <p className="text-xs text-foreground" role="status">
-                      Tableaux détectés : {detectes.map((d) => `${TAB_BY_KEY[d.onglet].label} (${d.n})`).join(" · ")}.
-                      {nonImportables > 0 && ` ${nonImportables} écriture${nonImportables > 1 ? "s" : ""} (solde antérieur ou à classer) ne ${nonImportables > 1 ? "seront" : "sera"} pas importée${nonImportables > 1 ? "s" : ""}.`}
-                    </p>
-                  ) : (
-                    <p className="text-xs text-warning" role="status">Aucune écriture de ce grand-livre ne correspond à un tableau de la collecte.</p>
+        <div className="ca-corps">
+          <div ref={corpsRef} className="ca-principal">
+            {etape === 1 && (
+              <div className="ca-section-liste">
+                <section>
+                  <h3 className="ca-h">Société cliente <span className="text-destructive" aria-hidden="true">*</span></h3>
+                  <p className="ca-sous">{isEdit ? "La société d'une collecte existante ne change pas." : "Tapez pour voir les suggestions ou cliquez sur la flèche pour afficher toutes les sociétés."}</p>
+                  <ChoixSociete
+                    societes={societes}
+                    valeur={societeId}
+                    verrouille={isEdit || submitting}
+                    invalide={error === ERREUR_SOCIETE}
+                    onChange={(id) => { setSocieteId(id); if (error === ERREUR_SOCIETE) setError(null); }}
+                  />
+                  {error === ERREUR_SOCIETE && (
+                    <p id="collecte-societe-error" role="alert" className="mt-2 text-xs text-destructive">{error}</p>
                   )}
+                </section>
+
+                <section>
+                  <h3 className="ca-h"><label htmlFor="collecte-periode">Période concernée <span className="text-destructive" aria-hidden="true">*</span></label></h3>
+                  <div className="ca-periodes" role="group" aria-label="Périodes proposées">
+                    {periodesSuggerees(new Date()).map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        disabled={submitting}
+                        aria-pressed={periode.trim() === suggestion}
+                        onClick={() => { setPeriode(suggestion); setError(null); }}
+                        className="ca-pastille"
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                  <Input
+                    id="collecte-periode"
+                    className="ca-champ mt-3"
+                    value={periode}
+                    onChange={(e) => { setPeriode(e.target.value); if (error?.startsWith("La période")) setError(null); }}
+                    disabled={submitting}
+                    required
+                    aria-invalid={error?.startsWith("La période") ? true : undefined}
+                    aria-describedby={error?.startsWith("La période") ? "collecte-periode-error" : undefined}
+                    placeholder="Ex. Octobre 2026, T3 2026, Exercice 2025"
+                  />
+                  {error?.startsWith("La période") && <p id="collecte-periode-error" role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
+                </section>
+
+                <div className="ca-nav">
+                  <span className="ca-nav__info">Étape 1 sur 3 · Société &amp; période</span>
+                  <button type="button" className="ca-btn-marine" onClick={() => setEtape(2)}>
+                    Choisir les tableaux <ArrowRight aria-hidden="true" />
+                  </button>
                 </div>
-              )}
-            </section>
-          )}
+              </div>
+            )}
 
-          <CollecteTableSelection
-            selected={onglets}
-            disabled={submitting}
-            error={error === "Sélectionnez au moins un tableau." ? error : undefined}
-            onChange={(keys) => {
-              setOnglets(keys);
-              if (error === "Sélectionnez au moins un tableau.") setError(null);
-            }}
-          />
+            {etape === 2 && (
+              <div className="ca-section-liste">
+                {!isEdit && (
+                  <section className="ca-livre" aria-label="Grand-livre des comptes">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="ca-h ca-h--icone"><FileText aria-hidden="true" /> Grand-livre des comptes (facultatif)</h3>
+                      <p className="ca-sous">
+                        Importez le grand-livre (PDF Sage 100) : d'après les libellés, les tableaux à remplir (chèques, virements, effets) sont détectés, ajoutés à la sélection
+                        ci-dessous et pré-remplis dès la création. Le document est lu dans votre navigateur, jamais envoyé au serveur.
+                      </p>
+                      {erreurLivre && <p role="alert" className="mt-2 text-xs text-destructive">{erreurLivre}</p>}
+                      {livres.length > 0 && (
+                        <div className="mt-2 space-y-2">
+                          <ul className="flex flex-wrap gap-2">
+                            {livres.map((l, i) => (
+                              <li key={`${l.nom}-${i}`} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs">
+                                {l.nom} · {l.ecritures.length} écritures
+                                <button type="button" aria-label={`Retirer ${l.nom}`} disabled={submitting} className="rounded-sm text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setLivres((courants) => courants.filter((_, j) => j !== i))}>
+                                  <X className="size-3.5" aria-hidden="true" />
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                          {detectes.length > 0 ? (
+                            <p className="text-xs text-foreground" role="status">
+                              Tableaux détectés : {detectes.map((d) => `${TAB_BY_KEY[d.onglet].label} (${d.n})`).join(" · ")}.
+                              {nonImportables > 0 && ` ${nonImportables} écriture${nonImportables > 1 ? "s" : ""} (solde antérieur ou à classer) ne ${nonImportables > 1 ? "seront" : "sera"} pas importée${nonImportables > 1 ? "s" : ""}.`}
+                            </p>
+                          ) : (
+                            <p className="text-xs text-warning" role="status">Aucune écriture de ce grand-livre ne correspond à un tableau de la collecte.</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    <label className="ca-btn-contour ca-livre__btn">
+                      {lectureLivre ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <FileUp aria-hidden="true" />}
+                      {lectureLivre ? "Lecture en cours…" : livres.length > 0 ? "Ajouter un autre grand-livre" : "Choisir un grand-livre (.pdf)"}
+                      <input type="file" accept=".pdf,application/pdf" multiple disabled={submitting || lectureLivre} className="sr-only" onChange={choisirLivres} />
+                    </label>
+                  </section>
+                )}
 
-        </div>
+                <CollecteTableSelection
+                  presentation="assistant"
+                  selected={onglets}
+                  disabled={submitting}
+                  error={error === ERREUR_TABLEAUX ? error : undefined}
+                  onChange={(keys) => {
+                    setOnglets(keys);
+                    if (error === ERREUR_TABLEAUX) setError(null);
+                  }}
+                />
 
-        <div className="shrink-0 flex-col items-stretch gap-2 border-t border-border px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:px-6">
-          {submissionError && (
-            <p role="alert" className="text-xs text-destructive">
-              {submissionError}
-            </p>
-          )}
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11 px-4"
-              disabled={submitting}
-              onClick={() => onOpenChange(false)}
-            >
-              Annuler
-            </Button>
-            <Button
-              type="button"
-              variant="ledger"
-              className="min-h-11 px-5"
-              disabled={submitting}
-              aria-busy={submitting}
-              onClick={() => void submit()}
-            >
-              {submitting && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-              {submitting
-                ? "Enregistrement…"
-                : isEdit
-                  ? "Enregistrer"
-                  : "Créer la collecte"}
-            </Button>
+                <div className="ca-nav">
+                  <button type="button" className="ca-btn-contour" onClick={() => setEtape(1)}>
+                    <ArrowLeft aria-hidden="true" /> Étape précédente
+                  </button>
+                  <button type="button" className="ca-btn-marine" onClick={() => setEtape(3)}>
+                    Paramètres facultatifs <ArrowRight aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {etape === 3 && (
+              <div className="ca-section-liste">
+                <section>
+                  <h3 className="ca-h">Paramètres facultatifs</h3>
+                  <p className="ca-sous">Les valeurs par défaut conviennent à la plupart des collectes.</p>
+
+                  <p className="ca-label">Devise</p>
+                  <div className="ca-devises" role="radiogroup" aria-label="Devise">
+                    {DEVISES.map((d) => (
+                      <button key={d.valeur} type="button" role="radio" aria-checked={devise === d.valeur} disabled={submitting} className="ca-devise" onClick={() => setDevise(d.valeur)}>
+                        <b>{d.code}</b>
+                        <small>{d.libelle}</small>
+                      </button>
+                    ))}
+                  </div>
+
+                  <label htmlFor="collecte-echeance" className="ca-label">Échéance (optionnel)</label>
+                  <div className="ca-echeance">
+                    <Input id="collecte-echeance" type="date" className="ca-champ w-44" value={echeance} onChange={(e) => setEcheance(e.target.value)} disabled={submitting} />
+                    <button type="button" className="ca-btn-contour" disabled={submitting} onClick={() => setEcheance(dansJours(7))}>+ 7 jours</button>
+                    <button type="button" className="ca-btn-contour" disabled={submitting} onClick={() => setEcheance(dansJours(15))}>+ 15 jours</button>
+                    <button type="button" className="ca-btn-contour" disabled={submitting} onClick={() => setEcheance(finDuMois())}>Fin du mois</button>
+                    {echeance && <button type="button" className="ca-lien-gris" disabled={submitting} onClick={() => setEcheance("")}>Aucune</button>}
+                  </div>
+
+                  {echeance && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <label htmlFor="collecte-relance" className="text-[13px] font-semibold text-[#0D2142]">Relances automatiques tous les</label>
+                      <Input
+                        type="number"
+                        id="collecte-relance"
+                        min={1}
+                        max={30}
+                        className="ca-champ w-20"
+                        value={relanceCadenceJours}
+                        disabled={submitting}
+                        onChange={(e) => setRelanceCadenceJours(Math.min(30, Math.max(1, Number(e.target.value) || 3)))}
+                      />
+                      <span className="text-[13px] text-muted-foreground">jour(s), une fois l'échéance dépassée</span>
+                    </div>
+                  )}
+
+                  <p className="ca-label">Mode de saisie client</p>
+                  <div className={cn("ca-option", envoiParLignes && "is-actif")}>
+                    <Checkbox
+                      id="collecte-envoi-lignes"
+                      className="ca-option__case"
+                      checked={envoiParLignes}
+                      disabled={submitting}
+                      onCheckedChange={(v) => setEnvoiParLignes(v === true)}
+                    />
+                    <div className="min-w-0">
+                      <label htmlFor="collecte-envoi-lignes" className="cursor-pointer text-sm font-semibold text-[#0D2142]">Envoi par lignes</label>
+                      <p className="mt-1 text-[13px] leading-relaxed text-[#475569]">
+                        Chaque ligne complétée par la société part au cabinet dès l'enregistrement (en vert pour vous) et disparaît de son tableau ;
+                        elle peut la reprendre en cas d'erreur.
+                      </p>
+                    </div>
+                  </div>
+                </section>
+
+                <div className="ca-nav">
+                  <button type="button" className="ca-btn-contour" onClick={() => setEtape(2)}>
+                    <ArrowLeft aria-hidden="true" /> Étape précédente
+                  </button>
+                  <span className={cn("ca-nav__fin", manque && "is-attente")}>{manque ? "Configuration incomplète" : "Configuration complète"}</span>
+                </div>
+              </div>
+            )}
           </div>
+
+          <aside className="ca-recap" aria-label="Récapitulatif">
+            <div className="ca-recap__defile">
+              <div className="ca-recap__tete">
+                <h3>Récapitulatif en direct</h3>
+                <span>{onglets.length} / {COLLECTE_TABS.length}</span>
+              </div>
+              <div className="ca-recap__carte">
+                <div className="flex items-center gap-3">
+                  <span className="ca-mono ca-mono--grand" aria-hidden="true">{societe ? initiales(societe.raisonSociale) : "—"}</span>
+                  <span className="min-w-0">
+                    <b className="block truncate text-[15px] text-[#0D2142]">{societe?.raisonSociale ?? "Aucune société"}</b>
+                    <small className="block truncate text-[13px] text-[#64748B]">{societe ? detailSociete(societe) || "—" : "Sélectionnez une société"}</small>
+                  </span>
+                </div>
+                <dl className="ca-recap__grille">
+                  <div><dt>Période</dt><dd>{periode.trim() || "—"}</dd></div>
+                  <div><dt>Devise</dt><dd>{codeDevise(devise)}</dd></div>
+                  <div><dt><CalendarDays aria-hidden="true" /> Échéance</dt><dd>{echeance ? dateFr(echeance) : "Aucune"}</dd></div>
+                  <div><dt><Layers aria-hidden="true" /> Envoi</dt><dd>{envoiParLignes ? "Par lignes" : "Global"}</dd></div>
+                </dl>
+              </div>
+
+              <div className="ca-recap__tableaux-tete">
+                <h4>Tableaux demandés ({onglets.length})</h4>
+                {etape !== 2 && <button type="button" onClick={() => setEtape(2)} aria-label="Modifier les tableaux demandés">Modifier</button>}
+              </div>
+              {onglets.length === 0 ? (
+                <div className="ca-recap__vide">
+                  Sélectionnez au moins un tableau pour créer la collecte.
+                  {etape !== 2 && <button type="button" className="ca-btn-contour mt-3" onClick={() => setEtape(2)}>Choisir les tableaux</button>}
+                </div>
+              ) : (
+                <ul className="ca-recap__liste">
+                  {onglets.map((k) => (
+                    <li key={k}>
+                      <span className="truncate">{TAB_BY_KEY[k]?.label ?? k}</span>
+                      <button type="button" disabled={submitting} aria-label={`Retirer ${TAB_BY_KEY[k]?.label ?? k}`} onClick={() => setOnglets((c) => c.filter((x) => x !== k))}>
+                        <X aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="ca-recap__pied">
+              {submissionError ? (
+                <p role="alert" className="ca-recap__alerte">{submissionError}</p>
+              ) : manque ? (
+                <p className="ca-recap__alerte"><Building2 aria-hidden="true" /> {manque}</p>
+              ) : null}
+              <div className="ca-recap__boutons">
+                <button type="button" className="ca-btn-contour ca-btn-annuler" disabled={submitting} onClick={() => onOpenChange(false)}>
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  className={cn("ca-btn-or", manque && "is-incomplet")}
+                  disabled={submitting}
+                  aria-busy={submitting}
+                  onClick={() => void submit()}
+                >
+                  {submitting && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+                  {submitting ? "Enregistrement…" : isEdit ? "Enregistrer" : "Créer la collecte"}
+                </button>
+              </div>
+            </div>
+          </aside>
         </div>
       </DialogContent>
     </Dialog>

@@ -238,6 +238,8 @@ export interface Collecte {
   devise: string;
   /** Option du cabinet : chaque ligne complétée par la société part au cabinet à l'enregistrement. */
   envoiParLignes?: boolean;
+  /** Consigne du cabinet affichée au client sur cette collecte. */
+  consigne?: string;
   /** Date limite de transmission par le client (AAAA-MM-JJ), facultative. */
   echeance: string | null;
   derniereRelanceLe: string | null;

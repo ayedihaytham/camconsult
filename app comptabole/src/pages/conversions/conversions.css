@@ -1,0 +1,44 @@
+/* Conversions (maquette A) : parcours en trois étapes, barre unique onglets + compteurs. */
+.conv-barre { display: flex; flex-wrap: wrap; align-items: stretch; margin-top: 12px; overflow: hidden; border: 1px solid hsl(var(--primary) / .1); border-radius: 14px; background: hsl(var(--card)); box-shadow: 0 1px 2px hsl(var(--primary) / .05); }
+.conv-stats { display: flex; margin: 0 0 0 auto; background: #FBF8F1; border-left: 1px solid hsl(var(--border)); }
+.conv-stats > div { padding: 8px 20px; border-right: 1px dotted #c3cbd9; }
+.conv-stats > div:last-child { border-right: 0; }
+.conv-stats dt { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.conv-stats dd { margin: 0; font-family: "Playfair Display", Georgia, serif; font-size: 22px; font-weight: 600; line-height: 1.1; color: hsl(var(--primary)); font-variant-numeric: lining-nums; }
+.conv-stats .is-ok dd { color: #2f7a55; }
+.conv-stats .is-erreur dd { color: #A8402B; }
+.conv-stats .is-zero dd { color: #b6bfce; }
+@media (max-width: 767px) {
+  .conv-barre { flex-direction: column; }
+  .conv-stats { margin: 0; border-left: 0; border-top: 1px solid hsl(var(--border)); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .conv-stats > div { padding: 8px 10px; }
+  .conv-stats dd { font-size: 19px; }
+  .conv-stats dt { letter-spacing: .06em; font-size: 9px; }
+}
+.conv-etape { display: flex; align-items: center; gap: 12px; padding: 13px 18px; border-bottom: 1px solid hsl(var(--border)); background: #FBF8F1; }
+.conv-etape__num { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: hsl(var(--primary)); color: #c9a96a; font-size: 12px; font-weight: 800; }
+.conv-etape__titre { margin: 0; font-family: "Playfair Display", Georgia, serif; font-size: 16px; font-weight: 700; line-height: 1.25; color: hsl(var(--primary)); }
+.conv-etape__aide { margin: 1px 0 0; font-size: 12px; color: hsl(var(--muted-foreground)); line-height: 1.4; }
+.conv-file ul > li > div { flex-wrap: wrap; row-gap: 8px; }
+.conv-file ul > li > div > .min-w-0 { flex: 1 1 calc(100% - 3rem); }
+.conv-file ul > li > div > button:first-of-type { margin-left: 2rem; }
+.conv-file ul > li > div > button:last-child { margin-left: auto; }
+
+/* Sélecteur de l'aperçu : pastilles, l'actif en marine (comme les autres pages). */
+.conv-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid #c3cbd9; border-radius: 10px; background: hsl(var(--card)); }
+.conv-seg button { height: 30px; padding: 0 13px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: hsl(var(--primary) / .75); white-space: nowrap; transition: background-color .12s, color .12s; }
+.conv-seg button:hover { color: hsl(var(--primary)); }
+.conv-seg button[aria-pressed="true"] { background: hsl(var(--primary)); color: #fff; }
+.conv-seg button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+
+/* Cases à cocher de la page : carré marine avec coche or. */
+.conv-page [role="checkbox"] { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #c3cbd9; background: hsl(var(--card)); box-shadow: none; }
+.conv-page [role="checkbox"][data-state="checked"], .conv-page [role="checkbox"][aria-checked="true"] { background: hsl(var(--primary)); border-color: hsl(var(--primary)); color: #c9a96a; }
+.conv-page [role="checkbox"] svg { color: #c9a96a; }
+
+/* Liste des tableaux et file : lignes pointillées sur fond ivoire. */
+.conv-page .conv-file ul > li { border-color: #c3cbd9; }
+
+/* Pied : « n fichiers prêts », format du lot, Tout télécharger, Vider la liste. */
+.conv-pied { background: #FBF8F1; }
+.conv-file ul > li:first-child { border-top: 0; }

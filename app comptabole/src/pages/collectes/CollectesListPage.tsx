@@ -422,64 +422,19 @@ export function CollectesListPage() {
         />
       )}
 
-      {societeVueId ? (
-        <section aria-label="Collectes de la société" className="mt-3 overflow-hidden rounded-2xl border border-[#E6EBF1] bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
-          <div className="grid gap-2.5 border-b border-[#EEF2F6] bg-gradient-to-r from-[#FBFCFD] via-[#FDFBF6] to-[#FBF5E8] px-5 py-4 sm:grid-cols-2 xl:grid-cols-4">
-            <FiltreCarte label="État" icon={Clock3} couleur="text-[#0EA5E9]" value={statut} onValueChange={(v) => setStatut(v as CollecteStatut | "all")}>
-              <SelectItem value="all">Tous les états</SelectItem>
-              {(["brouillon", "transmis", "a_corriger", "valide", "archive"] as const).map((v) => <SelectItem key={v} value={v}>{COLLECTE_STATUT_LABELS[v]}</SelectItem>)}
-            </FiltreCarte>
-            <FiltreCarte label="Période" icon={CalendarDays} couleur="text-[#0D2142]" value={periode} onValueChange={setPeriode}>
-              <SelectItem value="all">Toutes les périodes</SelectItem>
-              {periodes.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
-            </FiltreCarte>
-            <FiltreCarte label="Type de pièce" icon={FileText} couleur="text-[#10B981]" value={typePiece} onValueChange={setTypePiece}>
-              <SelectItem value="all">Tous les types</SelectItem>
-              {typesPiece.map((t) => <SelectItem key={t.key} value={t.key}>{t.label}</SelectItem>)}
-            </FiltreCarte>
-            <FiltreCarte label="Échéance" icon={AlertCircle} couleur="text-[#F43F5E]" value={echeance} onValueChange={(v) => setEcheance(v as CollecteDeadlineFilter)}>
-              <SelectItem value="all">Toutes les échéances</SelectItem>
-              <SelectItem value="late">Date dépassée</SelectItem>
-              <SelectItem value="today">Aujourd’hui</SelectItem>
-              <SelectItem value="upcoming">À venir</SelectItem>
-              <SelectItem value="none">Sans échéance</SelectItem>
-            </FiltreCarte>
-          </div>
-          {puceMois && <div className="flex px-5 pt-4">{puceMois}</div>}
-          {loading ? (
-            <p className="px-6 py-6 text-sm text-muted-foreground">Chargement…</p>
-          ) : filtered.length === 0 ? (
-            etatVide
-          ) : (
-            <CollectesSocieteVue collectes={filtered} onDelete={isAdmin || canManageCollaborateurs ? setToDelete : undefined} />
+      <section aria-label="Registre des collectes" className="overflow-hidden rounded-lg border border-border bg-card">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/80 px-3 py-2">
+          <div className="min-w-0 basis-full sm:basis-0 sm:flex-1 sm:min-w-[16rem]">{search}</div>
+          {moisAffiche && (
+            <button type="button" onClick={() => setParams({})} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 text-xs font-bold capitalize text-primary-foreground" aria-label={`Retirer le filtre du mois ${moisAffiche}`}>
+              {moisAffiche} <X className="size-3.5" aria-hidden="true" />
+            </button>
           )}
-        </section>
-      ) : (
-        <section aria-label="Registre des collectes" className="mt-3 overflow-hidden rounded-2xl border border-[#E6EBF1] bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
-          <div className="flex flex-wrap items-center gap-2.5 bg-gradient-to-r from-[#FBFCFD] via-[#FDFBF6] to-[#FBF5E8] px-5 py-3">
-            <div className="min-w-0 flex-1 basis-[20rem] xl:max-w-[44rem]">{search}</div>
-            {puceMois}
-            <span className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-card px-3 text-[13px] font-semibold tabular-nums text-[#0D2142]" aria-live="polite">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
-              {nbSocietesFiltrees} société{nbSocietesFiltrees > 1 ? "s" : ""} · {filtered.length} collecte{filtered.length > 1 ? "s" : ""}
-            </span>
-            <div role="group" aria-label="Affichage des collectes" className="inline-flex shrink-0 gap-0.5 rounded-xl border border-[#E2E8F0] bg-card p-1 xl:ml-auto">
-              {([["volet", "Liste", LayoutList], ["pipeline", "Pipeline", Columns3]] as const).map(([valeur, label, Icone]) => (
-                <button
-                  key={valeur}
-                  type="button"
-                  aria-pressed={affichage === valeur}
-                  onClick={() => changerAffichage(valeur)}
-                  className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    affichage === valeur ? "bg-[#0D2142] font-bold text-white shadow-sm" : "text-[#334155] hover:bg-[#F1F5F9] hover:text-[#0D2142]",
-                  )}
-                >
-                  <Icone className={cn("size-[15px]", affichage === valeur ? "text-accent" : "text-[#64748B]")} aria-hidden="true" />
-                  {label}
-                </button>
-              ))}
-            </div>
+          <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted-foreground sm:inline" aria-live="polite">{[...new Set(filtered.map((c) => c.societeId))].length} société{[...new Set(filtered.map((c) => c.societeId))].length > 1 ? "s" : ""} · {filtered.length} collecte{filtered.length > 1 ? "s" : ""}</span>
+          <div role="group" aria-label="Affichage des collectes" className="inline-flex rounded-[10px] bg-muted p-[3px]">
+            {([["volet", "Liste et volet"], ["tableau", "Tableau"], ["pipeline", "Pipeline"]] as const).map(([valeur, label]) => (
+              <button key={valeur} type="button" aria-pressed={(affichage === "volet" && !grandEcran ? "tableau" : affichage) === valeur} onClick={() => changerAffichage(valeur)} className={cn("h-8 rounded-[7px] px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", (affichage === "volet" && !grandEcran ? "tableau" : affichage) === valeur && "bg-card font-semibold text-primary shadow-sm", valeur === "volet" && "max-lg:hidden")}>{label}</button>
+            ))}
           </div>
           <div className="px-5 pb-1">
             <div data-tour="collecte-lenses" role="tablist" aria-label="Vue des collectes" className="flex items-stretch gap-0.5 overflow-x-auto rounded-xl border border-[#E6EBF1] bg-card p-1 [scrollbar-width:none]">

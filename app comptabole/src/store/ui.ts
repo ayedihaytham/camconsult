@@ -16,6 +16,11 @@ interface UiState {
   bandeauIntegre: number;
   ajusterBandeauIntegre: (delta: number) => void;
 
+  /** Page ouverte avant la page actuelle (chemin + paramètres), pour un bouton « Retour à … ». Jamais persisté. */
+  pagePrecedente: string | null;
+  pageActuelle: string | null;
+  noterPage: (pathname: string, search: string) => void;
+
   /** Compteur global de messages non lus (badge sidenav) */
   unreadMessages: number;
   setUnreadMessages: (n: number) => void;
@@ -33,6 +38,17 @@ export const useUi = create<UiState>()(
 
       bandeauIntegre: 0,
       ajusterBandeauIntegre: (delta) => set((s) => ({ bandeauIntegre: Math.max(0, s.bandeauIntegre + delta) })),
+
+      pagePrecedente: null,
+      pageActuelle: null,
+      noterPage: (pathname, search) => {
+        const actuelle = get().pageActuelle;
+        const chemin = pathname + search;
+        if (actuelle === chemin) return;
+        // Même page avec d'autres paramètres (onglet, filtre) : la page précédente ne change pas.
+        if (actuelle && actuelle.split("?")[0] === pathname) return set({ pageActuelle: chemin });
+        set({ pagePrecedente: actuelle, pageActuelle: chemin });
+      },
 
       unreadMessages: 0,
       setUnreadMessages: (n) => set({ unreadMessages: n }),

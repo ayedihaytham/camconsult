@@ -220,11 +220,11 @@ export function StockRecapTable({ mouvements, nouveauId, classing, onEdit, onDel
   return (
     <div data-tour="stock-register">
       <div className="stock-registre hidden overflow-x-auto xl:block">
-        <table className="w-full min-w-[1120px] table-fixed border-collapse text-[0.8125rem]">
+        <table data-densite={densite} className="w-full min-w-[1120px] table-fixed border-collapse text-[0.8125rem]">
           <colgroup>
             {colonnesAffichees.map((c) => <col key={c.cle} style={{ width: `${(c.largeur / sommeLargeurs) * 100}%` }} />)}
           </colgroup>
-          <thead className="stock-registre__entete bg-[#FBF8F1] text-muted-foreground">
+          <thead className="stock-registre__entete">
             <tr>
               <th scope="col" rowSpan={2} className={th}>N°</th>
               <th scope="colgroup" colSpan={2} className={cn(th, "text-center text-[0.6875rem] tracking-[0.14em]")}>MOUVEMENT</th>

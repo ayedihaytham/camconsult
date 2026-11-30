@@ -1,13 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
+  Plus,
+  Building2,
+  CalendarDays,
   Download,
+  FileSpreadsheet,
+  FileText,
+  FolderOpen,
   FolderTree,
   Layers,
-  MoreHorizontal,
   Network,
-  Plus,
   Printer,
   Search,
 } from "lucide-react";
@@ -43,6 +48,7 @@ import { provisionnerArborescenceSociete } from "@/lib/classement";
 import { printTable } from "@/lib/print";
 import { cn, formatDate } from "@/lib/utils";
 import { useData, useNoeuds, useSocietes } from "@/store/data";
+import { contenuNoeud } from "@/lib/contenus";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { useSocieteActiveStore } from "@/store/societeActive";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -51,23 +57,19 @@ import type { Noeud } from "@/types";
 import { ArborescenceFormSheet, type ArboFormValues } from "./ArborescenceFormSheet";
 import { FileTree } from "./FileTree";
 import { OrganigrammeView } from "./OrganigrammeView";
-import { VueGenerale } from "./VueGenerale";
+import { armoiresDe, COMMUN, useGroupeAnnee } from "./useGroupeAnnee";
 import "./structuration-armoire.css";
 import { FileUploadDialog, type NewFichier, type SuiviEnvoi } from "./FileUploadDialog";
 import { MoveNodeDialog } from "./MoveNodeDialog";
 import { FilePreviewDialog } from "./FilePreviewDialog";
 
-const selectTriggerClass =
-  "h-auto w-auto gap-1.5 rounded-none border-0 border-b border-border bg-transparent px-0 pb-1.5 text-sm shadow-none focus:ring-0 data-[placeholder]:text-muted-foreground";
-
 export function StructurationPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const societeParam = searchParams.get("societe");
   const vueParam = searchParams.get("vue");
-  // Organigramme (détail par mois), Documents (arbre et liste réunis) et Vue générale. Les anciennes adresses ?vue=arbre / tableau mènent à Documents.
-  type Onglet = "organigramme" | "documents" | "generale";
-  const initialTab: Onglet =
-    vueParam === "documents" || vueParam === "arbre" || vueParam === "tableau" ? "documents" : vueParam === "organigramme" ? "organigramme" : "generale";
+  // Documents (arbre et liste réunis, par défaut) et Organigramme (détail par mois). Les anciennes adresses (?vue=generale, arbre, tableau) mènent à Documents.
+  type Onglet = "organigramme" | "documents";
+  const initialTab: Onglet = vueParam === "organigramme" ? "organigramme" : "documents";
 
   const allNodes = useNoeuds();
   const societes = useSocietes();
@@ -93,8 +95,7 @@ export function StructurationPage() {
   const updateNoeud = useData((s) => s.updateNoeud);
   const duplicateArborescence = useData((s) => s.duplicateArborescence);
   const deleteNoeudsCascade = useData((s) => s.deleteNoeudsCascade);
-  const getSocieteById = (id: string | null | undefined) =>
-    societes.find((s) => s.id === id) ?? null;
+  const getSocieteById = useCallback((id: string | null | undefined) => societes.find((s) => s.id === id) ?? null, [societes]);
   const [tab, setTab] = useState<Onglet>(initialTab);
   // Emplacement, dans la barre de contexte, où les vues placent société et année (leur état reste dans chaque vue).
   const [emplacementSelecteurs, setEmplacementSelecteurs] = useState<HTMLDivElement | null>(null);
@@ -182,10 +183,24 @@ export function StructurationPage() {
     document.addEventListener("paste", surColler);
     return () => document.removeEventListener("paste", surColler);
   }, [canAddFile, currentFolder, uploadParent]);
+  const [presse, setPresse] = useState<string[]>([]);
+  const [collageEnCours, setCollageEnCours] = useState(false);
   const [moveNode, setMoveNode] = useState<Noeud | null>(null);
   const [previewNode, setPreviewNode] = useState<Noeud | null>(null);
 
   const roots = useMemo(() => nodes.filter((n) => n.parentId === null), [nodes]);
+
+  // Société et année communes à l'en-tête, à la vue générale et à l'organigramme.
+  const selection = useGroupeAnnee(nodes, roots, getSocieteById);
+  const armoiresAnnee = useMemo(() => armoiresDe(selection.groupe, nodes, selection.annee), [selection.groupe, nodes, selection.annee]);
+  const nbTiroirs = armoiresAnnee.reduce((t, a) => t + a.tiroirs.length, 0);
+  const nbTiroirsRemplis = armoiresAnnee.reduce((t, a) => t + a.tiroirs.filter((x) => x.fichiers.length > 0).length, 0);
+  const nbDocuments = armoiresAnnee.reduce((t, a) => t + a.tiroirs.reduce((u, x) => u + x.fichiers.length, 0), 0);
+  const societeEntete = selection.groupe && selection.groupe.cle !== COMMUN ? getSocieteById(selection.groupe.cle) : null;
+
+  const societesVisibles = useMemo(() => societes.filter((s) => canSeeSociete(s.id)), [societes, canSeeSociete]);
+  const societeDocs = societeFilter !== "all" && societeFilter !== "none" ? getSocieteById(societeFilter) : null;
+  const nbFichiers = useMemo(() => nodes.filter((n) => n.type === "fichier").length, [nodes]);
 
   // Société choisie : l'arbre et la liste ne montrent que ses dossiers.
   const scopedNodes = useMemo(
@@ -416,6 +431,57 @@ export function StructurationPage() {
     return true;
   }
 
+  /** Colle une copie des éléments du presse-papiers (dossiers avec tout leur contenu) dans le dossier ouvert. */
+  async function coller() {
+    if (!currentFolder || presse.length === 0 || collageEnCours) return;
+    const cible = nodes.find((n) => n.id === currentFolder);
+    // Instantané pris avant le collage : un dossier collé dans lui-même ne se recopie pas à l'infini.
+    const instantane = useData.getState().noeuds;
+    const copier = async (n: Noeud, parentId: string): Promise<number> => {
+      const dataUrl = n.type === "fichier" ? await contenuNoeud(n).catch(() => undefined) : undefined;
+      const copie = await addNoeud({
+        libelle: n.libelle,
+        description: n.description,
+        type: n.type,
+        societeId: cible?.societeId ?? null,
+        parentId,
+        format: n.format,
+        taille: n.taille,
+        dataUrl,
+      });
+      let total = 1;
+      if (n.type === "dossier") {
+        for (const enfant of instantane.filter((x) => x.parentId === n.id)) total += await copier(enfant, copie.id);
+      }
+      return total;
+    };
+    setCollageEnCours(true);
+    let colles = 0;
+    try {
+      for (const id of presse) {
+        const n = instantane.find((x) => x.id === id);
+        if (n) colles += await copier(n, currentFolder);
+      }
+    } catch {
+      // le store a déjà affiché l'erreur
+    } finally {
+      setCollageEnCours(false);
+      void refreshNoeuds();
+    }
+    if (colles > 0) {
+      logJournal("creation", "fichier", `${colles} élément${colles > 1 ? "s" : ""} collé${colles > 1 ? "s" : ""} dans « ${cible?.libelle ?? ""} »`);
+      toast.success(`${colles} élément${colles > 1 ? "s collés" : " collé"} dans « ${cible?.libelle ?? ""} »`);
+    }
+  }
+
+  function choisirSociete(v: string) {
+    setSocieteFilter(v);
+    const next = new URLSearchParams(searchParams);
+    if (v === "all") next.delete("societe");
+    else next.set("societe", v);
+    setSearchParams(next, { replace: true });
+  }
+
   function handleMove(nodeId: string, targetParentId: string | null) {
     const n = nodes.find((x) => x.id === nodeId);
     const target = targetParentId
@@ -505,43 +571,66 @@ export function StructurationPage() {
 
   const activeSociete = societeParam ? getSocieteById(societeParam) : null;
 
-  // Les deux boutons de structure, dans la barre de l'organigramme et de la vue générale.
-  const actionsStructure =
-    canStructEdit || isAdmin ? (
-      <>
-        {isAdmin && (
-          <Button variant="outline" disabled={provisioning} onClick={() => setProvisionConfirmOpen(true)}>
-            <Layers className="h-4 w-4" />
-            {provisioning ? "Instanciation…" : "Instancier pour toutes les sociétés"}
-          </Button>
-        )}
-        {canStructEdit && (
-          <Button
-            variant="ledger"
+  const avecBoutonsStructure = tab !== "documents";
+  const avecAjout = canStructEdit && avecBoutonsStructure;
+  const avecInstancier = isAdmin && avecBoutonsStructure;
+  // Colonne de droite du bandeau : bouton or puis « Instancier pour toutes » en dessous.
+  const actionsEntete =
+    avecAjout || avecInstancier ? (
+      <div className="struct-actions">
+        {avecAjout && (
+          <button
+            data-tour="page-primary-action"
+            type="button"
             onClick={() => {
               setEditing(null);
               setFormOpen(true);
             }}
+            className="struct-actions__or"
           >
-            <Plus className="h-4 w-4" />
-            Ajouter une arborescence
-          </Button>
+            <Plus aria-hidden="true" />
+            <span>Ajouter une arborescence</span>
+          </button>
         )}
-      </>
+        {avecInstancier && (
+          <button type="button" disabled={provisioning} onClick={() => setProvisionConfirmOpen(true)} className="struct-instancier" aria-label="Instancier pour toutes les sociétés">
+            <Layers aria-hidden="true" />
+            <span>{provisioning ? "Instanciation…" : "Instancier pour toutes"}</span>
+            <b aria-hidden="true">{societes.length}</b>
+          </button>
+        )}
+      </div>
     ) : undefined;
 
   return (
     <div className="flex flex-1 flex-col">
       <PageHeaderBar
+        presentation="cartes"
+        className="struct-entete"
         title="Structuration"
-        description={
-          activeSociete
-            ? `Documents de ${activeSociete.raisonSociale}.`
-            : isAdmin
-              ? "Arborescence documentaire du cabinet, par société."
-              : "Dossiers des sociétés auxquelles vous avez accès."
+        eyebrow={`Exercice ${selection.annee ?? new Date().getFullYear()}`}
+        eyebrowSuite={
+          societeEntete ? (
+            <>
+              {societeEntete.code && <><span className="font-mono">{societeEntete.code}</span><span className="page-head-eyebrow__sep" aria-hidden="true">·</span></>}
+              {societeEntete.raisonSociale}
+            </>
+          ) : (
+            selection.groupe?.label
+          )
         }
-        actions={tab === "documents" ? undefined : actionsStructure}
+        description={
+          estClient
+            ? "Dossiers de votre société, classés par armoire et tiroir."
+            : "Arborescence documentaire du cabinet, classée par société, armoire et tiroir."
+        }
+        metrics={[
+          { label: "Armoires", value: armoiresAnnee.length, icon: Layers },
+          { label: "Tiroirs remplis", value: `${nbTiroirsRemplis}/${nbTiroirs}`, unite: `(${nbTiroirs ? Math.round((nbTiroirsRemplis / nbTiroirs) * 100) : 0}%)`, tone: "warning", icon: FolderOpen },
+          { label: "Documents", value: nbDocuments, icon: FileText },
+        ]}
+        actions={actionsEntete}
+        exerciceSocieteId={societeEntete?.id ?? null}
       />
 
       <Dialog
@@ -593,12 +682,11 @@ export function StructurationPage() {
         </DialogContent>
       </Dialog>
 
-      <div data-tour="structuration-lenses" className="struct-ctx">
+      <div data-tour="structuration-lenses" className={cn("struct-ctx", tab === "documents" && nodes.length > 0 && "struct-ctx--jointe")}>
         <div className="struct-ctx__onglets" role="group" aria-label="Choisir une vue">
           {([
-            { value: "generale", label: "Vue générale" },
-            { value: "organigramme", label: "Organigramme" },
-            { value: "documents", label: "Documents" },
+            { value: "documents", label: `Documents (${nbFichiers})`, Icone: FolderOpen },
+            { value: "organigramme", label: "Organigramme", Icone: Network },
           ] as const).map((o) => (
             <button
               key={o.value}
@@ -607,12 +695,13 @@ export function StructurationPage() {
               onClick={() => {
                 setTab(o.value);
                 const next = new URLSearchParams(searchParams);
-                if (o.value === "generale") next.delete("vue");
+                if (o.value === "documents") next.delete("vue");
                 else next.set("vue", o.value);
                 setSearchParams(next, { replace: true });
               }}
               className="struct-ctx__onglet"
             >
+              <o.Icone aria-hidden="true" />
               {o.label}
             </button>
           ))}
@@ -620,8 +709,36 @@ export function StructurationPage() {
         <div ref={setEmplacementSelecteurs} className="struct-ctx__champs" />
       </div>
 
+      {tab === "documents" && filtreSocieteUtile && emplacementSelecteurs && createPortal(
+        <Select value={societeFilter} onValueChange={choisirSociete}>
+          <SelectTrigger className="struct-champ struct-champ--docs" aria-label="Société des documents">
+            <span className="struct-champ__mono" aria-hidden="true">
+              {societeDocs ? monogramme(societeDocs.raisonSociale) : <Building2 />}
+            </span>
+            <span className="struct-champ__texte">
+              <b><SelectValue placeholder="Toutes les sociétés" /></b>
+              <small>
+                {societeDocs
+                  ? [societeDocs.code, societeDocs.theme].filter(Boolean).join(" · ")
+                  : societeFilter === "none"
+                    ? "Arborescences sans société"
+                    : `${societesVisibles.length} société${societesVisibles.length > 1 ? "s" : ""}`}
+              </small>
+            </span>
+          </SelectTrigger>
+          <SelectContent align="end">
+            <SelectItem value="all">Toutes les sociétés</SelectItem>
+            <SelectItem value="none">Modèles génériques</SelectItem>
+            {societesVisibles.map((s) => (
+              <SelectItem key={s.id} value={s.id}>{s.raisonSociale}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>,
+        emplacementSelecteurs,
+      )}
+
       {tab === "documents" && (
-        <div data-tour="structuration-content" className="mt-3 flex flex-1 flex-col gap-3">
+        <div data-tour="structuration-content" className="flex flex-1 flex-col">
 
           {nodes.length === 0 ? (
             <LedgerSheet className="flex-1">
@@ -649,65 +766,49 @@ export function StructurationPage() {
               onSelectedIdsChange={setSelectedIds}
               afficherSociete={filtreSocieteUtile}
               barre={
-                <div data-tour="structuration-search" className="flex flex-wrap items-center gap-2 border-b border-border bg-[#FBF8F1] p-3">
-                  <div className="relative min-w-[12rem] max-w-[460px] flex-1">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
+                <div data-tour="structuration-search" className="struct-filtres">
+                  <div className="struct-recherche">
+                    <span className="struct-recherche__icone" aria-hidden="true"><Search /></span>
+                    <input
+                      type="search"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Rechercher un dossier ou un fichier"
+                      placeholder="Rechercher un dossier ou un fichier…"
                       aria-label="Rechercher un dossier ou un fichier"
-                      className="h-10 rounded-[10px] bg-card pl-9"
                     />
                   </div>
-                  <div role="group" aria-label="Type d'élément" className="flex items-center gap-0.5 rounded-[10px] border border-[#c3cbd9] bg-card p-[3px]">
+                  <div role="group" aria-label="Type d'élément" className="struct-segment">
                     {([
                       ["all", "Tout"],
                       ["dossier", "Dossiers"],
                       ["fichier", "Fichiers"],
                     ] as const).map(([valeur, libelle]) => (
-                      <button
-                        key={valeur}
-                        type="button"
-                        aria-pressed={typeFilter === valeur}
-                        onClick={() => setTypeFilter(valeur)}
-                        className={cn(
-                          "h-8 rounded-[7px] px-3.5 text-xs font-semibold transition-colors",
-                          typeFilter === valeur
-                            ? "bg-primary text-primary-foreground"
-                            : "text-primary/75 hover:bg-secondary hover:text-primary",
-                        )}
-                      >
+                      <button key={valeur} type="button" aria-pressed={typeFilter === valeur} onClick={() => setTypeFilter(valeur)}>
                         {libelle}
                       </button>
                     ))}
                   </div>
-                  {filtreSocieteUtile && <Select
-                value={societeFilter}
-                onValueChange={(v) => {
-                  setSocieteFilter(v);
-                  const next = new URLSearchParams(searchParams);
-                  if (v === "all") next.delete("societe");
-                  else next.set("societe", v);
-                  setSearchParams(next, { replace: true });
-                }}
-              >
-                <SelectTrigger className={selectTriggerClass}>
-                  <SelectValue placeholder="Société" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Toutes les sociétés</SelectItem>
-                  <SelectItem value="none">Modèles génériques</SelectItem>
-                  {societes.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.raisonSociale}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>}
+                  {filtreSocieteUtile && (
+                    <Select value={societeFilter} onValueChange={choisirSociete}>
+                      <SelectTrigger className={cn("struct-filtre struct-filtre--societe", societeFilter !== "all" && "is-actif")} aria-label="Société">
+                        <Building2 aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate text-left"><SelectValue placeholder="Société" /></span>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Toutes les sociétés</SelectItem>
+                        <SelectItem value="none">Modèles génériques</SelectItem>
+                        {societesVisibles.map((s) => (
+                          <SelectItem key={s.id} value={s.id}>
+                            {s.raisonSociale}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                   {!estClient && (
                     <Select value={dateFilter} onValueChange={setDateFilter}>
-                      <SelectTrigger className={selectTriggerClass} aria-label="Date">
+                      <SelectTrigger className={cn("struct-filtre", dateFilter !== "all" && "is-actif")} aria-label="Date">
+                        <CalendarDays aria-hidden="true" />
                         <SelectValue placeholder="Date" />
                       </SelectTrigger>
                       <SelectContent>
@@ -718,26 +819,21 @@ export function StructurationPage() {
                       </SelectContent>
                     </Select>
                   )}
-                  <div className="flex-1" />
-                  {selectedIds.length > 0 && (
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="font-medium text-foreground">{selectedIds.length} sélectionné{selectedIds.length > 1 ? "s" : ""}</span>
-                      <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedIds([])}>Annuler</Button>
-                      {canDelete && (
-                        <Button type="button" variant="destructive" size="sm" onClick={() => setBulkDeleteOpen(true)}>Supprimer</Button>
-                      )}
-                    </div>
-                  )}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="icon" aria-label="Plus d'actions">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
+                      <button type="button" className="struct-exporter xl:ml-auto">
+                        <FileText aria-hidden="true" />
+                        Exporter CSV
+                      </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => handleExport("xlsx")}>
+                      <DropdownMenuItem onClick={() => handleExport("csv")}>
                         <Download className="h-4 w-4" />
-                        Exporter la liste
+                        Exporter en CSV
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleExport("xlsx")}>
+                        <FileSpreadsheet className="h-4 w-4" />
+                        Exporter en Excel
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={handlePrint}>
                         <Printer className="h-4 w-4" />
@@ -765,6 +861,9 @@ export function StructurationPage() {
               onPreview={(n) => setPreviewNode(n)}
               onReparent={handleMove}
               onDelete={(n) => setToDelete(n)}
+              onDropFiles={(parentId, fichiers) => { setUploadFiles(fichiers); setUploadParent(parentId); }}
+              onBulkDelete={() => setBulkDeleteOpen(true)}
+              presse={{ nb: presse.length, enCours: collageEnCours, onCopier: setPresse, onColler: () => void coller(), onVider: () => setPresse([]) }}
             />
           )}
         </div>
@@ -787,31 +886,7 @@ export function StructurationPage() {
               getSocieteById={getSocieteById}
               onOpenNode={openFolder}
               onDeposer={canAddFile ? (dossier, fichiers) => { setUploadFiles(fichiers ?? []); setUploadParent(dossier.id); } : undefined}
-
-              emplacementSelecteurs={emplacementSelecteurs}
-            />
-          )}
-        </div>
-      )}
-
-      {tab === "generale" && (
-        <div data-tour="structuration-content" className="mt-3">
-          {roots.length === 0 ? (
-            <LedgerSheet>
-              <EmptyState
-                icon={Network}
-                title="Aucune arborescence"
-                description="Créez une première arborescence documentaire pour en voir la vue générale."
-              />
-            </LedgerSheet>
-          ) : (
-            <VueGenerale
-              nodes={nodes}
-              roots={roots}
-              getSocieteById={getSocieteById}
-              onOpenNode={openFolder}
-              onPreview={setPreviewNode}
-              onDeposer={canAddFile ? (dossier, fichiers) => { setUploadFiles(fichiers); setUploadParent(dossier.id); } : undefined}
+              selection={selection}
 
               emplacementSelecteurs={emplacementSelecteurs}
             />
@@ -933,4 +1008,10 @@ export function StructurationPage() {
       />
     </div>
   );
+}
+
+/** Initiales d'une raison sociale (deux premiers mots), pour la pastille du sélecteur. */
+function monogramme(nom: string): string {
+  const mots = nom.replace(/\(.*?\)/g, "").trim().split(/\s+/).filter(Boolean);
+  return (mots.length > 1 ? mots[0][0] + mots[1][0] : (mots[0] ?? "").slice(0, 2)).toUpperCase() || "—";
 }

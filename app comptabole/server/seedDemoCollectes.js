@@ -7,13 +7,15 @@ import { ENVIRONNEMENT } from "./modules.js";
 
 /**
  * Données de démonstration pour la Collecte de pièces, réservées à l'environnement de TEST.
- * Ajoute des sociétés fictives et des collectes à tous les états (client, à examiner, à corriger, validées, en retard), avec leurs totaux et dates
- * de suivi, notes de récap, documents, demandes de pièces, historique, collaborateurs, tâches, mouvements de stock (achat, vente, douane, avec écarts) et arborescences de la Structuration (tiroirs et fichiers répartis sur l'année), sans toucher aux autres données. Relançable : les lignes qu'il crée ont des identifiants fixes et sont recréées à chaque fois.
+ * Ajoute des sociétés fictives et des collectes à tous les états (client, à examiner, à corriger, validées, archivées, en retard, sans échéance, en devises),
+ * couvrant tous les tableaux (chèques, virements, traites, ventes, achats, caisse, clients, fournisseurs, carte bancaire, SWIFT) avec des lignes saisies et l'état de chaque tableau, avec leurs totaux et dates
+ * de suivi, notes de récap, documents, demandes de pièces, historique, collaborateurs, tâches, mouvements de stock (achat, vente, douane, avec écarts) et arborescences de la Structuration pour toutes les sociétés de démonstration (armoires 2025 et 2026, dossier permanent, tiroirs, dossiers suspendus, fichiers de chaque mois, pièces réservées au cabinet, dossier « Commun » du cabinet), sans toucher aux autres données. Relançable : les lignes qu'il crée ont des identifiants fixes et sont recréées à chaque fois.
  *
- *   docker exec app-comptable-test node server/seedDemoCollectes.js
+ *   npm run db:seed:demo                                  (en développement)
+ *   docker exec app-comptable-test node server/seedDemoCollectes.js   (en test)
  */
-if (ENVIRONNEMENT !== "test") {
-  console.error(`[demo] Refusé : ce script ne s'exécute que dans l'environnement de test (ENVIRONNEMENT=test, ici « ${ENVIRONNEMENT} »).`);
+if (ENVIRONNEMENT === "production") {
+  console.error("[demo] Refusé : ce script ne s'exécute jamais en production (environnement de test ou de développement seulement).");
   process.exit(1);
 }
 
@@ -27,37 +29,171 @@ const SOCIETES = [
   ["Cabinet d'architecture Yasmine (démo)", "Profession libérale"], ["Évasion Djerba (démo)", "PME"], ["Atelier Food Lab (démo)", "Auto-entrepreneur"], ["Cabinet médical Ben Salem (démo)", "Profession libérale"],
 ].map(([raison, theme], i) => ({ id: uuid("a1000000", i + 1), raison, theme, code: `DEMO-${String(i + 1).padStart(2, "0")}` }));
 
-const ONGLETS = ["souche_cheques", "etat_cheques_emis", "bordereaux_remise_cheques", "virements_recus", "virements_emis", "virements_salaire", "chiffre_affaires", "detail_achats", "etat_caisse", "etat_clients", "etat_fournisseurs", "reglements_cb"];
+// Tous les tableaux de la collecte, dans l'ordre de l'application (états chèques, virements, traites, puis les autres).
+const ONGLETS = [
+  "souche_cheques", "etat_cheques_emis", "bordereaux_remise_cheques",
+  "virements_recus", "virements_emis", "virements_salaire",
+  "bordereaux_traites_recues", "traites_emises", "traites_escomptees",
+  "chiffre_affaires", "detail_achats", "etat_caisse", "etat_clients", "reglements_cb", "etat_swift", "etat_fournisseurs",
+];
+// Familles de tableaux, pour composer des collectes variées.
+const F = {
+  cheques: ["souche_cheques", "etat_cheques_emis", "bordereaux_remise_cheques"],
+  virements: ["virements_recus", "virements_emis", "virements_salaire"],
+  traites: ["bordereaux_traites_recues", "traites_emises", "traites_escomptees"],
+  ventes: ["chiffre_affaires", "detail_achats"],
+  tiers: ["etat_clients", "etat_fournisseurs"],
+  divers: ["etat_caisse", "reglements_cb"],
+};
 
-// [société, période, statut, échéance (jours depuis aujourd'hui), nb de tableaux, tableaux déjà reçus]
+// [société, période, statut, échéance (jours depuis aujourd'hui, null = aucune), tableaux, tableaux déjà reçus, options]
+// Options : devise (TND par défaut), envoi par lignes, sans lignes saisies.
 const COLLECTES = [
-  [0, "Octobre 2026", "a_corriger", -9, 8, 5], [0, "Novembre 2026", "brouillon", 12, 6, 1],
-  [1, "Octobre 2026", "transmis", -2, 7, 7], [1, "Novembre 2026", "brouillon", 18, 5, 0],
-  [2, "Octobre 2026", "brouillon", -6, 9, 3], [3, "Octobre 2026", "valide", -20, 6, 6],
-  [4, "Octobre 2026", "transmis", 1, 10, 10], [4, "Septembre 2026", "valide", -40, 8, 8],
-  [5, "Novembre 2026", "brouillon", 9, 4, 2], [6, "Octobre 2026", "a_corriger", -3, 6, 4],
-  [7, "Octobre 2026", "transmis", 3, 9, 9], [8, "Octobre 2026", "brouillon", -1, 5, 2],
-  [9, "Octobre 2026", "a_corriger", -12, 7, 4], [10, "Novembre 2026", "valide", -10, 5, 5],
-  [11, "Octobre 2026", "brouillon", -4, 8, 6], [11, "Septembre 2026", "valide", -35, 8, 8],
-].map(([s, periode, statut, echeance, nb, recus], i) => ({ id: uuid("a2000000", i + 1), societeId: SOCIETES[s].id, periode, statut, echeance: jour(echeance), nb, recus, rang: i }));
+  // Carthage Digital : une collecte complète (tous les tableaux), deux collectes de même période, et un historique archivé.
+  [0, "Novembre 2026", "brouillon", 12, ONGLETS, 0, {}],
+  [0, "Octobre 2026", "a_corriger", -9, [...F.cheques, ...F.virements, ...F.ventes], 5, {}],
+  [0, "Octobre 2026", "transmis", -4, [...F.divers, "etat_swift"], 3, {}],
+  [0, "Septembre 2026", "valide", -40, [...F.virements, ...F.ventes], 5, {}],
+  [0, "Juin 2026", "archive", -150, [...F.cheques, ...F.tiers], 5, {}],
+  // Amilcar Conseil : à examiner, chez le client sans échéance, en euros.
+  [1, "Octobre 2026", "transmis", -2, [...F.virements, "chiffre_affaires", "etat_clients"], 5, {}],
+  [1, "Novembre 2026", "brouillon", null, [...F.ventes, "etat_caisse"], 0, {}],
+  [1, "Août 2026", "valide", -70, ["virements_recus", "chiffre_affaires", "detail_achats"], 3, { devise: "EUR" }],
+  // Medina Textile : traites et en retard chez le client.
+  [2, "Octobre 2026", "brouillon", -6, [...F.traites, ...F.ventes, "etat_fournisseurs"], 2, {}],
+  [2, "Juillet 2026", "archive", -110, [...F.traites, "detail_achats"], 4, {}],
+  // Olivier & Fils : validée, puis une collecte en dollars avec envoi par lignes.
+  [3, "Octobre 2026", "valide", -20, [...F.cheques, ...F.ventes, "etat_caisse"], 6, {}],
+  [3, "Novembre 2026", "brouillon", 8, ["virements_recus", "virements_emis", "detail_achats"], 1, { devise: "USD", envoiParLignes: true }],
+  // Sahel Export : SWIFT, gros volume à examiner.
+  [4, "Octobre 2026", "transmis", 1, [...F.virements, ...F.traites, "etat_swift", "chiffre_affaires"], 8, {}],
+  [4, "Septembre 2026", "valide", -40, ONGLETS.slice(0, 10), 10, {}],
+  [4, "1er trimestre 2026", "archive", -220, [...F.ventes, ...F.tiers], 4, {}],
+  // Lagune Services : brouillon récent et collecte de l'exercice précédent.
+  [5, "Novembre 2026", "brouillon", 9, [...F.divers, ...F.tiers], 2, {}],
+  [5, "Exercice 2025", "archive", -300, [...F.ventes, ...F.tiers, "etat_caisse"], 5, {}],
+  // Nour Logistique : à corriger, avec motif de renvoi.
+  [6, "Octobre 2026", "a_corriger", -3, [...F.virements, "reglements_cb", "etat_caisse"], 4, {}],
+  [6, "Mai 2026", "valide", -175, ["virements_salaire", "detail_achats"], 2, { sansLignes: true }],
+  // Mécanique du Sud : à examiner, et une collecte vide (aucun tableau demandé pour l'instant).
+  [7, "Octobre 2026", "transmis", 3, [...F.cheques, ...F.traites, "detail_achats"], 7, {}],
+  [7, "Décembre 2026", "brouillon", 25, [], 0, {}],
+  // Cabinet d'architecture Yasmine : retard léger, sans période.
+  [8, "Octobre 2026", "brouillon", -1, ["chiffre_affaires", "reglements_cb", "etat_clients", "virements_recus", "etat_caisse"], 2, {}],
+  [8, "", "brouillon", 15, ["detail_achats", "etat_fournisseurs"], 0, {}],
+  // Évasion Djerba : à corriger en euros, très en retard.
+  [9, "Octobre 2026", "a_corriger", -12, [...F.ventes, ...F.virements, "reglements_cb"], 4, { devise: "EUR" }],
+  [9, "Avril 2026", "archive", -200, ["chiffre_affaires", "virements_recus"], 2, { sansLignes: true }],
+  // Atelier Food Lab : validée récente et collecte de janvier archivée.
+  [10, "Novembre 2026", "valide", -10, ["etat_caisse", "detail_achats", "chiffre_affaires", "reglements_cb", "virements_emis"], 5, {}],
+  [10, "Janvier 2026", "archive", -280, ["etat_caisse", "chiffre_affaires"], 2, {}],
+  // Cabinet médical Ben Salem : en retard chez le client, validée en septembre, et en attente en mars.
+  [11, "Octobre 2026", "brouillon", -4, [...F.cheques, ...F.virements, "etat_caisse", "etat_fournisseurs"], 6, {}],
+  [11, "Septembre 2026", "valide", -35, [...F.cheques, "virements_salaire", "etat_caisse"], 5, {}],
+  [11, "Mars 2026", "a_corriger", -230, ["virements_salaire", "detail_achats", "etat_clients"], 2, {}],
+].map(([s, periode, statut, echeance, onglets, recus, opts], i) => ({
+  id: uuid("a2000000", i + 1),
+  societeId: SOCIETES[s].id,
+  periode,
+  statut,
+  echeance: echeance === null ? null : jour(echeance),
+  // Ordre de l'application, sans doublon.
+  onglets: ONGLETS.filter((k) => onglets.includes(k)),
+  recus,
+  devise: opts.devise ?? "TND",
+  envoiParLignes: Boolean(opts.envoiParLignes),
+  sansLignes: Boolean(opts.sansLignes),
+  rang: i,
+}));
+// Anciens identifiants de démonstration (versions précédentes du script) : supprimés eux aussi à chaque lancement.
+const ANCIENNES_COLLECTES = Array.from({ length: 40 }, (_, i) => uuid("a2000000", i + 1));
+
+/** État de chaque tableau selon l'état de la collecte : reçus (transmis ou validés), renvoyé, encore chez le client. */
+function statutTableau(c, k) {
+  const recu = k < c.recus;
+  switch (c.statut) {
+    case "archive": return "archive";
+    case "valide": return "valide";
+    case "transmis": return recu ? (k % 3 === 0 ? "valide" : "transmis") : "brouillon";
+    case "a_corriger": return k === c.recus ? "a_corriger" : recu ? (k % 2 === 0 ? "valide" : "transmis") : "brouillon";
+    default: return recu ? (k % 2 === 0 ? "transmis" : "valide") : "brouillon";
+  }
+}
+const MOTIFS_RENVOI = [
+  "Le relevé bancaire de fin de mois manque, et deux montants ne correspondent pas aux justificatifs.",
+  "Merci de compléter les bénéficiaires des lignes 2 et 4 ; la pièce de la ligne 3 est illisible.",
+  "Le total ne correspond pas au relevé : vérifier les virements du 15 et du 28.",
+];
 
 const ids = (liste) => liste.map((x) => x.id);
 
-// Structuration : pour 5 sociétés, un dossier de la société, son armoire « Comptabilité générale <année> » et huit tiroirs ; des fichiers y sont rangés
-// sous le mois de leur date d'ajout. [société, tiroir, nom du fichier, format, taille, mois (1 à 12), jour]
+// Structuration : pour chaque société de démonstration, un dossier de la société, une armoire par année (« Comptabilité générale 2025 » et « … 2026 »),
+// un « Dossier permanent » sans année, huit tiroirs et des dossiers suspendus (banques, ventes locales / export, achats locaux / importations).
+// Les fichiers sont rangés sous la date de leur ajout (donc sous leur mois), sans date dans le futur ; certains sont réservés au cabinet.
 const ANNEE = new Date().getFullYear();
 const TIROIRS = ["achat", "banque", "caisse", "cnss", "divers", "dmi", "juridique", "vente"];
-const FICHIERS_STRUCTURATION = [
-  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((m) => [4, "banque", `Relevé BIAT — ${["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre"][m - 1]} ${ANNEE}`, "pdf", `${380 + m * 6} Ko`, m, 4]),
-  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].flatMap((m) => [[4, "achat", `Facture fournisseur FA-${ANNEE}-${String(m).padStart(2, "0")}01`, "pdf", `${120 + m * 9} Ko`, m, 9], [4, "vente", `Facture client FV-${ANNEE}-${String(m).padStart(2, "0")}01`, "pdf", `${140 + m * 7} Ko`, m, 17]]),
-  [4, "achat", `Bordereau de douane DUM ${ANNEE}/1203`, "pdf", "212 Ko", 8, 21], [4, "caisse", "État de caisse — juin", "xlsx", "58 Ko", 6, 30], [4, "caisse", "État de caisse — septembre", "xlsx", "61 Ko", 9, 29],
-  [4, "cnss", "Déclaration CNSS — T1", "pdf", "96 Ko", 4, 12], [4, "cnss", "Déclaration CNSS — T2", "pdf", "99 Ko", 7, 12], [4, "juridique", "Statuts mis à jour", "pdf", "1,2 Mo", 2, 3], [4, "juridique", "PV d'assemblée générale", "pdf", "640 Ko", 6, 18], [4, "divers", "Courrier de l'administration fiscale", "pdf", "180 Ko", 5, 22],
-  [2, "achat", "Facture TEXTILE ITALIA TX-88213", "pdf", "168 Ko", 3, 8], [2, "achat", "Facture TEXTILE ITALIA TX-88457", "pdf", "174 Ko", 9, 11], [2, "vente", "Facture MODA FRANCE VT-017", "pdf", "151 Ko", 8, 14], [2, "banque", "Relevé STB — août", "pdf", "402 Ko", 8, 5], [2, "banque", "Relevé STB — septembre", "pdf", "398 Ko", 9, 5], [2, "caisse", "État de caisse — octobre", "xlsx", "55 Ko", 10, 28],
-  [3, "achat", "Facture VERALLIA 77410", "pdf", "190 Ko", 6, 10], [3, "vente", "Facture DOMAINES DU SAHEL FV-012", "pdf", "175 Ko", 7, 25], [3, "banque", "Relevé BH — juillet", "pdf", "410 Ko", 7, 3], [3, "divers", "Certificat d'origine", "pdf", "132 Ko", 7, 26],
-  [7, "achat", "Invoice SKF 559021", "pdf", "205 Ko", 7, 7], [7, "vente", "Facture MECANORD FV-044", "pdf", "160 Ko", 9, 14], [7, "juridique", "Contrat de distribution", "pdf", "2,1 Mo", 4, 2], [7, "banque", "Relevé UIB — octobre", "pdf", "395 Ko", 10, 6],
-  [0, "achat", "Facture hébergement serveurs", "pdf", "98 Ko", 10, 13], [0, "vente", "Facture prestation de développement", "pdf", "110 Ko", 10, 20], [0, "banque", "Relevé ATB — octobre", "pdf", "388 Ko", 10, 4], [0, "juridique", "Registre de commerce", "pdf", "720 Ko", 1, 15],
+const MOIS_NOMS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+// Dossiers suspendus d'un tiroir, selon la société (l'index de la société choisit ses banques et ses activités).
+const BANQUES_SOC = [["BIAT", "ATB"], ["STB"], ["STB", "UIB"], ["BH"], ["BIAT", "UIB", "ATTIJARI"], ["ZITOUNA"], ["ATTIJARI", "BIAT"], ["UIB"], ["BIAT"], ["STB", "BIAT"], ["ZITOUNA"], ["BH", "ATB"]];
+const EXPORTATEURS = new Set([2, 3, 4, 7, 9]);
+const IMPORTATEURS = new Set([0, 2, 4, 7]);
+// Image PNG minimale (1 × 1) : suffisante pour l'aperçu d'un scan ou d'une photo d'exemple.
+const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+const contenu = (format) => (format === "pdf" ? PDF : format === "jpg" || format === "png" ? PNG : null);
+const taille = (graine, min, max) => {
+  const ko = min + ((graine * 37) % (max - min));
+  return ko >= 1024 ? `${(ko / 1024).toFixed(1).replace(".", ",")} Mo` : `${ko} Ko`;
+};
+
+/** Fichiers d'un mois pour une société : [tiroir, dossier suspendu ou null, nom, format, jour, réservé au cabinet]. */
+function fichiersDuMois(soc, annee, m) {
+  const mois = MOIS_NOMS[m - 1];
+  const mm = String(m).padStart(2, "0");
+  const liste = [];
+  for (const banque of BANQUES_SOC[soc]) liste.push(["banque", banque, `Relevé ${banque} — ${mois} ${annee}`, "pdf", 4]);
+  if (m % 2 === 0) liste.push(["banque", BANQUES_SOC[soc][0], `Avis de virement ${banque4(soc, m)}`, "pdf", 15]);
+  // Achat : deux dossiers suspendus pour toutes les sociétés, et des pièces posées à la racine du tiroir (notes de frais, bons de livraison).
+  const achats = ["Fournisseurs locaux", "Imports & Douane"];
+  for (const [k, sous] of achats.entries()) {
+    liste.push(["achat", sous, sous === "Imports & Douane" ? `Facture import INV-${annee}-${mm}${k}1` : `Facture fournisseur FA-${annee}-${mm}0${k + 1}`, "pdf", 7 + k * 6]);
+    if (m % 3 !== 1 && (k === 0 || IMPORTATEURS.has(soc))) liste.push(["achat", sous, `Facture fournisseur FA-${annee}-${mm}1${k + 1} (scan)`, "jpg", 18 + k]);
+  }
+  if (m % 4 === 2) liste.push(["achat", "Imports & Douane", `Déclaration en douane DUM ${annee}-${mm}`, "pdf", 21]);
+  liste.push(["achat", null, `Note de frais NF-${annee}-${mm}`, "pdf", 11]);
+  if (m % 2 === 0) liste.push(["achat", null, `Bon de livraison BL-${annee}-${mm}`, "jpg", 24]);
+  // Vente : ventes locales pour toutes, export pour les exportatrices, et les relevés de chiffre d'affaires à la racine.
+  const ventes = EXPORTATEURS.has(soc) ? ["Ventes locales", "Export"] : ["Ventes locales"];
+  liste.push(["vente", null, `Relevé du chiffre d'affaires — ${mois}`, "xlsx", 29]);
+  for (const [k, sous] of ventes.entries()) {
+    liste.push(["vente", sous, `Facture client FV-${annee}-${mm}0${k + 1}`, "pdf", 10 + k * 5]);
+    liste.push(["vente", sous, `Journal des ventes ${mois}${sous ? ` — ${sous.toLowerCase()}` : ""}`, "xlsx", 28]);
+  }
+  liste.push(["caisse", null, `État de caisse — ${mois}`, "xlsx", 27]);
+  if (m % 2 === 1) liste.push(["caisse", null, `Tickets de caisse — ${mois}`, "png", 20]);
+  liste.push(["dmi", null, `Déclaration mensuelle d'impôts — ${mois} ${annee}`, "pdf", 14]);
+  if (m % 3 === 0) liste.push(["cnss", null, `Déclaration CNSS — T${m / 3} ${annee}`, "pdf", 12]);
+  if (m % 3 === 0) liste.push(["cnss", null, `Quittance CNSS — T${m / 3} ${annee}`, "pdf", 16]);
+  if (m === 1) liste.push(["cnss", null, `Bulletins de paie — déclaration annuelle ${annee - 1}`, "xlsx", 25]);
+  if (m === 3 || m === 9) liste.push(["juridique", null, m === 3 ? "Procès-verbal du conseil" : "Contrat de bail renouvelé", "docx", 9]);
+  if (m === 6) liste.push(["juridique", null, `PV de l'assemblée générale ordinaire ${annee}`, "pdf", 30]);
+  if (m % 4 === 0) liste.push(["divers", null, ["Courrier de l'administration fiscale", "Attestation de régularité fiscale", "Correspondance banque"][(m / 4) % 3], "pdf", 22]);
+  if (m % 5 === 0) liste.push(["divers", "Notes internes", `Note de révision — ${mois}`, "docx", 26, true]);
+  return liste.map(([tiroir, sous, nom, format, j, cabinet]) => ({ tiroir, sous, nom, format, jour: j, cabinet: Boolean(cabinet) }));
+}
+function banque4(soc, m) { return `VIR-${String(soc + 1).padStart(2, "0")}${String(m).padStart(2, "0")}`; }
+
+// Dossier permanent (sans année) : statuts, registre, contrats.
+const PERMANENT = [
+  ["Statuts de la société", "pdf"], ["Registre national des entreprises", "pdf"], ["Carte d'identification fiscale", "jpg"],
+  ["Contrat de bail du siège", "pdf"], ["Liste des associés", "xlsx"], ["Lettre de mission du cabinet", "docx"],
 ];
-const STRUCTURATION_SOCIETES = [...new Set(FICHIERS_STRUCTURATION.map((f) => f[0]))];
+// Dossier « Commun » du cabinet (sans société) : modèles et procédures.
+const COMMUN = [
+  ["Modèles de lettres", [["Lettre de relance client", "docx"], ["Lettre de mission type", "docx"], ["Demande de pièces manquantes", "docx"]]],
+  ["Barèmes et taux", [["Barème de l'impôt sur le revenu", "pdf"], ["Taux de TVA et droits de timbre", "pdf"], ["Calendrier fiscal", "xlsx"]]],
+  ["Procédures internes", [["Procédure de clôture mensuelle", "pdf"], ["Check-list de révision", "xlsx"]]],
+];
+const STRUCTURATION_SOCIETES = SOCIETES.map((_, i) => i);
 
 // Stock (régime suspensif) : un mouvement = achat + vente + douane d'une même marchandise ; l'écart se calcule par désignation à partir des lignes.
 // [société, nature, achat, vente, douane] ; achat/vente = [jours, n° de facture, tiers, devise, cours en dinars (0 = à saisir), [[désignation, quantité, prix unitaire]]] ou null.
@@ -96,8 +232,9 @@ const TACHES = [
 const TOTAUX = [1250, 18420.5, 74960.25, 41305, 212884.9, 9870.125, 56300, 3120.75, 128450, 8250.5];
 const COMMENTAIRES = ["Carnet n° 4 — 25 feuilles", "", "Reçu par e-mail", "", "Relevé de la BIAT", "Scan complet", "", "Pièces classées par mois"];
 const LIBELLES = {
-  souche_cheques: "Souche de chèques", etat_cheques_emis: "État des chèques émis", bordereaux_remise_cheques: "Bordereaux de remise de chèques",
-  virements_recus: "Virements reçus", virements_emis: "Virements émis", virements_salaire: "Virements multiples (salaires)",
+  souche_cheques: "Souche de chèques", etat_cheques_emis: "État des chèques émis", bordereaux_remise_cheques: "Bordereaux remise de chèques",
+  virements_recus: "Virements reçus", virements_emis: "Virements émis", virements_salaire: "Virement multiple (salaires)",
+  bordereaux_traites_recues: "Bordereaux traites reçues", traites_emises: "État des traites émises", traites_escomptees: "Traites escomptées", etat_swift: "État SWIFT",
   chiffre_affaires: "Chiffre d'affaires", detail_achats: "Détail des achats", etat_caisse: "État de caisse",
   etat_clients: "État clients", etat_fournisseurs: "État fournisseurs", reglements_cb: "Règlements par carte bancaire",
 };
@@ -106,27 +243,70 @@ const NOM_CABINET = "Haytham Ben Amor";
 // PDF d'une page, valide mais minimal : suffisant pour télécharger et ouvrir un document d'exemple.
 const PDF = "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0+PmVuZG9iagp0cmFpbGVyPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==";
 
-const BANQUES = ["BIAT", "ZITOUNA", "STB", "ATTIJARI"];
-const TIERS = ["Atlas Conseil", "Medina Textile", "Sahel Export", "Olivier & Fils", "Lagune Services"];
-const FOURNISSEURS = ["STEG", "SONEDE", "Tunisie Telecom", "Papeterie Centrale", "Ooredoo"];
+const BANQUES = ["BIAT", "ZITOUNA", "STB", "ATTIJARI", "UIB", "BH"];
+const COMPTES = ["BIAT 08 006 0101", "STB 10 201 4455", "ATTIJARI 04 018 9921", "UIB 12 330 0417"];
+const TIERS = ["Atlas Conseil", "Medina Textile", "Sahel Export", "Olivier & Fils", "Lagune Services", "Tunisie Distribution", "Groupe Chakira"];
+const FOURNISSEURS = ["STEG", "SONEDE", "Tunisie Telecom", "Papeterie Centrale", "Ooredoo", "Total Énergies", "Monoprix Pro"];
+const SALARIES = ["Ahmed Ben Ali", "Sonia Trabelsi", "Mehdi Gharbi", "Ines Jaziri", "Youssef Hamdi", "Nadia Bouaziz"];
+const MODES = ["Virement", "Chèque", "Espèces", "Carte bancaire", "Prélèvement"];
+const ttc = (ht, tva, ns = 0, timbre = 1) => Math.round((ht * (1 + tva / 100) + ns + timbre) * 1000) / 1000;
 
-/** Lignes de saisie d'exemple pour les tableaux déjà reçus : de quoi juger les grilles avec de vraies données. */
+/** Lignes d'exemple de chaque tableau, avec les vraies colonnes de l'application (src/lib/collecte/tabs.ts). */
 const LIGNES = {
-  souche_cheques: (i) => ({ date: jour(-20 + i * 2), num_cheque: String(104200 + i), beneficiaire: FOURNISSEURS[i % 5], motif: ["Facture électricité", "Eau", "Téléphone", "Fournitures", "Internet"][i % 5], montant: [412.5, 96.3, 184, 1250, 88.9][i % 5], banque: BANQUES[i % 4], observations: i === 2 ? "À rapprocher" : "" }),
-  etat_cheques_emis: (i) => ({ date: jour(-22 + i * 2), num_cheque: String(104300 + i), beneficiaire: FOURNISSEURS[(i + 1) % 5], motif: "Règlement facture", montant: [2310, 740.25, 5120, 389.9][i % 4], banque: BANQUES[i % 4], observations: "" }),
-  virements_recus: (i) => ({ date: jour(-15 + i * 3), reference: `VIR-${2026110 + i}`, montant: [12480, 8250.5, 54229.75, 3120][i % 4], observations: TIERS[i % 5] }),
-  virements_emis: (i) => ({ date: jour(-14 + i * 3), reference: `VIR-E-${3310 + i}`, montant: [9870.125, 41305, 1560.4][i % 3], observations: FOURNISSEURS[i % 5] }),
-  chiffre_affaires: (i) => ({ date: jour(-25 + i * 4), client: TIERS[i % 5], montant_ht: [8200, 15400.5, 3320, 27800, 1980][i % 5], tva_pct: 19, non_soumis: 0, timbre: 1 }),
-  detail_achats: (i) => ({ date: jour(-24 + i * 4), num_facture: `F-${7710 + i}`, fournisseur: FOURNISSEURS[i % 5], montant_ht: [1240, 560.8, 9320, 275, 3180][i % 5], tva_pct: 19, non_soumis: 0, timbre: 1 }),
+  souche_cheques: () => [0, 1, 2, 3, 4].map((i) => ({ date: jour(-20 + i * 3), num_cheque: String(4001001 + i), beneficiaire: FOURNISSEURS[i], motif: ["Facture électricité", "Facture eau", "Téléphone", "Fournitures de bureau", "Internet"][i], montant: [412.5, 96.3, 184, 1250, 88.9][i], banque: "ZITOUNA", observations: i === 2 ? "À rapprocher du relevé" : "" })),
+  etat_cheques_emis: () => [0, 1, 2, 3].map((i) => ({ date: jour(-22 + i * 4), num_cheque: String(4001101 + i), beneficiaire: FOURNISSEURS[(i + 2) % 7], motif: "Règlement facture", montant: [2310, 740.25, 5120, 389.9][i], banque: BANQUES[i % 4], observations: i === 3 ? "Chèque annulé puis réémis" : "" })),
+  // Deux bordereaux : le montant annoncé sur la première ligne, puis les chèques qui le composent (le second reste incomplet).
+  bordereaux_remise_cheques: () => [
+    { date_remise: jour(-18), num_bordereau: "REM-0481", montant: 6450, banque: "BIAT", num_cheque: "771201", client_emetteur: TIERS[0], montant_cheque: 2500, date_echeance: jour(-18), observations: "" },
+    { date_remise: jour(-18), num_bordereau: "REM-0481", montant: "", banque: "BIAT", num_cheque: "771202", client_emetteur: TIERS[1], montant_cheque: 3950, date_echeance: jour(-18), observations: "" },
+    { date_remise: jour(-6), num_bordereau: "REM-0482", montant: 12000, banque: "STB", num_cheque: "550317", client_emetteur: TIERS[2], montant_cheque: 4000, date_echeance: jour(-6), observations: "" },
+    { date_remise: jour(-6), num_bordereau: "REM-0482", montant: "", banque: "STB", num_cheque: "550318", client_emetteur: TIERS[3], montant_cheque: 5000, date_echeance: jour(4), observations: "Chèque post-daté" },
+  ],
+  virements_recus: () => [0, 1, 2, 3].map((i) => ({ date: jour(-15 + i * 3), emetteur: TIERS[i], reference: `VIR-${2026110 + i} · Facture FV-${300 + i}`, montant: [12480, 8250.5, 54229.75, 3120][i], compte_bancaire: COMPTES[i % 4], observations: i === 1 ? "Paiement partiel" : "" })),
+  virements_emis: () => [0, 1, 2].map((i) => ({ date: jour(-14 + i * 4), beneficiaire: FOURNISSEURS[i + 3], reference: `VIR-E-${3310 + i} · Facture ${7710 + i}`, montant: [9870.125, 41305, 1560.4][i], compte_bancaire: COMPTES[(i + 1) % 4], observations: "" })),
+  virements_salaire: () => SALARIES.map((salarie, i) => ({ date_virement: jour(-5), salarie, mois: "Octobre 2026", montant_net: [1850, 2420.5, 1310, 3050, 1675.25, 2210][i], compte_bancaire: COMPTES[0], observations: i === 4 ? "Prime incluse" : "" })),
+  bordereaux_traites_recues: () => [
+    { date_remise: jour(-20), num_bordereau: "BT-0112", montant: 18500, banque: "ATTIJARI", num_traite: "TR-88001", client_emetteur: TIERS[4], montant_traite: 8500, date_echeance: jour(40), observations: "" },
+    { date_remise: jour(-20), num_bordereau: "BT-0112", montant: "", banque: "ATTIJARI", num_traite: "TR-88002", client_emetteur: TIERS[5], montant_traite: 10000, date_echeance: jour(70), observations: "" },
+  ],
+  traites_emises: () => [0, 1, 2].map((i) => ({ date: jour(-25 + i * 6), num_traite: `TE-${5520 + i}`, beneficiaire: FOURNISSEURS[(i + 1) % 7], motif: ["Achat matières premières", "Location matériel", "Prestation transport"][i], montant: [15400, 3200, 7850.75][i], date_echeance: jour(30 + i * 30), compte_bancaire: COMPTES[i % 4], observations: "" })),
+  traites_escomptees: () => [0, 1].map((i) => ({ date_escompte: jour(-12 + i * 5), banque: BANQUES[i + 1], num_traite: `TR-${77100 + i}`, client_emetteur: TIERS[i + 2], date_echeance: jour(45 + i * 15), montant: [20000, 8400][i], agios: [312.5, 126.8][i], net_credite: [19687.5, 8273.2][i], observations: "" })),
+  chiffre_affaires: () => [0, 1, 2, 3, 4].map((i) => {
+    const ht = [8200, 15400.5, 3320, 27800, 1980][i];
+    const tva = [19, 19, 7, 19, 13][i];
+    const ns = i === 3 ? 250 : 0;
+    return { date: jour(-25 + i * 5), num_facture: `FV-2026-${String(301 + i).padStart(4, "0")}`, client: TIERS[i], nature: ["Prestation de conseil", "Vente de marchandises", "Formation", "Projet clé en main", "Maintenance"][i], montant_ht: ht, tva_pct: tva, non_soumis: ns, timbre: 1, montant_ttc: ttc(ht, tva, ns), mode_reglement: MODES[i], observations: "" };
+  }),
+  detail_achats: () => [0, 1, 2, 3, 4].map((i) => {
+    const ht = [1240, 560.8, 9320, 275, 3180][i];
+    const tva = [19, 19, 19, 7, 13][i];
+    return { date: jour(-24 + i * 5), num_facture: `F-${7710 + i}`, fournisseur: FOURNISSEURS[i], nature: ["Électricité", "Eau", "Matériel informatique", "Fournitures", "Carburant"][i], montant_ht: ht, tva_pct: tva, non_soumis: 0, timbre: 1, montant_ttc: ttc(ht, tva), mode_paiement: MODES[(i + 1) % 5], observations: i === 2 ? "Immobilisation" : "" };
+  }),
+  // Première ligne : solde de départ ; ensuite les entrées et sorties (le solde se recalcule à l'affichage).
+  etat_caisse: () => [
+    { date: jour(-30), libelle: "Solde au début du mois", entree: "", sortie: "", solde: 1850, observations: "" },
+    { date: jour(-26), libelle: "Encaissement client comptant", entree: 1200, sortie: "", solde: 3050, observations: "" },
+    { date: jour(-21), libelle: "Achat fournitures", entree: "", sortie: 145.6, solde: 2904.4, observations: "Ticket joint" },
+    { date: jour(-14), libelle: "Versement en banque", entree: "", sortie: 2000, solde: 904.4, observations: "" },
+    { date: jour(-7), libelle: "Vente au comptoir", entree: 680, sortie: "", solde: 1584.4, observations: "" },
+  ],
+  etat_clients: () => [0, 1, 2, 3].map((i) => {
+    const [si, f, r] = [[4200, 12000, 9800], [0, 8500, 8500], [15600, 3200, 6000], [980, 0, 0]][i];
+    return { client: TIERS[i], solde_initial: si, facture: f, regle: r, solde_final: si + f - r, date_dernier_reglement: i === 3 ? jour(-120) : jour(-10 - i * 15), anciennete: "", observations: i === 3 ? "Créance ancienne, relance en cours" : "" };
+  }),
+  etat_fournisseurs: () => [0, 1, 2].map((i) => {
+    const [si, f, r] = [[3100, 5600, 7000], [0, 2240, 0], [8900, 4100, 4100]][i];
+    return { fournisseur: FOURNISSEURS[i + 2], solde_initial: si, facture: f, regle: r, solde_final: si + f - r, date_dernier_reglement: jour(-8 - i * 20), anciennete: "", observations: "" };
+  }),
+  reglements_cb: () => [0, 1, 2, 3].map((i) => ({ date: jour(-19 + i * 5), commercant: ["Monoprix", "Total Énergies", "Amazon Web Services", "Tunisair"][i], reference: `TCK-${88120 + i}`, montant: [86.4, 120, 412.75, 1340][i], compte_bancaire: COMPTES[0], observations: i === 2 ? "Facture en dollars" : "" })),
 };
-const NB_LIGNES = { souche_cheques: 5, etat_cheques_emis: 4, virements_recus: 4, virements_emis: 3, chiffre_affaires: 5, detail_achats: 5 };
 
 async function semerLignes(client, c, recus) {
   for (const onglet of recus) {
     const faire = LIGNES[onglet];
-    if (!faire) continue;
-    for (let i = 0; i < NB_LIGNES[onglet]; i += 1) {
-      await client.query("insert into collecte_lignes (collecte_id, onglet, ordre, data, cree_le) values ($1,$2,$3,$4::jsonb,$5)", [c.id, onglet, i, JSON.stringify(faire(i)), heure(96 - i)]);
+    if (!faire) continue; // État SWIFT : ses virements sont ceux du module, pas des lignes de la collecte.
+    for (const [i, data] of faire().entries()) {
+      await client.query("insert into collecte_lignes (collecte_id, onglet, ordre, data, cree_le) values ($1,$2,$3,$4::jsonb,$5)", [c.id, onglet, i, JSON.stringify(data), heure(96 - i)]);
     }
   }
 }
@@ -203,7 +383,7 @@ async function main() {
   await withTransaction(async (client) => {
     await client.query("delete from taches where id = any($1::uuid[])", [ids(TACHES)]);
     await client.query("delete from employes where id = any($1::uuid[])", [ids(COLLABORATEURS)]);
-    await client.query("delete from collectes where id = any($1::uuid[])", [ids(COLLECTES)]);
+    await client.query("delete from collectes where id = any($1::uuid[])", [ANCIENNES_COLLECTES]);
     await client.query("delete from societes where id = any($1::uuid[])", [ids(SOCIETES)]);
     for (const s of SOCIETES) {
       await client.query(
@@ -261,55 +441,107 @@ async function main() {
         }
       }
     }
-    // Structuration : dossier de la société > armoire de l'année > tiroirs, puis les fichiers (les identifiants sont fixes ; la suppression des sociétés efface tout).
+    // Structuration : dossier de la société > armoires (une par année, et le dossier permanent) > tiroirs > dossiers suspendus > fichiers.
+    // Les identifiants sont fixes : on supprime d'abord tous les nœuds de démonstration (y compris le dossier « Commun », qui n'a pas de société).
+    await client.query("delete from noeuds where id::text like 'a6000000-0000-4000-8000-%'");
     let numNoeud = 0;
     const nouveauNoeud = () => uuid("a6000000", ++numNoeud);
-    const noeud = (id, libelle, type, societeId, parentId, creeLe, format = null, taille = null, dataUrl = null) =>
-      client.query(
-        "insert into noeuds (id, libelle, description, type, societe_id, parent_id, format, taille, data_url, maj_le, cree_le) values ($1,$2,'',$3,$4,$5,$6,$7,$8,$9,$9)",
-        [id, libelle, type, societeId, parentId, format, taille, dataUrl, creeLe],
+    const noeud = async (libelle, type, societeId, parentId, creeLe, { format = null, taille: t = null, dataUrl = null, description = "", cabinet = false } = {}) => {
+      const id = nouveauNoeud();
+      await client.query(
+        "insert into noeuds (id, libelle, description, type, societe_id, parent_id, format, taille, data_url, maj_le, cree_le, cabinet_only) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11)",
+        [id, libelle, description, type, societeId, parentId, format, t, dataUrl, creeLe, cabinet],
       );
+      return id;
+    };
+    const aujourdhui = jour(0);
+    let nbFichiers = 0;
     for (const soc of STRUCTURATION_SOCIETES) {
-      const racine = nouveauNoeud();
-      const armoire = nouveauNoeud();
-      await noeud(racine, SOCIETES[soc].raison, "dossier", SOCIETES[soc].id, null, `${ANNEE}-01-02`);
-      await noeud(armoire, `Comptabilité générale ${ANNEE}`, "dossier", SOCIETES[soc].id, racine, `${ANNEE}-01-02`);
-      const tiroirs = new Map();
-      for (const nom of TIROIRS) {
-        const id = nouveauNoeud();
-        tiroirs.set(nom, id);
-        await noeud(id, nom, "dossier", SOCIETES[soc].id, armoire, `${ANNEE}-01-02`);
+      const societe = SOCIETES[soc];
+      const racine = await noeud(societe.raison, "dossier", societe.id, null, `${ANNEE - 1}-01-02`, { description: `Dossier de ${societe.raison} — ${societe.theme}` });
+      const permanent = await noeud("Dossier permanent", "dossier", societe.id, racine, `${ANNEE - 1}-01-02`, { description: "Pièces sans année : statuts, registre, contrats." });
+      const statuts = await noeud("Pièces juridiques", "dossier", societe.id, permanent, `${ANNEE - 1}-01-02`);
+      for (const [k, [nom, format]] of PERMANENT.entries()) {
+        await noeud(`${nom}.${format}`, "fichier", societe.id, statuts, `${ANNEE - 1}-0${(k % 9) + 1}-1${k}`, { format, taille: taille(soc + k, 90, 2400), dataUrl: contenu(format) });
+        nbFichiers++;
       }
-      for (const [s2, tiroir, nom, format, taille, mois, j] of FICHIERS_STRUCTURATION) {
-        if (s2 !== soc) continue;
-        const date = new Date(Date.UTC(ANNEE, mois - 1, j, 12));
-        if (date.getTime() > Date.now()) continue; // pas de fichier daté dans le futur
-        await noeud(nouveauNoeud(), `${nom}.${format}`, "fichier", SOCIETES[soc].id, tiroirs.get(tiroir), date.toISOString().slice(0, 10), format, taille, format === "pdf" ? PDF : null);
+      for (const annee of [ANNEE - 1, ANNEE]) {
+        const armoire = await noeud(`Comptabilité générale ${annee}`, "dossier", societe.id, racine, `${annee}-01-02`);
+        const tiroirs = new Map();
+        const suspendus = new Map();
+        for (const nom of TIROIRS) tiroirs.set(nom, await noeud(nom, "dossier", societe.id, armoire, `${annee}-01-02`));
+        const dossierDe = async (tiroir, sous) => {
+          if (!sous) return tiroirs.get(tiroir);
+          const cle = `${tiroir}/${sous}`;
+          if (!suspendus.has(cle)) suspendus.set(cle, await noeud(sous, "dossier", societe.id, tiroirs.get(tiroir), `${annee}-01-02`, { cabinet: sous === "Notes internes" }));
+          return suspendus.get(cle);
+        };
+        for (let m = 1; m <= 12; m++) {
+          for (const [k, f] of fichiersDuMois(soc, annee, m).entries()) {
+            const date = `${annee}-${String(m).padStart(2, "0")}-${String(Math.min(f.jour, 28)).padStart(2, "0")}`;
+            if (date > aujourdhui) continue; // pas de fichier daté dans le futur
+            await noeud(`${f.nom}.${f.format}`, "fichier", societe.id, await dossierDe(f.tiroir, f.sous), date, {
+              format: f.format,
+              taille: taille(soc * 31 + m * 7 + k, f.format === "pdf" ? 80 : 30, f.format === "jpg" || f.format === "png" ? 1900 : 700),
+              dataUrl: contenu(f.format),
+              cabinet: f.cabinet,
+            });
+            nbFichiers++;
+          }
+        }
       }
     }
+    const commun = await noeud("Modèles et procédures du cabinet", "dossier", null, null, `${ANNEE - 1}-01-02`, { description: "Documents partagés par le cabinet, sans société." });
+    for (const [k, [dossier, fichiers]] of COMMUN.entries()) {
+      const id = await noeud(dossier, "dossier", null, commun, `${ANNEE - 1}-01-02`);
+      for (const [j, [nom, format]] of fichiers.entries()) {
+        await noeud(`${nom}.${format}`, "fichier", null, id, `${ANNEE}-0${k + 1}-1${j}`, { format, taille: taille(k * 5 + j, 40, 900), dataUrl: contenu(format), cabinet: true });
+        nbFichiers++;
+      }
+    }
+    console.log(`[demo] Structuration : ${STRUCTURATION_SOCIETES.length + 1} arborescences, ${nbFichiers} fichiers.`);
     for (const c of COLLECTES) {
-      const onglets = Array.from({ length: c.nb }, (_, k) => ONGLETS[k % ONGLETS.length]);
+      const onglets = c.onglets;
       const transmet = c.statut !== "brouillon";
+      const close = c.statut === "valide" || c.statut === "archive";
       await client.query(
-        `insert into collectes (id, societe_id, periode, statut, onglets, devise, echeance, cree_le, maj_le, transmis_le, valide_le)
-         values ($1,$2,$3,$4,$5::jsonb,'TND',$6,$7,$8,$9,$10)`,
-        [c.id, c.societeId, c.periode, c.statut, JSON.stringify(onglets), c.echeance, heure(24 * 20), heure(c.rang + 2), transmet ? heure(c.rang + 8) : null, c.statut === "valide" ? heure(c.rang + 4) : null],
+        `insert into collectes (id, societe_id, periode, statut, onglets, devise, echeance, envoi_par_lignes, derniere_relance_le, cree_le, maj_le, transmis_le, valide_le)
+         values ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11,$12,$13)`,
+        [
+          c.id, c.societeId, c.periode, c.statut, JSON.stringify(onglets), c.devise, c.echeance, c.envoiParLignes,
+          c.statut === "brouillon" && c.echeance && c.echeance < jour(0) ? heure(30 + c.rang) : null,
+          heure(24 * (20 + c.rang)), heure(c.rang * 3 + 1), transmet ? heure(c.rang + 8) : null, close ? heure(c.rang + 4) : null,
+        ],
       );
+      const recus = [];
       for (const [k, onglet] of onglets.entries()) {
-        const recu = k < c.recus;
+        const statut = statutTableau(c, k);
+        const recu = statut !== "brouillon" && statut !== "a_corriger";
+        if (recu) recus.push(onglet);
+        const recap = statut === "a_corriger" ? "envoye" : "none";
         await client.query(
-          `insert into collecte_sections (collecte_id, onglet, recu_manuel, date_suivi, total_saisi, commentaire, recap_statut)
-           values ($1,$2,$3,$4,$5,$6,$7)`,
-          [c.id, onglet, recu, recu ? jour(-1 - (k % 5)) : null, recu ? TOTAUX[(c.rang * 3 + k) % TOTAUX.length] : null, recu ? (COMMENTAIRES[(c.rang + k) % COMMENTAIRES.length] ?? "") : (k === c.recus && c.statut === "a_corriger" ? "Fichier illisible, à renvoyer" : ""), c.statut === "a_corriger" && k === c.recus ? "envoye" : "none"],
+          `insert into collecte_sections (collecte_id, onglet, statut, transmis_le, valide_le, motif_renvoi, recu_manuel, date_suivi, total_saisi, commentaire, recap_statut)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+          [
+            c.id, onglet, statut,
+            statut === "brouillon" ? null : heure(c.rang + 10 + k),
+            statut === "valide" || statut === "archive" ? heure(c.rang + 5 + k) : null,
+            statut === "a_corriger" ? MOTIFS_RENVOI[c.rang % MOTIFS_RENVOI.length] : "",
+            recu, recu ? jour(-1 - (k % 5)) : null,
+            recu ? TOTAUX[(c.rang * 3 + k) % TOTAUX.length] : null,
+            recu ? (COMMENTAIRES[(c.rang + k) % COMMENTAIRES.length] ?? "") : statut === "a_corriger" ? "Fichier illisible, à renvoyer" : "",
+            recap,
+          ],
         );
       }
-      if (c.rang % 2 === 0) await semerLignes(client, c, onglets.slice(0, c.recus));
+      if (onglets.length === 0) continue; // collecte encore vide : ni lignes, ni récap, ni documents
+      if (!c.sansLignes) await semerLignes(client, c, recus);
       await semerRecap(client, c, onglets);
       await semerDocuments(client, c, onglets);
       await semerHistorique(client, c, onglets);
     }
   });
-  console.log(`[demo] ${SOCIETES.length} sociétés, ${COLLECTES.length} collectes (totaux, récap, documents, demandes de pièces, historique), ${COLLABORATEURS.length} collaborateurs, ${TACHES.length} tâches, ${STOCK.length} mouvements de stock et ${STRUCTURATION_SOCIETES.length} arborescences de démonstration créés.`);
+  console.log(`[demo] ${SOCIETES.length} sociétés, ${COLLECTES.length} collectes (tous les tableaux et tous les états, lignes saisies, récap, documents, demandes de pièces, historique), ${COLLABORATEURS.length} collaborateurs, ${TACHES.length} tâches, ${STOCK.length} mouvements de stock et ${STRUCTURATION_SOCIETES.length + 1} arborescences de démonstration créés.`);
 }
 
 main().then(() => pool.end()).catch(async (err) => { console.error("[demo] Échec :", err.message); await pool.end(); process.exit(1); });

@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { fmt } from "@/lib/etatsFinanciers/postes";
 import type { Associe, FicheSociete, ObjetSocialBloc } from "@/types";
+import { demanderConfirmation } from "@/components/common/ConfirmationGlobale";
 
 /**
  * Fiche société — infos statutaires, objet social, structure du capital.
@@ -122,7 +123,8 @@ export function FicheSocieteSection({
                 onBlur={commit}
               />
               <button
-                onClick={() => {
+                onClick={async () => {
+                  if (!(await demanderConfirmation({ titre: "Supprimer cet article de l'objet social ?", message: "L'article sera retiré de la fiche de la société." }))) return;
                   const next = objetSocial.filter((_, j) => j !== i);
                   setObjetSocial(next);
                   onSave({
@@ -213,7 +215,8 @@ export function FicheSocieteSection({
                   </td>
                   <td className="py-1 text-right">
                     <button
-                      onClick={() => {
+                      onClick={async () => {
+                        if (!(await demanderConfirmation({ titre: "Supprimer cet associé ?", message: "L'associé sera retiré de la fiche de la société." }))) return;
                         const next = associes.filter((_, j) => j !== i);
                         setAssocies(next);
                         onSave({

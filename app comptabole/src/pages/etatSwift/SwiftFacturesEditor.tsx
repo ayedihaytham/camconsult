@@ -12,6 +12,7 @@ import { MAX_INLINE_FILE_BYTES, downloadDataUrl, readFileAsDataUrl } from "@/lib
 import { cn } from "@/lib/utils";
 import { montantSwift } from "./SwiftStatut";
 import type { SwiftFacture, SwiftVirement } from "@/types";
+import { demanderConfirmation } from "@/components/common/ConfirmationGlobale";
 
 interface Ligne extends SwiftFacture {
   cle: string;
@@ -218,7 +219,7 @@ export function SwiftFacturesEditor({
                   )}
                 </td>
                 <td className="px-1 py-1">
-                  <button type="button" aria-label={`Retirer la facture ${i + 1}`} className="grid size-8 place-items-center text-muted-foreground hover:text-destructive" onClick={() => { setModifie(true); setLignes((ls) => ls.filter((x) => x.cle !== l.cle)); }}>
+                  <button type="button" aria-label={`Retirer la facture ${i + 1}`} className="grid size-8 place-items-center text-muted-foreground hover:text-destructive" onClick={() => void demanderConfirmation({ titre: "Retirer cette facture ?", message: `La facture ${i + 1} sera retirée du virement.` }).then((ok) => { if (ok) { setModifie(true); setLignes((ls) => ls.filter((x) => x.cle !== l.cle)); }; })}>
                     <Trash2 className="size-4" aria-hidden="true" />
                   </button>
                 </td>

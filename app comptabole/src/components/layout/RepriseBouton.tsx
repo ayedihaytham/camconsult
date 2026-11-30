@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { Undo2 } from "lucide-react";
 import { useReprise } from "@/store/reprise";
 import { labelDeChemin } from "./breadcrumbs";
 
@@ -12,11 +12,11 @@ export function RepriseBouton() {
   const label = labelDeChemin(chemin);
   return (
     <button type="button" onClick={() => navigate(chemin)} className="topbar-reprise" aria-label={`Reprendre : ${label}`}>
+      <Undo2 className="size-4 shrink-0 opacity-80" aria-hidden="true" />
       <span className="topbar-reprise__texte">
-        <b>Reprendre</b>
-        <small>{label}</small>
+        <small>Reprendre</small>
+        <b>{label}</b>
       </span>
-      <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
     </button>
   );
 }

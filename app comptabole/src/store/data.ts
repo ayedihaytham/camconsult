@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { jouerSonNotification } from "@/lib/notificationSound";
+import { typeNotificationActif } from "@/store/notificationPrefs";
 import { create } from "zustand";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
@@ -75,6 +76,8 @@ const announcedIds = new Set<string>();
 function announceNotification(n: AppNotification) {
   if (announcedIds.has(n.id)) return;
   announcedIds.add(n.id);
+  // Type décoché dans les préférences d'alerte de la cloche : ni toast, ni son, ni notification système.
+  if (!typeNotificationActif(n.type)) return;
 
   toast(n.titre, { description: n.corps || undefined, duration: 6000 });
   jouerSonNotification();
@@ -122,6 +125,12 @@ interface DataState {
   clearLocal: () => void;
   refreshNotifications: () => Promise<void>;
   markNotificationsRead: (ids?: string[]) => Promise<void>;
+  /** Remet des notifications en « non lue ». */
+  markNotificationsUnread: (ids: string[]) => Promise<void>;
+  /** Supprime une notification. */
+  deleteNotification: (id: string) => Promise<void>;
+  /** Supprime toutes les notifications déjà lues. */
+  clearReadNotifications: () => Promise<void>;
 
   addGroupConversation: (data: {
     titre: string;
@@ -273,6 +282,34 @@ export const useData = create<DataState>((set, get) => ({
       await api.post("/notifications/mark-read", { ids: ids ?? [] });
     } catch {
       /* silencieux */
+    }
+  },
+  // Les trois actions suivantes appliquent le changement tout de suite, puis relisent la liste du serveur si l'appel échoue.
+  markNotificationsUnread: async (ids) => {
+    set((st) => ({ notifications: st.notifications.map((n) => (ids.includes(n.id) ? { ...n, lu: false } : n)) }));
+    try {
+      await api.post("/notifications/mark-unread", { ids });
+    } catch {
+      toast.error("Impossible de marquer la notification comme non lue");
+      void get().refreshNotifications();
+    }
+  },
+  deleteNotification: async (id) => {
+    set((st) => ({ notifications: st.notifications.filter((n) => n.id !== id) }));
+    try {
+      await api.del(`/notifications/${id}`);
+    } catch {
+      toast.error("Impossible de supprimer la notification");
+      void get().refreshNotifications();
+    }
+  },
+  clearReadNotifications: async () => {
+    set((st) => ({ notifications: st.notifications.filter((n) => !n.lu) }));
+    try {
+      await api.post("/notifications/clear-read", {});
+    } catch {
+      toast.error("Impossible d'effacer les notifications lues");
+      void get().refreshNotifications();
     }
   },
 

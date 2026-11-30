@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Archive, ArchiveRestore, CheckCircle2, Clock, CornerUpLeft, Lock, Send } from "lucide-react";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,8 @@ interface Props {
   onRenvoyer: (motif: string) => Promise<void>;
   onArchiver: () => Promise<void>;
   onDesarchiver: () => Promise<void>;
+  /** Action posée tout à droite de la barre (ex. « Joindre un fichier »). */
+  extra?: ReactNode;
 }
 
 const STYLES: Record<SectionStatut, string> = {
@@ -46,7 +48,7 @@ const STYLES: Record<SectionStatut, string> = {
  * le valide ou le renvoie avec un motif ; un tableau validé reste en lecture seule et peut être archivé. */
 export function SectionCircuit({
   compact = false,
-  label, statut, motifRenvoi, isClient, canArchive, preparerTransfert, onTransmettre, onValider, onRenvoyer, onArchiver, onDesarchiver,
+  label, statut, motifRenvoi, isClient, canArchive, preparerTransfert, onTransmettre, onValider, onRenvoyer, onArchiver, onDesarchiver, extra,
 }: Props) {
   const [manque, setManque] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
@@ -106,12 +108,21 @@ export function SectionCircuit({
         </div>
       )}
 
-      {!(statut === "a_corriger" && !isClient) && <div data-tour="collecte-circuit" className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 bg-primary/[0.03] px-3 py-2", !compact && "rounded-lg border border-primary/20")}>
-        {statut !== "a_corriger" && <span className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold", STYLES[statut])}>
-          {statut === "valide" ? <CheckCircle2 className="size-3.5" /> : statut === "transmis" ? <Clock className="size-3.5" /> : statut === "archive" ? <Archive className="size-3.5" /> : null}
-          {SECTION_STATUT_LABELS[statut]}
-        </span>}
-        {statut !== "a_corriger" && <p className={cn("min-w-0 flex-1 text-xs text-muted-foreground", compact && "hidden sm:block")}>{aide}</p>}
+      {!(statut === "a_corriger" && !isClient) && <div data-tour="collecte-circuit" className={cn("flex flex-wrap items-center gap-x-3 gap-y-2", compact ? "px-3 pb-2.5 pt-0.5" : "rounded-lg border border-primary/20 bg-primary/[0.03] px-3 py-2")}>
+        {statut !== "a_corriger" && (compact ? (
+          <p className="min-w-0 flex-1 text-[12.5px] text-[#475569]">
+            <b className="font-bold text-[#0D2142]">{SECTION_STATUT_LABELS[statut]}</b>
+            <span className="hidden sm:inline"> · {aide}</span>
+          </p>
+        ) : (
+          <>
+            <span className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold", STYLES[statut])}>
+              {statut === "valide" ? <CheckCircle2 className="size-3.5" /> : statut === "transmis" ? <Clock className="size-3.5" /> : statut === "archive" ? <Archive className="size-3.5" /> : null}
+              {SECTION_STATUT_LABELS[statut]}
+            </span>
+            <p className="min-w-0 flex-1 text-xs text-muted-foreground">{aide}</p>
+          </>
+        ))}
 
         <div className="flex flex-wrap items-center gap-2">
           {isClient && ouverte && (
@@ -154,6 +165,7 @@ export function SectionCircuit({
               Désarchiver
             </Button>
           )}
+          {extra}
         </div>
       </div>}
 

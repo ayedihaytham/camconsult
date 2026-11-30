@@ -1,20 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowDown, ArrowUp, ArrowUpDown, Boxes, ChevronRight, Coins, Search } from "lucide-react";
+import { ArrowRight, Boxes, CircleCheck, Coins, Plus, Search } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PageHeaderBar } from "@/components/ledger/PageHeaderBar";
 import { EmptyState } from "@/components/common/EmptyState";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { useData, useSocietes } from "@/store/data";
 import { useStock, type SyntheseStock } from "@/store/stock";
-import { cn, initials } from "@/lib/utils";
-import { api } from "@/lib/api";
-import { StockSocietesVolet, operationsRecentes, type OperationRecente } from "./StockSocietesVolet";
+import { cn, formatDate, initials } from "@/lib/utils";
 import "./stock-page.css";
-import type { Societe, StockMouvement } from "@/types";
+import type { Societe } from "@/types";
 
-const montant = (valeur: number) => new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(valeur);
-const jourMois = (iso: string) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(new Date(iso));
 
 /** État des cours de change d'une société : « Saisi », « n à saisir », ou rien quand elle n'a aucun mouvement en devise. */
 export function etatCours(ligne: Pick<SyntheseStock, "enDevise" | "coursManquants"> | undefined): { label: string; tone: "ok" | "warn" | "none" } {
@@ -73,7 +71,28 @@ export function ilYA(iso: string, maintenant = new Date()): string {
   return mois < 12 ? `il y a ${mois} mois` : `il y a ${Math.floor(mois / 12)} an${mois >= 24 ? "s" : ""}`;
 }
 
-const LARGEURS = [29, 10, 14, 9, 14, 13, 11];
+/** « +200 u. », « +12,5 t » : quantité restante d'une société, signée. */
+function resteTexte(ligne: SyntheseStock | undefined): string {
+  if (!ligne || ligne.reste === undefined) return "—";
+  const unite = ligne.resteUnite === "T" ? "t" : ligne.resteUnite === "KG" ? "kg" : ligne.resteUnite === "mixte" ? "(unités mixtes)" : "u.";
+  const n = ligne.reste.toLocaleString("fr-FR", { maximumFractionDigits: 3 });
+  return `${ligne.reste > 0 ? "+" : ""}${n} ${unite}`;
+}
+
+/** Ce qu'il faut vérifier pour une société : cours à saisir d'abord, puis lots non soldés ; sinon tout est complet. */
+function aVerifier(ligne: SyntheseStock | undefined): { texte: string; ton: "warn" | "info" | "ok" | "vide" } {
+  if (!ligne || ligne.mouvements === 0) return { texte: "Aucun mouvement", ton: "vide" };
+  if (ligne.coursManquants > 0) return { texte: `${ligne.coursManquants} cours de change manquant${ligne.coursManquants > 1 ? "s" : ""}`, ton: "warn" };
+  if (ligne.alertes > 0) return { texte: `${ligne.alertes} lot${ligne.alertes > 1 ? "s" : ""} non soldé${ligne.alertes > 1 ? "s" : ""}`, ton: "info" };
+  return { texte: "Tout est complet", ton: "ok" };
+}
+
+/** « Vendredi 27 Novembre 2026 » : la date du jour, en tête du bandeau. */
+function dateDuJour(): string {
+  return new Date()
+    .toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    .replace(/(^|\s)(\p{L})/gu, (_, espace: string, lettre: string) => espace + lettre.toUpperCase());
+}
 
 export function StockPage() {
   const navigate = useNavigate();
@@ -87,9 +106,8 @@ export function StockPage() {
     [allSocietes, canSeeSociete],
   );
   const [recherche, setRecherche] = useState("");
-  const [filtre, setFiltre] = useState<FiltreStock>("toutes");
-  const [tri, setTri] = useState<ColonneStock>("societe");
-  const [sens, setSens] = useState<1 | -1>(1);
+  // Par défaut, seules les sociétés qui ont des lots ; la case affiche aussi les autres.
+  const [avecSansMouvement, setAvecSansMouvement] = useState(false);
   const hydrated = useData((s) => s.hydrated);
   const synthese = useStock((s) => s.synthese);
   const fetchSynthese = useStock((s) => s.fetchSynthese);
@@ -98,264 +116,153 @@ export function StockPage() {
     void fetchSynthese();
   }, [fetchSynthese]);
 
-  const affichees = useMemo(() => listerSocietes(societes, synthese, { recherche, filtre, tri, sens }), [societes, synthese, recherche, filtre, tri, sens]);
-  // Présentation : « liste et volet » (par défaut) ou tableau ; gardée dans ce navigateur.
-  const [vue, setVue] = useState<"volet" | "tableau">(() => {
-    try { return window.localStorage.getItem("stock:vue") === "volet" ? "volet" : "tableau"; } catch { return "tableau"; }
-  });
-  const changerVue = (v: "volet" | "tableau") => {
-    setVue(v);
-    try { window.localStorage.setItem("stock:vue", v); } catch { /* stockage bloqué : le choix n'est pas gardé */ }
-  };
-  const [selection, setSelection] = useState<string | null>(null);
-  // La société choisie reste celle de l'utilisateur tant qu'elle est affichée ; sinon la première avec des mouvements, ou la première de la liste.
-  const selectionId = affichees.some((x) => x.id === selection)
-    ? selection
-    : (affichees.find((x) => (synthese[x.id]?.mouvements ?? 0) > 0) ?? affichees[0])?.id ?? null;
-  const operations = useRef(new Map<string, OperationRecente[]>());
-  const [recentes, setRecentes] = useState<OperationRecente[] | null>(null);
-  useEffect(() => {
-    if (!selectionId || vue !== "volet") return;
-    const gardees = operations.current.get(selectionId);
-    if (gardees) {
-      setRecentes(gardees);
-      return;
-    }
-    let annule = false;
-    setRecentes(null);
-    api.get<StockMouvement[]>(`/stock/mouvements?societeId=${selectionId}`)
-      .then((liste) => {
-        const ops = operationsRecentes(liste);
-        operations.current.set(selectionId, ops);
-        if (!annule) setRecentes(ops);
-      })
-      .catch(() => { if (!annule) setRecentes([]); });
-    return () => { annule = true; };
-  }, [selectionId, vue]);
+  const affichees = useMemo(
+    () => listerSocietes(societes, synthese, { recherche, filtre: avecSansMouvement ? "toutes" : "avec", tri: "societe", sens: 1 }),
+    [societes, synthese, recherche, avecSansMouvement],
+  );
 
   // Une société est déjà choisie en haut : son stock s'ouvre directement, sans lui redemander laquelle.
   if (societeActive) return <Navigate to={`/stock/${societeActive.id}`} replace />;
 
-  const nbAvec = societes.filter((s) => (synthese[s.id]?.mouvements ?? 0) > 0).length;
-  const trier = (colonne: ColonneStock) => {
-    if (tri === colonne) setSens((x) => (x === 1 ? -1 : 1));
-    else {
-      setTri(colonne);
-      setSens(1);
-    }
-  };
   const lignes = societes.map((s) => synthese[s.id]);
+  const nbAvec = lignes.filter((l) => (l?.mouvements ?? 0) > 0).length;
   const total = lignes.reduce((n, l) => n + (l?.mouvements ?? 0), 0);
   const coursManquants = lignes.reduce((n, l) => n + (l?.coursManquants ?? 0), 0);
-  const alertes = lignes.reduce((n, l) => n + (l?.alertes ?? 0), 0);
+  const nonSoldes = lignes.reduce((n, l) => n + (l?.alertes ?? 0), 0);
+  const premiereACompleter = societes.find((s) => (synthese[s.id]?.coursManquants ?? 0) > 0);
+  const ouvrir = (id: string, nouveau = false) => navigate(`/stock/${id}`, nouveau ? { state: { nouveauMouvement: true } } : undefined);
 
   return (
-    <div className="stock-page flex flex-1 flex-col gap-3">
+    <div className="stock-page flex flex-1 flex-col">
       <PageHeaderBar
+        presentation="cartes"
+        className="stock-entete"
         title="Stock"
-        description="Mouvements d'achat, de vente et de douane de toutes vos sociétés"
+        eyebrow={dateDuJour()}
+        eyebrowSuite={`Toutes les sociétés · Exercice ${new Date().getFullYear()}`}
+        description="Mouvements d'achat, de vente et de douane de toutes vos sociétés — sélectionnez une société pour ouvrir ses lots."
+        metrics={[
+          { label: "Lots suivis", value: total, icon: Boxes },
+          { label: coursManquants > 1 ? "Cours manquants" : "Cours manquant", value: coursManquants, icon: Coins, tone: coursManquants > 0 ? "warning" : "default" },
+        ]}
         actions={
-          <Link to="/cours-change">
-            <Coins className="size-4" aria-hidden="true" />
-            Cours de change
-          </Link>
+          <div data-tour="stock-actions" className="stock-entete__actions">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button data-tour="page-primary-action" type="button" className="stock-entete__nouveau" disabled={societes.length === 0}>
+                  <Plus aria-hidden="true" />
+                  Nouveau mouvement
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-80 w-64 overflow-y-auto">
+                <p className="px-2 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Pour quelle société ?</p>
+                {societes.map((s) => (
+                  <DropdownMenuItem key={s.id} onClick={() => ouvrir(s.id, true)}>{s.raisonSociale}</DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Link to="/cours-change" className="stock-entete__cours">
+              <Coins aria-hidden="true" />
+              Cours de change
+              {coursManquants > 0 && <b aria-label={`${coursManquants} à saisir`}>{coursManquants}</b>}
+            </Link>
+          </div>
         }
+        exerciceSocieteId={null}
       />
 
-      <div className="overflow-hidden rounded-[14px] border border-primary/10 bg-card shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)]" data-tour="stock-societes">
-        {societes.length === 0 ? (
+      {societes.length === 0 ? (
+        <div className="stock-registre-carte">
           <EmptyState
             icon={Boxes}
             title={hydrated ? "Aucune société accessible" : "Chargement…"}
             description="Créez une société ou faites-vous assigner un périmètre pour voir son stock."
           />
-        ) : (
-          <>
-            <div data-tour="stock-summary" className="stock-bande">
-              {([
-                [total > 1 ? "Mouvements" : "Mouvement", total, ""],
-                [coursManquants > 1 ? "Cours manquants" : "Cours manquant", coursManquants, coursManquants > 0 ? "is-warn" : ""],
-                [alertes > 1 ? "Alertes stock" : "Alerte stock", alertes, alertes > 0 ? "is-alerte" : ""],
-              ] as const).map(([libelle, valeur, ton]) => (
-                <div key={libelle} className={cn("stock-bande__case", ton)}>
-                  <span>{libelle}</span>
-                  <b>{valeur}</b>
-                </div>
-              ))}
+        </div>
+      ) : (
+        <>
+          <section data-tour="stock-summary" className="stock-kpis" aria-label="Chiffres du stock">
+            <div>
+              <p>Sociétés avec stock actif</p>
+              <b className="stock-kpis__qte">{nbAvec}<small>sur {societes.length} · {total} lot{total > 1 ? "s" : ""} suivi{total > 1 ? "s" : ""}</small></b>
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/80 bg-[#FBF8F1] px-4 py-3">
-              <label className="flex h-10 min-w-[14rem] flex-1 items-center gap-2 rounded-[10px] border border-[#c3cbd9] bg-card px-3 focus-within:ring-2 focus-within:ring-ring">
-                <span className="sr-only">Rechercher une société</span>
-                <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher une société ou un matricule…" className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
-              </label>
-              <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground" aria-live="polite">{affichees.length} société{affichees.length > 1 ? "s" : ""}</span>
-              <div role="group" aria-label="Présentation des sociétés" className="stock-seg hidden lg:inline-flex">
-                {([["volet", "Liste et volet"], ["tableau", "Tableau"]] as const).map(([valeur, libelle]) => (
-                  <button
-                    key={valeur}
-                    type="button"
-                    aria-pressed={vue === valeur}
-                    onClick={() => changerVue(valeur)}
-                    className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {libelle}
-                  </button>
-                ))}
+            <div>
+              <p>Lots encore à solder</p>
+              <b className="stock-kpis__reste">{nonSoldes}<small>lot{nonSoldes > 1 ? "s" : ""} non soldé{nonSoldes > 1 ? "s" : ""}</small></b>
+            </div>
+            <div className="stock-kpis__action">
+              <div>
+                <p>Cours de change à saisir</p>
+                <b className={coursManquants > 0 ? "stock-kpis__alerte" : "stock-kpis__marge"}>{coursManquants > 0 ? `${coursManquants} manquant${coursManquants > 1 ? "s" : ""}` : "Tout est saisi"}</b>
               </div>
-            </div>
-            <div role="group" aria-label="Filtrer les sociétés" className="flex flex-wrap items-center gap-2 border-b border-border/80 px-4 py-2.5">
-              {([["toutes", "Toutes", societes.length], ["avec", "Avec mouvements", nbAvec], ["sans", "Sans mouvement", societes.length - nbAvec]] as const).map(([valeur, nom, n]) => (
-                <button
-                  key={valeur}
-                  type="button"
-                  aria-pressed={filtre === valeur}
-                  onClick={() => setFiltre(valeur)}
-                  className={cn("h-8 rounded-full border px-3.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", filtre === valeur ? "border-primary bg-primary text-primary-foreground" : "border-[#c3cbd9] bg-card text-primary hover:bg-[#FBF8F1]")}
-                >
-                  {nom} · {n}
+              {premiereACompleter && (
+                <button type="button" className="stock-kpis__completer" onClick={() => ouvrir(premiereACompleter.id)} title={`Ouvrir le stock de ${premiereACompleter.raisonSociale}`}>
+                  Compléter →
                 </button>
-              ))}
+              )}
             </div>
-            {vue === "volet" && (
-              <StockSocietesVolet
-                societes={affichees}
-                synthese={synthese}
-                selectionId={selectionId}
-                onSelection={(id) => {
-                  // Sur petit écran, la fiche n'a pas de place : un clic ouvre directement le stock.
-                  if (typeof window.matchMedia === "function" && !window.matchMedia("(min-width: 1024px)").matches) navigate(`/stock/${id}`);
-                  else setSelection(id);
-                }}
-                onOuvrir={(id) => navigate(`/stock/${id}`)}
-                recentes={recentes}
-                ilYA={ilYA}
-              />
-            )}
-            <ul className={cn("divide-y divide-[#eceff4] lg:hidden", vue === "volet" && "hidden")} aria-label="Stock par société">
+          </section>
+
+          <section className="stock-registre-carte" data-tour="stock-societes" aria-label="Stock par société">
+            <div className="stock-societes__barre">
+              <label className="stock-societes__recherche">
+                <span className="sr-only">Rechercher une société</span>
+                <Search aria-hidden="true" />
+                <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher une société…" />
+              </label>
+              <label className="stock-societes__case">
+                <Checkbox checked={avecSansMouvement} onCheckedChange={(v) => setAvecSansMouvement(v === true)} />
+                Afficher aussi les sociétés sans mouvement
+              </label>
+            </div>
+            <div className="stock-societes__tete" aria-hidden="true">
+              <span>Société</span>
+              <span className="text-right">Lots</span>
+              <span className="text-right">Reste en stock</span>
+              <span>Ce qu'il faut vérifier</span>
+              <span className="text-right">Action</span>
+            </div>
+            <ul aria-label="Sociétés">
               {affichees.map((s) => {
                 const ligne = synthese[s.id];
-                const cours = etatCours(ligne);
+                const verif = aVerifier(ligne);
                 const actif = (ligne?.mouvements ?? 0) > 0;
-                const alertes = ligne?.alertes ?? 0;
                 return (
-                  <li key={s.id}>
-                    <button type="button" onClick={() => navigate(`/stock/${s.id}`)} aria-label={`Ouvrir le stock de ${s.raisonSociale}`} className="block w-full px-4 py-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-                      <span className="flex items-center gap-3">
-                        <span aria-hidden="true" className={cn("grid size-9 shrink-0 place-items-center rounded-lg text-[0.72rem] font-bold", actif ? "bg-primary text-accent" : "bg-muted text-muted-foreground")}>{initials(s.raisonSociale)}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block break-words text-sm font-semibold text-primary">{s.raisonSociale}</span>
-                          <span className="block text-xs text-muted-foreground">{s.theme} · {s.rne || "RNE non renseigné"}</span>
-                        </span>
-                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <li key={s.id} className="stock-societe" onClick={() => ouvrir(s.id)}>
+                    <div className="stock-societe__nom">
+                      <span aria-hidden="true" className={cn("stock-societe__mono", !actif && "is-vide")}>{initials(s.raisonSociale)}</span>
+                      <span className="min-w-0">
+                        <b>{s.raisonSociale}</b>
+                        <small>
+                          {[s.code, s.theme].filter(Boolean).join(" · ")}
+                          {ligne?.dernierLe ? ` · Dernier mouvement le ${formatDate(ligne.dernierLe)}` : ""}
+                        </small>
                       </span>
-                      <span className="mt-3 grid grid-cols-4 gap-2 rounded-[10px] bg-[#FBF8F1] px-3 py-2.5 text-xs">
-                        <span><small className="block text-[0.6rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">Mvts</small><b className={cn("tabular-nums", actif ? "text-primary" : "text-muted-foreground/60")}>{ligne?.mouvements ?? 0}</b></span>
-                        <span><small className="block text-[0.6rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">Valeur</small><b className="tabular-nums text-primary">{ligne && ligne.valeur > 0 ? montant(ligne.valeur) : <span className="text-muted-foreground/60">—</span>}</b></span>
-                        <span><small className="block text-[0.6rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">Alertes</small><b className={cn("tabular-nums", alertes > 0 ? "text-[#A8402B]" : "text-muted-foreground/60")}>{alertes > 0 ? alertes : "—"}</b></span>
-                        <span><small className="block text-[0.6rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">Cours</small>{cours.tone === "none" ? <b className="text-muted-foreground/60">—</b> : <span className={cn("inline-block whitespace-nowrap rounded-full px-2 py-px text-[0.65rem] font-bold", cours.tone === "ok" ? "bg-[#DDF0E5] text-[#1D5D41]" : "bg-[#FBEBC4] text-[#8A5A0B]")}>{cours.label}</span>}</span>
-                      </span>
-                      {ligne?.dernierLe && <span className="mt-2 block text-[0.7rem] text-muted-foreground">Dernier mouvement : {jourMois(ligne.dernierLe)} · {ilYA(ligne.dernierLe)}</span>}
-                    </button>
+                    </div>
+                    <span className="stock-societe__lots"><span className="stock-societe__libelle">Lots</span>{ligne?.mouvements ?? 0}</span>
+                    <span className="stock-societe__reste"><span className="stock-societe__libelle">Reste</span>{actif ? resteTexte(ligne) : "—"}</span>
+                    <span className={cn("stock-societe__verif", `is-${verif.ton}`)}>
+                      {verif.ton === "ok" && <CircleCheck aria-hidden="true" />}
+                      {verif.texte}
+                    </span>
+                    <span className="stock-societe__action">
+                      <button type="button" onClick={(e) => { e.stopPropagation(); ouvrir(s.id); }} aria-label={`Ouvrir le stock de ${s.raisonSociale}`}>
+                        Ouvrir le stock
+                        <ArrowRight aria-hidden="true" />
+                      </button>
+                    </span>
                   </li>
                 );
               })}
-              {affichees.length === 0 && <li className="px-4 py-8 text-center text-sm text-muted-foreground">Aucune société ne correspond.</li>}
-              <li className="flex justify-between bg-[#FBF8F1] px-4 py-3 text-[0.8125rem] font-semibold text-primary" style={{ borderTop: "2px solid hsl(var(--primary))" }}>
-                <span>Total</span>
-                <span className="tabular-nums">{affichees.reduce((n, x) => n + (synthese[x.id]?.mouvements ?? 0), 0)} mouvements</span>
-              </li>
+              {affichees.length === 0 && (
+                <li className="px-6 py-10 text-center text-sm text-muted-foreground">
+                  {recherche.trim() ? "Aucune société ne correspond." : "Aucune société n'a encore de mouvement de stock."}
+                </li>
+              )}
             </ul>
-            <div className={cn("overflow-x-auto max-lg:hidden", vue === "volet" && "hidden")}>
-              <table className="stock-societes-table w-full min-w-[1040px] table-fixed border-collapse text-[0.8125rem] tabular-nums">
-                <caption className="sr-only">Stock par société</caption>
-                <colgroup>{LARGEURS.map((l, i) => <col key={i} style={{ width: `${l}%` }} />)}</colgroup>
-                <thead className="bg-[#FBF8F1] text-muted-foreground">
-                  <tr>
-                    {([["societe", "Société", "left"], ["mouvements", "Mouvements", "right"], ["valeur", "Valeur du stock", "right"], ["alertes", "Alertes", "right"], ["dernier", "Dernier mouvement", "left"], ["cours", "Cours de change", "center"]] as const).map(([colonne, titre, align]) => (
-                      <th
-                        key={colonne}
-                        scope="col"
-                        aria-sort={tri === colonne ? (sens === 1 ? "ascending" : "descending") : undefined}
-                        className="sticky top-0 border-b-2 border-primary px-4 py-3 text-left text-[0.66rem] font-bold uppercase tracking-[0.1em]"
-                      >
-                        <button type="button" onClick={() => trier(colonne)} className={cn("group/tri flex w-full items-center gap-1.5 rounded-sm hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", align === "right" && "justify-end", align === "center" && "justify-center")}>
-                          {titre}
-                          {tri === colonne ? (sens === 1 ? <ArrowUp className="size-3 text-accent" aria-hidden="true" /> : <ArrowDown className="size-3 text-accent" aria-hidden="true" />) : <ArrowUpDown className="size-3 opacity-0 transition-opacity group-hover/tri:opacity-40" aria-hidden="true" />}
-                        </button>
-                      </th>
-                    ))}
-                    <th scope="col" className="sticky top-0 border-b-2 border-primary px-4 py-3"><span className="sr-only">Action</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {affichees.map((s) => {
-                    const ligne = synthese[s.id];
-                    const cours = etatCours(ligne);
-                    const actif = (ligne?.mouvements ?? 0) > 0;
-                    const cellule = "h-[58px] border-b border-border/70 px-4 py-2.5 align-middle";
-                    return (
-                      <tr key={s.id} onClick={() => navigate(`/stock/${s.id}`)} className="cursor-pointer hover:bg-[#F5F8FD]">
-                        <td className={cellule}>
-                          <div className="flex min-w-0 items-center gap-3">
-                            <span aria-hidden="true" className={cn("grid size-8 shrink-0 place-items-center rounded-md text-[0.72rem] font-semibold", actif ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>{initials(s.raisonSociale)}</span>
-                            <div className="min-w-0">
-                              <p className="truncate font-semibold text-foreground">{s.raisonSociale}</p>
-                              <p className="truncate text-xs text-muted-foreground">{s.theme} · {s.rne || "RNE non renseigné"}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className={cn(cellule, "text-right", actif ? "font-semibold" : "text-muted-foreground")}>{ligne?.mouvements ?? 0}</td>
-                        <td className={cn(cellule, "text-right")}>{ligne && ligne.valeur > 0 ? montant(ligne.valeur) : <span className="text-muted-foreground/60">—</span>}</td>
-                        <td className={cn(cellule, "text-right")}>{(ligne?.alertes ?? 0) > 0 ? <span className="font-bold text-[#A8402B]">{ligne?.alertes}</span> : <span className="text-muted-foreground/60">—</span>}</td>
-                        <td className={cellule}>
-                          {ligne?.dernierLe ? (
-                            <>
-                              {jourMois(ligne.dernierLe)}
-                              <span className="block text-xs text-muted-foreground">{ilYA(ligne.dernierLe)}</span>
-                            </>
-                          ) : <span className="text-muted-foreground/60">—</span>}
-                        </td>
-                        <td className={cn(cellule, "text-center")}>
-                          {cours.tone === "none" ? <span className="text-muted-foreground/60">—</span> : (
-                            <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold", cours.tone === "ok" ? "bg-[#DDF0E5] text-[#1D5D41]" : "bg-[#FBEBC4] text-[#8A5A0B]")}>
-                              <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-                              {cours.label}
-                            </span>
-                          )}
-                        </td>
-                        <td className="h-[58px] border-b border-border/70 px-4 py-2.5 text-right align-middle">
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); navigate(`/stock/${s.id}`); }}
-                            aria-label={`Ouvrir le stock de ${s.raisonSociale}`}
-                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#c3cbd9] px-3 text-[12.5px] font-bold text-primary transition-colors hover:bg-[#e6eaf1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            Ouvrir
-                            <ChevronRight className="size-3.5" aria-hidden="true" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {affichees.length === 0 && (
-                    <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">Aucune société ne correspond.</td></tr>
-                  )}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t-2 border-primary bg-[#FBF8F1] font-semibold text-primary">
-                    <td className="px-4 py-2.5">Total</td>
-                    <td className="px-4 py-2.5 text-right">{affichees.reduce((n, x) => n + (synthese[x.id]?.mouvements ?? 0), 0)}</td>
-                    <td className="px-4 py-2.5 text-right font-medium text-muted-foreground">{(() => { const v = affichees.reduce((n, x) => n + (synthese[x.id]?.valeur ?? 0), 0); return v > 0 ? montant(v) : "—"; })()}</td>
-                    <td className={cn("px-4 py-2.5 text-right", affichees.reduce((n, x) => n + (synthese[x.id]?.alertes ?? 0), 0) > 0 && "text-[#A8402B]")}>{(() => { const a = affichees.reduce((n, x) => n + (synthese[x.id]?.alertes ?? 0), 0); return a > 0 ? a : "—"; })()}</td>
-                    <td colSpan={3} className="px-4 py-2.5 font-medium text-muted-foreground">{affichees.length} société{affichees.length > 1 ? "s" : ""} affichée{affichees.length > 1 ? "s" : ""}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </>
-        )}
-      </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }

@@ -167,6 +167,7 @@ export const collecteDto = (r) => ({
   transmisLe: isoOrNull(r.transmis_le),
   valideLe: isoOrNull(r.valide_le),
   envoiParLignes: Boolean(r.envoi_par_lignes),
+  consigne: r.consigne ?? "",
 });
 
 export const collecteFichierDto = (r) => ({

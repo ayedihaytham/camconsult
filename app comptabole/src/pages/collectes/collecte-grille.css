@@ -17,3 +17,30 @@
 /* Case à compléter : pointillé or au lieu du fond jaune. */
 .collecte-grille tbody [class*="bg-amber-50"] { background-color: transparent !important; box-shadow: none !important; border-radius: 0; border-bottom: 1.5px dotted #a98a4a !important; }
 .collecte-grille tbody [class*="bg-amber-50"]::placeholder { color: #a98a4a; font-weight: 600; }
+
+/* Cadre de la maquette : colonnes séparées par un filet, en-tête gris clair, lignes pleines et plus hautes. */
+.collecte-grille--cadre thead th:not(:last-child),
+.collecte-grille--cadre tbody td:not(:last-child) { border-right: 1px solid #EEF2F6; }
+.collecte-grille--cadre thead th { padding-top: 11px; padding-bottom: 11px; font-size: 10.5px; color: #64748B; }
+.collecte-grille--cadre tbody tr { border-bottom: 1px solid #EEF2F6; }
+.collecte-grille--cadre tbody tr:last-child { border-bottom: 0; }
+.collecte-grille--cadre tbody td { padding-top: 4px; padding-bottom: 4px; }
+.collecte-grille--cadre tbody input { font-size: 13.5px; color: #0D2142; }
+.collecte-grille--cadre tbody td:first-child { font-size: 12.5px; }
+.collecte-grille--cadre tbody td:first-child { color: #94A3B8; }
+/* Maquette : case en saisie encadrée de gris-bleu (plus de fond ni de halo doré). */
+.collecte-grille--cadre tbody input:focus-visible,
+.collecte-grille--cadre tbody button[role="combobox"]:focus-visible { border-color: #94A3B8; background-color: #fff; box-shadow: 0 0 0 3px rgba(13, 33, 66, .08); }
+/* Maquette : pas de jaune ni de pointillé sous le texte des cases à compléter (le Récap et le compteur de la checklist les signalent déjà). */
+.collecte-grille--cadre tbody [class*="bg-amber-50"] { background-color: transparent !important; border-bottom: 0 !important; box-shadow: none !important; --tw-ring-color: transparent !important; }
+.collecte-grille--cadre tbody [class*="bg-amber-50"]::placeholder { color: #94A3B8; font-weight: 500; }
+.collecte-grille--cadre tbody tr { border-bottom-style: solid; }
+
+/* Aperçu au survol d'une cellule au texte coupé : fond flouté, valeur complète posée sur la cellule. */
+.apercu-cellule { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.apercu-cellule__fond { position: absolute; inset: 0; background: rgba(13, 33, 66, .08); -webkit-backdrop-filter: blur(2.5px); backdrop-filter: blur(2.5px); }
+.apercu-cellule__bulle {
+  position: fixed; display: flex; align-items: center; padding: 8px 12px; border: 1.5px solid hsl(var(--accent)); border-radius: 10px;
+  background: #fff; color: #0D2142; font-size: 13.5px; font-weight: 500; line-height: 1.45; white-space: normal; overflow-wrap: anywhere;
+  box-shadow: 0 0 0 4px hsl(var(--accent) / .15), 0 18px 40px -12px rgba(13, 33, 66, .35);
+}

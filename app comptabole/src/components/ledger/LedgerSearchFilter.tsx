@@ -34,6 +34,12 @@ interface LedgerSearchFilterProps {
   children: ReactNode;
   onClearSearch?: () => void;
   className?: string;
+  /** « cartes » : champ haut et arrondi, loupe dans un carré marine, information et bouton « Filtres » à droite (maquette Collectes). */
+  variante?: "standard" | "cartes";
+  /** Petite information posée avant le bouton de filtre (variante « cartes »), ex. « 15 sociétés ». */
+  info?: ReactNode;
+  /** Variante « cartes » : texte du pied du panneau de filtres, ex. « 22 collectes correspondantes ». */
+  piedFiltres?: ReactNode;
 }
 
 function FilterPanel({
@@ -72,7 +78,11 @@ export function LedgerSearchFilter({
   children,
   onClearSearch,
   className,
+  variante = "standard",
+  info,
+  piedFiltres,
 }: LedgerSearchFilterProps) {
+  const cartes = variante === "cartes";
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
@@ -85,17 +95,25 @@ export function LedgerSearchFilter({
   const control = (
     <div
       className={cn(
-        "flex h-11 min-w-0 w-full items-center rounded-md border border-input bg-card transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 lg:h-9",
+        cartes
+          ? "flex h-11 min-w-0 w-full items-center gap-1 rounded-xl border border-[#DCE3EC] bg-card py-1 pl-1 pr-1 shadow-[0_1px_2px_rgba(13,33,66,0.05)] transition-colors focus-within:border-accent focus-within:shadow-[0_0_0_3px_hsl(var(--accent)/0.18)]"
+          : "flex h-11 min-w-0 w-full items-center rounded-md border border-input bg-card transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 lg:h-9",
         className,
       )}
     >
-      <Search className="ml-3 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      {cartes ? (
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#0D2142] text-accent" aria-hidden="true">
+          <Search className="size-[15px]" strokeWidth={2.4} />
+        </span>
+      ) : (
+        <Search className="ml-3 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      )}
       <Input
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
         placeholder={isMobile ? mobilePlaceholder ?? placeholder : placeholder}
         aria-label={searchLabel}
-        className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-2 shadow-none focus-visible:border-transparent focus-visible:ring-0"
+        className={cn("h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-2 shadow-none focus-visible:border-transparent focus-visible:ring-0", cartes && "px-2 text-[14px] placeholder:text-[#94A3B8]")}
       />
       {value && onClearSearch && (
         <button
@@ -107,6 +125,10 @@ export function LedgerSearchFilter({
           <X className="size-4" aria-hidden="true" />
         </button>
       )}
+      {cartes && info && (
+        <span className="mr-2 hidden shrink-0 whitespace-nowrap rounded-md bg-[#F1F5F9] px-2.5 py-1 text-[12.5px] font-medium tabular-nums text-[#64748B] sm:inline">{info}</span>
+      )}
+      {cartes && <span className="h-5 w-px shrink-0 bg-[#E2E8F0]" aria-hidden="true" />}
       <Button
         ref={filterButtonRef}
         type="button"
@@ -117,6 +139,7 @@ export function LedgerSearchFilter({
           filterButtonText && "lg:w-auto lg:gap-2 lg:px-3",
           open && "bg-muted text-foreground",
           activeFilterCount > 0 && "text-primary",
+          cartes && "h-8 w-auto gap-1.5 rounded-lg border-l-0 px-3 text-[14px] font-bold text-[#0D2142] hover:bg-[#F1F5F9] hover:text-[#0D2142] lg:w-auto [&_svg]:size-[15px]",
         )}
         aria-label={`${filterLabel}${activeFilterCount > 0 ? ` (${activeFilterCount} critères actifs)` : ""}`}
         aria-expanded={open}
@@ -126,7 +149,7 @@ export function LedgerSearchFilter({
         onClick={() => setOpen((current) => !current)}
       >
         <Filter className="size-4" aria-hidden="true" />
-        {filterButtonText && <span className="hidden text-sm font-semibold lg:inline">{filterButtonText}</span>}
+        {cartes ? <span className="hidden sm:inline">{filterButtonText ?? "Filtres"}</span> : filterButtonText && <span className="hidden text-sm font-semibold lg:inline">{filterButtonText}</span>}
         {activeFilterCount > 0 && (
           <span className="absolute right-0 top-0 z-10 flex h-3.5 min-w-3.5 -translate-y-1/3 translate-x-1/3 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-semibold leading-none text-primary-foreground tabular-nums">
             {activeFilterCount}
@@ -185,17 +208,47 @@ export function LedgerSearchFilter({
           event.preventDefault();
           filterButtonRef.current?.focus();
         }}
-        className="w-[min(22rem,calc(100vw-2rem))] p-3.5"
+        className={cartes ? "w-[min(30rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border-[#E2E8F0] p-0 shadow-[0_20px_44px_-18px_rgba(13,33,66,0.35)]" : "w-[min(22rem,calc(100vw-2rem))] p-3.5"}
       >
-        <div className="mb-3 border-b border-border pb-2">
-          <h2 id={`${panelId}-title`} className="text-sm font-semibold">Filtres</h2>
-        </div>
-        <FilterPanel
-          activeFilterCount={activeFilterCount}
-          onReset={onReset}
-        >
-          {children}
-        </FilterPanel>
+        {cartes ? (
+          <>
+            <div className="flex items-center justify-between border-b border-[#EEF2F6] bg-[#F8FAFC] px-4 py-2.5">
+              <h2 id={`${panelId}-title`} className="flex items-center gap-2 text-[14px] font-bold text-[#0D2142]">
+                <Filter className="size-4 text-[#B8862F]" aria-hidden="true" />
+                Filtres avancés
+              </h2>
+              <button type="button" aria-label="Fermer les filtres" onClick={() => setOpen(false)} className="grid size-7 place-items-center rounded-md text-[#64748B] hover:bg-[#EEF2F6] hover:text-[#0D2142] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="px-4 py-3.5">{children}</div>
+            <div className="flex items-center justify-between gap-2 border-t border-[#EEF2F6] bg-[#F8FAFC] px-4 py-2.5">
+              <span className="min-w-0 truncate text-[12.5px] text-[#64748B]">{piedFiltres}</span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {activeFilterCount > 0 && (
+                  <button type="button" onClick={onReset} className="h-8 rounded-lg px-2.5 text-[12.5px] font-semibold text-[#64748B] hover:text-[#0D2142] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    Réinitialiser
+                  </button>
+                )}
+                <button type="button" onClick={() => setOpen(false)} className="h-8 rounded-lg bg-[#0D2142] px-4 text-[13px] font-bold text-white hover:bg-[#17325C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                  Appliquer
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="mb-3 border-b border-border pb-2">
+              <h2 id={`${panelId}-title`} className="text-sm font-semibold">Filtres</h2>
+            </div>
+            <FilterPanel
+              activeFilterCount={activeFilterCount}
+              onReset={onReset}
+            >
+              {children}
+            </FilterPanel>
+          </>
+        )}
       </PopoverContent>
     </Popover>
   );

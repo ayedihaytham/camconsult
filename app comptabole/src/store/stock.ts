@@ -65,6 +65,9 @@ export interface SyntheseStock {
   alertes: number;
   coursManquants: number;
   enDevise: number;
+  /** Quantité restante (somme des écarts achat − vente) et son unité ; « mixte » si les lots n'ont pas la même unité. */
+  reste?: number;
+  resteUnite?: string | null;
 }
 
 interface StockState {

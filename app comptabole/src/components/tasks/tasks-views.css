@@ -3,7 +3,7 @@
 .taches-work-ledger .task-view-tab { position: relative; padding: 14px 2px 14px; font-size: 14px; font-weight: 600; color: hsl(var(--muted-foreground)); transition: color .15s; }
 .taches-work-ledger .task-view-tab:hover { color: hsl(var(--primary)); }
 .taches-work-ledger .task-view-tab[aria-pressed="true"] { color: hsl(var(--primary)); }
-.taches-work-ledger .task-view-tab[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: #c9a96a; }
+.taches-work-ledger .task-view-tab[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: #E8A93F; }
 .taches-work-ledger .task-kanban-board { display: grid; min-width: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 12px; padding: 12px; }
 .taches-work-ledger .task-board-column { min-width: 0; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--muted) / .4); }
 .taches-work-ledger .task-board-column-heading { display: flex; align-items: center; justify-content: space-between; padding: 12px; border-bottom: 1px solid hsl(var(--border)); }

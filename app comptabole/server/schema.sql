@@ -1459,6 +1459,8 @@ alter table collecte_notes add column if not exists auteur_ref text;
 -- Envoi par lignes : option de la collecte (activée par le cabinet) ; une ligne complétée par la société est envoyée au cabinet à l'enregistrement
 -- (envoyee_le) : figée côté société, vue en vert côté cabinet. Elle ne revient à la société que par « Reprendre » (société) ou un renvoi du cabinet.
 alter table collectes add column if not exists envoi_par_lignes boolean not null default false;
+-- Consigne du cabinet affichée au client sur la collecte (Récap : « Instruction visible par le client »).
+alter table collectes add column if not exists consigne text not null default '';
 alter table collecte_lignes add column if not exists envoyee_le timestamptz;
 
 -- Cours de change par rapport au dollar (USD pour 1 unité de la devise de la facture), à côté du cours en dinars : facture d'achat et de vente.

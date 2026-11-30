@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { montantFixe } from "@/lib/amount";
-import { ArrowUpRight, CheckCircle2, LoaderCircle, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, LoaderCircle, Lock, MoreHorizontal, Paperclip, Table2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,13 +23,6 @@ import {
 } from "@/components/ui/sheet";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -64,6 +57,14 @@ interface Props {
   removable?: (key: string) => boolean;
   /** Message affiché quand la liste n'est pas modifiable (collecte validée, archivée…). */
   notice?: string;
+  /** Bouton posé à droite du message (ex. « Désarchiver pour modifier »). */
+  noticeAction?: ReactNode;
+  /** « Joindre » d'une ligne : ajoute des pièces à la collecte. Absent = bouton inactif. */
+  onJoindre?: () => void;
+  /** Ajout rapide d'un tableau, posé sous la liste (avant le total). */
+  ajoutRapide?: ReactNode;
+  /** Documents liés à la collecte, rappelés dans le total. */
+  nbDocuments?: number;
 }
 
 function Comment({
@@ -114,7 +115,9 @@ function Comment({
 
   if (!editable)
     return (
-      <span className="text-muted-foreground">{row.commentaire || "—"}</span>
+      <span className={cn(champBoite, "text-[#94A3B8]")} title={row.commentaire || undefined}>
+        <span className="truncate">{row.commentaire || "Aucune note"}</span>
+      </span>
     );
 
   const editorTitle = hasComment
@@ -191,7 +194,7 @@ function Comment({
   const trigger = (
     <button
       type="button"
-      className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1 text-left text-xs text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={cn(champBoite, "w-full text-left hover:border-[#CBD5E1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", hasComment ? "text-[#0D2142]" : "text-[#94A3B8]")}
       aria-label={
         (hasComment ? "Modifier" : "Ajouter") +
         " le commentaire pour " +
@@ -199,9 +202,8 @@ function Comment({
       }
       title={hasComment ? row.commentaire : undefined}
     >
-      <Pencil className="size-3.5 shrink-0" aria-hidden="true" />
       <span className="truncate">
-        {row.commentaire || "Ajouter une note"}
+        {row.commentaire || "Ajouter une note…"}
       </span>
     </button>
   );
@@ -254,9 +256,13 @@ function Comment({
 
 type Filtre = "toutes" | "attente" | "recues";
 
-/** Champs de suivi : ils se lisent comme du texte et se révèlent (cadre) au survol ou à la saisie. */
+/** Cadre commun des champs d'une ligne (maquette) : date, total et note se lisent comme des cases encadrées. */
+const champBoite =
+  "flex h-8 min-w-0 items-center rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[12.5px] transition-colors";
+
+/** Champs de suivi encadrés ; grisés tant que la pièce n'est pas reçue ou que la collecte est en lecture seule. */
 const champSuivi =
-  "h-9 rounded-lg border border-transparent bg-transparent px-2 text-sm font-semibold tabular-nums text-foreground transition-colors hover:border-border focus-visible:border-border focus-visible:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:font-normal disabled:text-muted-foreground/70 disabled:hover:border-transparent";
+  "h-8 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[12.5px] font-medium tabular-nums text-[#0D2142] transition-colors hover:border-[#CBD5E1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-[#FBFCFD] disabled:text-[#94A3B8] disabled:hover:border-[#E2E8F0]";
 
 interface ChampProps {
   row: ChecklistRow;
@@ -292,13 +298,13 @@ function ChampTotal({ row, devise, editable, onSaveSuivi, compact = false }: Cha
   const symbole = devise === "EUR" ? "€" : devise === "USD" ? "$" : devise;
   if (row.recuAuto)
     return (
-      <span className="whitespace-nowrap font-medium tabular-nums text-foreground" title="Calculé d'après les lignes du tableau">
+      <span className={cn(champBoite, "justify-end gap-2 whitespace-nowrap bg-[#F8FAFC] font-semibold tabular-nums text-[#0D2142]")} title="Calculé d'après les lignes du tableau">
         {row.total == null ? "—" : row.total.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
-        <span className="ml-1.5 text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">{symbole}</span>
+        <span className="text-[11px] font-bold uppercase tracking-wide text-[#94A3B8]">{symbole}</span>
       </span>
     );
   return (
-    <span className="flex items-center justify-end gap-1.5">
+    <span className={cn(champBoite, "gap-2 focus-within:ring-2 focus-within:ring-ring", !(editable && row.recu && onSaveSuivi) && "bg-[#FBFCFD]")}>
       <input
         type="number"
         inputMode="decimal"
@@ -308,7 +314,7 @@ function ChampTotal({ row, devise, editable, onSaveSuivi, compact = false }: Cha
         disabled={!(editable && row.recu && onSaveSuivi)}
         placeholder="0,000"
         value={total}
-        className={cn(champSuivi, "w-full min-w-0 text-right", compact && "w-32")}
+        className={cn("h-full w-full min-w-0 border-0 bg-transparent p-0 text-right text-[12.5px] font-medium tabular-nums text-[#0D2142] placeholder:text-[#94A3B8] focus-visible:outline-none disabled:cursor-not-allowed disabled:text-[#94A3B8]", compact && "w-32")}
         onChange={(e) => setTotal(e.target.value)}
         onBlur={() => {
           const nombre = total === "" ? null : Number(total);
@@ -316,7 +322,7 @@ function ChampTotal({ row, devise, editable, onSaveSuivi, compact = false }: Cha
             void onSaveSuivi?.(row.onglet, { totalSaisi: nombre }).catch(() => setTotal(row.total == null ? "" : String(row.total)));
         }}
       />
-      <span className="shrink-0 text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">{symbole}</span>
+      <span className="shrink-0 text-[11px] font-bold uppercase tracking-wide text-[#94A3B8]">{symbole}</span>
     </span>
   );
 }
@@ -338,7 +344,7 @@ function regrouper(rows: ChecklistRow[]): Array<{ cle: string; label: string; ro
   return groupes;
 }
 
-export function CollecteChecklist({ rows, devise, editable, onSelectTab, onSaveComment, onSaveSuivi, onMarkAll, exports, exportMenu, actions, onRemove, removable, notice }: Props) {
+export function CollecteChecklist({ rows, devise, editable, onSelectTab, onSaveComment, onSaveSuivi, onMarkAll, exports, exportMenu, actions, onRemove, removable, notice, noticeAction, onJoindre, ajoutRapide, nbDocuments }: Props) {
   const [filtre, setFiltre] = useState<Filtre>("toutes");
   const [aRetirer, setARetirer] = useState<ChecklistRow | null>(null);
   const [retrait, setRetrait] = useState(false);
@@ -356,6 +362,9 @@ export function CollecteChecklist({ rows, devise, editable, onSelectTab, onSaveC
       >
         <Trash2 className="size-4" aria-hidden="true" />
       </Button>
+    ) : rows.some(peutRetirer) ? (
+      // Garde la place de la corbeille pour que « Saisir » et « Joindre » restent alignés d'une ligne à l'autre.
+      <span aria-hidden="true" className="size-8 shrink-0" />
     ) : null;
   async function confirmerRetrait() {
     if (!aRetirer || !onRemove) return;
@@ -382,9 +391,9 @@ export function CollecteChecklist({ rows, devise, editable, onSelectTab, onSaveC
       type="button"
       onClick={() => onSelectTab(row.onglet)}
       aria-label={`Ouvrir « ${row.tabLabel} »`}
-      className="group inline-flex min-h-9 max-w-full items-center gap-2 rounded-sm text-left text-sm font-semibold leading-snug text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-sm text-left text-[13.5px] font-semibold leading-snug text-[#0D2142] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span>{row.tabLabel}</span><ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
+      <span>{row.tabLabel}</span><ArrowUpRight className="size-3.5 shrink-0 text-[#94A3B8] group-hover:text-[#0D2142]" aria-hidden="true" />
     </button>
   );
 
@@ -394,130 +403,170 @@ export function CollecteChecklist({ rows, devise, editable, onSelectTab, onSaveC
       disabled={!editable || row.recuAuto || !onSaveSuivi}
       aria-label={`Pièce reçue : ${row.pieceLabel}`}
       title={row.recuAuto ? "Des lignes sont saisies dans le tableau : pièce reçue d'office" : undefined}
-      className="size-11 shrink-0 rounded-full border-2 border-dashed border-[#c3cbd9] bg-transparent shadow-none transition-shadow data-[state=checked]:border-solid data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-accent data-[state=checked]:shadow-[0_0_0_3px_hsl(var(--accent)/0.22)] lg:size-6 [&_svg]:size-3.5 lg:[&_svg]:size-3.5"
+      className="size-11 shrink-0 rounded-full border-[1.5px] border-dashed border-[#CBD5E1] bg-white shadow-none transition-shadow disabled:opacity-100 data-[state=checked]:border-solid data-[state=checked]:border-[#10B981] data-[state=checked]:bg-[#10B981] data-[state=checked]:text-white data-[state=checked]:shadow-[0_0_0_3px_rgba(16,185,129,0.18)] lg:size-[24px] [&_svg]:size-3 lg:[&_svg]:size-3"
       onCheckedChange={(valeur) => void onSaveSuivi?.(row.onglet, { recuManuel: valeur === true }).catch(() => undefined)}
     />
   );
 
+  const boutonLigne = "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[12.5px] font-semibold text-[#0D2142] transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-[#FBFCFD] disabled:text-[#94A3B8] disabled:hover:border-[#E2E8F0] [&_svg]:size-3.5 [&_svg]:shrink-0";
+  const actionsLigne = (row: ChecklistRow) => (
+    <div className="flex flex-nowrap items-center justify-end gap-2">
+      <button type="button" className={boutonLigne} onClick={() => onSelectTab(row.onglet)} aria-label={`Saisir « ${row.tabLabel} »`}>
+        <Table2 className="text-[#0D2142]" aria-hidden="true" /> Saisir
+      </button>
+      <button
+        type="button"
+        className={boutonLigne}
+        disabled={!editable || !onJoindre}
+        onClick={onJoindre}
+        aria-label={`Joindre une pièce pour « ${row.tabLabel} »`}
+        title="Ajouter un scan ou un PDF à la collecte"
+      >
+        <Paperclip className="text-[#B8862F]" aria-hidden="true" /> Joindre
+      </button>
+      {boutonRetirer(row)}
+    </div>
+  );
+
+  const filtres: Array<{ cle: Filtre; label: string; n: number }> = [
+    { cle: "toutes", label: "Toutes", n: rows.length },
+    { cle: "attente", label: "À remplir", n: enAttente.length },
+    { cle: "recues", label: "Reçues / Validées", n: recus },
+  ];
+  const pourcent = rows.length ? Math.round((recus / rows.length) * 100) : 0;
+
   return (
     <>
-      <section aria-label="Actions de la checklist" data-tour="collecte-checklist-tools" className="sticky top-0 z-30 border-b border-border bg-[#FBF8F1]">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5 px-3 py-2.5 lg:px-5">
-        {actions}
-        {editable && onMarkAll && (
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label={marquage ? "Marquage…" : "Tout marquer comme reçu"}
-            title="Tout marquer comme reçu"
-            className="size-11 shrink-0 sm:size-9 lg:w-auto lg:px-2 lg:text-xs"
-            disabled={enAttente.length === 0 || marquage}
-            aria-busy={marquage}
-            onClick={() => {
-              setMarquage(true);
-              void onMarkAll(enAttente.map((row) => row.onglet))
-                .catch(() => undefined)
-                .finally(() => setMarquage(false));
-            }}
-          >
-            {marquage ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="size-4" aria-hidden="true" />}
-            <span className="hidden lg:inline">{marquage ? "Marquage…" : "Tout marquer comme reçu"}</span>
-          </Button>
-        )}
-        {exports && <div className={cn("flex items-center gap-1.5", exportMenu && "hidden lg:flex")}>{exports}</div>}
-        {exportMenu && (
-          <div className="lg:hidden">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" variant="outline" size="icon" className="size-11 sm:size-9" aria-label="Exporter la checklist" title="Excel, PDF et impression">
-                  <MoreHorizontal className="size-4" aria-hidden="true" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">{exportMenu}</DropdownMenuContent>
-            </DropdownMenu>
+      {notice && (
+        <div className="px-4 pt-4 lg:px-6 lg:pt-5">
+          <div role="note" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#F3D98B] bg-[#FFFBEB] px-4 py-2.5 text-[13px] text-[#7A4A0E]">
+            <Lock className="size-[18px] shrink-0 text-[#D97706]" aria-hidden="true" />
+            <p className="min-w-0 flex-1">{notice}</p>
+            {noticeAction}
           </div>
-        )}
-          <Select value={filtre} onValueChange={(value) => setFiltre(value as Filtre)}>
-            <SelectTrigger aria-label="Filtrer les pièces" className="h-11 min-w-0 flex-1 sm:h-9 lg:ml-auto lg:w-40 lg:flex-none lg:text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end">
-              <SelectItem value="toutes">Toutes ({rows.length})</SelectItem>
-              <SelectItem value="attente">En attente ({enAttente.length})</SelectItem>
-              <SelectItem value="recues">Reçues ({recus})</SelectItem>
-            </SelectContent>
-          </Select>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/70 px-3 py-2 text-xs text-muted-foreground lg:px-5">
-          <span><strong className="font-semibold tabular-nums text-foreground">{recus} / {rows.length}</strong> pièces reçues{enAttente.length > 0 && <span className="ml-2">· {enAttente.length} en attente</span>}</span>
-          <span className="h-1.5 w-40 overflow-hidden rounded-full bg-border" role="img" aria-label={`${recus} pièces reçues sur ${rows.length}`}><i className="block h-full bg-success" style={{ width: `${rows.length ? (recus / rows.length) * 100 : 0}%` }} /></span>
-          {editable && <span className="ml-auto inline-flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-success" aria-hidden="true" />Enregistrement automatique</span>}
+      )}
+
+      <section aria-label="Actions de la checklist" data-tour="collecte-checklist-tools" className="sticky top-0 z-30 border-b border-[#EEF2F6] bg-[#F8FAFC]/95 backdrop-blur">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3 lg:px-6">
+          <span className="whitespace-nowrap text-[13.5px] text-[#0D2142]"><strong className="font-bold tabular-nums">{recus} / {rows.length}</strong> <b className="font-semibold">pièces reçues</b></span>
+          <span className="h-2 w-40 overflow-hidden rounded-full bg-[#E2E8F0] xl:w-[360px]" role="img" aria-label={`${recus} pièces reçues sur ${rows.length}`}><i className={cn("block h-full rounded-full", pourcent >= 100 ? "bg-[#10B981]" : "bg-[#E8AC4E]")} style={{ width: `${pourcent}%` }} /></span>
+          <b className="text-[13px] font-bold tabular-nums text-[#0D2142]">{pourcent}%</b>
+          <div className="flex min-w-0 flex-wrap items-center gap-2 lg:ml-auto">
+            {actions}
+            {editable && onMarkAll && (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label={marquage ? "Marquage…" : "Tout marquer comme reçu"}
+                title="Tout marquer comme reçu"
+                className="size-10 shrink-0 rounded-lg sm:size-8 lg:w-auto lg:px-2.5 lg:text-[12.5px]"
+                disabled={enAttente.length === 0 || marquage}
+                aria-busy={marquage}
+                onClick={() => {
+                  setMarquage(true);
+                  void onMarkAll(enAttente.map((row) => row.onglet))
+                    .catch(() => undefined)
+                    .finally(() => setMarquage(false));
+                }}
+              >
+                {marquage ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="size-4" aria-hidden="true" />}
+                <span className="hidden lg:inline">{marquage ? "Marquage…" : "Tout marquer comme reçu"}</span>
+              </Button>
+            )}
+            {exports && <div className={cn("flex items-center gap-1.5", exportMenu && "hidden lg:flex")}>{exports}</div>}
+            {exportMenu && (
+              <div className="lg:hidden">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="outline" size="icon" className="size-11 rounded-xl sm:size-10" aria-label="Exporter la checklist" title="Excel, PDF et impression">
+                      <MoreHorizontal className="size-4" aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">{exportMenu}</DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            )}
+            <div role="group" aria-label="Filtrer les pièces" className="flex min-w-0 flex-wrap items-center gap-2">
+              {filtres.map((f) => (
+                <button
+                  key={f.cle}
+                  type="button"
+                  aria-pressed={filtre === f.cle}
+                  onClick={() => setFiltre(f.cle)}
+                  className={cn(
+                    "inline-flex h-8 items-center whitespace-nowrap rounded-lg border px-3 text-[12.5px] font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    filtre === f.cle ? "border-[#0D2142] bg-[#0D2142] text-white" : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#CBD5E1]",
+                  )}
+                >
+                  {f.label} ({f.n})
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[#EEF2F6] bg-white px-4 py-2.5 text-[12.5px] text-[#64748B] lg:px-6">
+          <p>Cliquez sur un tableau pour ouvrir sa grille de saisie et compléter les informations.</p>
+          {editable && <p className="text-[12px] text-[#94A3B8]">Mise à jour automatique de l'état</p>}
         </div>
       </section>
 
-      {notice && <p className="mx-4 mt-3 rounded-lg border border-primary/10 bg-accent/10 px-3 py-2 text-sm text-muted-foreground">{notice}</p>}
-
-      <div className="hidden lg:block">
-        <table className="w-full table-fixed text-sm">
-          <thead className="border-b border-border bg-card text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+      <div className="hidden xl:block">
+        <table className="w-full table-fixed text-[12.5px]">
+          <thead className="border-b border-[#EEF2F6] bg-white text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#94A3B8]">
             <tr>
-              <th className="w-[38%] px-5 py-2.5 text-left">Tableau / réception</th>
-              <th className="w-[22%] px-2 py-2.5 text-left">Date de suivi</th>
-              <th className="w-[18%] px-2 py-2.5 text-right">Total</th>
-              <th className="w-[22%] px-5 py-2.5 text-left">Commentaire</th>
+              <th className="px-6 py-2.5 text-left">Tableau &amp; état</th>
+              <th className="w-[160px] px-2 py-2.5 text-left">Mise à jour</th>
+              <th className="w-[150px] px-2 py-2.5 text-right">Total saisi</th>
+              <th className="px-3 py-2.5 text-left">Remarque</th>
+              <th className="w-[262px] px-5 py-2.5 text-right">Accès rapide</th>
             </tr>
           </thead>
           <tbody>
             {groupes.flatMap((groupe) => [
-              groupes.length > 1 ? (
-                <tr key={`g-${groupe.cle}`} className="bg-[#FBF8F1]">
-                  <td colSpan={4} className="border-b border-border/70 px-5 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                    {groupe.label}<b className="ml-2 text-[13px] font-bold normal-case tracking-normal text-primary">{groupe.rows.length}</b>
-                  </td>
-                </tr>
-              ) : null,
+              <tr key={`g-${groupe.cle}`} className="bg-[#F8FAFC]">
+                <td colSpan={5} className="border-b border-[#EEF2F6] px-6 py-2">
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#475569]">{groupe.label}</span>
+                    <span className="text-[11.5px] text-[#64748B]">{groupe.rows.length} tableau{groupe.rows.length > 1 ? "x" : ""}</span>
+                  </span>
+                </td>
+              </tr>,
               ...groupe.rows.map((row) => (
-                <tr key={row.onglet} className="align-middle hover:bg-muted/20">
-                  <td className="border-b border-dotted border-border px-5 py-3">
+                <tr key={row.onglet} className="align-middle hover:bg-[#FBFCFD]">
+                  <td className="border-b border-[#EEF2F6] px-6 py-2.5">
                     <div className="flex items-center gap-3">
                       {coche(row)}
                       <div className="min-w-0">
-                        {lien(row)}
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5">
+                          {lien(row)}
+                          {row.etat && <span className="text-[11px] font-bold tracking-wide text-[#94A3B8]">{row.etat}</span>}
+                        </div>
                         <RowStatus row={row} />
                       </div>
-                      <span className="ml-auto">{boutonRetirer(row)}</span>
                     </div>
                   </td>
-                  <td className="border-b border-dotted border-border px-2 py-3 [&>input]:max-w-44"><ChampDate row={row} editable={editable} onSaveSuivi={onSaveSuivi} /></td>
-                  <td className="border-b border-dotted border-border px-2 py-3 text-right"><ChampTotal row={row} devise={devise} editable={editable} onSaveSuivi={onSaveSuivi} /></td>
-                  <td className="border-b border-dotted border-border px-5 py-3">
+                  <td className="border-b border-[#EEF2F6] px-2 py-2.5"><ChampDate row={row} editable={editable} onSaveSuivi={onSaveSuivi} /></td>
+                  <td className="border-b border-[#EEF2F6] px-2 py-2.5"><ChampTotal row={row} devise={devise} editable={editable} onSaveSuivi={onSaveSuivi} /></td>
+                  <td className="border-b border-[#EEF2F6] px-3 py-2.5">
                     <Comment row={row} editable={editable} onSave={(value) => onSaveComment(row.onglet, value)} />
                   </td>
+                  <td className="border-b border-[#EEF2F6] px-5 py-2.5">{actionsLigne(row)}</td>
                 </tr>
               )),
             ])}
             {visibles.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-sm text-muted-foreground">
+                <td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground">
                   Aucune pièce dans ce filtre.
                 </td>
               </tr>
             )}
           </tbody>
-          {rows.length > 0 && (
-            <tfoot>
-              <tr className="bg-[#FBF8F1] text-sm font-bold text-primary">
-                <td className="border-t-2 border-primary px-5 py-3">Total des pièces reçues<span className="block text-[11px] font-medium text-muted-foreground">{recus} pièce{recus > 1 ? "s" : ""} sur {rows.length}</span></td>
-                <td className="border-t-2 border-primary" />
-                <td className="border-t-2 border-primary px-2 py-3 text-right tabular-nums">{totalRecu.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">{symboleDevise}</span></td>
-                <td className="border-t-2 border-primary" />
-              </tr>
-            </tfoot>
-          )}
         </table>
       </div>
-      <div className="divide-y divide-border border-t border-border lg:hidden">
+      <div className="divide-y divide-border border-t border-border xl:hidden">
         {visibles.map((row) => (
           <MobileChecklistRow
             key={row.onglet}
@@ -526,13 +575,32 @@ export function CollecteChecklist({ rows, devise, editable, onSelectTab, onSaveC
             editable={editable}
             coche={coche(row)}
             lien={lien(row)}
-            retirer={boutonRetirer(row)}
+            retirer={actionsLigne(row)}
             onSaveSuivi={onSaveSuivi}
             onSaveComment={onSaveComment}
           />
         ))}
         {visibles.length === 0 && <p className="px-4 py-6 text-center text-sm text-muted-foreground">Aucune pièce dans ce filtre.</p>}
       </div>
+      {ajoutRapide && <div className="border-t border-[#EEF2F6]">{ajoutRapide}</div>}
+      {rows.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t-2 border-[#E2E8F0] bg-[#F8FAFC] px-4 py-5 lg:px-6">
+          <div className="min-w-0">
+            <p className="text-[15px] font-bold text-[#0D2142]">Total des pièces reçues</p>
+            <p className="mt-0.5 text-[13px] text-[#64748B]">
+              {recus} pièce{recus > 1 ? "s" : ""} sur {rows.length}
+              {nbDocuments !== undefined && <> · {nbDocuments} document{nbDocuments > 1 ? "s" : ""} lié{nbDocuments > 1 ? "s" : ""}</>}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-[11.5px] font-bold uppercase tracking-[0.08em] text-[#94A3B8]">Total cumulé saisi</p>
+            <p className="mt-0.5 whitespace-nowrap text-[22px] font-bold tabular-nums leading-tight text-[#0D2142]">
+              {totalRecu.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+              <span className="ml-1.5 text-[12px] font-bold uppercase tracking-wide text-[#64748B]">{symboleDevise}</span>
+            </p>
+          </div>
+        </div>
+      )}
       <Dialog open={aRetirer !== null} onOpenChange={(ouvert) => !ouvert && !retrait && setARetirer(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -583,15 +651,16 @@ function MobileChecklistRow({
           {lien}
           <RowStatus row={row} />
         </div>
-        {retirer && <span className="ml-auto">{retirer}</span>}
       </div>
       <div className="mt-2 grid min-w-0 grid-cols-2 items-center gap-3">
         <div className="min-w-0 space-y-1"><p className="text-[11px] text-muted-foreground">Date de suivi</p><ChampDate row={row} editable={editable} onSaveSuivi={onSaveSuivi} /></div>
         <div className="min-w-0 space-y-1 text-right"><p className="text-[11px] text-muted-foreground">Total</p><ChampTotal row={row} devise={devise} editable={editable} onSaveSuivi={onSaveSuivi} /></div>
       </div>
-      <div className="mt-1 text-xs">
+      <div className="mt-2 text-xs">
         <Comment row={row} editable={editable} onSave={(value) => onSaveComment(row.onglet, value)} />
       </div>
+      {/* Saisir, Joindre et retrait : sous la carte, chacun à sa place. */}
+      {retirer && <div className="mt-2.5">{retirer}</div>}
     </article>
   );
 }
@@ -599,10 +668,13 @@ function MobileChecklistRow({
 /** Réception de la pièce et circuit du tableau restent deux informations distinctes. */
 function RowStatus({ row }: { row: ChecklistRow }) {
   return (
-    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-relaxed text-muted-foreground">
-      {row.etat && <span className="rounded-[5px] bg-muted px-1.5 py-px text-[10px] font-bold tracking-wide text-primary/80">{row.etat}</span>}
-      <span className={cn("rounded-full px-2 py-px text-[11px] font-bold", row.recu ? "bg-[#e4f1ea] text-[#2f7a55]" : "bg-[#f3ead4] text-[#7a5a1d]")}>{row.statutLabel}</span>
-      <span aria-hidden="true">·</span><span>{row.circuitLabel}</span>
+    <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] leading-relaxed text-[#475569]">
+      <span className="inline-flex items-center gap-1.5">
+        <i className={cn("size-1.5 rounded-full", row.recu ? "bg-[#10B981]" : "bg-[#94A3B8]")} aria-hidden="true" />
+        {row.circuitLabel}
+      </span>
+      <span aria-hidden="true" className="text-[#CBD5E1]">·</span>
+      <span className={row.recu ? "font-semibold text-[#047857]" : "text-[#64748B]"}>{row.statutLabel}</span>
     </p>
   );
 }

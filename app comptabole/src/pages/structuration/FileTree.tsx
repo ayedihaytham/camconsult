@@ -1,36 +1,31 @@
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
+  ArrowUp,
   ChevronRight,
-  Folder,
-  FolderOpen,
-  FolderPlus,
-  FileText,
-  FileSpreadsheet,
-  FilePlus,
-  Download,
+  ClipboardPaste,
+  Copy,
   Eye,
+  FilePlus,
+  Folder,
+  FolderPlus,
   Home,
   MoreHorizontal,
   MoveRight,
   Pencil,
   Trash2,
-  Copy,
+  Upload,
 } from "lucide-react";
-import { toast } from "sonner";
 import { cn, formatDate } from "@/lib/utils";
-import { downloadDataUrl } from "@/lib/file";
-import { contenuNoeud, noeudADuContenu } from "@/lib/contenus";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSocietes } from "@/store/data";
 import type { Noeud } from "@/types";
+import { sigleTiroir } from "./useGroupeAnnee";
 
 interface FileTreeProps {
   nodes: Noeud[];
@@ -52,7 +47,7 @@ interface FileTreeProps {
   items?: Noeud[];
   /** `items` est un résultat de recherche : chaque ligne indique le dossier où elle se trouve. */
   resultats?: boolean;
-  /** Sélection de plusieurs éléments (suppression groupée, export). */
+  /** Sélection de plusieurs éléments (suppression groupée, copie, export). */
   selectedIds?: string[];
   onSelectedIdsChange?: (ids: string[]) => void;
   /** Duplication d'une arborescence (dossiers racine). */
@@ -61,7 +56,15 @@ interface FileTreeProps {
   afficherSociete?: boolean;
   /** Barre affichée en tête de la carte (recherche, filtres, actions). */
   barre?: ReactNode;
+  /** Fichiers glissés sur la zone de dépôt du dossier ouvert. */
+  onDropFiles?: (parentId: string, fichiers: File[]) => void;
+  /** Suppression des éléments sélectionnés (avec confirmation, côté page). */
+  onBulkDelete?: () => void;
+  /** Presse-papiers : copier des éléments, puis les coller dans le dossier ouvert. */
+  presse?: { nb: number; enCours: boolean; onCopier: (ids: string[]) => void; onColler: () => void; onVider: () => void };
 }
+
+type Contenu = { dossiers: number; fichiers: number; dernier: string | null };
 
 export function FileTree({
   nodes,
@@ -85,10 +88,17 @@ export function FileTree({
   onDuplicate,
   afficherSociete = false,
   barre,
+  onDropFiles,
+  onBulkDelete,
+  presse,
 }: FileTreeProps) {
   const societes = useSocietes();
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | "root" | null>(null);
+  const [depotSurvol, setDepotSurvol] = useState(false);
+  /** Filtre du tiroir ouvert : « tous », « racine » (fichiers posés directement) ou l'id d'un sous-dossier. */
+  const [sousFiltre, setSousFiltre] = useState<string>("tous");
+  useEffect(() => setSousFiltre("tous"), [currentId]);
 
   const byParent = useMemo(() => {
     const map = new Map<string | null, Noeud[]>();
@@ -100,11 +110,9 @@ export function FileTree({
     return map;
   }, [nodes]);
 
-  const childrenOf = (id: string | null) =>
-    (byParent.get(id) ?? []).sort((a, b) => {
-      if (a.type !== b.type) return a.type === "dossier" ? -1 : 1;
-      return a.libelle.localeCompare(b.libelle, "fr", { numeric: true });
-    });
+  const trier = (a: Noeud, b: Noeud) =>
+    a.type !== b.type ? (a.type === "dossier" ? -1 : 1) : a.libelle.localeCompare(b.libelle, "fr", { numeric: true });
+  const childrenOf = (id: string | null) => [...(byParent.get(id) ?? [])].sort(trier);
 
   const nodeById = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
 
@@ -117,30 +125,47 @@ export function FileTree({
     }
     return chain;
   }, [currentId, nodeById]);
+  const cheminActif = useMemo(() => new Set(breadcrumb.map((n) => n.id)), [breadcrumb]);
+  const courant = currentId ? nodeById.get(currentId) : undefined;
 
-  const currentChildren = items
-    ? [...items].sort((a, b) => (a.type !== b.type ? (a.type === "dossier" ? -1 : 1) : a.libelle.localeCompare(b.libelle, "fr", { numeric: true })))
-    : childrenOf(currentId);
-
-  /** Dossiers et fichiers contenus (tous niveaux) dans chaque dossier : colonne « Contenu ». */
+  /** Dossiers, fichiers et dernier dépôt (tous niveaux) de chaque dossier. */
   const contenus = useMemo(() => {
-    const compter = (id: string): { dossiers: number; fichiers: number } => {
-      let dossiers = 0;
-      let fichiers = 0;
+    const map = new Map<string, Contenu>();
+    const compter = (id: string): Contenu => {
+      const deja = map.get(id);
+      if (deja) return deja;
+      const c: Contenu = { dossiers: 0, fichiers: 0, dernier: null };
       for (const n of byParent.get(id) ?? []) {
         if (n.type === "dossier") {
-          dossiers += 1;
           const sous = compter(n.id);
-          dossiers += sous.dossiers;
-          fichiers += sous.fichiers;
-        } else fichiers += 1;
+          c.dossiers += 1 + sous.dossiers;
+          c.fichiers += sous.fichiers;
+          if (sous.dernier && (!c.dernier || sous.dernier > c.dernier)) c.dernier = sous.dernier;
+        } else {
+          c.fichiers += 1;
+          if (!c.dernier || n.creeLe > c.dernier) c.dernier = n.creeLe;
+        }
       }
-      return { dossiers, fichiers };
+      map.set(id, c);
+      return c;
     };
-    const map = new Map<string, { dossiers: number; fichiers: number }>();
-    for (const n of nodes) if (n.type === "dossier") map.set(n.id, compter(n.id));
+    for (const n of nodes) if (n.type === "dossier") compter(n.id);
     return map;
   }, [nodes, byParent]);
+
+  const fichiersSous = (id: string): Noeud[] =>
+    childrenOf(id).flatMap((n) => (n.type === "fichier" ? [n] : fichiersSous(n.id)));
+
+  const sousDossiers = courant && !resultats ? childrenOf(courant.id).filter((n) => n.type === "dossier") : [];
+  // Filtre du dossier ouvert (pastilles Racine / sous-dossier) : prioritaire, sauf pendant une recherche.
+  const filtreSousDossier = Boolean(courant) && !resultats && sousFiltre !== "tous";
+  const currentChildren = filtreSousDossier && courant
+    ? sousFiltre === "racine"
+      ? childrenOf(courant.id).filter((n) => n.type === "fichier")
+      : fichiersSous(sousFiltre)
+    : items
+      ? [...items].sort(trier)
+      : childrenOf(currentId);
 
   const cheminDe = (n: Noeud) => {
     const chaine: string[] = [];
@@ -149,7 +174,7 @@ export function FileTree({
       chaine.unshift(cur.libelle);
       cur = cur.parentId ? nodeById.get(cur.parentId) : undefined;
     }
-    return chaine.join(" › ");
+    return chaine.join(" · ");
   };
   // Une seule société : la racine porte son nom ; plusieurs : « Toutes les sociétés ».
   const societesDesNoeuds = new Set(nodes.map((n) => n.societeId).filter(Boolean));
@@ -159,10 +184,12 @@ export function FileTree({
       : "Toutes les sociétés";
   const totalFichiers = useMemo(() => nodes.filter((n) => n.type === "fichier").length, [nodes]);
   const selection = new Set(selectedIds ?? []);
+  const nbSelection = selectedIds?.length ?? 0;
   const basculerSelection = (id: string) => {
     if (!onSelectedIdsChange) return;
     onSelectedIdsChange(selection.has(id) ? (selectedIds ?? []).filter((x) => x !== id) : [...(selectedIds ?? []), id]);
   };
+  const avecSelection = Boolean(onSelectedIdsChange) && (canDelete || (canCreate && Boolean(presse)));
 
   /** Un nœud peut-il être déposé dans `targetId` ? (pas dans lui-même ni ses descendants) */
   function canDrop(nodeId: string, targetId: string | null): boolean {
@@ -217,376 +244,381 @@ export function FileTree({
         }
       : {};
 
-  return (
-    <div className="overflow-hidden rounded-[14px] border border-primary/10 bg-card shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)]">
-    {barre}
-    <div className="grid lg:grid-cols-[300px_1fr]">
-      {/* Colonne arbre */}
-      <div className="hidden min-w-0 border-b border-border bg-[#FBF8F1] lg:block lg:border-b-0 lg:border-r">
-        {canCreate && <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Dossiers
-          </span>
-          {canCreate && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => onAddFolder(null)}
-              aria-label="Nouveau dossier racine"
-            >
-              <FolderPlus className="h-4 w-4" />
-            </Button>
-          )}
-        </div>}
-        <button
-          onClick={() => onNavigate(null)}
-          {...dropProps(null, "root")}
-          className={cn(
-            "flex w-full items-center gap-2 border-b border-dotted border-[#c3cbd9] px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-card/70",
-            currentId === null && "bg-card font-bold shadow-[inset_3px_0_0_#c9a96a]",
-            dropTarget === "root" && "ring-2 ring-accent",
-          )}
-        >
-          <Home className="h-4 w-4 text-muted-foreground" />
-          <span className="min-w-0 flex-1 break-words text-left uppercase leading-snug">{nomRacine}</span>
-          <span className="text-xs font-bold tabular-nums text-muted-foreground">{totalFichiers}</span>
-        </button>
-        <div>
-          {childrenOf(null)
-            .filter((n) => n.type === "dossier")
-            .map((n) => (
-              <TreeBranch
-                key={n.id}
-                node={n}
-                depth={0}
-                currentId={currentId}
-                childrenOf={childrenOf}
-                onNavigate={onNavigate}
-                dragProps={dragProps}
-                dropProps={dropProps}
-                dropTarget={dropTarget}
-                compteur={(id) => contenus.get(id)?.fichiers ?? 0}
-              />
-            ))}
-        </div>
-      </div>
 
-      {/* Colonne contenu */}
-      <div className="min-w-0">
-        {/* Fil d'Ariane */}
-        <div className="flex flex-wrap items-center gap-1 border-b border-border bg-card px-4 py-3 text-sm">
-          <button
-            onClick={() => onNavigate(null)}
-            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-          >
-            <Home className="h-3.5 w-3.5" />
-            <span className="uppercase">{nomRacine}</span>
-          </button>
-          {breadcrumb.map((n) => (
-            <Fragment key={n.id}>
-              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-              <button
-                onClick={() => onNavigate(n.id)}
-                className={cn(
-                  "rounded px-1.5 py-0.5 uppercase transition-colors hover:bg-secondary",
-                  n.id === currentId
-                    ? "font-bold text-primary"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {n.libelle}
+  const contenuCourant = courant ? contenus.get(courant.id) : undefined;
+  const avecDepot = Boolean(canAddFile && courant && !resultats);
+
+  return (
+    <div className="struct-explorateur">
+      {barre}
+      <div className="grid lg:grid-cols-[300px_1fr]">
+        {/* Colonne arbre */}
+        <aside className="struct-arbre hidden min-w-0 lg:block" aria-label="Dossiers">
+          <div className="struct-arbre__tete">
+            <span>Dossiers</span>
+            {canCreate && (
+              <button type="button" onClick={() => onAddFolder(null)} aria-label="Nouveau dossier racine" className="struct-icone-btn">
+                <FolderPlus aria-hidden="true" />
               </button>
-            </Fragment>
-          ))}
-          {(canCreate || canAddFile) && (
-            <div className="ml-auto flex items-center gap-2">
-              {canAddFile && currentId && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onAddFile(currentId)}
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate(null)}
+            {...dropProps(null, "root")}
+            className={cn("struct-arbre__racine", currentId === null && "is-actif", dropTarget === "root" && "ring-2 ring-accent")}
+          >
+            <Home aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate text-left">{nomRacine}</span>
+            <span className="struct-arbre__nb">{totalFichiers}</span>
+          </button>
+          <div className="struct-arbre__liste">
+            {childrenOf(null)
+              .filter((n) => n.type === "dossier")
+              .map((n) => (
+                <TreeBranch
+                  key={n.id}
+                  node={n}
+                  depth={0}
+                  currentId={currentId}
+                  cheminActif={cheminActif}
+                  childrenOf={childrenOf}
+                  onNavigate={onNavigate}
+                  dragProps={dragProps}
+                  dropProps={dropProps}
+                  dropTarget={dropTarget}
+                  compteur={(id) => contenus.get(id)?.fichiers ?? 0}
+                />
+              ))}
+          </div>
+        </aside>
+
+        {/* Colonne contenu */}
+        <div className="struct-contenu min-w-0">
+          {/* Fil d'Ariane */}
+          <nav className="struct-ariane" aria-label="Emplacement">
+            {courant && (
+              <button type="button" className="struct-ariane__retour" onClick={() => onNavigate(courant.parentId)}>
+                <ArrowUp aria-hidden="true" />
+                Retour
+              </button>
+            )}
+            <button type="button" onClick={() => onNavigate(null)} className={cn("struct-ariane__pas", !courant && "is-courant")}>
+              <Home aria-hidden="true" className="text-[#B8862F]" />
+              {nomRacine}
+            </button>
+            {breadcrumb.map((n) => (
+              <Fragment key={n.id}>
+                <span className="struct-ariane__sep" aria-hidden="true">/</span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate(n.id)}
+                  aria-current={n.id === currentId ? "page" : undefined}
+                  className={cn("struct-ariane__pas", n.id === currentId && "is-courant")}
                 >
-                  <FilePlus className="h-4 w-4" />
-                  Ajouter un fichier
-                </Button>
+                  {n.libelle}
+                </button>
+              </Fragment>
+            ))}
+          </nav>
+
+          {/* Barre d'actions */}
+          {(canCreate || canAddFile || canDelete) && (
+            <div className="struct-actions-barre">
+              {canAddFile && (
+                <button
+                  type="button"
+                  className="struct-btn struct-btn--nuit"
+                  disabled={!currentId}
+                  title={currentId ? undefined : "Ouvrez un dossier pour y ajouter un fichier"}
+                  onClick={() => currentId && onAddFile(currentId)}
+                >
+                  <FilePlus aria-hidden="true" />
+                  Nouveau fichier
+                </button>
               )}
               {canCreate && (
-                <Button
-                  variant="ledger"
-                  size="sm"
-                  onClick={() => onAddFolder(currentId)}
-                >
-                  <FolderPlus className="h-4 w-4" />
+                <button type="button" className="struct-btn struct-btn--or" onClick={() => onAddFolder(currentId)}>
+                  <FolderPlus aria-hidden="true" />
                   Nouveau dossier
-                </Button>
+                </button>
+              )}
+              {(presse && canCreate) || (canDelete && onBulkDelete) ? <span className="struct-actions-barre__sep" aria-hidden="true" /> : null}
+              {presse && canCreate && (
+                <>
+                  <button type="button" className="struct-btn" disabled={nbSelection === 0} onClick={() => presse.onCopier(selectedIds ?? [])}>
+                    <Copy aria-hidden="true" />
+                    Copier{nbSelection > 0 && ` (${nbSelection})`}
+                  </button>
+                  <button
+                    type="button"
+                    className={cn("struct-btn", presse.nb > 0 && currentId && "is-pret")}
+                    disabled={presse.nb === 0 || !currentId || presse.enCours}
+                    title={presse.nb > 0 && !currentId ? "Ouvrez un dossier pour y coller" : undefined}
+                    onClick={presse.onColler}
+                  >
+                    <ClipboardPaste aria-hidden="true" />
+                    {presse.enCours ? "Collage…" : "Coller"}{presse.nb > 0 && !presse.enCours && ` (${presse.nb})`}
+                  </button>
+                </>
+              )}
+              {canDelete && onBulkDelete && (
+                <button type="button" className={cn("struct-btn", nbSelection > 0 && "struct-btn--danger")} disabled={nbSelection === 0} onClick={onBulkDelete}>
+                  <Trash2 aria-hidden="true" />
+                  Supprimer{nbSelection > 0 && ` (${nbSelection})`}
+                </button>
+              )}
+              {presse && presse.nb > 0 && (
+                <span className="struct-actions-barre__presse">
+                  Presse-papiers : <b>{presse.nb}</b> prêt{presse.nb > 1 ? "s" : ""}
+                  <button type="button" onClick={presse.onVider}>Vider</button>
+                </span>
               )}
             </div>
           )}
-        </div>
 
-        {resultats && (
-          <div className="border-b border-border bg-muted/30 px-4 py-2 text-xs text-muted-foreground" role="status">
-            {currentChildren.length} résultat{currentChildren.length > 1 ? "s" : ""} dans toute l'arborescence
-          </div>
-        )}
+          {/* Carte du dossier ouvert */}
+          {courant && !resultats && (
+            <div className="struct-tiroir">
+              <span className="struct-tiroir__sigle" aria-hidden="true">{sigleTiroir(courant.libelle)}</span>
+              <div className="struct-tiroir__texte">
+                <p className="struct-tiroir__titre">
+                  <b>{breadcrumb.length >= 3 ? `Tiroir ${courant.libelle}` : courant.libelle}</b>
+                  <span>
+                    · {contenuCourant?.fichiers ?? 0} fichier{(contenuCourant?.fichiers ?? 0) > 1 ? "s" : ""}
+                    {contenuCourant?.dernier && ` · Dernier dépôt le ${formatDate(contenuCourant.dernier)}`}
+                  </span>
+                </p>
+                {courant.description && <p className="struct-tiroir__desc">{courant.description}</p>}
+              </div>
+              {sousDossiers.length > 0 && (
+                <div role="group" aria-label="Filtrer le dossier" className="struct-tiroir__filtres">
+                  {[
+                    { cle: "tous", label: "Tous", n: contenuCourant?.fichiers ?? 0, dossier: false },
+                    { cle: "racine", label: "Racine", n: childrenOf(courant.id).filter((x) => x.type === "fichier").length, dossier: false },
+                    ...sousDossiers.map((d) => ({ cle: d.id, label: d.libelle, n: contenus.get(d.id)?.fichiers ?? 0, dossier: true })),
+                  ].map((f) => (
+                    <button key={f.cle} type="button" aria-pressed={sousFiltre === f.cle} onClick={() => setSousFiltre(f.cle)}>
+                      {f.dossier && <Folder aria-hidden="true" />}
+                      {f.label} ({f.n})
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
-        {/* Liste des enfants */}
-        {currentChildren.length === 0 ? (
-          <div
-            {...dropProps(currentId, currentId ?? "root")}
-            className={cn(
-              "flex flex-col items-center justify-center gap-3 px-4 py-16 text-center",
-              dropTarget === (currentId ?? "root") && "bg-accent/5",
-            )}
-          >
-            <Folder className="h-8 w-8 text-muted-foreground/50" />
-            <p className="text-sm text-muted-foreground">
-              {resultats ? "Aucun résultat pour cette recherche." : currentId ? "Ce dossier est vide." : "Aucune arborescence."}
+          {/* Zone de dépôt */}
+          {avecDepot && courant && (
+            <div
+              className={cn("struct-depot", depotSurvol && "is-survol")}
+              onDragOver={(e) => {
+                if (!onDropFiles || !e.dataTransfer.types.includes("Files")) return;
+                e.preventDefault();
+                setDepotSurvol(true);
+              }}
+              onDragLeave={() => setDepotSurvol(false)}
+              onDrop={(e) => {
+                if (!onDropFiles || e.dataTransfer.files.length === 0) return;
+                e.preventDefault();
+                setDepotSurvol(false);
+                onDropFiles(courant.id, Array.from(e.dataTransfer.files));
+              }}
+            >
+              <Upload aria-hidden="true" />
+              <p>
+                <b>Glissez des fichiers ici</b>, cliquez sur « Nouveau fichier », ou utilisez <kbd>Ctrl</kbd> + <kbd>V</kbd>.
+              </p>
+              <button type="button" onClick={() => onAddFile(courant.id)}>Parcourir →</button>
+            </div>
+          )}
+
+          {resultats && (
+            <p className="struct-resultats" role="status">
+              {currentChildren.length} résultat{currentChildren.length > 1 ? "s" : ""} dans toute l'arborescence
             </p>
-            {(canCreate || (canAddFile && currentId)) && !resultats && (
-              <div className="flex items-center gap-2">
-                {canCreate && (
-                  <Button
-                    variant="ledger"
-                    size="sm"
-                    onClick={() => onAddFolder(currentId)}
-                  >
-                    <FolderPlus className="h-4 w-4" />
-                    {currentId ? "Sous-dossier" : "Nouvelle arborescence"}
-                  </Button>
-                )}
-                {canAddFile && currentId && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onAddFile(currentId)}
-                  >
-                    <FilePlus className="h-4 w-4" />
-                    Ajouter un fichier
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-        ) : (
-          <>
-          {onSelectedIdsChange && canDelete && (() => {
-            const ids = currentChildren.map((n) => n.id);
-            const nbChoisis = ids.filter((id) => selection.has(id)).length;
-            const tous = nbChoisis === ids.length;
-            return (
-              <div className="flex items-center gap-3 border-b border-border bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
-                <Checkbox
-                  checked={tous ? true : nbChoisis > 0 ? "indeterminate" : false}
-                  onCheckedChange={() =>
-                    onSelectedIdsChange(
-                      tous
-                        ? (selectedIds ?? []).filter((id) => !ids.includes(id))
-                        : [...(selectedIds ?? []).filter((id) => !ids.includes(id)), ...ids],
-                    )
-                  }
-                  aria-label="Tout sélectionner"
-                  className="shrink-0"
-                />
-                <span>{tous ? "Tout désélectionner" : `Tout sélectionner (${ids.length})`}</span>
-              </div>
-            );
-          })()}
-          <div className="hidden items-center gap-3 border-b-2 border-primary bg-[#FBF8F1] px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:flex" aria-hidden="true">
-            {onSelectedIdsChange && canDelete && <span className="w-4 shrink-0" />}
-            <span className="min-w-0 flex-1">Nom</span>
-            <span className="w-16 shrink-0">Type</span>
-            <span className="w-24 shrink-0 text-right">Taille</span>
-            <span className="w-28 shrink-0 pl-3">Modifié</span>
-            <span className="w-[76px] shrink-0" />
-          </div>
-          <ul>
-            {currentChildren.map((n, i) => {
-              const isFolder = n.type === "dossier";
-              const isDropHere =
-                isFolder && dropTarget === n.id && dragId !== n.id;
-              const isSheet = /^(xlsx?|csv|ods)$/i.test(n.format ?? "");
-              const FileTypeIcon = isSheet ? FileSpreadsheet : FileText;
-              return (
-                <li
-                  key={n.id}
-                  {...dragProps(n)}
-                  {...(isFolder ? dropProps(n.id, n.id) : {})}
-                  className={cn(
-                    "group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-[#FBF8F1]",
-                    i === currentChildren.length - 1 ? "" : "border-b border-[#eceff4]",
-                    canEdit && "cursor-grab active:cursor-grabbing",
-                    dragId === n.id && "opacity-40",
-                    isDropHere && "bg-accent/10 ring-1 ring-inset ring-accent",
-                  )}
-                >
-                  {onSelectedIdsChange && canDelete && (
-                    <Checkbox
-                      checked={selection.has(n.id)}
-                      onCheckedChange={() => basculerSelection(n.id)}
-                      aria-label={`Sélectionner ${n.libelle}`}
-                      className="shrink-0"
-                    />
-                  )}
-                  <button
-                    onClick={() =>
-                      isFolder ? onNavigate(n.id) : onPreview(n)
-                    }
-                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                  >
-                    {isFolder ? (
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/15">
-                        <Folder className="h-4 w-4 fill-accent/60 text-accent" />
+          )}
+
+          {/* Liste des enfants */}
+          {currentChildren.length === 0 ? (
+            <div
+              {...dropProps(currentId, currentId ?? "root")}
+              className={cn("struct-vide", dropTarget === (currentId ?? "root") && "bg-accent/5")}
+            >
+              <Folder className="h-8 w-8 text-muted-foreground/50" aria-hidden="true" />
+              <p className="text-sm text-muted-foreground">
+                {resultats ? "Aucun résultat pour cette recherche." : currentId ? "Ce dossier est vide." : "Aucune arborescence."}
+              </p>
+              {canCreate && !resultats && (
+                <button type="button" className="struct-btn struct-btn--or" onClick={() => onAddFolder(currentId)}>
+                  <FolderPlus aria-hidden="true" />
+                  {currentId ? "Sous-dossier" : "Nouvelle arborescence"}
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              {avecSelection && onSelectedIdsChange && (() => {
+                const ids = currentChildren.map((n) => n.id);
+                const nbChoisis = ids.filter((id) => selection.has(id)).length;
+                const tous = nbChoisis === ids.length;
+                return (
+                  <div className="struct-selection">
+                    <label className="flex items-center gap-2.5">
+                      <Checkbox
+                        checked={tous ? true : nbChoisis > 0 ? "indeterminate" : false}
+                        onCheckedChange={() =>
+                          onSelectedIdsChange(
+                            tous
+                              ? (selectedIds ?? []).filter((id) => !ids.includes(id))
+                              : [...(selectedIds ?? []).filter((id) => !ids.includes(id)), ...ids],
+                          )
+                        }
+                        aria-label="Tout sélectionner"
+                        className="shrink-0"
+                      />
+                      <span>Tout sélectionner ({ids.length})</span>
+                    </label>
+                    {nbSelection > 0 && (
+                      <span className="struct-selection__droite">
+                        <b>{nbSelection} sélectionné{nbSelection > 1 ? "s" : ""}</b>
+                        <button type="button" onClick={() => onSelectedIdsChange([])}>Tout désélectionner</button>
                       </span>
-                    ) : (
-                      <FileTypeIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
                     )}
-                    <span className="min-w-0">
-                      <span className="block break-words text-sm font-semibold uppercase leading-snug text-primary">
-                        {n.libelle}
-                      </span>
-                      {(resultats || (afficherSociete && n.parentId === null)) && (
-                        <span className="block truncate text-xs uppercase text-muted-foreground">
-                          {resultats && n.parentId ? cheminDe(n) : societes.find((x) => x.id === n.societeId)?.raisonSociale ?? "Modèle générique"}
-                        </span>
-                      )}
-                      {isFolder && contenus.get(n.id) && (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {contenus.get(n.id)!.fichiers} fichier{contenus.get(n.id)!.fichiers > 1 ? "s" : ""}
-                        </span>
-                      )}
-                      {n.description && (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {n.description}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-
-                  <span className="hidden w-16 shrink-0 text-xs font-semibold uppercase text-muted-foreground sm:block">
-                    {isFolder ? "Dossier" : n.format ?? "—"}
-                  </span>
-
-                  <span className="hidden w-24 shrink-0 text-right text-xs tabular-nums text-muted-foreground sm:block">
-                    {!isFolder && n.taille ? n.taille : "—"}
-                  </span>
-
-                  <span className="hidden w-28 shrink-0 pl-3 text-xs tabular-nums text-muted-foreground sm:block">
-                    {formatDate(n.majLe)}
-                  </span>
-
-                  {!isFolder && (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100"
-                      onClick={() => onPreview(n)}
-                      aria-label="Aperçu"
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                  )}
-                  {isFolder && <span className="size-8 shrink-0" aria-hidden="true" />}
-
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100"
+                  </div>
+                );
+              })()}
+              <div className="struct-table">
+                <div className="struct-table__tete" aria-hidden="true">
+                  {avecSelection && <span className="w-4 shrink-0" />}
+                  <span className="min-w-0 flex-1 pl-[52px]">Nom</span>
+                  <span className="struct-col-type">Type / Dossier</span>
+                  <span className="struct-col-taille">Taille</span>
+                  <span className="struct-col-date">Modifié</span>
+                  <span className="struct-col-actions">Actions</span>
+                </div>
+                <ul>
+                  {currentChildren.map((n) => {
+                    const isFolder = n.type === "dossier";
+                    const isDropHere = isFolder && dropTarget === n.id && dragId !== n.id;
+                    const contenu = isFolder ? contenus.get(n.id) : undefined;
+                    const societe = n.parentId === null ? societes.find((x) => x.id === n.societeId) : undefined;
+                    const sousTitre = isFolder
+                      ? [
+                          `${contenu?.fichiers ?? 0} fichier${(contenu?.fichiers ?? 0) > 1 ? "s" : ""}`,
+                          ...(resultats && n.parentId ? [cheminDe(n)] : []),
+                          ...(societe ? [societe.code, societe.theme] : afficherSociete && n.parentId === null ? ["Modèle générique"] : []),
+                        ].filter(Boolean).join(" · ")
+                      : cheminDe(n);
+                    return (
+                      <li
+                        key={n.id}
+                        {...dragProps(n)}
+                        {...(isFolder ? dropProps(n.id, n.id) : {})}
+                        className={cn(
+                          "struct-ligne group",
+                          selection.has(n.id) && "is-choisi",
+                          canEdit && "cursor-grab active:cursor-grabbing",
+                          dragId === n.id && "opacity-40",
+                          isDropHere && "bg-accent/10 ring-1 ring-inset ring-accent",
+                        )}
                       >
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {isFolder && (
-                        <DropdownMenuItem onClick={() => onNavigate(n.id)}>
-                          <FolderOpen className="h-4 w-4" />
-                          Ouvrir
-                        </DropdownMenuItem>
-                      )}
-                      {!isFolder && (
-                        <DropdownMenuItem onClick={() => onPreview(n)}>
-                          <Eye className="h-4 w-4" />
-                          Aperçu
-                        </DropdownMenuItem>
-                      )}
-                      {!isFolder && noeudADuContenu(n) && (
-                        <DropdownMenuItem
-                          onClick={() =>
-                            contenuNoeud(n)
-                              .then((d) => d && downloadDataUrl(d, n.libelle))
-                              .catch(() => toast.error("Téléchargement impossible"))
-                          }
-                        >
-                          <Download className="h-4 w-4" />
-                          Télécharger
-                        </DropdownMenuItem>
-                      )}
-                      {!isFolder && !noeudADuContenu(n) && (
-                        <DropdownMenuItem
-                          onClick={() =>
-                            toast.info(
-                              "Contenu non conservé (fichier volumineux) — référence seule. Redéposez-le (8 Mo au plus) pour le télécharger.",
-                            )
-                          }
-                        >
-                          <Download className="h-4 w-4" />
-                          Télécharger
-                        </DropdownMenuItem>
-                      )}
-                      {(canEdit || canDelete) && <DropdownMenuSeparator />}
-                      {canEdit && onDuplicate && n.parentId === null && (
-                        <DropdownMenuItem onClick={() => onDuplicate(n)}>
-                          <Copy className="h-4 w-4" />
-                          Dupliquer
-                        </DropdownMenuItem>
-                      )}
-                      {canEdit && (
-                        <>
-                          <DropdownMenuItem onClick={() => onRename(n)}>
-                            <Pencil className="h-4 w-4" />
-                            Renommer
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onMove(n)}>
-                            <MoveRight className="h-4 w-4" />
-                            Déplacer…
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                      {canDelete && (
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => onDelete(n)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          Supprimer
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </li>
-              );
-            })}
-          </ul>
-          </>
-        )}
+                        {avecSelection && (
+                          <Checkbox
+                            checked={selection.has(n.id)}
+                            onCheckedChange={() => basculerSelection(n.id)}
+                            aria-label={`Sélectionner ${n.libelle}`}
+                            className="shrink-0"
+                          />
+                        )}
+                        <button type="button" onClick={() => (isFolder ? onNavigate(n.id) : onPreview(n))} className="flex min-w-0 flex-1 items-center gap-3.5 text-left">
+                          {isFolder ? (
+                            <span className="struct-ligne__dossier" aria-hidden="true"><Folder /></span>
+                          ) : (
+                            <span className="struct-ligne__format" aria-hidden="true">{(n.format ?? "—").toUpperCase().slice(0, 4)}</span>
+                          )}
+                          <span className="min-w-0">
+                            <span className="struct-ligne__nom">{n.libelle}</span>
+                            {sousTitre && <span className="struct-ligne__sous">{sousTitre}</span>}
+                            {n.description && isFolder && n.parentId !== null && <span className="struct-ligne__sous">{n.description}</span>}
+                          </span>
+                        </button>
+                        <span className={cn("struct-col-type", isFolder && "is-dossier")}>{isFolder ? "Dossier" : (n.format ?? "—").toUpperCase()}</span>
+                        <span className="struct-col-taille">{!isFolder && n.taille ? n.taille : "—"}</span>
+                        <span className="struct-col-date">{formatDate(n.majLe)}</span>
+                        <span className="struct-col-actions">
+                          {/* Dossier : « Ouvrir → » ; fichier : « Aperçu ». Puis copier et supprimer pour toutes les lignes. Le téléchargement se fait depuis l'aperçu. */}
+                          {isFolder ? (
+                            <button type="button" className="struct-ouvrir" aria-label={`Ouvrir ${n.libelle}`} onClick={() => onNavigate(n.id)}>
+                              Ouvrir →
+                            </button>
+                          ) : (
+                            <button type="button" className="struct-apercu" aria-label={`Aperçu ${n.libelle}`} onClick={() => onPreview(n)}>
+                              <Eye aria-hidden="true" />
+                              Aperçu
+                            </button>
+                          )}
+                          {presse && canCreate && (
+                            <button type="button" className="struct-icone-btn" aria-label={`Copier ${n.libelle}`} title="Copier" onClick={() => presse.onCopier([n.id])}>
+                              <Copy aria-hidden="true" />
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button type="button" className="struct-icone-btn struct-icone-btn--danger" aria-label={`Supprimer ${n.libelle}`} title="Supprimer" onClick={() => onDelete(n)}>
+                              <Trash2 aria-hidden="true" />
+                            </button>
+                          )}
+                          {canEdit && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <button type="button" className="struct-icone-btn struct-plus" aria-label={`Plus d'actions : ${n.libelle}`}>
+                                  <MoreHorizontal aria-hidden="true" />
+                                </button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                {canEdit && onDuplicate && n.parentId === null && (
+                                  <DropdownMenuItem onClick={() => onDuplicate(n)}>
+                                    <Copy className="h-4 w-4" />
+                                    Dupliquer
+                                  </DropdownMenuItem>
+                                )}
+                                {canEdit && (
+                                  <>
+                                    <DropdownMenuItem onClick={() => onRename(n)}>
+                                      <Pencil className="h-4 w-4" />
+                                      Renommer
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => onMove(n)}>
+                                      <MoveRight className="h-4 w-4" />
+                                      Déplacer…
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </>
+          )}
+        </div>
       </div>
-    </div>
     </div>
   );
 }
 
 type DragPropsFn = (node: Noeud) => Record<string, unknown>;
-type DropPropsFn = (
-  targetId: string | null,
-  key: string | "root",
-) => Record<string, unknown>;
+type DropPropsFn = (targetId: string | null, key: string | "root") => Record<string, unknown>;
 
 function TreeBranch({
   node,
   depth,
   currentId,
+  cheminActif,
   childrenOf,
   onNavigate,
   dragProps,
@@ -597,6 +629,8 @@ function TreeBranch({
   node: Noeud;
   depth: number;
   currentId: string | null;
+  /** Dossier ouvert et ses parents : leurs branches s'ouvrent d'elles-mêmes. */
+  cheminActif: Set<string>;
   childrenOf: (id: string | null) => Noeud[];
   onNavigate: (id: string | null) => void;
   dragProps: DragPropsFn;
@@ -607,47 +641,34 @@ function TreeBranch({
 }) {
   const subFolders = childrenOf(node.id).filter((n) => n.type === "dossier");
   const hasChildren = subFolders.length > 0;
-  const [open, setOpen] = useState(depth < 1);
+  const surChemin = cheminActif.has(node.id) && node.id !== currentId;
+  const [open, setOpen] = useState(surChemin);
+  useEffect(() => {
+    if (surChemin) setOpen(true);
+  }, [surChemin]);
   const active = currentId === node.id;
 
   return (
-    <div>
+    <div className={cn(depth >= 1 && "struct-arbre__enfants")}>
       <div
         {...dragProps(node)}
         {...dropProps(node.id, node.id)}
-        className={cn(
-          "flex min-w-0 items-center border-b border-dotted border-[#c3cbd9] text-sm transition-colors hover:bg-card/70",
-          active && (compteur ? "bg-card font-bold shadow-[inset_3px_0_0_#c9a96a]" : "bg-secondary font-medium"),
-          dropTarget === node.id && "ring-2 ring-inset ring-accent",
-        )}
-        style={{ paddingLeft: 10 + depth * 14 }}
+        className={cn("struct-branche", `is-niveau-${Math.min(depth, 2)}`, active && "is-actif", dropTarget === node.id && "ring-2 ring-inset ring-accent")}
       >
         <button
+          type="button"
           onClick={() => setOpen((o) => !o)}
-          className="flex h-7 w-5 items-center justify-center text-muted-foreground"
+          className="struct-branche__chevron"
           aria-label={open ? "Réduire" : "Développer"}
+          tabIndex={hasChildren ? 0 : -1}
         >
-          {hasChildren && (
-            <ChevronRight
-              className={cn(
-                "h-3.5 w-3.5 transition-transform",
-                open && "rotate-90",
-              )}
-            />
-          )}
+          {hasChildren && <ChevronRight className={cn("transition-transform", open && "rotate-90")} aria-hidden="true" />}
         </button>
-        <button
-          onClick={() => onNavigate(node.id)}
-          title={node.libelle}
-          className="flex min-w-0 flex-1 items-center gap-1.5 py-1.5 pr-2 text-left"
-        >
-          {active ? (
-            <FolderOpen className="h-4 w-4 shrink-0 fill-accent/60 text-accent" />
-          ) : (
-            <Folder className="h-4 w-4 shrink-0 fill-accent/60 text-accent" />
-          )}
-          <span className="min-w-0 flex-1 break-words uppercase leading-snug">{node.libelle}</span>
-          {compteur && <span className="text-xs font-bold tabular-nums text-muted-foreground">{compteur(node.id)}</span>}
+        <button type="button" onClick={() => onNavigate(node.id)} title={node.libelle} className="struct-branche__nom">
+          {depth === 0 && <Folder className="struct-branche__icone" aria-hidden="true" />}
+          {depth >= 2 && <span className="struct-branche__sigle" aria-hidden="true">{sigleTiroir(node.libelle)}</span>}
+          <span className="min-w-0 flex-1 truncate">{node.libelle}</span>
+          {compteur && <span className="struct-arbre__nb">{compteur(node.id)}</span>}
         </button>
       </div>
       {open &&
@@ -657,6 +678,7 @@ function TreeBranch({
             node={child}
             depth={depth + 1}
             currentId={currentId}
+            cheminActif={cheminActif}
             childrenOf={childrenOf}
             onNavigate={onNavigate}
             dragProps={dragProps}

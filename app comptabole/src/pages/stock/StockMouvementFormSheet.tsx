@@ -42,6 +42,7 @@ import { useSocieteById } from "@/store/data";
 import type { StockChamps, StockDocType, StockExtractPage, StockLigne, StockMouvement } from "@/types";
 import { DocPreviewDialog } from "./DocPreviewDialog";
 import { VisionneuseDocument } from "./VisionneuseDocument";
+import { demanderConfirmation } from "@/components/common/ConfirmationGlobale";
 
 interface Props {
   open: boolean;
@@ -1046,7 +1047,7 @@ function LignesEditor({
               <AmountInput value={l.montantTnd ?? 0} onValueChange={(n) => update(i, { montantTnd: n })} aria-label="Mt TND" className="text-right" />
               <button
                 type="button"
-                onClick={() => remove(i)}
+                onClick={() => void demanderConfirmation({ titre: "Supprimer ce produit ?", message: `La ligne ${i + 1} sera retirée de la facture.` }).then((ok) => { if (ok) remove(i); })}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                 title="Supprimer cette ligne"
                 aria-label="Supprimer cette ligne"

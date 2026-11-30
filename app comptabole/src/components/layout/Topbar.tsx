@@ -1,18 +1,20 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Keyboard, LogOut, MonitorOff, ShieldCheck, ShieldHalf, User } from "lucide-react";
+import { Keyboard, LogOut, MonitorOff, ShieldCheck, ShieldHalf, User } from "lucide-react";
 import { useUi } from "@/store/ui";
 import { toast } from "sonner";
-import { cn, formatRelative, toTitleCase } from "@/lib/utils";
+import { cn, toTitleCase } from "@/lib/utils";
 import { DossierTabs } from "./DossierTabs";
 import { RechercheBouton } from "./RechercheBouton";
 import { RepriseBouton } from "./RepriseBouton";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useAuth } from "@/store/auth";
-import { useData, useNotifications } from "@/store/data";
+import { useSocietes } from "@/store/data";
+import { useDossiersOuverts } from "@/store/dossiersOuverts";
+import { usePermissions } from "@/hooks/usePermissions";
 import { SocieteActiveSelect } from "./SocieteActiveSelect";
 import { TourHelpButton } from "@/components/tour/TourHelpButton";
-import { visuelNotification } from "./notificationVisuel";
+import { NotificationBell } from "./NotificationBell";
 import { MesAppareilsDialog } from "@/components/auth/AppareilsConnectes";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 
@@ -20,7 +22,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
@@ -33,6 +34,11 @@ export function Topbar() {
   const nom = toTitleCase(session?.nom ?? "Utilisateur");
   const role = session?.fonction ?? "";
   const isAdmin = session?.role === "admin";
+  // Dès qu'une société est ouverte en onglet, la recherche, « Reprendre » et le sélecteur se resserrent pour laisser de la place aux onglets.
+  const { canSeeSociete, lectureSeule } = usePermissions();
+  const societes = useSocietes();
+  const idsOuverts = useDossiersOuverts((s) => s.ids);
+  const compacte = !lectureSeule && idsOuverts.some((id) => societes.some((s) => s.id === id) && canSeeSociete(id));
   const initiales =
     nom
       .split(" ")
@@ -52,7 +58,7 @@ export function Topbar() {
   const rangee = "gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-primary focus:bg-[#F5F8FD] focus:text-primary";
 
   return (
-    <header className="sticky top-0 z-30 bg-sidebar text-sidebar-foreground no-print">
+    <header className={cn("sticky top-0 z-30 bg-sidebar text-sidebar-foreground no-print", compacte && "topbar--compacte")}>
       <div className="topbar-rangee flex h-[60px] items-center gap-2 px-3 lg:px-5">
         <SidebarTrigger
           className="topbar-ctrl topbar-ctrl--icone shrink-0 border-transparent bg-transparent"
@@ -60,19 +66,20 @@ export function Topbar() {
         />
 
         {/* Le fil d'Ariane est dans la bande sous la barre ; la barre porte les onglets de dossiers (grand écran) et reste dégagée sur petit écran. */}
-        <div className="hidden min-w-0 flex-1 items-end self-end lg:flex">
+        <div className="topbar-onglets hidden min-w-0 flex-1 self-stretch lg:flex">
           <DossierTabs />
         </div>
         <div className="min-w-0 flex-1 lg:hidden" />
 
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          <div className="hidden items-center gap-2 pr-1 lg:flex">
+        <div className="topbar-droite ml-auto flex min-w-0 items-center gap-2">
+          <span className="mr-1 hidden h-[26px] w-px bg-white/15 lg:block" aria-hidden="true" />
+          <SocieteActiveSelect />
+          <div className="topbar-champs hidden min-w-0 items-center gap-2 lg:flex">
             <RechercheBouton />
             <RepriseBouton />
           </div>
+          <span className="mx-1.5 hidden h-[26px] w-px bg-white/15 sm:block" aria-hidden="true" />
           <TourHelpButton />
-          <SocieteActiveSelect />
-          <span className="mx-2 hidden h-[22px] w-px bg-white/15 sm:block" aria-hidden="true" />
           <NotificationBell />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -143,119 +150,3 @@ export function Topbar() {
   );
 }
 
-function NotificationBell() {
-  const navigate = useNavigate();
-  const notifications = useNotifications();
-  const refresh = useData((s) => s.refreshNotifications);
-  const markRead = useData((s) => s.markNotificationsRead);
-
-  // Les notifications du navigateur se demandent à un clic de l'utilisateur (à l'ouverture de la cloche), jamais au chargement de la
-  // page : les navigateurs ignorent la demande sans geste et la signalent dans la console.
-  function demanderPermissionNotifications() {
-    if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "default") {
-      try {
-        void Notification.requestPermission().catch(() => {});
-      } catch {
-        /* navigateur sans cette API */
-      }
-    }
-  }
-
-  useEffect(() => {
-    // Poll en continu (même onglet en arrière-plan, où le navigateur ralentit
-    // à ~1×/min) + rafraîchissement immédiat au retour sur l'onglet.
-    const id = setInterval(refresh, 20_000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [refresh]);
-
-  const unread = notifications.filter((n) => !n.lu).length;
-  const [filtre, setFiltre] = useState<"toutes" | "non_lues">("toutes");
-  const recent = (filtre === "non_lues" ? notifications.filter((n) => !n.lu) : notifications).slice(0, 10);
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          className="topbar-ctrl topbar-ctrl--icone relative"
-          onClick={demanderPermissionNotifications}
-          aria-label="Notifications"
-        >
-          <Bell className="h-[18px] w-[18px]" />
-          {unread > 0 && (
-            <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-sidebar bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
-              {unread > 9 ? "9+" : unread}
-            </span>
-          )}
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={12} className="w-[26rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border-primary/10 p-0 shadow-pop">
-        <div className="flex items-baseline justify-between gap-3 px-5 pb-3 pt-4">
-          <DropdownMenuLabel className="p-0 font-display text-xl font-extrabold normal-case tracking-normal text-primary">Notifications</DropdownMenuLabel>
-          {unread > 0 && (
-            <button onClick={() => markRead()} className="text-xs font-bold text-primary underline underline-offset-2 hover:text-primary/80">
-              Tout marquer comme lu
-            </button>
-          )}
-        </div>
-        <div className="mx-5 mb-3 inline-flex rounded-xl bg-[#F4F7FB] p-1" role="group" aria-label="Filtrer les notifications">
-          {([["toutes", "Toutes"], ["non_lues", "Non lues"]] as const).map(([valeur, libelle]) => (
-            <button
-              key={valeur}
-              type="button"
-              aria-pressed={filtre === valeur}
-              onClick={() => setFiltre(valeur)}
-              className={cn("inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold text-muted-foreground transition-colors", filtre === valeur && "bg-card text-primary shadow-sm")}
-            >
-              {libelle}
-              {valeur === "non_lues" && unread > 0 && <span className="rounded-full bg-[#2A6DBF] px-1.5 text-[11px] font-bold text-white">{unread}</span>}
-            </button>
-          ))}
-        </div>
-        {recent.length === 0 && (
-          <p className="px-3 pb-6 pt-3 text-center text-sm text-muted-foreground">
-            {filtre === "non_lues" ? "Aucune notification non lue." : "Aucune notification."}
-          </p>
-        )}
-        <div className="max-h-[24rem] overflow-y-auto px-2 pb-2">
-          {recent.map((n) => {
-            const { icone: Icone, tuile } = visuelNotification(n.type, n.lien);
-            return (
-              <button
-                key={n.id}
-                onClick={() => {
-                  markRead([n.id]);
-                  navigate(n.lien || "/taches");
-                }}
-                className={cn(
-                  "flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-[#F5F8FD]",
-                  !n.lu && "bg-[#F0F5FC]",
-                )}
-              >
-                <span className={cn("grid size-10 shrink-0 place-items-center rounded-full", tuile)} aria-hidden="true">
-                  <Icone className="size-[18px]" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className={cn("block text-[0.9rem] leading-snug text-primary", n.lu ? "font-semibold" : "font-bold")}>{n.titre}</span>
-                  {n.corps && <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{n.corps}</span>}
-                  <span className="mt-1 block text-[11.5px] text-muted-foreground">{formatRelative(n.creeLe)}</span>
-                </span>
-                {!n.lu && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-[#2A6DBF]" aria-label="Non lue" />}
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex items-center justify-between border-t border-primary/10 bg-[#FBF9F3] px-5 py-3 text-xs font-bold text-primary">
-          <button type="button" onClick={() => navigate("/taches")} className="underline underline-offset-2">Voir mes tâches</button>
-          <button type="button" onClick={() => navigate("/parametres")} className="underline underline-offset-2">Préférences</button>
-        </div>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}

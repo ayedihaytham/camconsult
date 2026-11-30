@@ -1,25 +1,27 @@
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetBody, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Eye, FolderInput, Paperclip, Pencil, Route, Trash2 } from "lucide-react";
 import { cn, formatDate } from "@/lib/utils";
-import { changeDe, fmtMontant, fmtQuantite, fmtQuantiteUnite, totauxCote, ecartDevise, uniteCommune } from "@/lib/stockRecap";
+import { changeDe, fmtMontant, fmtQuantite, fmtQuantiteUnite, montantTndLigne, totauxCote, ecartDevise, uniteCommune } from "@/lib/stockRecap";
 import { coteRenseigne, type CoteMouvement } from "@/lib/stockLot";
 import { situationMouvement, type SituationStock } from "@/lib/stockFiltres";
 import type { StatutFacture } from "@/lib/fournisseurs";
-import type { StockMouvement } from "@/types";
+import type { StockLigne, StockMouvement } from "@/types";
 import { VisionneuseDocument } from "./VisionneuseDocument";
 import { CircuitFinancier } from "./CircuitFinancier";
-import { docUrl, LignesProduits, PieceCarte, StatutReglement, TITRES } from "./StockRecapTable";
+import { EditeurDouane, EditeurFacture, EditionComplete } from "./StockLotEditeur";
+import type { StockMouvementInput } from "@/store/stock";
+import { docUrl, TITRES } from "./StockRecapTable";
 
-type Onglet = "details" | "circuit" | "pieces";
+type Onglet = "synthese" | "pieces" | "circuit";
 
 interface Props {
-  /** Mouvement affiché ; null : le panneau est fermé. */
+  /** Lot affiché ; null : rien n'est affiché (la liste des lots reprend sa place). */
   mouvement: StockMouvement | null;
-  /** Rang du mouvement dans la liste affichée (à partir de 1) et taille de cette liste. */
+  /** Rang du lot dans la liste affichée (à partir de 1) et taille de cette liste. */
   position: number;
   total: number;
+  /** Nom de la société, rappelé au-dessus du titre. */
+  societeNom?: string;
   onNaviguer: (delta: -1 | 1) => void;
   onFermer: () => void;
   onEdit: (m: StockMouvement) => void;
@@ -30,283 +32,432 @@ interface Props {
   onPreview: (title: string, dataUrl: string | null) => void;
   /** Règlement de la facture d'achat (Suivi fournisseur), s'il est connu. */
   reglement?: StatutFacture;
+  /** Enregistre une partie du lot modifiée dans sa carte (« Éditer ») ; sans lui, « Éditer » ouvre la fenêtre du mouvement. */
+  onEnregistrer?: (m: StockMouvement, patch: Partial<StockMouvementInput>) => Promise<void>;
 }
 
 const SITUATIONS: Record<SituationStock, { texte: (m: StockMouvement) => string; classe: string } | null> = {
-  solde: { texte: () => "Soldé", classe: "bg-success/20 text-success" },
-  ecart: { texte: (m) => `Écart ${fmtQuantite(m.ecart)}`, classe: "bg-destructive/15 text-destructive" },
-  "sans-achat": { texte: () => "Vendu sans achat", classe: "bg-warning/20 text-warning" },
-  "sans-vente": { texte: () => "Acheté, pas vendu", classe: "bg-primary-foreground/20 text-primary-foreground" },
+  solde: { texte: () => "Soldé", classe: "text-[#059669]" },
+  ecart: { texte: (m) => `Écart ${fmtQuantite(m.ecart)}`, classe: "text-[#DC2626]" },
+  "sans-achat": { texte: () => "Vendu sans achat", classe: "text-[#B45309]" },
+  "sans-vente": { texte: () => "Acheté, pas vendu", classe: "text-[#2563EB]" },
   vide: null,
 };
 
-function Champ({ label, children, large = false }: { label: string; children: ReactNode; large?: boolean }) {
-  return (
-    <div className={cn("min-w-0", large && "col-span-2")}>
-      <dt className="text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 break-words text-sm font-medium tabular-nums text-foreground">{children || "—"}</dd>
-    </div>
-  );
-}
+const REGLEMENTS: Record<StatutFacture, { texte: string; classe: string }> = {
+  reglee: { texte: "Réglé ✓", classe: "is-ok" },
+  partielle: { texte: "Partiellement réglé", classe: "is-partiel" },
+  impayee: { texte: "À régler", classe: "is-du" },
+};
 
-function Section({ titre, filet, actions, children }: { titre: string; filet: string; actions?: ReactNode; children: ReactNode }) {
-  return (
-    <section className={cn("rounded-lg border border-border border-t-2 bg-card px-3 py-2.5", filet)}>
-      <header className="flex items-center justify-between gap-2">
-        <h3 className="text-[0.7rem] font-bold uppercase tracking-[0.09em] text-primary">{titre}</h3>
-        <div className="flex items-center gap-1.5">{actions}</div>
-      </header>
-      {children}
-    </section>
-  );
-}
-
-/** Détail d'un mouvement de stock dans un panneau à droite : les deux factures, la douane (repliée) et les pièces, sans quitter le tableau. */
-export function StockMouvementPanel({ mouvement: m, position, total, onNaviguer, onFermer, onEdit, onDelete, onRetirerCote, onClasser, classing, onPreview, reglement }: Props) {
-  const [onglet, setOnglet] = useState<Onglet>("details");
+/** Détail d'un lot (mouvement de stock) en pleine page : les deux factures, la douane, le bilan, les pièces et le circuit financier. */
+export function StockMouvementPanel({ mouvement: m, position, total, societeNom, onNaviguer, onFermer, onEdit, onDelete, onRetirerCote, onClasser, classing, onPreview, reglement, onEnregistrer }: Props) {
+  const [onglet, setOnglet] = useState<Onglet>("synthese");
+  /** Carte modifiée sur place (une à la fois). */
+  const [edition, setEdition] = useState<CoteMouvement | "tout" | null>(null);
   const [piece, setPiece] = useState<CoteMouvement>("vente");
+  const racine = useRef<HTMLElement>(null);
   const id = m?.id ?? null;
 
-  // Un autre mouvement : on revient aux détails, sur la première pièce disponible.
+  // Un autre lot : retour à la synthèse, sur la première pièce disponible, et en haut de la vue.
   useEffect(() => {
-    setOnglet("details");
+    setOnglet("synthese");
+    setEdition(null);
+    if (id) racine.current?.focus({ preventScroll: true });
   }, [id]);
   useEffect(() => {
     if (!m) return;
     const ordre: CoteMouvement[] = ["vente", "achat", "douane"];
     setPiece((courante) => (docUrl(m, courante) ? courante : ordre.find((c) => docUrl(m, c)) ?? courante));
-    // Le choix ne dépend que du mouvement affiché.
+    // Le choix ne dépend que du lot affiché.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  if (!m) return null;
+
   function clavier(e: KeyboardEvent<HTMLElement>) {
     const cible = e.target as HTMLElement;
-    if (cible.closest("input, textarea, select, [role=dialog] [role=dialog]")) return;
-    if (e.key === "ArrowDown") {
+    if (cible.closest("input, textarea, select, [role=dialog], .stock-ed")) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") {
       e.preventDefault();
       onNaviguer(1);
-    } else if (e.key === "ArrowUp") {
+    } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
       e.preventDefault();
       onNaviguer(-1);
+    } else if (e.key === "Escape") {
+      onFermer();
     }
   }
 
-  const situation = m ? SITUATIONS[situationMouvement(m)] : null;
+  const situation = SITUATIONS[situationMouvement(m)];
+  /** « Éditer » / « + Ajouter » : modification sur place quand c'est possible, sinon la fenêtre du mouvement. */
+  const editer = (cote: CoteMouvement) => (onEnregistrer ? setEdition(cote) : onEdit(m));
+  /** « Tout modifier » / « Modifier le lot » : toute la saisie du lot dans la page, sinon la fenêtre du mouvement. */
+  const toutModifier = () => {
+    if (!onEnregistrer) return onEdit(m);
+    setOnglet("synthese");
+    setEdition("tout");
+  };
+  const nbPieces = (["vente", "achat", "douane"] as const).filter((c) => docUrl(m, c)).length;
+  const numero = m.venteNumFacture || m.achatNumFacture;
 
   return (
-    <Sheet open={Boolean(m)} onOpenChange={(o) => !o && onFermer()}>
-      <SheetContent
-        side="right"
-        onKeyDown={clavier}
-        // Le focus reste sur le panneau (flèches ↑ ↓ et Échap) au lieu de se poser sur le premier bouton.
-        onOpenAutoFocus={(e) => {
-          e.preventDefault();
-          (e.currentTarget as HTMLElement).focus();
-        }}
-        tabIndex={-1}
-        className="w-[min(34rem,96vw)] gap-0 rounded-l-xl p-0 outline-none focus:outline-none sm:max-w-[34rem] [&>button:last-child]:text-primary-foreground [&>button:last-child]:opacity-80"
-      >
-        {m && (
-          <>
-            <div className="shrink-0 bg-primary px-4 pb-3 pt-3.5 text-primary-foreground">
-              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-accent">Mouvement {position} sur {total}</p>
-              <div className="mt-0.5 flex items-start justify-between gap-2 pr-9">
-                <SheetTitle className="min-w-0 flex-1 font-sans text-lg font-bold leading-snug text-primary-foreground">{m.natureMarchandise || "Mouvement sans nature"}</SheetTitle>
-                <span className="flex shrink-0 gap-1">
-                  <Button type="button" variant="ghost" size="icon-sm" className="size-8 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground" onClick={() => onNaviguer(-1)} aria-label="Mouvement précédent" disabled={total < 2}>
-                    <ArrowUp className="size-4" />
-                  </Button>
-                  <Button type="button" variant="ghost" size="icon-sm" className="size-8 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground" onClick={() => onNaviguer(1)} aria-label="Mouvement suivant" disabled={total < 2}>
-                    <ArrowDown className="size-4" />
-                  </Button>
-                </span>
-              </div>
-              <SheetDescription className="mt-1 flex flex-wrap items-center gap-2 text-xs text-primary-foreground/80">
-                <span>N° mouvement {m.venteNumFacture || m.achatNumFacture || "—"}</span>
-                {situation && <span className={cn("rounded-full px-2 py-0.5 font-semibold", situation.classe)}>{situation.texte(m)}</span>}
-              </SheetDescription>
-            </div>
+    <section ref={racine} tabIndex={-1} onKeyDown={clavier} aria-label="Détail du lot" className="stock-lot">
+      <header className="stock-lot__tete">
+        <button type="button" onClick={onFermer} className="stock-lot__retour">
+          <ArrowLeft aria-hidden="true" />
+          Retour aux lots
+        </button>
+        <div className="stock-lot__titre">
+          <p className="stock-lot__repere">
+            <b>Lot {position} sur {total}</b>
+            {societeNom && <><span aria-hidden="true">·</span>{societeNom}</>}
+            {numero && <><span aria-hidden="true">·</span><span className="font-mono">{numero}</span></>}
+            {situation && <><span aria-hidden="true">·</span><b className={situation.classe}>{situation.texte(m)}</b></>}
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2>{m.natureMarchandise || "Lot sans nature"}</h2>
+            <button type="button" onClick={toutModifier} className="stock-lot__modifier">
+              <Pencil aria-hidden="true" />
+              Modifier le lot
+            </button>
+          </div>
+        </div>
+        <div className="stock-lot__nav">
+          <button type="button" onClick={() => onNaviguer(-1)} aria-label="Mouvement précédent" disabled={total < 2}>
+            <ChevronLeft aria-hidden="true" />
+          </button>
+          <button type="button" onClick={() => onNaviguer(1)} aria-label="Mouvement suivant" disabled={total < 2}>
+            <ChevronRight aria-hidden="true" />
+          </button>
+        </div>
+        <div className="stock-lot__onglets" role="tablist" aria-label="Contenu du lot">
+          {([
+            ["synthese", "Synthèse", Eye],
+            ["pieces", `Pièces (${nbPieces})`, Paperclip],
+            ["circuit", "Circuit", Route],
+          ] as const).map(([valeur, nom, Icone]) => (
+            <button key={valeur} type="button" role="tab" aria-selected={onglet === valeur && edition !== "tout"} onClick={() => { setOnglet(valeur); if (edition === "tout") setEdition(null); }}>
+              <Icone aria-hidden="true" />
+              {nom}
+            </button>
+          ))}
+          <button type="button" onClick={toutModifier} aria-pressed={edition === "tout"} className="stock-lot__tout">
+            <Pencil aria-hidden="true" />
+            Tout modifier
+          </button>
+        </div>
+        <button type="button" onClick={() => onDelete(m)} aria-label="Supprimer le lot" title="Supprimer le lot" className="stock-lot__corbeille">
+          <Trash2 aria-hidden="true" />
+        </button>
+      </header>
 
-            <div role="tablist" aria-label="Contenu du mouvement" className="flex shrink-0 gap-1 border-b border-border bg-card px-3">
-              {([["details", "Détails"], ["circuit", "Circuit"], ["pieces", "Pièces"]] as const).map(([valeur, nom]) => (
-                <button
-                  key={valeur}
-                  type="button"
-                  role="tab"
-                  aria-selected={onglet === valeur}
-                  onClick={() => setOnglet(valeur)}
-                  className={cn("-mb-px min-h-10 border-b-2 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", onglet === valeur ? "border-accent font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
-                >
-                  {nom}
+      <div className="stock-lot__corps">
+        {edition === "tout" && onEnregistrer ? (
+          <EditionComplete
+            m={m}
+            societeNom={societeNom}
+            onAnnuler={() => setEdition(null)}
+            onFenetre={() => { setEdition(null); onEdit(m); }}
+            onEnregistrer={async (patch) => {
+              await onEnregistrer(m, patch);
+              setEdition(null);
+            }}
+          />
+        ) : onglet === "synthese" ? (
+          <>
+            {(["vente", "achat"] as const).map((cote) =>
+              edition === cote && onEnregistrer ? (
+                <EditeurFacture
+                  key={cote}
+                  m={m}
+                  cote={cote}
+                  onAnnuler={() => setEdition(null)}
+                  onEnregistrer={async (patch) => {
+                    await onEnregistrer(m, patch);
+                    setEdition(null);
+                  }}
+                  onRetirer={onRetirerCote && coteRenseigne(m, cote) ? () => { setEdition(null); onRetirerCote(m, cote); } : undefined}
+                />
+              ) : (
+                <CarteFacture key={cote} m={m} cote={cote} classing={classing} onPreview={onPreview} onClasser={onClasser} onEdit={onEdit} onEditer={editer} onRetirerCote={onRetirerCote} reglement={cote === "achat" ? reglement : undefined} />
+              ),
+            )}
+            {edition === "douane" && onEnregistrer ? (
+              <EditeurDouane
+                m={m}
+                onAnnuler={() => setEdition(null)}
+                onEnregistrer={async (patch) => {
+                  await onEnregistrer(m, patch);
+                  setEdition(null);
+                }}
+                onRetirer={onRetirerCote && coteRenseigne(m, "douane") ? () => { setEdition(null); onRetirerCote(m, "douane"); } : undefined}
+              />
+            ) : (
+              <CarteDouane m={m} classing={classing} onPreview={onPreview} onClasser={onClasser} onEdit={onEdit} onEditer={editer} onRetirerCote={onRetirerCote} />
+            )}
+            {m.note && <p className="stock-lot__note">Note : {m.note}</p>}
+            <Bilan m={m} onEdit={toutModifier} onDelete={() => onDelete(m)} />
+          </>
+        ) : onglet === "circuit" ? (
+          <CircuitFinancier mouvementId={m.id} societeId={m.societeId} />
+        ) : (
+          <div className="space-y-3">
+            <div role="group" aria-label="Pièce à afficher" className="stock-lot__pieces">
+              {(["vente", "achat", "douane"] as const).map((c) => (
+                <button key={c} type="button" aria-pressed={piece === c} disabled={!docUrl(m, c)} onClick={() => setPiece(c)}>
+                  {c === "vente" ? "Vente" : c === "achat" ? "Achat" : "Douane"}
                 </button>
               ))}
             </div>
-
-            <SheetBody className="space-y-2.5 bg-background px-3.5 py-3">
-              {onglet === "details" ? (
-                <>
-                  <SectionFacture m={m} cote="vente" classing={classing} onPreview={onPreview} onClasser={onClasser} onEdit={onEdit} onRetirerCote={onRetirerCote} />
-                  <SectionFacture m={m} cote="achat" classing={classing} onPreview={onPreview} onClasser={onClasser} onEdit={onEdit} onRetirerCote={onRetirerCote} reglement={reglement} />
-                  <SectionDouane m={m} classing={classing} onPreview={onPreview} onClasser={onClasser} onEdit={onEdit} onRetirerCote={onRetirerCote} />
-                  <Resume m={m} />
-                  {m.note && <p className="rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">Note : {m.note}</p>}
-                </>
-              ) : onglet === "circuit" ? (
-                <CircuitFinancier mouvementId={m.id} societeId={m.societeId} />
-              ) : (
-                <div className="space-y-2.5">
-                  <div role="group" aria-label="Pièce à afficher" className="flex flex-wrap gap-1.5">
-                    {(["vente", "achat", "douane"] as const).map((c) => (
-                      <Button key={c} type="button" variant="outline" size="sm" aria-pressed={piece === c} disabled={!docUrl(m, c)} onClick={() => setPiece(c)} className={cn("h-8", piece === c && "border-primary bg-primary/[0.06] font-semibold")}>
-                        {c === "vente" ? "Vente" : c === "achat" ? "Achat" : "Douane"}
-                      </Button>
-                    ))}
-                  </div>
-                  {docUrl(m, piece) ? (
-                    <VisionneuseDocument dataUrl={docUrl(m, piece) as string} titre={TITRES[piece]} className="h-[calc(100vh-17rem)] min-h-72" onAgrandir={() => onPreview(TITRES[piece], docUrl(m, piece))} />
-                  ) : (
-                    <p className="rounded-lg border border-dashed border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">Aucune pièce jointe à ce mouvement. Ajoutez-la avec « Modifier ».</p>
-                  )}
-                </div>
-              )}
-            </SheetBody>
-
-            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-card px-4 py-2.5">
-              <Button type="button" variant="outline" size="sm" className="min-h-9" onClick={() => onEdit(m)}>
-                Modifier
-              </Button>
-              <Button type="button" variant="outline" size="sm" className="min-h-9 text-destructive hover:text-destructive" onClick={() => onDelete(m)}>
-                Supprimer le mouvement
-              </Button>
-            </div>
-          </>
+            {docUrl(m, piece) ? (
+              <VisionneuseDocument dataUrl={docUrl(m, piece) as string} titre={TITRES[piece]} className="h-[calc(100vh-17rem)] min-h-72" onAgrandir={() => onPreview(TITRES[piece], docUrl(m, piece))} />
+            ) : (
+              <p className="rounded-xl border border-dashed border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">Aucune pièce jointe à ce lot. Ajoutez-la avec « Tout modifier ».</p>
+            )}
+          </div>
         )}
-      </SheetContent>
-    </Sheet>
+      </div>
+    </section>
   );
 }
 
-function BoutonSupprimer({ m, cote, nom, onRetirerCote }: { m: StockMouvement; cote: CoteMouvement; nom: string; onRetirerCote?: (m: StockMouvement, cote: CoteMouvement) => void }) {
-  if (!onRetirerCote || !coteRenseigne(m, cote)) return null;
-  return (
-    <Button type="button" variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs text-destructive hover:text-destructive" onClick={() => onRetirerCote(m, cote)} aria-label={`Supprimer ${nom}`}>
-      <Trash2 className="size-3.5" aria-hidden="true" />
-      Supprimer
-    </Button>
-  );
-}
-
-interface SectionProps {
+interface CarteProps {
   m: StockMouvement;
   classing: string | null;
   onPreview: Props["onPreview"];
   onClasser: Props["onClasser"];
   onEdit: Props["onEdit"];
   onRetirerCote?: Props["onRetirerCote"];
+  onEditer: (cote: CoteMouvement) => void;
 }
 
-function SectionFacture({ m, cote, classing, onPreview, onClasser, onEdit, onRetirerCote, reglement }: SectionProps & { cote: "vente" | "achat"; reglement?: StatutFacture }) {
+/** « Pièce jointe » (aperçu) et classement dans Structuration. */
+function BoutonsPiece({ m, cote, classing, onPreview, onClasser, libelle = "Pièce jointe" }: Pick<CarteProps, "m" | "classing" | "onPreview" | "onClasser"> & { cote: CoteMouvement; libelle?: string }) {
+  const url = docUrl(m, cote);
+  return (
+    <>
+      <button type="button" className="stock-btn" disabled={!url} title={url ? undefined : "Aucune pièce jointe"} onClick={() => url && onPreview(TITRES[cote], url)}>
+        <Paperclip aria-hidden="true" />
+        {libelle}
+      </button>
+      {url && (
+        <button
+          type="button"
+          className="stock-btn stock-btn--icone"
+          disabled={classing === `${m.id}-${cote}`}
+          onClick={() => onClasser(m, cote)}
+          title="Classer dans Structuration"
+          aria-label={`Classer dans Structuration : ${TITRES[cote]}`}
+        >
+          <FolderInput className={cn(classing === `${m.id}-${cote}` && "animate-pulse")} aria-hidden="true" />
+        </button>
+      )}
+    </>
+  );
+}
+
+function BoutonRetirer({ m, cote, nom, onRetirerCote }: { m: StockMouvement; cote: CoteMouvement; nom: string; onRetirerCote?: Props["onRetirerCote"] }) {
+  if (!onRetirerCote || !coteRenseigne(m, cote)) return null;
+  return (
+    <button type="button" className="stock-btn stock-btn--icone stock-btn--danger" onClick={() => onRetirerCote(m, cote)} aria-label={`Supprimer ${nom}`} title={`Supprimer ${nom}`}>
+      <Trash2 aria-hidden="true" />
+    </button>
+  );
+}
+
+function Info({ label, children, droite = false }: { label: string; children: ReactNode; droite?: boolean }) {
+  return (
+    <div className={cn("min-w-0", droite && "text-right")}>
+      <dt>{label}</dt>
+      <dd>{children || "—"}</dd>
+    </div>
+  );
+}
+
+function CarteFacture({ m, cote, classing, onPreview, onClasser, onEditer, onRetirerCote, reglement }: CarteProps & { cote: "vente" | "achat"; reglement?: StatutFacture }) {
   const v = cote === "vente";
+  const titre = v ? "Facture de vente" : "Facture d'achat";
+  const nom = v ? "la facture de vente" : "la facture d'achat";
+  if (!coteRenseigne(m, cote)) {
+    return (
+      <article className={cn("stock-carte", v ? "is-vente" : "is-achat")} aria-label={titre}>
+        <div className="stock-carte__tete">
+          <div>
+            <h3>{titre}</h3>
+            <p className="stock-carte__sous">{v ? "Aucune facture de vente." : "Aucune facture d'achat."}</p>
+          </div>
+          <button type="button" className="stock-btn stock-btn--pointille" onClick={() => onEditer(cote)}>
+            + Ajouter {nom}
+          </button>
+        </div>
+      </article>
+    );
+  }
   const lignes = v ? m.venteLignes : m.achatLignes;
   const devise = v ? m.venteDevise : m.achatDevise;
   const cours = v ? m.venteCours : m.achatCours;
-  const t = totauxCote(lignes, undefined, { cours, devise });
-  const titre = v ? "Vente" : "Achat";
-  if (!coteRenseigne(m, cote)) {
-    return (
-      <Section titre={titre} filet={v ? "border-t-primary" : "border-t-accent"}>
-        <p className="mt-1.5 text-sm text-muted-foreground">{v ? "Aucune facture de vente." : "Aucune facture d'achat."}</p>
-        <Button type="button" variant="outline" size="sm" className="mt-2 h-7 border-dashed text-xs text-info" onClick={() => onEdit(m)}>
-          + Ajouter {v ? "la facture de vente" : "la facture d'achat"}
-        </Button>
-      </Section>
-    );
-  }
+  const change = changeDe(m, cote);
+  const t = totauxCote(lignes, undefined, change);
   const date = v ? m.venteDate : m.achatDate;
+  const numero = v ? m.venteNumFacture : m.achatNumFacture;
+  const r = !v && reglement ? REGLEMENTS[reglement] : null;
   return (
-    <Section
-      titre={titre}
-      filet={v ? "border-t-primary" : "border-t-accent"}
-      actions={
-        <>
-          <PieceCarte m={m} categorie={cote} classing={classing} onPreview={onPreview} onClasser={onClasser} />
-          <BoutonSupprimer m={m} cote={cote} nom={v ? "la facture de vente" : "la facture d'achat"} onRetirerCote={onRetirerCote} />
-        </>
-      }
-    >
-      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
-        <Champ label="N° facture">{v ? m.venteNumFacture : m.achatNumFacture}</Champ>
-        <Champ label="Date">{date ? formatDate(date) : ""}</Champ>
-        <Champ label={v ? "Client" : "Fournisseur"} large>{v ? m.client : m.fournisseur}</Champ>
-        <Champ label="Devise · cours">{devise}{cours ? ` · ${cours.toLocaleString("fr-FR", { maximumFractionDigits: 5 })}` : ""}</Champ>
-        <Champ label="Quantité">{lignes.length > 0 ? fmtQuantiteUnite(t.quantite, uniteCommune(lignes)) : ""}</Champ>
-        <Champ label="Montant en devise">{t.montantDevise ? `${fmtMontant(t.montantDevise)} ${devise}` : ""}</Champ>
-        <Champ label="Montant TND">{t.montantTnd ? <b className="text-primary">{fmtMontant(t.montantTnd)}</b> : ""}</Champ>
-        {!v && reglement && <Champ label="Règlement"><StatutReglement statut={reglement} /></Champ>}
-      </dl>
-      <div className="mt-2.5">
-        <LignesProduits lignes={lignes} devise={devise} cours={cours} />
+    <article className={cn("stock-carte", v ? "is-vente" : "is-achat")} aria-label={titre}>
+      <div className="stock-carte__tete">
+        <div className="min-w-0">
+          <h3>{titre}</h3>
+          <p className="stock-carte__sous">
+            N° <b className="font-mono">{numero || "—"}</b>
+            <span aria-hidden="true" className="stock-carte__barre">|</span>
+            Date : <b className="font-mono">{date ? formatDate(date) : "—"}</b>
+          </p>
+        </div>
+        <div className="stock-carte__actions">
+          {r && <span className={cn("stock-reglement", r.classe)}>{r.texte}</span>}
+          <BoutonsPiece m={m} cote={cote} classing={classing} onPreview={onPreview} onClasser={onClasser} />
+          <button type="button" className="stock-btn" onClick={() => onEditer(cote)} aria-label={`Éditer ${nom}`}>Éditer</button>
+          <BoutonRetirer m={m} cote={cote} nom={nom} onRetirerCote={onRetirerCote} />
+        </div>
       </div>
-    </Section>
+      <dl className="stock-carte__infos">
+        <Info label={v ? "Client" : "Fournisseur"}><span className="stock-carte__tiers">{v ? m.client : m.fournisseur}</span></Info>
+        <Info label="Devise · cours"><span className="font-mono">{devise}{cours ? ` · ${cours.toLocaleString("fr-FR", { maximumFractionDigits: 5 })}` : ""}</span></Info>
+        <Info label="Quantité"><span className="font-mono">{lignes.length > 0 ? fmtQuantiteUnite(t.quantite, uniteCommune(lignes) || "u.") : ""}</span></Info>
+        <Info label="Total TND" droite>
+          {t.montantTnd ? <span className="stock-carte__total">{fmtMontant(t.montantTnd)} TND</span> : <span className="text-[#B45309]">Cours manquant</span>}
+          {t.montantDevise && devise !== "TND" ? <small className="stock-carte__devise">{fmtMontant(t.montantDevise)} {devise}</small> : null}
+        </Info>
+      </dl>
+      <Produits lignes={lignes} devise={devise} change={change} />
+    </article>
   );
 }
 
-function SectionDouane({ m, classing, onPreview, onClasser, onEdit, onRetirerCote }: SectionProps) {
-  const presente = coteRenseigne(m, "douane");
-  if (!presente) {
+function Produits({ lignes, devise, change }: { lignes: StockLigne[]; devise: string; change: ReturnType<typeof changeDe> }) {
+  if (lignes.length === 0) return <p className="stock-carte__vide">Aucun produit.</p>;
+  const total = totauxCote(lignes, undefined, change);
+  const unite = uniteCommune(lignes);
+  return (
+    <table className="stock-produits">
+      <thead>
+        <tr>
+          <th className="text-left">Produit</th>
+          <th>Qté</th>
+          <th>P.U.</th>
+          <th>Montant ({devise})</th>
+          <th>Total TND</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lignes.map((l, i) => {
+          const tnd = montantTndLigne(l, change);
+          return (
+            <tr key={l.id ?? i}>
+              <td className="text-left">{l.designation || "(sans désignation)"}</td>
+              <td>{fmtQuantiteUnite(l.quantite, l.unite ?? "")}</td>
+              <td>{l.prixUnitaire ? l.prixUnitaire.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 5 }) : "—"}</td>
+              <td>{l.montantDevise ? fmtMontant(l.montantDevise) : "—"}</td>
+              <td className="font-bold text-[#0D2142]">{tnd ? fmtMontant(tnd) : "—"}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+      {lignes.length > 1 && (
+        <tfoot>
+          <tr>
+            <td className="text-left">Total</td>
+            <td>{fmtQuantiteUnite(total.quantite, unite)}</td>
+            <td />
+            <td>{fmtMontant(total.montantDevise)}</td>
+            <td>{total.montantTnd ? fmtMontant(total.montantTnd) : "—"}</td>
+          </tr>
+        </tfoot>
+      )}
+    </table>
+  );
+}
+
+function CarteDouane({ m, classing, onPreview, onClasser, onEditer, onRetirerCote }: CarteProps) {
+  if (!coteRenseigne(m, "douane")) {
     return (
-      <Section titre="Douane" filet="border-t-success">
-        <p className="mt-1.5 text-sm text-muted-foreground">Aucune déclaration douanière.</p>
-        <Button type="button" variant="outline" size="sm" className="mt-2 h-7 border-dashed text-xs text-info" onClick={() => onEdit(m)}>
-          + Ajouter une déclaration
-        </Button>
-      </Section>
+      <article className="stock-carte stock-douane" aria-label="Douane">
+        <div className="stock-carte__tete">
+          <div>
+            <h3 className="stock-douane__etiquette">Douane</h3>
+            <p className="stock-carte__sous">Aucune déclaration douanière.</p>
+          </div>
+          <button type="button" className="stock-btn stock-btn--pointille" onClick={() => onEditer("douane")}>
+            + Ajouter une déclaration
+          </button>
+        </div>
+      </article>
     );
   }
   return (
-    <details className="group rounded-lg border border-border border-t-2 border-t-success bg-card px-3 py-2.5">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-        <h3 className="text-[0.7rem] font-bold uppercase tracking-[0.09em] text-primary">Douane{m.douaneNumDeclaration ? ` · déclaration ${m.douaneNumDeclaration}` : ""}</h3>
-        <span className="text-xs font-semibold text-info group-open:hidden">Afficher</span>
-        <span className="hidden text-xs font-semibold text-info group-open:inline">Masquer</span>
-      </summary>
-      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
-        <Champ label="N° déclaration">{m.douaneNumDeclaration}</Champ>
-        <Champ label="Date">{m.douaneDate ? formatDate(m.douaneDate) : ""}</Champ>
-        <Champ label="Type de déclaration">{m.douaneTypeDeclaration}</Champ>
-        <Champ label="Taux de change">{m.douaneTauxChange ? m.douaneTauxChange.toLocaleString("fr-FR", { maximumFractionDigits: 5 }) : ""}</Champ>
-        <Champ label="Valeur en douane (TND)">{m.douaneValeurTnd ? fmtMontant(m.douaneValeurTnd) : ""}</Champ>
-        <Champ label="PTFN">{m.douanePtfn ? fmtMontant(m.douanePtfn) : ""}</Champ>
-        <Champ label="Exportateur" large>{m.douaneExportateur}</Champ>
-        <Champ label="Importateur" large>{m.douaneImportateur}</Champ>
-      </dl>
-      <div className="mt-2.5 flex flex-wrap items-center gap-2">
-        <PieceCarte m={m} categorie="douane" classing={classing} onPreview={onPreview} onClasser={onClasser} />
-        <BoutonSupprimer m={m} cote="douane" nom="la déclaration douanière" onRetirerCote={onRetirerCote} />
+    <article className="stock-carte stock-douane" aria-label="Douane">
+      <div className="stock-douane__ligne">
+        <div className="stock-douane__principal">
+          <h3 className="stock-douane__etiquette">Douane · déclaration{m.douaneTypeDeclaration ? ` ${m.douaneTypeDeclaration}` : ""}</h3>
+          <p className="font-mono">{m.douaneNumDeclaration || "—"}</p>
+        </div>
+        <dl className="stock-douane__infos">
+          <Info label="Date"><span className="font-mono">{m.douaneDate ? formatDate(m.douaneDate) : ""}</span></Info>
+          <Info label="Taux de change"><span className="font-mono">{m.douaneTauxChange ? m.douaneTauxChange.toLocaleString("fr-FR", { maximumFractionDigits: 5 }) : ""}</span></Info>
+          <Info label="Valeur en douane (TND)"><span className="font-mono">{m.douaneValeurTnd ? `${fmtMontant(m.douaneValeurTnd)} TND` : ""}</span></Info>
+          <Info label="PTFN"><span className="font-mono">{m.douanePtfn ? `${fmtMontant(m.douanePtfn)} TND` : ""}</span></Info>
+        </dl>
+        <div className="stock-carte__actions">
+          <BoutonsPiece m={m} cote="douane" classing={classing} onPreview={onPreview} onClasser={onClasser} libelle="Afficher" />
+          <button type="button" className="stock-btn" onClick={() => onEditer("douane")} aria-label="Éditer la déclaration douanière">Éditer</button>
+          <BoutonRetirer m={m} cote="douane" nom="la déclaration douanière" onRetirerCote={onRetirerCote} />
+        </div>
       </div>
-    </details>
+      {(m.douaneExportateur || m.douaneImportateur) && (
+        <dl className="stock-douane__tiers">
+          <Info label="Exportateur">{m.douaneExportateur}</Info>
+          <Info label="Importateur">{m.douaneImportateur}</Info>
+        </dl>
+      )}
+    </article>
   );
 }
 
-function Resume({ m }: { m: StockMouvement }) {
+function Bilan({ m, onEdit, onDelete }: { m: StockMouvement; onEdit: () => void; onDelete: () => void }) {
   const ecart = ecartDevise(m);
   const marge = totauxCote(m.venteLignes, undefined, changeDe(m, "vente")).montantTnd - totauxCote(m.achatLignes, undefined, changeDe(m, "achat")).montantTnd;
   const avecLesDeux = m.venteLignes.length > 0 && m.achatLignes.length > 0;
+  const signe = (n: number) => (n > 0 ? "+" : "");
   return (
-    <div className="flex flex-wrap gap-x-5 gap-y-1 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
-      <span>
-        Écart achat − vente : <b className={cn("tabular-nums", m.ecart !== 0 ? "text-destructive" : "text-foreground")}>{fmtQuantite(m.ecart)}</b>
-      </span>
-      {ecart && (
-        <span>
-          Vente − achat (devise) : <b className={cn("tabular-nums", ecart.valeur !== 0 ? "text-destructive" : "text-foreground")}>{fmtMontant(ecart.valeur)} {ecart.devise}</b>
-        </span>
-      )}
-      {avecLesDeux && (
-        <span>
-          Marge TND : <b className={cn("tabular-nums", marge >= 0 ? "text-success" : "text-destructive")}>{fmtMontant(marge)}</b>
-        </span>
-      )}
+    <div className="stock-bilan" aria-label="Bilan du lot">
+      <dl>
+        <div>
+          <dt>Écart achat − vente</dt>
+          <dd className={m.ecart === 0 ? "is-ok" : "is-alerte"}>{fmtQuantite(m.ecart)}{m.ecart === 0 ? " (Soldé)" : ""}</dd>
+        </div>
+        {ecart && (
+          <div>
+            <dt>Vente − achat (devise)</dt>
+            <dd>{fmtMontant(ecart.valeur)} {ecart.devise}</dd>
+          </div>
+        )}
+        {avecLesDeux && (
+          <div>
+            <dt>Marge TND</dt>
+            <dd className={marge >= 0 ? "is-ok" : "is-alerte"}>{signe(marge)}{fmtMontant(marge)} TND</dd>
+          </div>
+        )}
+      </dl>
+      <div className="stock-bilan__actions">
+        <button type="button" className="stock-bilan__modifier" onClick={onEdit}>
+          <Pencil aria-hidden="true" />
+          Tout modifier
+        </button>
+        <button type="button" className="stock-bilan__supprimer" onClick={onDelete}>
+          <Trash2 aria-hidden="true" />
+          Supprimer
+        </button>
+      </div>
     </div>
   );
 }

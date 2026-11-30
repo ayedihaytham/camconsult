@@ -78,7 +78,7 @@ export function HonoraireImportDialog({ open, onOpenChange, societeId }: Props) 
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
-      <DialogContent className="flex max-h-[85vh] max-w-4xl flex-col">
+      <DialogContent className="honoraires-reduit flex max-h-[85vh] max-w-[806px] flex-col">
         <DialogHeader>
           <DialogTitle>Importer des lignes depuis un fichier</DialogTitle>
           <DialogDescription>

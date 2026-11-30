@@ -4,7 +4,7 @@
 .reg-onglet span { margin-left: 6px; font-size: 12px; font-weight: 700; color: hsl(var(--muted-foreground)); }
 .reg-onglet:hover { color: hsl(var(--primary)); }
 .reg-onglet[aria-selected="true"] { color: hsl(var(--primary)); }
-.reg-onglet[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: #c9a96a; }
+.reg-onglet[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: #E8A93F; }
 .reg-nom { font-weight: 700; font-size: 14px; color: hsl(var(--primary)); }
 .reg-code { font-size: 13px; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
 .reg-texte { font-size: 13.5px; color: hsl(var(--foreground)); }
@@ -102,3 +102,17 @@
 .reg-mobile-ligne > .reg-num { text-align: right; }
 .reg-mobile-ligne:nth-child(n) .reg-num { padding-right: 4px; }
 @media (min-width: 1024px) { .reg-mobile-entete { display: none; } }
+
+/* Barre du registre : dimensions réduites, tous les éléments à la même hauteur (38 px). */
+.societes-ledger-page .reg-seg { height: 38px; padding: 3px; border-radius: 10px; }
+.societes-ledger-page .reg-seg button { height: 30px; padding: 0 11px; border-radius: 7px; font-size: 12.5px; }
+.societes-ledger-page .reg-seg button span { font-size: 11.5px; }
+.societes-ledger-page .fp-barre-recherche { height: 38px; gap: 8px; border-radius: 10px; padding: 0 4px 0 4px; }
+.societes-ledger-page .fp-barre-recherche__icone { width: 30px; height: 30px; border-radius: 8px; }
+.societes-ledger-page .fp-barre-recherche__icone svg { width: 14px; height: 14px; }
+.societes-ledger-page .fp-barre-recherche input { font-size: 13px; }
+.societes-ledger-page .fp-declencheur { height: 30px; gap: 6px; padding: 0 10px; border-radius: 7px; font-size: 12.5px; }
+.societes-ledger-page .fp-declencheur::before { top: 7px; bottom: 7px; }
+.societes-ledger-page .fp-declencheur svg { width: 13px; height: 13px; }
+.societes-ledger-page .ledger-work-surface .operational-ledger-toolbar :is(button, [role="status"], span.rounded-lg, span.rounded-xl) { max-height: 38px; }
+.societes-ledger-page .ledger-work-surface .operational-ledger-toolbar > div:last-child button { height: 38px; padding: 0 12px; border-radius: 10px; font-size: 13px; }

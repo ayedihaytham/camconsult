@@ -9,8 +9,10 @@ export interface LedgerCompactMetric {
   loading?: boolean;
   tone?: "default" | "success" | "warning" | "destructive";
   kind?: "count" | "detail";
-  /** Icône affichée avant le chiffre. */
+  /** Icône affichée avant le chiffre (présentation « cartes » : en haut à droite de la carte). */
   icon?: ComponentType<{ className?: string }>;
+  /** Unité affichée en petit après le chiffre (ex. « DT »). */
+  unite?: string;
   /** Compteur-filtre : un clic le sélectionne (`active` = filtre en cours). */
   onSelect?: () => void;
   active?: boolean;

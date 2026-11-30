@@ -1,18 +1,20 @@
 import { CoherenceModule } from "@/pages/banque/CoherenceModule";
 import { useEffect, useMemo, useState } from "react";
-import { useParams,useNavigate } from "react-router-dom";
+import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertTriangle, Download, Eye, EyeOff, Layers, Plus } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Boxes, Building2, Coins, Columns3, Download, Eye, EyeOff, FileSpreadsheet, FileText, Layers, List, Plus } from "lucide-react";
 import { PageHeaderBar } from "@/components/ledger/PageHeaderBar";
-import { PageKpiCards } from "@/components/ledger/PageKpiCards";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { useSocieteById, useNoeuds, useData } from "@/store/data";
+import { useSocieteById, useNoeuds, useData, useSocietes } from "@/store/data";
+import { usePermissions } from "@/hooks/usePermissions";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStock, type StockMouvementInput } from "@/store/stock";
 import type { StockMouvement } from "@/types";
 import { classerDansStructuration } from "@/lib/classement";
 import { doublonsStock, resumeDoublons } from "@/lib/facturesDoublons";
-import { changeDe, fmtQuantiteUnite, montantTndCote, quantiteEn, recapStock, trierParNumero, uniteCommune, type ChangeCote } from "@/lib/stockRecap";
+import { changeDe, fmtMontant, fmtQuantite, fmtQuantiteUnite, montantTndCote, quantiteEn, recapStock, trierParNumero, uniteCommune, type ChangeCote } from "@/lib/stockRecap";
 import { StockMouvementFormSheet } from "./StockMouvementFormSheet";
 import { cn } from "@/lib/utils";
 import { montantCote } from "@/lib/coursStock";
@@ -47,7 +49,6 @@ function AvertissementReglements({ info }: { info?: { nb: number; montant: numbe
   );
 }
 
-const BOUTON_BARRE = "flex h-9 items-center gap-2 rounded-lg border border-white/25 px-3 text-[13px] font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 export function StockSocietePage() {
   const { societeId = "" } = useParams();
@@ -92,9 +93,26 @@ export function StockSocietePage() {
     if (!prefs.colonnes.douane) setFiltresRecap(sansFiltresDouane);
   }, [prefs.colonnes.douane]);
   const fetchCounts = useStock((s) => s.fetchCounts);
+  const synthese = useStock((s) => s.synthese);
+  const fetchSynthese = useStock((s) => s.fetchSynthese);
+  useEffect(() => {
+    void fetchSynthese();
+  }, [fetchSynthese, list]);
+  const coursManquants = synthese[societeId]?.coursManquants ?? 0;
+  const toutesSocietes = useSocietes();
+  const { canSeeSociete } = usePermissions();
+  const societesVisibles = useMemo(() => toutesSocietes.filter((s) => canSeeSociete(s.id)), [toutesSocietes, canSeeSociete]);
   // Mouvement qui vient d'être enregistré : mis en évidence et amené à l'écran.
   const [nouveauId, setNouveauId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  // Arrivée depuis « Nouveau mouvement » de la page de toutes les sociétés : la fenêtre s'ouvre une fois, puis l'adresse est nettoyée.
+  const location = useLocation();
+  useEffect(() => {
+    if ((location.state as { nouveauMouvement?: boolean } | null)?.nouveauMouvement) {
+      setFormOpen(true);
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.state, location.pathname, navigate]);
   const [lotOpen, setLotOpen] = useState(false);
   const [editing, setEditing] = useState<StockMouvement | null>(null);
   const [toDelete, setToDelete] = useState<StockMouvement | null>(null);
@@ -261,7 +279,7 @@ export function StockSocietePage() {
     }
   }
 
-  async function exportXlsx() {
+  async function exportXlsx(format: "xlsx" | "csv" = "xlsx") {
     const XLSX = await import("xlsx");
     const header = [
       "Nature", "N° mouvement", "Écart", "Unité de l'écart",
@@ -297,59 +315,115 @@ export function StockSocietePage() {
     const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Stock");
-    XLSX.writeFile(wb, `Stock_${societe?.raisonSociale ?? societeId}.xlsx`);
+    XLSX.writeFile(wb, `Stock_${societe?.raisonSociale ?? societeId}.${format}`, { bookType: format });
   }
 
   return (
     <div className="stock-page">
       <PageHeaderBar
+        presentation="cartes"
+        className="stock-entete"
         title="Stock"
-        description="Achats, ventes et douane de la société, mouvement par mouvement"
-        actions={
-<div data-tour="stock-actions" className="flex items-center gap-2">
-          {vue === "recap" ? (
-            <>
-              <button type="button" onClick={() => void exporterRecap("xlsx")} aria-label="Exporter le récapitulatif en Excel" className={BOUTON_BARRE}>
-                <Download className="size-4" aria-hidden="true" />
-                <span className="hidden min-[1700px]:inline">Excel</span>
-              </button>
-              <button type="button" onClick={() => void exporterRecap("pdf")} aria-label="Exporter le récapitulatif en PDF" className={BOUTON_BARRE}>
-                <Download className="size-4" aria-hidden="true" />
-                <span className="hidden min-[1700px]:inline">PDF</span>
-              </button>
-            </>
-          ) : (
-            <button type="button" onClick={exportXlsx} aria-label="Exporter en Excel" className={BOUTON_BARRE}>
-              <Download className="size-4" aria-hidden="true" />
-              <span className="hidden min-[1700px]:inline">Excel</span>
-            </button>
-          )}
-          <button type="button" onClick={() => setLotOpen(true)} aria-label="Importer un lot" className={BOUTON_BARRE}>
-            <Layers className="size-4" aria-hidden="true" />
-            <span className="hidden min-[1700px]:inline">Importer un lot</span>
-          </button>
-          <button
-            data-tour="page-primary-action"
-            type="button"
-            onClick={openNew}
-            aria-label="Nouveau mouvement"
-            className="flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-[13px] font-semibold text-primary transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            <span className="hidden xl:inline">Nouveau mouvement</span>
-          </button>
-        </div>
+        eyebrow={dateDuJour()}
+        eyebrowSuite={societe ? [societe.code, societe.theme].filter(Boolean).join(" · ") : undefined}
+        titreSuite={
+          <span className="stock-entete__societe">
+            {societesVisibles.length > 1 ? (
+              <Select value={societeId} onValueChange={(id) => navigate(`/stock/${id}`)}>
+                <SelectTrigger className="stock-entete__choix" aria-label="Changer de société">
+                  <Building2 aria-hidden="true" />
+                  <SelectValue placeholder={societe?.raisonSociale ?? "Société"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {societesVisibles.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>{s.raisonSociale}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <span className="stock-entete__choix"><Building2 aria-hidden="true" />{societe?.raisonSociale}</span>
+            )}
+            <Link to="/stock" className="stock-entete__toutes">
+              <ArrowLeft aria-hidden="true" />
+              Toutes les sociétés
+            </Link>
+          </span>
         }
+        description="Achats, ventes, douane et pièces justificatives — cliquez sur une ligne pour consulter ou modifier le lot."
+        metrics={[
+          { label: "Lots", value: list.length, icon: Boxes },
+          { label: coursManquants > 1 ? "Cours manquants" : "Cours manquant", value: coursManquants, icon: Coins, tone: coursManquants > 0 ? "warning" : "default" },
+        ]}
+        actions={
+          <div data-tour="stock-actions" className="stock-entete__actions">
+            <button data-tour="page-primary-action" type="button" onClick={openNew} className="stock-entete__nouveau">
+              <Plus aria-hidden="true" />
+              Nouveau mouvement
+            </button>
+            <Link to="/cours-change" className="stock-entete__cours">
+              <Coins aria-hidden="true" />
+              Cours de change
+              {coursManquants > 0 && <b aria-label={`${coursManquants} à saisir`}>{coursManquants}</b>}
+            </Link>
+          </div>
+        }
+        exerciceSocieteId={societeId}
       />
 
-      <PageKpiCards metrics={[
-        { label: "Mouvements", value: shown.length },
-        { label: "Achetée", value: fmtQuantiteUnite(recap.achat.quantite, recap.unite) },
-        { label: "Vendue", value: fmtQuantiteUnite(recap.vente.quantite, recap.unite) },
-        { label: "Écart (vendue − achetée)", value: fmtQuantiteUnite(recap.vente.quantite - recap.achat.quantite, recap.unite), tone: recap.vente.quantite - recap.achat.quantite === 0 ? "default" : "warning" },
-      ]} />
+      {!ouvert && (
+        <section className="stock-kpis" aria-label="Chiffres du stock">
+          <div>
+            <p>Quantités achetées → vendues</p>
+            <b className="stock-kpis__qte">
+              {fmtQuantite(recap.achat.quantite)}
+              <span aria-hidden="true">→</span>
+              {fmtQuantite(recap.vente.quantite)}
+              <small>{recap.unite ? recap.unite.toLowerCase() : "unités"}</small>
+            </b>
+          </div>
+          <div>
+            <p>Reste en stock (Achat − Vente)</p>
+            <b className={cn("stock-kpis__reste", recap.achat.quantite - recap.vente.quantite < 0 && "is-alerte")}>
+              {recap.achat.quantite - recap.vente.quantite > 0 ? "+" : ""}{fmtQuantite(recap.achat.quantite - recap.vente.quantite)} {recap.unite ? recap.unite.toLowerCase() : "unités"} en stock
+            </b>
+          </div>
+          <div>
+            <p>Marge nette (Ventes − Achats)</p>
+            <b className={cn("stock-kpis__marge", recap.vente.montantTnd - recap.achat.montantTnd < 0 && "is-alerte")}>
+              {recap.vente.montantTnd - recap.achat.montantTnd > 0 ? "+" : ""}{fmtMontant(recap.vente.montantTnd - recap.achat.montantTnd)}
+              <small>TND</small>
+            </b>
+          </div>
+        </section>
+      )}
 
-      <div className="overflow-hidden rounded-[14px] border border-primary/10 bg-card shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)]" data-tour="stock-register">
+      {ouvert && (
+        <StockMouvementPanel
+          mouvement={ouvert}
+          position={rangOuvert + 1}
+          total={shown.length}
+          societeNom={societe?.raisonSociale}
+          onNaviguer={naviguer}
+          onFermer={() => setOuvertId(null)}
+          onEdit={(m) => {
+            setEditing(m);
+            setFormOpen(true);
+          }}
+          onDelete={setToDelete}
+          onRetirerCote={demanderRetrait}
+          onPreview={(title, dataUrl) => setPreview({ title, dataUrl })}
+          onClasser={handleClasser}
+          classing={classing}
+          reglement={reglements.get(ouvert.id)}
+          onEnregistrer={async (m, patch) => {
+            await update(m.id, { ...patch, apurementRevision: m.apurementRevision });
+            toast.success("Lot enregistré");
+            void fetchCounts();
+          }}
+        />
+      )}
+
+      <div className={cn("stock-registre-carte", ouvert && "hidden")} data-tour="stock-register">
         <StockFiltres
           criteres={criteres}
           onCriteres={setCriteres}
@@ -362,43 +436,73 @@ export function StockSocietePage() {
           total={list.length}
           droite={
             <>
-              <div role="group" aria-label="Présentation des mouvements" className="stock-seg inline-flex">
-                {([["mouvements", "Mouvements"], ["recap", "Récapitulatif"]] as const).map(([valeur, libelle]) => (
-                  <button
-                    key={valeur}
-                    type="button"
-                    aria-pressed={vue === valeur}
-                    onClick={() => setVue(valeur)}
-                    className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
+              <div role="group" aria-label="Présentation des mouvements" className="stock-seg stock-seg--vue inline-flex">
+                {([["mouvements", "Mouvements", List], ["recap", "Récapitulatif", Columns3]] as const).map(([valeur, libelle, Icone]) => (
+                  <button key={valeur} type="button" aria-pressed={vue === valeur} onClick={() => setVue(valeur)}>
+                    <Icone aria-hidden="true" />
                     {libelle}
                   </button>
                 ))}
               </div>
-              <div role="group" aria-label="Monnaie des cours et des montants" className="stock-seg inline-flex">
-                {([["TND", "Dinar"], ["USD", "Dollar"]] as const).map(([code, nom]) => (
-                  <button
-                    key={code}
-                    type="button"
-                    aria-pressed={base === code}
-                    onClick={() => setBase(code)}
-                    className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
+              <div role="group" aria-label="Monnaie des cours et des montants" className="stock-seg stock-seg--monnaie inline-flex">
+                {([["TND", "En TND"], ["USD", "En USD"]] as const).map(([code, nom]) => (
+                  <button key={code} type="button" aria-pressed={base === code} onClick={() => setBase(code)}>
                     {nom}
                   </button>
                 ))}
               </div>
             </>
           }
+          menu={
+            <button type="button" onClick={() => setLotOpen(true)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-[15px] font-semibold text-[#0D2142] hover:bg-[#F5F7FA]">
+              <Layers className="size-4 text-[#B8862F]" aria-hidden="true" />
+              Importer un lot
+            </button>
+          }
+          apres={
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className="stock-exporter">
+                  <Download aria-hidden="true" />
+                  Exporter CSV
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {vue === "recap" ? (
+                  <>
+                    <DropdownMenuItem onClick={() => void exporterRecap("xlsx")}>
+                      <FileSpreadsheet className="h-4 w-4" />
+                      Récapitulatif en Excel
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void exporterRecap("pdf")}>
+                      <FileText className="h-4 w-4" />
+                      Récapitulatif en PDF
+                    </DropdownMenuItem>
+                  </>
+                ) : (
+                  <>
+                    <DropdownMenuItem onClick={() => void exportXlsx("csv")}>
+                      <Download className="h-4 w-4" />
+                      Mouvements en CSV
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void exportXlsx("xlsx")}>
+                      <FileSpreadsheet className="h-4 w-4" />
+                      Mouvements en Excel
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          }
           chiffres={
             <>
-              <span className="flex flex-col border-l border-border/80 pl-4 leading-tight">
-                <small className="text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Achetée</small>
-                <b className="text-sm tabular-nums text-primary">{fmtQuantiteUnite(recap.achat.quantite, recap.unite)}</b>
+              <span className="stock-chiffre">
+                <small>Achetée</small>
+                <b>{fmtQuantiteUnite(recap.achat.quantite, recap.unite)}</b>
               </span>
-              <span className="flex flex-col border-l border-border/80 pl-4 leading-tight">
-                <small className="text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Vendue</small>
-                <b className="text-sm tabular-nums text-primary">{fmtQuantiteUnite(recap.vente.quantite, recap.unite)}</b>
+              <span className="stock-chiffre">
+                <small>Vendue</small>
+                <b>{fmtQuantiteUnite(recap.vente.quantite, recap.unite)}</b>
               </span>
               {vue === "recap" && (
                 <button
@@ -513,25 +617,6 @@ export function StockSocietePage() {
         onOpenApurement={m=>{const date=m.achatDate;const period=date?`&annee=${date.slice(0,4)}&trimestre=T${Math.ceil(Number(date.slice(5,7))/3)}`:"";navigate(`/apurement/${societeId}?vue=registre&registre=factures&stockId=${m.id}${period}`);}}
       />
 
-      <StockMouvementPanel
-        mouvement={ouvert}
-        position={rangOuvert + 1}
-        total={shown.length}
-        onNaviguer={naviguer}
-        onFermer={() => setOuvertId(null)}
-        onEdit={(m) => {
-          setOuvertId(null);
-          setEditing(m);
-          setFormOpen(true);
-        }}
-        onDelete={setToDelete}
-        onRetirerCote={demanderRetrait}
-        onPreview={(title, dataUrl) => setPreview({ title, dataUrl })}
-        onClasser={handleClasser}
-        classing={classing}
-        reglement={ouvert ? reglements.get(ouvert.id) : undefined}
-      />
-
       <ImportLotStockDialog
         open={lotOpen}
         onOpenChange={setLotOpen}
@@ -545,10 +630,12 @@ export function StockSocietePage() {
         title="Supprimer ce mouvement ?"
         description={
           <>
-            <span className="block">Cette ligne de stock sera définitivement supprimée.</span>
+            <span className="block">Cette ligne de stock ainsi que ses factures et justificatifs associés seront définitivement supprimés.</span>
             {toDelete && <AvertissementReglements info={reglesInfo.get(toDelete.id)} />}
           </>
         }
+        sousTitre="Action irréversible sur le dossier stock"
+        apercu={toDelete && <ApercuLot m={toDelete} />}
         confirmLabel={toDelete && reglesInfo.has(toDelete.id) ? "Supprimer avec les règlements" : "Supprimer"}
         destructive
         onConfirm={() => {
@@ -584,6 +671,36 @@ export function StockSocietePage() {
         title={preview?.title ?? ""}
         dataUrl={preview?.dataUrl ?? null}
       />
+    </div>
+  );
+}
+
+/** « Vendredi 27 Novembre 2026 » : la date du jour, en tête du bandeau. */
+function dateDuJour(): string {
+  return new Date()
+    .toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    .replace(/(^|\s)(\p{L})/gu, (_, espace: string, lettre: string) => espace + lettre.toUpperCase());
+}
+
+/** Rappel du lot dans la confirmation de suppression : ses numéros, sa marchandise et sa quantité. */
+function ApercuLot({ m }: { m: StockMouvement }) {
+  const lignes = m.venteLignes.length > 0 ? m.venteLignes : m.achatLignes;
+  const unite = uniteCommune(lignes);
+  const quantite = lignes.reduce((t, l) => t + quantiteEn(l, unite), 0);
+  const numeros = [m.venteNumFacture, m.achatNumFacture, m.douaneNumDeclaration].filter(Boolean);
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        {numeros.length > 0 && (
+          <p className="flex flex-wrap items-center gap-x-2 font-mono text-[13px] text-[#64748B]">
+            {numeros.map((n, i) => (
+              <span key={i} className="inline-flex items-center gap-2">{i > 0 && <span aria-hidden="true" className="text-[#CBD5E1]">·</span>}{n}</span>
+            ))}
+          </p>
+        )}
+        <p className="mt-1 break-words text-[15px] font-bold text-[#0D2142]">{m.natureMarchandise || "Lot sans nature"}</p>
+      </div>
+      {lignes.length > 0 && <span className="shrink-0 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 font-mono text-[13px] font-semibold text-[#0D2142]">{fmtQuantiteUnite(quantite, unite || "u.")}</span>}
     </div>
   );
 }

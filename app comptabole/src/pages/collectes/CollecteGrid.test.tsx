@@ -8,6 +8,9 @@ import { TAB_BY_KEY } from "@/lib/collecte/tabs";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import type { CollecteLigne } from "@/types";
 
+// Les suppressions demandent une confirmation : ici, elle est acceptée.
+vi.mock("@/components/common/ConfirmationGlobale", () => ({ demanderConfirmation: vi.fn(() => Promise.resolve(true)) }));
+
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: false,
@@ -391,7 +394,7 @@ describe("CollecteGrid : bordereau réparti sur plusieurs lignes", () => {
       expect(champs(lignes()[0]).some((c) => !c.readOnly)).toBe(true);
     });
 
-    it("permet de modifier et d'ajouter des lignes, mais pas de supprimer celles déjà enregistrées", () => {
+    it("permet de modifier et d'ajouter des lignes, mais pas de supprimer celles déjà enregistrées", async () => {
       const chequeSaisi = { id: "l2", onglet: "bordereaux_remise_cheques", ordre: 1, data: { date_remise: "2026-05-22", num_bordereau: "293", montant: "", banque: "btk", montant_cheque: 4000 } };
       rendreClient([entete, chequeSaisi]);
       const supprimer = (i: number) => lignes()[i].querySelector('button[title="Supprimer la ligne"]');
@@ -402,7 +405,7 @@ describe("CollecteGrid : bordereau réparti sur plusieurs lignes", () => {
       expect(lignes()).toHaveLength(3);
       expect(supprimer(2)).not.toBeNull();
       fireEvent.click(supprimer(2)!);
-      expect(lignes()).toHaveLength(2);
+      await waitFor(() => expect(lignes()).toHaveLength(2));
       // Les cases d'une ligne enregistrée restent modifiables.
       expect(champs(lignes()[1])[MONTANT].readOnly).toBe(false);
     });

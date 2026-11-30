@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { anneeDuLibelle, comptesParMois, fichiersDuMois, MOIS_COMPLETS } from "@/lib/structurationMois";
 import type { Noeud, Societe } from "@/types";
-import { contexteDe, SelecteursSocieteAnnee, useGroupeAnnee } from "./useGroupeAnnee";
+import { contexteDe, SelecteursSocieteAnnee, useGroupeAnnee, type SelectionGroupeAnnee } from "./useGroupeAnnee";
 import "./structuration-armoire.css";
 
 /**
@@ -54,6 +54,7 @@ export function OrganigrammeView({
   onDeposer,
   actions,
   emplacementSelecteurs,
+  selection,
 }: {
   nodes: Noeud[];
   roots: Noeud[];
@@ -65,9 +66,12 @@ export function OrganigrammeView({
   actions?: ReactNode;
   /** Emplacement de la barre de contexte de la page (à côté des onglets) où se placent société et année ; absent, ils s'affichent en tête du cadre. */
   emplacementSelecteurs?: HTMLElement | null;
+  /** Société et année partagées avec la page (en-tête) ; absent, la vue garde les siennes. */
+  selection?: SelectionGroupeAnnee;
 }) {
   // Un organigramme par société (choisie en haut) plutôt que toutes côte à côte : chaque schéma reste lisible.
-  const { groupes, groupe, setChoix, annees, annee, setAnneeChoix, sansArborescence } = useGroupeAnnee(nodes, roots, getSocieteById);
+  const propre = useGroupeAnnee(nodes, roots, getSocieteById);
+  const { groupes, groupe, setChoix, annees, annee, setAnneeChoix, sansArborescence } = selection ?? propre;
   const [tiroirId, setTiroirId] = useState<string | null>(null);
   const [mois, setMois] = useState<number | null>(null);
 

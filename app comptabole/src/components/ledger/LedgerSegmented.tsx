@@ -25,7 +25,7 @@ export function LedgerSegmented<T extends string>({
           className={cn(
             "-mb-px shrink-0 border-b-[3px] pb-2.5 pt-1 text-sm font-semibold transition-colors",
             value === o.value
-              ? "border-[#C9A96A] text-primary"
+              ? "border-[#E8A93F] text-primary"
               : "border-transparent text-muted-foreground hover:text-primary",
           )}
         >

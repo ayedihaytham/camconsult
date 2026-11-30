@@ -1,29 +1,18 @@
-import { useEffect, useMemo, useState, type ClipboardEvent as ReactClipboardEvent, type ReactNode } from "react";
+import { useEffect, useState, type ClipboardEvent as ReactClipboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, FolderOpen, Plus, Search, UploadCloud } from "lucide-react";
+import { toast } from "sonner";
+import { ChevronLeft, ChevronRight, Download, Eye, FileText, Folder, FolderOpen, FolderPlus, Plus, Search, Trash2, Upload } from "lucide-react";
+import { anneeDuLibelle } from "@/lib/structurationMois";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { anneeDuLibelle } from "@/lib/structurationMois";
+import { contenuNoeud, noeudADuContenu } from "@/lib/contenus";
+import { downloadDataUrl } from "@/lib/file";
 import { cn, formatDate } from "@/lib/utils";
 import type { Noeud, Societe } from "@/types";
-import { contexteDe, SelecteursSocieteAnnee, useGroupeAnnee } from "./useGroupeAnnee";
+import { armoiresDe, contexteDe, SelecteursSocieteAnnee, sigleTiroir, useGroupeAnnee, type SelectionGroupeAnnee } from "./useGroupeAnnee";
 import "./structuration-armoire.css";
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
-
-/** Fichiers sous un dossier, à tous les niveaux, avec le sous-dossier direct dont ils dépendent (null : directement dans le dossier). */
-function fichiersDe(dossier: Noeud, nodes: Noeud[]): { fichier: Noeud; sous: Noeud | null }[] {
-  const sortie: { fichier: Noeud; sous: Noeud | null }[] = [];
-  const parcourir = (id: string, sous: Noeud | null) => {
-    for (const n of nodes) {
-      if (n.parentId !== id) continue;
-      if (n.type === "fichier") sortie.push({ fichier: n, sous });
-      else parcourir(n.id, sous ?? n);
-    }
-  };
-  parcourir(dossier.id, null);
-  return sortie.sort((a, b) => b.fichier.majLe.localeCompare(a.fichier.majLe));
-}
 
 const aDesFichiers = (e: DataTransfer | null) => Boolean(e && Array.from(e.types).includes("Files"));
 
@@ -38,9 +27,9 @@ export function fichiersDuPressePapiers(data: DataTransfer | null): File[] {
   });
 }
 
-/** Zone de dépôt du tiroir : on y glisse des fichiers, ou on les colle (Ctrl + V ; clic droit → Coller, menu natif du navigateur).
+/** Zone de dépôt du tiroir : on y glisse des fichiers, on clique pour parcourir, ou on les colle (Ctrl + V ; clic droit → Coller, menu natif du navigateur).
  * C'est un champ de saisie bloqué : le navigateur propose « Coller » dans son menu contextuel, et le collage ne dépose jamais de texte. */
-function ZoneDepot({ tiroir, actif, compact, onFichiers }: { tiroir: string; actif: boolean; compact: boolean; onFichiers: (fichiers: File[]) => void }) {
+function ZoneDepot({ tiroir, actif, onFichiers, onParcourir }: { tiroir: string; actif: boolean; onFichiers: (fichiers: File[]) => void; onParcourir: () => void }) {
   return (
     <div
       role="textbox"
@@ -50,6 +39,7 @@ function ZoneDepot({ tiroir, actif, compact, onFichiers }: { tiroir: string; act
       contentEditable
       suppressContentEditableWarning
       spellCheck={false}
+      onClick={onParcourir}
       onPaste={(e: ReactClipboardEvent<HTMLDivElement>) => {
         e.preventDefault();
         e.stopPropagation();
@@ -59,30 +49,43 @@ function ZoneDepot({ tiroir, actif, compact, onFichiers }: { tiroir: string; act
       onBeforeInput={(e) => e.preventDefault()}
       onCut={(e) => e.preventDefault()}
       onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          onParcourir();
+          return;
+        }
         if (e.ctrlKey || e.metaKey || e.key === "Tab" || e.key === "Escape") return;
         e.preventDefault();
       }}
-      className={cn(
-        "flex cursor-copy select-none items-center gap-3 rounded-xl border-2 border-dashed bg-[#FBF8F1] text-muted-foreground caret-transparent outline-none transition-colors focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-ring/40",
-        compact ? "mx-4 mb-3 px-4 py-2.5" : "mt-2 justify-center px-4 py-6 text-center",
-        actif ? "border-accent bg-accent/15 text-primary" : "border-input",
-      )}
+      className={cn("struct-depot", actif && "is-actif")}
     >
-      <UploadCloud className="size-5 shrink-0 text-accent" aria-hidden="true" />
-      <span className="text-[12.5px]" contentEditable={false}>
-        <b className="font-semibold text-primary">Glissez des fichiers ici</b>, ou collez-les : copiez-les sur votre ordinateur, puis <kbd className="rounded border border-border bg-card px-1 text-[11px]">Ctrl</kbd> + <kbd className="rounded border border-border bg-card px-1 text-[11px]">V</kbd> ou clic droit → <b className="font-semibold text-primary">Coller</b>.
+      <Upload className="size-4 shrink-0 text-[#B8862F]" aria-hidden="true" />
+      <span className="min-w-0" contentEditable={false}>
+        <b className="font-semibold text-[#0D2142]">Glissez des fichiers ici</b>, cliquez pour parcourir, ou collez avec <kbd>Ctrl</kbd> + <kbd>V</kbd>.
       </span>
+      <span className="struct-depot__parcourir" contentEditable={false} aria-hidden="true">Parcourir →</span>
     </div>
   );
 }
 
+function telecharger(n: Noeud) {
+  if (!noeudADuContenu(n)) {
+    toast.info("Contenu non conservé (fichier volumineux) — référence seule. Redéposez-le (8 Mo au plus) pour le télécharger.");
+    return;
+  }
+  contenuNoeud(n)
+    .then((d) => d && downloadDataUrl(d, n.libelle))
+    .catch(() => toast.error("Téléchargement impossible"));
+}
+
 /** Vue générale de l'arborescence d'une société : la société a une ou plusieurs armoires (ses dossiers d'année) ; chaque dossier d'une armoire est un tiroir.
- * Les tiroirs sont des onglets (avec leur nombre de fichiers) ; sous les onglets, les dossiers suspendus (sous-dossiers) du tiroir filtrent un tableau de ses fichiers,
- * paginé et triable. On dépose en cliquant sur « Déposer » ou en glissant des fichiers sur le tableau ou sur un onglet. La recherche met en évidence les tiroirs qui contiennent le fichier. */
+ * Les tiroirs sont listés à gauche (avec leur nombre de fichiers) ; à droite, les dossiers suspendus (sous-dossiers) du tiroir filtrent un tableau de ses fichiers,
+ * paginé et triable. On dépose en cliquant sur « Déposer un fichier » ou en glissant des fichiers sur le tableau ou sur un tiroir. La recherche met en évidence les tiroirs qui contiennent le fichier. */
 const PAGE = 25;
+const RACINE = "__racine__";
 type Tri = { cle: "nom" | "date"; sens: 1 | -1 };
 
-export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPreview, onDeposer, actions, emplacementSelecteurs }: {
+export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPreview, onDeposer, onAddFolder, onDelete, actions, emplacementSelecteurs, selection, className }: {
   nodes: Noeud[];
   roots: Noeud[];
   getSocieteById: (id: string | null) => Societe | null;
@@ -92,12 +95,20 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
   onPreview?: (n: Noeud) => void;
   /** Dépose des fichiers dans un dossier : sans fichiers, ouvre le choix de fichiers ; absent, la zone de dépôt n'est pas proposée. */
   onDeposer?: (dossier: Noeud, fichiers?: File[]) => void;
+  /** Crée un dossier dans ce dossier (un tiroir dans l'armoire, un sous-dossier dans le tiroir) ; absent, les boutons ne sont pas proposés. */
+  onAddFolder?: (parent: Noeud) => void;
+  /** Supprime un fichier (après confirmation de la page) ; absent, pas de corbeille. */
+  onDelete?: (n: Noeud) => void;
   /** Boutons de la barre (ajouter une arborescence, instancier pour toutes les sociétés) quand ils ne sont pas dans la barre du haut de la page. */
   actions?: ReactNode;
   /** Emplacement de la barre de contexte de la page (à côté des onglets) où se placent société et année ; absent, ils s'affichent en tête du cadre. */
   emplacementSelecteurs?: HTMLElement | null;
+  /** Société et année partagées avec la page (en-tête) ; absent, la vue garde les siennes. */
+  selection?: SelectionGroupeAnnee;
+  className?: string;
 }) {
-  const { groupes, groupe, setChoix, annees, annee, setAnneeChoix, sansArborescence } = useGroupeAnnee(nodes, roots, getSocieteById);
+  const propre = useGroupeAnnee(nodes, roots, getSocieteById);
+  const { groupes, groupe, setChoix, annees, annee, setAnneeChoix, sansArborescence } = selection ?? propre;
   const [ouvertId, setOuvertId] = useState<string | null>(null);
   const [sousId, setSousId] = useState<string | null>(null);
   const [recherche, setRecherche] = useState("");
@@ -108,23 +119,7 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
   const [armoireId, setArmoireId] = useState<string | null>(null);
   const q = recherche.trim().toLowerCase();
 
-  const armoires = useMemo(
-    () =>
-      (groupe?.roots ?? []).flatMap((root) =>
-        nodes
-          .filter((n) => n.parentId === root.id && n.type === "dossier" && (annee === null || (anneeDuLibelle(n.libelle) ?? annee) === annee))
-          .sort((a, b) => a.libelle.localeCompare(b.libelle, "fr", { numeric: true }))
-          .map((annuel) => ({
-            root,
-            annuel,
-            tiroirs: nodes
-              .filter((n) => n.parentId === annuel.id && n.type === "dossier")
-              .sort((a, b) => a.libelle.localeCompare(b.libelle, "fr", { numeric: true }))
-              .map((dossier) => ({ dossier, fichiers: fichiersDe(dossier, nodes) })),
-          })),
-      ),
-    [groupe, nodes, annee],
-  );
+  const armoires = armoiresDe(groupe, nodes, annee);
 
   // Une seule armoire à la fois (celle que l'on choisit ; sinon la première qui contient des fichiers) : la page ne s'allonge pas avec le nombre d'armoires.
   const armoireVisible = armoires.find((a) => a.annuel.id === armoireId) ?? armoires.find((a) => a.tiroirs.some((t) => t.fichiers.length > 0)) ?? armoires[0] ?? null;
@@ -157,12 +152,8 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
     setSousId(null);
   }
 
-  const champRecherche = (
-    <div className="relative min-w-[12rem] max-w-sm flex-1">
-      <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" aria-hidden="true" />
-      <Input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher un fichier…" aria-label="Chercher un fichier" className="h-9 pl-9" />
-    </div>
-  );
+  const boutonClair = "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12.5px] font-semibold text-[#0D2142] transition-colors hover:border-[#CBD5E1] hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0";
+  const enTete = "px-4 py-2.5 text-left text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#64748B]";
 
   return (
     <div
@@ -181,7 +172,7 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
         onDeposer(tiroirCourant.dossier, Array.from(e.dataTransfer.files));
       }}
     >
-      <div className="overflow-hidden rounded-[14px] border border-primary/10 bg-card shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)]">
+      <div className={cn("struct-vue", className)}>
       {emplacementSelecteurs ? (
         createPortal(<SelecteursSocieteAnnee groupes={groupes} groupe={groupe} onGroupe={setChoix} annees={annees} annee={annee} onAnnee={setAnneeChoix} droite={actions} contexte={contexteDe(groupe, getSocieteById)} />, emplacementSelecteurs)
       ) : (
@@ -190,57 +181,80 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
         </div>
       )}
 
-      {armoires.length > 1 && (
-        <div role="tablist" aria-label="Armoires de la société" className="flex flex-wrap gap-2 border-b border-border/80 px-3 py-2.5">
-          {armoires.map(({ annuel, tiroirs }) => {
-            const n = tiroirs.reduce((t, x) => t + x.fichiers.length, 0);
-            const actif = armoireVisible?.annuel.id === annuel.id;
-            return (
-              <button
-                key={annuel.id}
-                type="button"
-                role="tab"
-                aria-selected={actif}
-                onClick={() => {
-                  setArmoireId(annuel.id);
-                  setOuvertId(null);
-                  setSousId(null);
-                }}
-                className={cn("inline-flex items-center gap-2 rounded-lg border px-3.5 py-1.5 text-[0.8125rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", actif ? "border-accent bg-card text-primary shadow-sm" : "border-border bg-muted text-muted-foreground hover:text-primary")}
-              >
-                <FolderOpen className="size-4" aria-hidden="true" />
-                {annuel.libelle}
-                <span className={cn("rounded-full px-2 py-0.5 text-xs tabular-nums", n > 0 ? "bg-success/10 text-success" : "bg-background text-muted-foreground")}>{n}</span>
-              </button>
-            );
-          })}
+      {armoires.length > 0 && (
+        <div className="struct-armoires">
+          <div role="tablist" aria-label="Armoires de la société" className="flex min-w-0 flex-wrap gap-2.5">
+            {armoires.map(({ annuel, tiroirs }) => {
+              const n = tiroirs.reduce((t, x) => t + x.fichiers.length, 0);
+              const actif = armoireVisible?.annuel.id === annuel.id;
+              return (
+                <button
+                  key={annuel.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={actif}
+                  title="Double-clic : ouvrir l'armoire dans Documents"
+                  onClick={() => {
+                    setArmoireId(annuel.id);
+                    setOuvertId(null);
+                    setSousId(null);
+                  }}
+                  onDoubleClick={() => onOpenNode(annuel)}
+                  className={cn("struct-armoire-onglet", actif && "is-actif")}
+                >
+                  <Folder className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{annuel.libelle}</span>
+                  <span className="struct-armoire-onglet__nb">{n}</span>
+                </button>
+              );
+            })}
+          </div>
+          {onAddFolder && armoireVisible && (
+            <button type="button" onClick={() => onAddFolder(armoireVisible.annuel)} className={cn(boutonClair, "ml-auto")}>
+              <Plus className="text-[#B8862F]" aria-hidden="true" /> Nouveau tiroir
+            </button>
+          )}
         </div>
       )}
 
-      {(armoireVisible ? [armoireVisible] : []).map(({ root, annuel, tiroirs }) => {
+      {(armoireVisible ? [armoireVisible] : []).map(({ annuel, tiroirs }) => {
         const total = tiroirs.reduce((t, x) => t + x.fichiers.length, 0);
         const remplis = tiroirs.filter((t) => t.fichiers.length > 0).length;
+        const max = Math.max(1, ...tiroirs.map((x) => x.fichiers.length));
         // Le tiroir choisi reste celui de l'utilisateur ; sinon le premier rempli, ou le premier de la liste.
         const choisi = tiroirs.find((t) => t.dossier.id === ouvertId) ?? tiroirs.find((t) => t.fichiers.length > 0) ?? tiroirs[0] ?? null;
         return (
           <section key={annuel.id} aria-label={`Armoire ${annuel.libelle}`} className="struct-armoire">
             <div className="struct-armoire__gauche">
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-4">
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Armoire</p>
-                <h2 className="struct-titre text-xl leading-tight text-primary">{annuel.libelle}</h2>
-                <p className="text-xs text-muted-foreground">{pluriel(tiroirs.length, "tiroir")} · {pluriel(total, "fichier")}</p>
+              <div className="struct-armoire-carte">
+                <p className="flex items-center justify-between gap-2">
+                  <span className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#64748B]">Armoire active</span>
+                  {(anneeDuLibelle(annuel.libelle) ?? annee) !== null && <span className="text-[11.5px] font-semibold text-[#B8862F]">Exercice {anneeDuLibelle(annuel.libelle) ?? annee}</span>}
+                </p>
+                <h2 className="mt-1.5 flex min-w-0 items-center gap-2 text-[16px] font-bold leading-tight text-[#0D2142]" title={annuel.libelle}>
+                  <Folder className="size-4 shrink-0 text-[#B8862F]" aria-hidden="true" />
+                  <span className="truncate">{annuel.libelle}</span>
+                </h2>
+                <p className="mt-2 flex items-center justify-between gap-2 text-[12px]">
+                  <span className="text-[#64748B]">{remplis}/{tiroirs.length} tiroirs remplis</span>
+                  <b className="font-semibold text-[#0D2142]">{pluriel(total, "fichier")}</b>
+                </p>
+                <i className="struct-armoire-carte__jauge" aria-hidden="true"><b style={{ width: `${tiroirs.length ? Math.round((remplis / tiroirs.length) * 100) : 0}%` }} /></i>
               </div>
-              {champRecherche}
-            </div>
-            {tiroirs.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-muted-foreground">Aucun tiroir : ajoutez des dossiers à ce dossier d'année.</p>
-            ) : (
-              <>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
+                <Input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Filtrer un tiroir ou un document…" aria-label="Chercher un tiroir ou fichier" className="h-9 rounded-xl border-[#E2E8F0] bg-white pl-9 text-[12.5px] shadow-none" />
+              </div>
+              <p className="flex items-center justify-between px-1 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#64748B]">
+                Tiroirs de classement <span className="font-semibold tabular-nums text-[#94A3B8]">{tiroirs.length}</span>
+              </p>
+              {tiroirs.length === 0 ? (
+                <p className="py-4 text-sm text-muted-foreground">Aucun tiroir : ajoutez des dossiers à ce dossier d'année.</p>
+              ) : (
                 <div role="tablist" aria-orientation="vertical" aria-label={`Tiroirs de ${annuel.libelle}`} className="struct-tiroirs" data-testid="structuration-onglets">
                   {tiroirs.map(({ dossier, fichiers }) => {
                     const k = fichiers.length;
-                    const trouve = q !== "" && fichiers.some((f) => f.fichier.libelle.toLowerCase().includes(q));
+                    const trouve = q !== "" && (dossier.libelle.toLowerCase().includes(q) || fichiers.some((f) => f.fichier.libelle.toLowerCase().includes(q)));
                     const actif = choisi?.dossier.id === dossier.id;
                     return (
                       <button
@@ -265,49 +279,56 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
                           onDeposer(dossier, Array.from(e.dataTransfer.files));
                         }}
                         className={cn(
-                          "struct-tiroir focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                          "struct-tiroir focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           actif && "is-actif",
-                          trouve && "ring-2 ring-inset ring-accent",
+                          trouve && "is-trouve",
                           q !== "" && !trouve && "opacity-40",
-                          survol === dossier.id && "bg-accent/25",
+                          survol === dossier.id && "is-survol",
                         )}
                       >
+                        <span className="struct-tiroir__sigle">{sigleTiroir(dossier.libelle)}</span>
                         <span className="struct-tiroir__nom">{dossier.libelle}</span>
-                        <em className={cn("struct-tiroir__nb", k === 0 && "is-zero")}>{k}</em>
-                        <i className="struct-tiroir__jauge" aria-hidden="true"><b style={{ width: `${Math.round((k / Math.max(1, ...tiroirs.map((x) => x.fichiers.length))) * 100)}%` }} /></i>
+                        <em className={cn("struct-tiroir__nb", k === 0 && "is-zero")}>{pluriel(k, "fichier")}</em>
+                        {dossier.description && <span className="struct-tiroir__desc">{dossier.description}</span>}
+                        <i className="struct-tiroir__jauge" aria-hidden="true"><b style={{ width: `${Math.round((k / max) * 100)}%` }} /></i>
                       </button>
                     );
                   })}
                 </div>
-              </>
-            )}
+              )}
             </div>
             {tiroirs.length > 0 && (
               <div className="struct-armoire__droite">
                 {choisi && (() => {
                   const { dossier, fichiers } = choisi;
                   const sousDossiers = nodes.filter((n) => n.parentId === dossier.id && n.type === "dossier").sort((a, b) => a.libelle.localeCompare(b.libelle, "fr", { numeric: true }));
+                  const aLaRacine = fichiers.filter((f) => f.sous === null).length;
                   // Le dossier suspendu choisi appartient à un autre tiroir : on revient à « Tous ».
-                  const sousActif = sousDossiers.some((x) => x.id === sousId) ? sousId : null;
+                  const sousActif = sousId === RACINE && aLaRacine > 0 && sousDossiers.length > 0 ? RACINE : sousDossiers.some((x) => x.id === sousId) ? sousId : null;
                   const liste = fichiers
-                    .filter((f) => (sousActif === null || f.sous?.id === sousActif) && (q === "" || f.fichier.libelle.toLowerCase().includes(q)))
+                    .filter((f) => (sousActif === null || (sousActif === RACINE ? f.sous === null : f.sous?.id === sousActif)) && (q === "" || f.fichier.libelle.toLowerCase().includes(q)))
                     .sort((a, b) => tri.sens * (tri.cle === "nom" ? a.fichier.libelle.localeCompare(b.fichier.libelle, "fr", { numeric: true }) : a.fichier.majLe.localeCompare(b.fichier.majLe)));
                   const cleListe = `${dossier.id}|${sousActif ?? ""}|${q}|${tri.cle}${tri.sens}`;
                   const page = pageEtat.cle === cleListe ? pageEtat.n : 0;
                   const debut = page * PAGE;
                   const visibles = liste.slice(debut, debut + PAGE);
-                  const triable = (cle: Tri["cle"], titre: string) => (
-                    <th aria-sort={tri.cle === cle ? (tri.sens === 1 ? "ascending" : "descending") : "none"} className="px-4 py-2.5 text-left text-[0.62rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">
-                      <button type="button" onClick={() => setTri((t) => (t.cle === cle ? { cle, sens: t.sens === 1 ? -1 : 1 } : { cle, sens: cle === "nom" ? 1 : -1 }))} className="inline-flex items-center gap-1 uppercase tracking-[0.1em] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  const triable = (cle: Tri["cle"], titre: string, classe = "") => (
+                    <th aria-sort={tri.cle === cle ? (tri.sens === 1 ? "ascending" : "descending") : "none"} className={cn(enTete, classe)}>
+                      <button type="button" onClick={() => setTri((t) => (t.cle === cle ? { cle, sens: t.sens === 1 ? -1 : 1 } : { cle, sens: cle === "nom" ? 1 : -1 }))} className="inline-flex items-center gap-1 uppercase tracking-[0.08em] hover:text-[#0D2142] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         {titre}
                         {tri.cle === cle && <span aria-hidden="true">{tri.sens === 1 ? "▴" : "▾"}</span>}
                       </button>
                     </th>
                   );
+                  const filtres = [
+                    { id: null as string | null, libelle: "Tous", n: fichiers.length, dossier: false },
+                    ...(aLaRacine > 0 && sousDossiers.length > 0 ? [{ id: RACINE as string | null, libelle: "Racine", n: aLaRacine, dossier: false }] : []),
+                    ...sousDossiers.map((x) => ({ id: x.id as string | null, libelle: x.libelle, n: fichiers.filter((f) => f.sous?.id === x.id).length, dossier: true })),
+                  ];
                   return (
                     <section
                       aria-label={`Contenu du tiroir ${dossier.libelle}`}
-                      className={cn("bg-card transition-colors", survol === "depot" && "bg-accent/10")}
+                      className={cn("struct-tiroir-contenu", survol === "depot" && "is-survol")}
                       onDragOver={(e) => {
                         if (!onDeposer || !aDesFichiers(e.dataTransfer)) return;
                         e.preventDefault();
@@ -323,78 +344,89 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
                         onDeposer(dossier, Array.from(e.dataTransfer.files));
                       }}
                     >
-                      <h3 className="struct-titre px-4 pt-3 text-lg text-primary">Tiroir {dossier.libelle}</h3>
-                      <div className="flex flex-wrap items-center gap-2 px-4 py-2.5">
-                        {sousDossiers.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dossiers suspendus">
-                            {[{ id: null as string | null, libelle: "Tous", n: fichiers.length }, ...sousDossiers.map((x) => ({ id: x.id as string | null, libelle: x.libelle, n: fichiers.filter((f) => f.sous?.id === x.id).length }))].map((x) => (
-                              <button
-                                key={x.id ?? "tous"}
-                                type="button"
-                                aria-pressed={sousActif === x.id}
-                                onClick={() => setSousId(x.id)}
-                                title={x.libelle}
-                                className={cn("max-w-[16rem] truncate rounded-lg border px-3 py-1.5 text-[0.78rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", sousActif === x.id ? "border-accent bg-card text-primary shadow-sm" : "border-border bg-muted text-muted-foreground hover:text-primary")}
-                              >
-                                {x.libelle}<i className="ml-1.5 font-normal not-italic tabular-nums opacity-65">{x.n}</i>
-                              </button>
-                            ))}
+                      <div className="struct-tiroir-tete">
+                        <span className="struct-tiroir-tete__icone" aria-hidden="true"><FolderOpen /></span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <h3 className="min-w-0 truncate text-[18px] font-bold leading-tight tracking-[-0.01em] text-[#0D2142]">Tiroir {dossier.libelle}</h3>
+                            <span className="struct-pastille struct-pastille--sigle" aria-hidden="true">{sigleTiroir(dossier.libelle)}</span>
+                            <span className="struct-pastille">{pluriel(fichiers.length, "fichier")}</span>
                           </div>
-                        )}
-                        <span className="min-w-0 text-xs text-muted-foreground">
-                          {sousDossiers.length === 0 && <>{pluriel(fichiers.length, "fichier")}{fichiers.length > 0 && ` · dernier dépôt ${formatDate(fichiers[0].fichier.majLe)}`} · </>}
-                          Armoire de {root.libelle} · {pluriel(remplis, "tiroir")} rempli{remplis > 1 ? "s" : ""} sur {tiroirs.length} · {pluriel(total, "fichier")}
-                        </span>
-                        <span className="ml-auto flex flex-wrap items-center gap-2">
+                          {dossier.description && <p className="mt-1 text-[12.5px] text-[#475569]">{dossier.description}</p>}
+                          <p className="struct-tiroir-tete__meta">
+                            <span>{annuel.libelle}</span>
+                            {fichiers.length > 0 && <span>Dernier dépôt le {formatDate(fichiers[0].fichier.majLe)}</span>}
+                            <span>{remplis}/{tiroirs.length} tiroirs remplis</span>
+                          </p>
+                        </div>
+                        <div className="struct-tiroir-tete__actions">
                           {onDeposer && (
-                            <Button type="button" variant="outline" size="sm" aria-label={`Déposer dans ${dossier.libelle}`} onClick={() => onDeposer(dossier)}>
-                              <Plus className="size-4" aria-hidden="true" /> Déposer
-                            </Button>
+                            <button type="button" aria-label={`Déposer dans ${dossier.libelle}`} onClick={() => onDeposer(dossier)} className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0D2142] px-3 text-[12.5px] font-semibold text-white shadow-[0_6px_14px_-8px_rgba(13,33,66,0.6)] transition-colors hover:bg-[#16305A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5">
+                              <Upload aria-hidden="true" /> Déposer un fichier
+                            </button>
                           )}
-                          <Button type="button" variant="outline" size="sm" onClick={() => onOpenNode(dossier)}>
-                            <FolderOpen className="size-4" aria-hidden="true" /> Ouvrir dans Documents
-                          </Button>
-                          <button type="button" onClick={() => onOpenNode(annuel)} className="text-xs font-semibold text-primary underline underline-offset-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                            Ouvrir l'armoire
-                          </button>
-                        </span>
+                          <span className="struct-groupe-btn">
+                            {onAddFolder && (
+                              <button type="button" onClick={() => onAddFolder(dossier)} aria-label={`Nouveau sous-dossier dans ${dossier.libelle}`}>
+                                <FolderPlus className="text-[#B8862F]" aria-hidden="true" /> Sous-dossier
+                              </button>
+                            )}
+                            <button type="button" onClick={() => onOpenNode(dossier)}>
+                              <FileText aria-hidden="true" /> Ouvrir dans Documents
+                            </button>
+                          </span>
+                        </div>
                       </div>
 
-                      {onDeposer && liste.length > 0 && (
-                        <ZoneDepot tiroir={dossier.libelle} actif={survol === "depot"} compact onFichiers={(fichiers) => onDeposer(dossier, fichiers)} />
+                      {fichiers.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-3" role="group" aria-label="Dossiers suspendus">
+                          {filtres.map((x) => (
+                            <button
+                              key={x.id ?? "tous"}
+                              type="button"
+                              aria-pressed={sousActif === x.id}
+                              onClick={() => setSousId(x.id)}
+                              title={x.libelle}
+                              className={cn("struct-filtre", sousActif === x.id && "is-actif")}
+                            >
+                              {x.dossier && <Folder className="size-3.5 shrink-0" aria-hidden="true" />}
+                              <span className="truncate">{x.libelle}</span>
+                              <span className="tabular-nums">({x.n})</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {onDeposer && (
+                        <ZoneDepot tiroir={dossier.libelle} actif={survol === "depot"} onFichiers={(f) => onDeposer(dossier, f)} onParcourir={() => onDeposer(dossier)} />
                       )}
                       {liste.length === 0 ? (
-                        <div className="px-4 pb-4">
-                          <p className="py-1 text-sm text-muted-foreground">
-                            {q !== "" ? "Aucun fichier ne correspond à la recherche." : `Ce tiroir est vide${sousActif ? " pour ce dossier" : ""}.${onDeposer ? " Déposez un fichier pour commencer le classement." : ""}`}
-                          </p>
-                          {onDeposer && q === "" && (
-                            <ZoneDepot tiroir={dossier.libelle} actif={survol === "depot"} compact={false} onFichiers={(fichiers) => onDeposer(dossier, fichiers)} />
-                          )}
-                        </div>
+                        <p className="pt-3 text-[13px] text-muted-foreground">
+                          {q !== "" ? "Aucun fichier ne correspond à la recherche." : `Ce tiroir est vide${sousActif ? " pour ce dossier" : ""}.${onDeposer ? " Déposez un fichier pour commencer le classement." : ""}`}
+                        </p>
                       ) : (
-                        <>
+                        <div className="mt-3 overflow-hidden rounded-xl border border-[#E6EBF1]">
                           <div className="overflow-x-auto">
-                            <table className="w-full border-collapse text-sm">
+                            <table className="w-full border-collapse text-[13px]">
                               <thead>
-                                <tr className="bg-[#F7F9FC]">
-                                  {triable("nom", "Nom")}
-                                  <th className="hidden px-4 py-2.5 text-left text-[0.62rem] font-bold uppercase tracking-[0.1em] text-muted-foreground sm:table-cell">Dossier</th>
-                                  <th className="hidden px-4 py-2.5 text-left text-[0.62rem] font-bold uppercase tracking-[0.1em] text-muted-foreground sm:table-cell">Taille</th>
-                                  {triable("date", "Déposé le")}
-                                  <th className="w-20 px-4 py-2.5" aria-label="Actions" />
+                                <tr className="border-b border-[#EEF2F6] bg-[#F8FAFC]">
+                                  {triable("nom", "Nom du document")}
+                                  <th className={cn(enTete, "hidden md:table-cell")}>Sous-dossier</th>
+                                  <th className={cn(enTete, "hidden text-right sm:table-cell")}>Taille</th>
+                                  {triable("date", "Déposé le", "whitespace-nowrap")}
+                                  <th className={cn(enTete, "text-right")}>Actions</th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {visibles.map(({ fichier, sous }) => {
                                   const nom = (
                                     <span className="flex min-w-0 items-center gap-2.5">
-                                      <span aria-hidden="true" className="grid h-8 w-7 flex-none place-items-center rounded-lg border border-primary/15 bg-[#F4F7FB] text-[8.5px] font-bold uppercase text-primary">{(fichier.format ?? "").slice(0, 4) || "—"}</span>
-                                      <span className="min-w-0 truncate font-semibold" title={fichier.libelle}>{fichier.libelle}</span>
+                                      <span aria-hidden="true" className="struct-format">{(fichier.format ?? "").slice(0, 4) || "—"}</span>
+                                      <span className="min-w-0 truncate font-semibold text-[#0D2142]" title={fichier.libelle}>{fichier.libelle}</span>
                                     </span>
                                   );
                                   return (
-                                    <tr key={fichier.id} className="border-t border-primary/10 hover:bg-[#F5F8FD]">
+                                    <tr key={fichier.id} className="border-t border-[#EEF2F6] first:border-t-0 hover:bg-[#F8FAFC]">
                                       <td className="max-w-0 px-4 py-2 sm:max-w-[28rem]">
                                         {onPreview ? (
                                           <button type="button" className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onPreview(fichier)} aria-label={`Aperçu de ${fichier.libelle}`}>{nom}</button>
@@ -402,17 +434,39 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
                                           nom
                                         )}
                                       </td>
-                                      <td className="hidden max-w-[14rem] truncate px-4 py-2 text-muted-foreground sm:table-cell" title={sous?.libelle}>{sous?.libelle ?? "—"}</td>
-                                      <td className="hidden whitespace-nowrap px-4 py-2 tabular-nums sm:table-cell">{fichier.taille ?? "—"}</td>
-                                      <td className="whitespace-nowrap px-4 py-2 tabular-nums">{formatDate(fichier.majLe)}</td>
-                                      <td className="whitespace-nowrap px-4 py-2 text-right">{onPreview && <button type="button" onClick={() => onPreview(fichier)} className="text-xs font-bold text-primary underline underline-offset-2" aria-label={`Ouvrir l'aperçu de ${fichier.libelle}`}>Aperçu</button>}</td>
+                                      <td className="hidden max-w-[14rem] truncate px-4 py-2 text-[#64748B] md:table-cell" title={sous?.libelle}>
+                                        {sous ? (
+                                          <span className="inline-flex max-w-full items-center gap-1.5"><Folder className="size-3.5 shrink-0 text-[#94A3B8]" aria-hidden="true" /><span className="truncate">{sous.libelle}</span></span>
+                                        ) : (
+                                          <span className="text-[#94A3B8]">—</span>
+                                        )}
+                                      </td>
+                                      <td className="hidden whitespace-nowrap px-4 py-2 text-right tabular-nums text-[#334155] sm:table-cell">{fichier.taille ?? "—"}</td>
+                                      <td className="whitespace-nowrap px-4 py-2 tabular-nums text-[#334155]">{formatDate(fichier.majLe)}</td>
+                                      <td className="whitespace-nowrap px-3 py-1.5">
+                                        <span className="flex items-center justify-end gap-1">
+                                          {onPreview && (
+                                            <button type="button" onClick={() => onPreview(fichier)} aria-label={`Ouvrir l'aperçu de ${fichier.libelle}`} className="mr-1 inline-flex h-7 items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-2.5 text-[12px] font-semibold text-[#0D2142] transition-colors hover:border-[#CBD5E1] hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                              <Eye className="size-3.5 text-[#B8862F]" aria-hidden="true" /> Aperçu
+                                            </button>
+                                          )}
+                                          <button type="button" onClick={() => telecharger(fichier)} aria-label={`Télécharger ${fichier.libelle}`} title="Télécharger" className="grid size-7 place-items-center rounded-md text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#0D2142] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                            <Download className="size-3.5" aria-hidden="true" />
+                                          </button>
+                                          {onDelete && (
+                                            <button type="button" onClick={() => onDelete(fichier)} aria-label={`Supprimer ${fichier.libelle}`} title="Supprimer" className="grid size-7 place-items-center rounded-md text-[#94A3B8] transition-colors hover:bg-[#FEF2F2] hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                              <Trash2 className="size-3.5" aria-hidden="true" />
+                                            </button>
+                                          )}
+                                        </span>
+                                      </td>
                                     </tr>
                                   );
                                 })}
                               </tbody>
                             </table>
                           </div>
-                          <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3 text-xs text-muted-foreground">
+                          <div className="flex flex-wrap items-center gap-3 border-t border-[#EEF2F6] px-4 py-2 text-xs text-muted-foreground">
                             <span aria-live="polite">{debut + 1}–{Math.min(debut + PAGE, liste.length)} sur {liste.length}</span>
                             {liste.length > PAGE && (
                               <span className="flex items-center gap-1.5">
@@ -425,7 +479,7 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
                               </span>
                             )}
                           </div>
-                        </>
+                        </div>
                       )}
                     </section>
                   );

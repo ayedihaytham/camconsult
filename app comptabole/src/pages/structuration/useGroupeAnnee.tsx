@@ -63,6 +63,71 @@ export function useGroupeAnnee(nodes: Noeud[], roots: Noeud[], getSocieteById: (
   return { groupes, groupe, setChoix, annees, annee, setAnneeChoix, sansArborescence };
 }
 
+export type SelectionGroupeAnnee = ReturnType<typeof useGroupeAnnee>;
+
+/** Fichiers sous un dossier, à tous les niveaux, avec le sous-dossier direct dont ils dépendent (null : directement dans le dossier). */
+export function fichiersDe(dossier: Noeud, nodes: Noeud[]): { fichier: Noeud; sous: Noeud | null }[] {
+  const sortie: { fichier: Noeud; sous: Noeud | null }[] = [];
+  const parcourir = (id: string, sous: Noeud | null) => {
+    for (const n of nodes) {
+      if (n.parentId !== id) continue;
+      if (n.type === "fichier") sortie.push({ fichier: n, sous });
+      else parcourir(n.id, sous ?? n);
+    }
+  };
+  parcourir(dossier.id, null);
+  return sortie.sort((a, b) => b.fichier.majLe.localeCompare(a.fichier.majLe));
+}
+
+export interface ArmoireAnnee {
+  root: Noeud;
+  annuel: Noeud;
+  tiroirs: { dossier: Noeud; fichiers: { fichier: Noeud; sous: Noeud | null }[] }[];
+}
+
+/** Armoires (dossiers d'année, et dossiers sans année comme le dossier permanent) de la société choisie pour l'année choisie, avec leurs tiroirs. */
+export function armoiresDe(groupe: GroupeSociete | undefined, nodes: Noeud[], annee: number | null): ArmoireAnnee[] {
+  const tri = (a: Noeud, b: Noeud) => a.libelle.localeCompare(b.libelle, "fr", { numeric: true });
+  return (groupe?.roots ?? []).flatMap((root) =>
+    nodes
+      .filter((n) => n.parentId === root.id && n.type === "dossier" && (annee === null || (anneeDuLibelle(n.libelle) ?? annee) === annee))
+      .sort(tri)
+      .map((annuel) => ({
+        root,
+        annuel,
+        tiroirs: nodes
+          .filter((n) => n.parentId === annuel.id && n.type === "dossier")
+          .sort(tri)
+          .map((dossier) => ({ dossier, fichiers: fichiersDe(dossier, nodes) })),
+      })),
+  );
+}
+
+const SIGLES: Array<[RegExp, string]> = [
+  [/^achat/, "ACH"],
+  [/^vente/, "VTE"],
+  [/^banque/, "BQ"],
+  [/^caisse/, "CS"],
+  [/^cnss/, "CNSS"],
+  [/^credit|^leasing/, "CRD"],
+  [/^immobilisation/, "IMM"],
+  [/^divers/, "DIV"],
+  [/^dmi/, "DMI"],
+  [/^juridique/, "JUR"],
+  [/^fiscal/, "FISC"],
+  [/^social|^paie/, "SOC"],
+  [/^tva/, "TVA"],
+];
+
+/** Sigle court d'un tiroir (ACH, BQ, CS…), pour sa pastille. */
+export function sigleTiroir(libelle: string): string {
+  const nom = libelle.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  const trouve = SIGLES.find(([motif]) => motif.test(nom));
+  if (trouve) return trouve[1];
+  const mot = nom.replace(/^[^a-z0-9]+/, "").split(/[^a-z0-9]+/)[0] ?? "";
+  return (mot.slice(0, 3) || "—").toUpperCase();
+}
+
 /** Monogramme et « code · type » de la société choisie, pour la barre de contexte. */
 export function contexteDe(groupe: GroupeSociete | undefined, getSocieteById: (id: string | null) => Societe | null): { monogramme: string; detail: string } {
   const societe = groupe ? getSocieteById(groupe.roots[0]?.societeId ?? null) : null;
@@ -104,21 +169,13 @@ export function SelecteursSocieteAnnee({ groupes, groupe, onGroupe, annees, anne
           </SelectContent>
         </Select>
         {annees.length > 0 && (
-          <Select value={String(annee)} onValueChange={(v) => onAnnee(Number(v))}>
-            <SelectTrigger className="struct-champ struct-champ--annee" aria-label="Année de l'organigramme">
-              <span className="struct-champ__texte">
-                <small>Année</small>
-                <b><SelectValue /></b>
-              </span>
-            </SelectTrigger>
-            <SelectContent>
-              {annees.map((a) => (
-                <SelectItem key={a} value={String(a)}>
-                  {a}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div role="group" aria-label="Année de l'organigramme" className="struct-annees">
+            {annees.map((a) => (
+              <button key={a} type="button" aria-pressed={a === annee} onClick={() => onAnnee(a)} className="struct-annees__btn">
+                {a}
+              </button>
+            ))}
+          </div>
         )}
         {droite}
       </>

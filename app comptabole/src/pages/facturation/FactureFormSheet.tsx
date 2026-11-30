@@ -13,6 +13,7 @@ import { validerMatriculeFiscal } from "../../../shared/mf.js";
 import { DELAI_PAIEMENT_JOURS, TIMBRE_DEFAUT, TVA_TAUX, ajouterJours, calculerTotaux, formatTnd, montantEnLettres, prochainNumero } from "@/lib/facturation";
 import { cn } from "@/lib/utils";
 import { FactureApercuDialog } from "./FactureApercuDialog";
+import { demanderConfirmation } from "@/components/common/ConfirmationGlobale";
 
 interface LigneDraft {
   description: string;
@@ -340,7 +341,7 @@ export function FactureFormSheet({ open, onOpenChange, onSubmit, defaultSocieteI
                       <button
                         type="button"
                         disabled={lignes.length === 1}
-                        onClick={() => setLignes((ls) => ls.filter((_, idx) => idx !== i))}
+                        onClick={() => void demanderConfirmation({ titre: "Supprimer cette ligne ?", message: `La ligne ${i + 1} sera retirée de la facture.` }).then((ok) => { if (ok) setLignes((ls) => ls.filter((_, idx) => idx !== i)); })}
                         className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
                         aria-label={`Supprimer la ligne ${i + 1}`}
                       >

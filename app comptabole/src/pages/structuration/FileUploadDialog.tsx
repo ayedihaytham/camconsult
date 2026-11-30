@@ -239,7 +239,7 @@ export function FileUploadDialog({
                 </span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-primary/10" role="progressbar" aria-valuemin={0} aria-valuemax={avancement.aLire} aria-valuenow={avancement.lus}>
-                <div className="h-full rounded-full bg-[#C9A96A] transition-[width] duration-300" style={{ width: `${avancement.aLire === 0 ? 0 : Math.round((avancement.lus / avancement.aLire) * 100)}%` }} />
+                <div className="h-full rounded-full bg-[#E8A93F] transition-[width] duration-300" style={{ width: `${avancement.aLire === 0 ? 0 : Math.round((avancement.lus / avancement.aLire) * 100)}%` }} />
               </div>
               {avancement.phase === "lecture" && avancement.courant && <p className="truncate text-xs text-muted-foreground">Suivant : {avancement.courant}</p>}
               {avancement.phase === "envoi" && (

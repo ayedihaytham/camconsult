@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { api } from "@/lib/api";
@@ -20,22 +20,44 @@ const CIRCUIT: Array<{ statut: Collecte["statut"]; label: string; classe: string
 
 /** Bande sous la barre du haut (maquette) : fil d'Ariane, exercice en cours (mois écoulés et mois courant) et circuit des collectes
  * (combien chez le client, transmises, à corriger, validées) ; un clic sur un statut ouvre la collecte de pièces. */
-export function BandeExercice({ integree = false }: { /** Posée en pied du bandeau marine d'une page (un seul bloc avec le tableau). */ integree?: boolean }) {
+export function BandeExercice({
+  integree = false,
+  variante = "standard",
+  societeId: societeImposee,
+}: {
+  /** Posée en pied du bandeau marine d'une page (un seul bloc avec le tableau). */
+  integree?: boolean;
+  /** « pilules » : année + mois dans une pilule (flèches = année précédente / suivante) et statuts du circuit en pastilles. */
+  variante?: "standard" | "pilules";
+  /** Société dont la bande compte les collectes (ex. la société ouverte dans Collectes) ; par défaut, la société active. */
+  societeId?: string | null;
+}) {
   const navigate = useNavigate();
   const societe = useSocieteActive();
   const [collectes, setCollectes] = useState<Collecte[] | null>(null);
   const maintenant = new Date();
   const moisCourant = maintenant.getMonth();
   const annee = maintenant.getFullYear();
-  const societeId = societe?.id ?? null;
+  const societeId = societeImposee ?? societe?.id ?? null;
   const location = useLocation();
   const [params] = useSearchParams();
   // Mois affiché par le sélecteur : celui du filtre de la liste des collectes, sinon le mois en cours.
   const filtre = location.pathname === "/collectes" ? /^(20\d{2})-(\d{2})$/.exec(params.get("mois") ?? "") : null;
   const moisVu = filtre ? Number(filtre[2]) - 1 : moisCourant;
   const anneeVue = filtre ? Number(filtre[1]) : annee;
-  const ouvrirMois = (mois: number, an = annee) => navigate(`/collectes?mois=${cleMois(an, mois)}`);
+  // Sur la page d'une société dans Collectes, les mois et les statuts restent sur cette société.
+  const societeVue = location.pathname === "/collectes" ? params.get("societe") : null;
+  const versCollectes = (mois?: string) => {
+    const q = new URLSearchParams();
+    if (societeVue) q.set("societe", societeVue);
+    if (mois) q.set("mois", mois);
+    const texte = q.toString();
+    navigate(texte ? `/collectes?${texte}` : "/collectes");
+  };
+  const ouvrirMois = (mois: number, an = annee) => versCollectes(cleMois(an, mois));
   const synthese = syntheseParMois(collectes ?? [], annee, maintenant);
+  // Variante « pilules » : année parcourue avec les flèches (les mois et leurs repères suivent).
+  const [anneePilule, setAnneePilule] = useState(annee);
 
   useEffect(() => {
     let annule = false;
@@ -57,6 +79,60 @@ export function BandeExercice({ integree = false }: { /** Posée en pied du band
   }, [societeId]);
 
   const compte = (statut: Collecte["statut"]) => (collectes ?? []).filter((c) => c.statut === statut).length;
+
+  if (variante === "pilules") {
+    const synthesePilule = anneePilule === annee ? synthese : syntheseParMois(collectes ?? [], anneePilule, maintenant);
+    const etatMois = (i: number) =>
+      anneePilule < annee || (anneePilule === annee && i < moisCourant) ? "passe" : anneePilule === annee && i === moisCourant ? "courant" : "avenir";
+    return (
+      <div className="bande-pilules no-print">
+        <div className="bande-pilule bande-pilule--mois" role="group" aria-label={`Exercice ${anneePilule}`}>
+          <span className="bande-pilule__annee">
+            <CalendarDays className="size-4" aria-hidden="true" />
+            {anneePilule}
+          </span>
+          <button type="button" className="bande-pilule__fleche" aria-label="Année précédente" onClick={() => setAnneePilule((a) => a - 1)}>
+            <ChevronLeft className="size-4" aria-hidden="true" />
+          </button>
+          <ol>
+            {MOIS_COURTS.map((m, i) => (
+              <li key={i}>
+                <button
+                  type="button"
+                  data-etat={etatMois(i)}
+                  className="bande-pilule__mois"
+                  onClick={() => ouvrirMois(i, anneePilule)}
+                  title={`${NOM(i)} ${anneePilule} · ${resumeMois(synthesePilule[i])}`}
+                  aria-label={`${NOM(i)} ${anneePilule} : ${resumeMois(synthesePilule[i])}`}
+                  aria-current={etatMois(i) === "courant" ? "date" : undefined}
+                >
+                  {m}
+                  {synthesePilule[i].etat !== "vide" && <i className={`bande-trait bande-trait--${synthesePilule[i].etat}`} aria-hidden="true" />}
+                </button>
+              </li>
+            ))}
+          </ol>
+          <button type="button" className="bande-pilule__fleche" aria-label="Année suivante" onClick={() => setAnneePilule((a) => a + 1)}>
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+        {collectes && (
+          <div className="bande-pilule bande-pilule--circuit" role="group" aria-label="Circuit des collectes">
+            <button type="button" onClick={() => versCollectes()} className="bande-filtre bande-filtre--tous">
+              Tous
+            </button>
+            {CIRCUIT.map((c) => (
+              <button key={c.statut} type="button" onClick={() => versCollectes()} className="bande-filtre" data-statut={c.statut}>
+                <i className="bande-filtre__point" aria-hidden="true" />
+                {c.label}
+                <b>{compte(c.statut)}</b>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={cn("bande-exercice no-print", integree && "bande-exercice--integree")}>
@@ -99,7 +175,7 @@ export function BandeExercice({ integree = false }: { /** Posée en pied du band
       {collectes && (
         <div className="bande-exercice__circuit" role="group" aria-label="Circuit des collectes">
           {CIRCUIT.map((c) => (
-            <button key={c.statut} type="button" onClick={() => navigate("/collectes")} className={cn("bande-statut", c.classe)}>
+            <button key={c.statut} type="button" onClick={() => versCollectes()} className={cn("bande-statut", c.classe)}>
               <b>{compte(c.statut)}</b> {c.label}
             </button>
           ))}

@@ -11,7 +11,7 @@ export function RechercheBouton() {
       className="topbar-search"
     >
       <Search className="size-4 shrink-0" aria-hidden="true" />
-      <span className="topbar-search__texte">Rechercher…</span>
+      <span className="topbar-search__texte">Rechercher un client, un module…</span>
       <kbd>Ctrl K</kbd>
     </button>
   );

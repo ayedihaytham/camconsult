@@ -20,7 +20,8 @@ export function coursASaisir(dto) {
   );
 }
 
-/** Synthèse par société pour l'accueil du stock : mouvements, dernier mouvement, valeur du stock, alertes (écarts) et cours à saisir.
+/** Synthèse par société pour l'accueil du stock : mouvements, dernier mouvement, valeur du stock, alertes (écarts), cours à saisir,
+ * et quantité restante (somme des écarts achat − vente) avec son unité (« mixte » quand les lots n'ont pas la même unité).
  * `mouvements` : lignes de stock_mouvements ; `lignes` : lignes de stock_lignes de ces mouvements. */
 export function syntheseStock(mouvements, lignes, peutVoir = () => true) {
   const parMouvement = new Map();
@@ -29,11 +30,14 @@ export function syntheseStock(mouvements, lignes, peutVoir = () => true) {
   for (const m of mouvements) {
     if (!peutVoir(m.societe_id)) continue;
     const dto = stockMouvementDto(m, parMouvement.get(m.id) ?? []);
-    const s = (synthese[m.societe_id] ??= { mouvements: 0, dernierLe: null, valeur: 0, alertes: 0, coursManquants: 0, enDevise: 0 });
+    const s = (synthese[m.societe_id] ??= { mouvements: 0, dernierLe: null, valeur: 0, alertes: 0, coursManquants: 0, enDevise: 0, reste: 0, resteUnite: null });
     s.mouvements += 1;
     if (dto.majLe && (!s.dernierLe || dto.majLe > s.dernierLe)) s.dernierLe = dto.majLe;
     s.valeur = r3(s.valeur + valeurRestante(dto));
     s.alertes += Number(dto.ecart !== 0);
+    s.reste = r3(s.reste + (dto.ecart || 0));
+    const unite = dto.ecartUnite || "";
+    s.resteUnite = s.resteUnite === null || s.resteUnite === unite ? unite : "mixte";
     s.coursManquants += coursASaisir(dto);
     s.enDevise += Number((estDevise(dto.achatDevise) && dto.achatLignes.length > 0) || (estDevise(dto.venteDevise) && dto.venteLignes.length > 0));
   }

@@ -1,0 +1,113 @@
+/* ===================== Cours de change (maquette) ===================== */
+.cours-entete__sur { margin-left: 2px; font-size: 13px; font-weight: 600; opacity: .7; }
+.cours-entete__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cours-entete__coller { display: inline-flex; height: 44px; align-items: center; gap: 9px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 12px; background: rgba(255, 255, 255, .06); padding: 0 16px; font-size: 14px; font-weight: 700; color: #fff; transition: background-color .15s; }
+.cours-entete__coller svg { width: 16px; height: 16px; color: #E8AC4E; }
+.cours-entete__coller:hover { background: rgba(255, 255, 255, .12); }
+.cours-entete__ajouter { display: inline-flex; height: 44px; align-items: center; gap: 9px; border-radius: 12px; background: linear-gradient(180deg, #F2BE5C, #E5A63E); padding: 0 18px; font-size: 14px; font-weight: 800; color: #0D2142; box-shadow: 0 10px 22px -12px rgba(229, 166, 62, .9); transition: filter .15s; }
+.cours-entete__ajouter svg { width: 16px; height: 16px; }
+.cours-entete__ajouter:hover { filter: brightness(1.04); }
+
+.cours-carte { margin-top: 16px; overflow: hidden; border: 1px solid #E6EBF1; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(13, 33, 66, .04); }
+.cours-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 20px; border-bottom: 1px solid #EEF2F6; }
+.cours-annee { display: inline-flex; height: 44px; align-items: center; gap: 4px; border: 1px solid #E2E8F0; border-radius: 12px; background: #fff; padding: 0 6px; box-shadow: 0 1px 2px rgba(13, 33, 66, .05); }
+.cours-annee button { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 8px; color: #0D2142; }
+.cours-annee button:hover { background: #F1F5F9; }
+.cours-annee button svg { width: 16px; height: 16px; }
+.cours-annee span { min-width: 64px; text-align: center; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; color: #0D2142; }
+.cours-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; border: 1px solid #E6EBF1; border-radius: 12px; background: #F5F7FA; }
+.cours-seg button { height: 34px; border-radius: 9px; padding: 0 12px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: #475569; white-space: nowrap; }
+.cours-seg button:hover { color: #0D2142; }
+.cours-seg button[aria-pressed="true"] { background: #0D2142; color: #fff; font-weight: 700; }
+.cours-seg--base { margin-inline: auto; }
+.cours-exports { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid #E6EBF1; border-radius: 12px; background: #F5F7FA; }
+.cours-exports button { display: inline-flex; height: 34px; align-items: center; gap: 7px; border-radius: 9px; background: #fff; padding: 0 12px; font-size: 14px; font-weight: 600; color: #0D2142; }
+.cours-exports button svg { width: 15px; height: 15px; color: #475569; }
+.cours-exports button:last-child svg { color: #059669; }
+.cours-exports button:hover:not(:disabled) { background: #F1F5F9; }
+.cours-exports button:disabled { opacity: .5; }
+
+.cours-table { width: 100%; min-width: 64rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cours-table thead th { border-bottom: 1px solid #EEF2F6; background: #F8FAFC; padding: 14px 10px; text-align: right; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #475569; }
+.cours-table th.cours-table__devise { min-width: 15rem; border-right: 1px solid #EEF2F6; padding-left: 22px; text-align: left; }
+.cours-table th.cours-table__moy, .cours-table td.cours-table__moy { border-left: 1px solid #EEF2F6; padding-right: 22px; text-align: right; color: #0D2142; }
+.cours-table .is-courant { background: #EEF2F8 !important; color: #0D2142; }
+.cours-table tbody tr { border-bottom: 1px solid #EEF2F6; }
+.cours-table tbody tr:last-child { border-bottom: 0; }
+.cours-table tbody tr:hover { background: #FBFCFD; }
+.cours-table tbody tr.is-vide { background: #FBFCFD; }
+.cours-table tbody th.cours-table__devise { padding: 14px 16px 14px 22px; text-align: left; font-weight: 400; vertical-align: middle; }
+.cours-table tbody td { padding: 0; }
+.cours-devise { display: flex; align-items: center; gap: 12px; }
+.cours-devise__code { display: grid; width: 46px; height: 46px; flex: none; place-items: center; border-radius: 12px; background: #0D2142; font-size: 13px; font-weight: 800; color: #E8AC4E; }
+.cours-devise b { display: block; font-size: 16px; font-weight: 800; color: #0D2142; }
+.cours-devise b small { font-size: 12px; font-weight: 500; color: #64748B; }
+.cours-devise__libelle { display: block; font-size: 13.5px; color: #64748B; }
+.cours-devise__progres { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12.5px; color: #94A3B8; }
+.cours-devise__progres > i { display: block; width: 62px; height: 4px; flex: none; overflow: hidden; border-radius: 999px; background: #E2E8F0; }
+.cours-devise__progres > i > i { display: block; height: 100%; border-radius: 999px; background: #E5A63E; }
+.cours-devise__suppr { display: grid; width: 28px; height: 28px; flex: none; place-items: center; align-self: flex-start; border-radius: 8px; color: #CBD5E1; opacity: 0; transition: opacity .15s, color .15s; }
+.cours-devise__suppr svg { width: 15px; height: 15px; }
+.cours-table tbody tr:hover .cours-devise__suppr, .cours-devise__suppr:focus-visible { opacity: 1; }
+.cours-devise__suppr:hover { background: #FEF2F2; color: #DC2626; }
+@media (hover: none) { .cours-devise__suppr { opacity: 1; } }
+.cours-cellule { height: 64px !important; min-width: 4.5rem; border: 0 !important; border-radius: 0 !important; background: transparent !important; padding: 0 10px !important; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px !important; font-weight: 600; color: #0D2142 !important; box-shadow: none !important; }
+.cours-cellule::placeholder { color: #CBD5E1; font-weight: 400; }
+.cours-cellule:hover { background: #FFFBF2 !important; }
+.cours-cellule:focus-visible { box-shadow: inset 0 0 0 2px #E5A63E !important; background: #FFFBF2 !important; }
+.cours-cellule.is-modifie { background: #FFF7E6 !important; }
+.cours-cellule.is-invalide { background: #FEF2F2 !important; color: #DC2626 !important; }
+.cours-table td.cours-table__moy b { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; font-weight: 700; }
+.cours-evolution { display: inline-flex; align-items: center; gap: 3px; margin-top: 4px; font-size: 12.5px; font-weight: 700; color: #059669; }
+.cours-evolution svg { width: 14px; height: 14px; }
+.cours-evolution.is-baisse { color: #DC2626; }
+
+.cours-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; border-top: 1px solid #EEF2F6; }
+.cours-pied > p { display: flex; max-width: 62rem; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.6; color: #475569; }
+.cours-pied > p svg { width: 17px; height: 17px; flex: none; margin-top: 3px; color: #E5A63E; }
+.cours-enregistrer { height: 44px !important; gap: 8px !important; border-color: #F3D18A !important; border-radius: 12px !important; background: #FFFBF2 !important; padding: 0 18px !important; font-size: 14.5px !important; font-weight: 700 !important; color: #B8862F !important; }
+.cours-enregistrer:not(:disabled):hover { background: #FEF3C7 !important; }
+
+@media (max-width: 639px) {
+  .cours-barre { padding: 12px; }
+  .cours-seg--base { margin-inline: 0; width: 100%; }
+  .cours-seg--base button { flex: 1; }
+  .cours-exports { width: 100%; }
+  .cours-exports button { flex: 1; justify-content: center; }
+  .cours-entete__actions { width: 100%; }
+  .cours-entete__actions > * { flex: 1; justify-content: center; }
+  .cours-pied { padding: 12px; }
+}
+
+/* ===================== Choix de l'année et dimensions réduites ===================== */
+/* Boutons du bandeau à la taille des autres modules (bouton or de Sociétés). */
+.cours-entete__coller, .cours-entete__ajouter { height: 40px; border-radius: 11px; padding: 0 15px; font-size: 13.5px; }
+/* L'année et le choix TND / USD côte à côte, même hauteur, même cadre. */
+.cours-filtres { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cours-choix-annee { display: inline-flex !important; height: 40px !important; width: auto !important; min-width: 120px; align-items: center; gap: 8px !important; border: 1px solid #E6EBF1 !important; border-radius: 11px !important; background: #F5F7FA !important; padding: 0 12px !important; font-size: 13.5px !important; font-weight: 700; color: #0D2142 !important; box-shadow: none !important; }
+.cours-choix-annee > svg:first-child { width: 15px; height: 15px; color: #B8862F; flex: none; }
+.cours-choix-annee[data-state="open"] { border-color: #0D2142 !important; background: #fff !important; }
+.cours-seg--base { margin-inline: 0; height: 40px; align-items: center; padding: 3px; border-radius: 11px; }
+.cours-seg--base button { height: 32px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
+.cours-barre { justify-content: space-between; padding: 12px 18px; }
+.cours-exports { height: 40px; align-items: center; padding: 3px; border-radius: 11px; }
+.cours-exports button { height: 32px; padding: 0 11px; font-size: 13px; border-radius: 8px; }
+/* Tableau et pied plus compacts. */
+.cours-carte { margin-top: 14px; border-radius: 14px; }
+.cours-table { min-width: 58rem; }
+.cours-table thead th { padding: 10px 8px; font-size: 11px; }
+.cours-table th.cours-table__devise { min-width: 13rem; padding-left: 18px; }
+.cours-table th.cours-table__moy, .cours-table td.cours-table__moy { padding-right: 18px; }
+.cours-table tbody th.cours-table__devise { padding: 10px 12px 10px 18px; }
+.cours-devise { gap: 10px; }
+.cours-devise__code { width: 38px; height: 38px; border-radius: 10px; font-size: 11.5px; }
+.cours-devise b { font-size: 14.5px; }
+.cours-devise__libelle { font-size: 12.5px; }
+.cours-devise__progres { margin-top: 4px; font-size: 11.5px; }
+.cours-cellule { height: 52px !important; padding: 0 8px !important; font-size: 13.5px !important; }
+.cours-table td.cours-table__moy b { font-size: 14.5px; }
+.cours-evolution { margin-top: 2px; font-size: 11.5px; }
+.cours-pied { padding: 12px 18px; }
+.cours-pied > p { font-size: 13px; }
+.cours-enregistrer { height: 38px !important; padding: 0 15px !important; font-size: 13.5px !important; border-radius: 11px !important; }
+@media (max-width: 639px) { .cours-filtres { width: 100%; } .cours-choix-annee { flex: 1; } }

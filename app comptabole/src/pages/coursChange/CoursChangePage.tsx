@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, ClipboardPaste, Coins, Plus, Save, Trash2 } from "lucide-react";
-import { SignatureLedgerBanner } from "@/components/ledger/SignatureLedgerBanner";
+import { ArrowLeftRight, CalendarDays, Check, ClipboardPaste, Coins, FileSpreadsheet, FileText, Info, Plus, Trash2, TrendingDown, TrendingUp } from "lucide-react";
+import { PageHeaderBar } from "@/components/ledger/PageHeaderBar";
+import { exportRows, type ExportFormat } from "@/lib/export";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -18,9 +20,17 @@ import { MOIS, anneesAvecCours, lireCoursCollés, moyenneAnnee } from "@/lib/cou
 import { usePermissions } from "@/hooks/usePermissions";
 import { cn } from "@/lib/utils";
 import "../stock/stock-page.css";
+import "./cours-change.css";
 import { useCoursChange } from "@/store/coursChange";
 
 const cle = (devise: string, mois: number) => `${devise}:${mois}`;
+
+/** « Mardi 1 Décembre 2026 » : la date du jour, en tête du bandeau. */
+function dateDuJour(): string {
+  return new Date()
+    .toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    .replace(/(^|\s)(\p{L})/gu, (_, espace: string, lettre: string) => espace + lettre.toUpperCase());
+}
 const texte = (n: number | undefined) => (n === undefined ? "" : String(n).replace(".", ","));
 const lire = (t: string): number | null | "invalide" => {
   const v = t.trim();
@@ -60,6 +70,9 @@ export function CoursChangePage() {
 
   const enregistres = useMemo(() => new Map(cours.filter((c) => c.annee === annee).map((c) => [cle(c.devise, c.mois), c.cours])), [cours, annee]);
   const annees = useMemo(() => [...new Set([...anneesAvecCours(cours), anneeCourante])].sort((a, b) => b - a), [cours, anneeCourante]);
+  // Choix de l'année : celles qui ont des cours, l'année affichée et la suivante (pour saisir à l'avance), de la plus récente à la plus ancienne.
+  const anneesRenseignees = useMemo(() => new Set(anneesAvecCours(cours)), [cours]);
+  const choixAnnees = useMemo(() => [...new Set([...annees, annee, anneeCourante + 1])].sort((a, b) => b - a), [annees, annee, anneeCourante]);
 
   const modifies = useMemo(() => {
     const l: { devise: string; mois: number; cours: number | null }[] = [];
@@ -93,75 +106,81 @@ export function CoursChangePage() {
     }
   }
 
-  const nbRenseignes = coursTnd.filter((c) => c.annee === annee).length + coursUsd.filter((c) => c.annee === annee).length;
+  const nbSaisis = cours.filter((c) => c.annee === annee && colonnes.some((d) => d.code === c.devise)).length;
+  const devisePhare = colonnes.find((d) => d.code === "EUR") ?? colonnes.find((d) => d.code !== "USD") ?? colonnes[0];
+  const moyPhare = devisePhare ? moyenneAnnee(cours, devisePhare.code, annee) : undefined;
+  const moisCourant = annee === anneeCourante ? new Date().getMonth() + 1 : 0;
+
+  /** Le tableau de l'année affichée (cours enregistrés et moyenne) en CSV ou Excel. */
+  function exporter(format: ExportFormat) {
+    exportRows(
+      `cours-change-${base}-${annee}`,
+      colonnes,
+      [
+        { header: "Devise", value: (d) => d.code },
+        { header: "Libellé", value: (d) => d.libelle },
+        ...MOIS.map((nom, i) => ({ header: nom, value: (d: (typeof colonnes)[number]) => texte(enregistres.get(cle(d.code, i + 1))) })),
+        { header: `Moyenne ${annee}`, value: (d) => texte(moyenneAnnee(cours, d.code, annee)) },
+      ],
+      format,
+    );
+  }
 
   return (
-    <div className="stock-page">
-      <SignatureLedgerBanner
-        variant="compact"
-        icon={Coins}
-        eyebrow="Gestion de stock · Comptabilité"
+    <div className="stock-page entete-module">
+      <PageHeaderBar
+        presentation="cartes"
+        className="cours-entete"
         title="Cours de change"
+        eyebrow={dateDuJour()}
+        eyebrowSuite="Banque & devises · marché interbancaire"
         description="Moyennes mensuelles du marché interbancaire, par devise et par année : proposées dans les factures d'achat et de vente."
         metrics={[
-          { label: "devises", value: devises.length },
-          { label: `cours ${annee}`, value: nbRenseignes },
+          { label: "Devises", value: devises.length, icon: Coins },
+          { label: `Saisie ${annee}`, value: <>{nbSaisis}<small className="cours-entete__sur">/{colonnes.length * 12}</small></>, icon: ArrowLeftRight },
+          ...(devisePhare ? [{ label: `Moy. ${devisePhare.code}`, value: texte(moyPhare) || "—", icon: TrendingUp, tone: "success" as const }] : []),
         ]}
         actions={
-          !peutModifier ? undefined : (
-          <>
-            <Button variant="outline" className="min-h-10 gap-2 border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground" onClick={() => setColler(true)}>
-              <ClipboardPaste className="size-4" /> Coller un tableau
-            </Button>
-            <Button variant="outline" className="min-h-10 gap-2 border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground" onClick={() => setNouvelle(true)}>
-              <Plus className="size-4" /> Ajouter une devise
-            </Button>
-          </>
-          )
+          peutModifier ? (
+            <div className="cours-entete__actions">
+              <button type="button" className="cours-entete__coller" onClick={() => setColler(true)}>
+                <ClipboardPaste aria-hidden="true" />
+                Coller un tableau
+              </button>
+              <button type="button" className="cours-entete__ajouter" onClick={() => setNouvelle(true)}>
+                <Plus aria-hidden="true" />
+                Ajouter une devise
+              </button>
+            </div>
+          ) : undefined
         }
+        exerciceSocieteId={null}
       />
 
-      <section className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <div className="flex items-center gap-1" role="group" aria-label="Choisir l'année">
-            <Button variant="outline" size="icon" className="size-9" aria-label="Année précédente" onClick={() => setAnnee((a) => a - 1)}>
-              <ChevronLeft className="size-4" />
-            </Button>
-            <span className="min-w-20 text-center text-xl font-semibold text-primary tabular-nums" aria-live="polite">
-              {annee}
-            </span>
-            <Button variant="outline" size="icon" className="size-9" aria-label="Année suivante" onClick={() => setAnnee((a) => a + 1)}>
-              <ChevronRight className="size-4" />
-            </Button>
-          </div>
-          <div role="group" aria-label="Tableau de cours" className="inline-flex overflow-hidden rounded-md border border-border">
+      <section className="cours-carte">
+        <div className="cours-barre">
+          <div className="cours-filtres">
+            <Select value={String(annee)} onValueChange={(v) => setAnnee(Number(v))}>
+              <SelectTrigger className="cours-choix-annee" aria-label="Choisir l'année">
+                <CalendarDays aria-hidden="true" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <p className="px-2 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Toutes les années</p>
+                {choixAnnees.map((a) => (
+                  <SelectItem key={a} value={String(a)}>{a}{anneesRenseignees.has(a) ? "" : " · aucun cours"}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          <div role="group" aria-label="Tableau de cours" className="cours-seg cours-seg--base">
             {([["TND", "Par rapport au dinar (TND)"], ["USD", "Par rapport au dollar (USD)"]] as const).map(([code, nom]) => (
-              <button
-                key={code}
-                type="button"
-                aria-pressed={base === code}
-                onClick={() => setBase(code)}
-                className={cn("h-9 border-r border-border px-3.5 text-[0.8125rem] font-medium last:border-r-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", base === code ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-muted")}
-              >
-                {nom}
-              </button>
+              <button key={code} type="button" aria-pressed={base === code} onClick={() => setBase(code)}>{nom}</button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5" aria-label="Années">
-            {annees.map((a) => (
-              <button
-                key={a}
-                type="button"
-                onClick={() => setAnnee(a)}
-                aria-pressed={a === annee}
-                className={cn(
-                  "min-h-8 rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors",
-                  a === annee ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-secondary/70",
-                )}
-              >
-                {a}
-              </button>
-            ))}
+          </div>
+          <div className="cours-exports">
+            <button type="button" onClick={() => exporter("csv")} disabled={colonnes.length === 0}><FileText aria-hidden="true" />CSV</button>
+            <button type="button" onClick={() => exporter("xlsx")} disabled={colonnes.length === 0}><FileSpreadsheet aria-hidden="true" />Excel</button>
           </div>
         </div>
 
@@ -169,48 +188,56 @@ export function CoursChangePage() {
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">{base === "USD" && devises.length > 0 ? "Aucune devise autre que le dollar : ajoutez-en une pour saisir ses cours par rapport au dollar." : "Aucune devise. Ajoutez-en une pour saisir ses cours."}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[64rem] border-collapse text-[0.8125rem] tabular-nums">
+            <table className="cours-table">
               <thead>
-                <tr className="bg-[#F7F9FC] text-[0.66rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">
-                  <th scope="col" className="border-b border-r border-primary/10 px-4 py-3 text-left">Devise</th>
+                <tr>
+                  <th scope="col" className="cours-table__devise">Devise</th>
                   {MOIS.map((nom, i) => (
-                    <th key={nom} scope="col" className={cn("border-b border-primary/10 px-2 py-3 text-right", annee === anneeCourante && i + 1 === new Date().getMonth() + 1 && "bg-[#EAF1FB] text-primary")}>
+                    <th key={nom} scope="col" className={cn(i + 1 === moisCourant && "is-courant")}>
                       {nom.slice(0, 3)}
                     </th>
                   ))}
-                  <th scope="col" className="border-b border-l border-primary/10 px-3 py-3 text-right">Moy. {annee}</th>
+                  <th scope="col" className="cours-table__moy">Moy. {annee}</th>
                 </tr>
               </thead>
               <tbody>
-                {colonnes.map((d) => (
-                  <tr key={d.code} className="hover:bg-[#F5F8FD]">
-                    <th scope="row" className="min-w-[9rem] border-b border-r border-primary/10 px-4 py-2 text-left align-middle">
-                      <span className="flex items-center gap-1.5">
-                        <span title={d.libelle} className="font-display text-sm font-extrabold text-primary">{d.code}</span>
-                        <span className="text-xs font-normal text-muted-foreground">{d.unite > 1 ? `(pour ${d.unite})` : ""}</span>
-                        {peutModifier && <button
-                          type="button"
-                          aria-label={`Supprimer la devise ${d.code}`}
-                          onClick={() => setASupprimer(d.code)}
-                          className="ml-auto rounded p-1 text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>}
+                {colonnes.map((d) => {
+                  const nbMois = cours.filter((c) => c.devise === d.code && c.annee === annee).length;
+                  const moy = moyenneAnnee(cours, d.code, annee);
+                  const moyAvant = moyenneAnnee(cours, d.code, annee - 1);
+                  const evolution = moy !== undefined && moyAvant ? Math.round(((moy - moyAvant) / moyAvant) * 1000) / 10 : null;
+                  return (
+                  <tr key={d.code} className={cn(nbMois === 0 && "is-vide")}>
+                    <th scope="row" className="cours-table__devise">
+                      <span className="cours-devise">
+                        <span className="cours-devise__code" aria-hidden="true">{d.code}</span>
+                        <span className="min-w-0 flex-1">
+                          <b title={d.libelle}>{d.code}{d.unite > 1 && <small> (pour {d.unite})</small>}</b>
+                          {d.libelle && <span className="cours-devise__libelle">{d.libelle}</span>}
+                          <span className="cours-devise__progres">
+                            <i aria-hidden="true"><i style={{ width: `${(nbMois / 12) * 100}%` }} /></i>
+                            {nbMois}/12 mois
+                          </span>
+                        </span>
+                        {peutModifier && (
+                          <button type="button" aria-label={`Supprimer la devise ${d.code}`} onClick={() => setASupprimer(d.code)} className="cours-devise__suppr">
+                            <Trash2 aria-hidden="true" />
+                          </button>
+                        )}
                       </span>
-                      {d.libelle && <span className="block text-xs font-normal text-muted-foreground">{d.libelle}</span>}
-                      <span className="block text-[0.6875rem] font-normal text-muted-foreground">{cours.filter((c) => c.devise === d.code && c.annee === annee).length} / 12 mois saisis</span>
                     </th>
                     {MOIS.map((nom, i) => {
                       const k = cle(d.code, i + 1);
                       const v = saisie[k] ?? "";
                       const invalide = lire(v) === "invalide";
                       return (
-                        <td key={nom} className={cn("border-b border-primary/10 p-0", annee === anneeCourante && i + 1 === new Date().getMonth() + 1 && "bg-[#EAF1FB]")}>
+                        <td key={nom} className={cn(i + 1 === moisCourant && "is-courant")}>
                           <Input
                             inputMode="decimal"
                             aria-label={`${d.code} ${nom} ${annee}`}
                             aria-invalid={invalide || undefined}
-                            className={cn("h-11 min-w-[4.5rem] rounded-none border-0 bg-transparent px-2 text-right text-sm tabular-nums shadow-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent", invalide && "bg-destructive/10 text-destructive", v !== texte(enregistres.get(k)) && !invalide && "bg-warning/10")}
+                            title={peutModifier ? `Cliquer pour modifier ${d.code} (${nom} ${annee})` : undefined}
+                            className={cn("cours-cellule", invalide && "is-invalide", v !== texte(enregistres.get(k)) && !invalide && "is-modifie")}
                             value={v}
                             readOnly={!peutModifier}
                             placeholder="—"
@@ -219,21 +246,30 @@ export function CoursChangePage() {
                         </td>
                       );
                     })}
-                    <td className="border-b border-l border-primary/10 px-3 py-2 text-right text-sm font-bold text-primary">
-                      {texte(moyenneAnnee(cours, d.code, annee)) || "—"}
+                    <td className="cours-table__moy">
+                      <b>{texte(moy) || "—"}</b>
+                      {evolution !== null && (
+                        <span className={cn("cours-evolution", evolution < 0 && "is-baisse")} title={`Par rapport à la moyenne ${annee - 1}`}>
+                          {evolution < 0 ? <TrendingDown aria-hidden="true" /> : <TrendingUp aria-hidden="true" />}
+                          {evolution > 0 ? "+" : ""}{String(evolution).replace(".", ",")} %
+                        </span>
+                      )}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
-          <p className="text-xs text-muted-foreground">
+        <div className="cours-pied">
+          <p>
+            <Info aria-hidden="true" />
             {base === "TND"
               ? "Cours en dinars (TND) pour 1 unité de devise (pour 1000 yens, indiquez « 1000 » comme unité de la devise). Un mois laissé vide n'a pas de cours proposé."
               : "Cours en dollars (USD) pour 1 unité de devise : proposé dans les factures du stock avant le cours calculé d'après les cours en dinars. Un mois laissé vide n'a pas de cours saisi."}
+            {peutModifier && " Cliquez directement sur une cellule pour la modifier."}
           </p>
           <div className="flex items-center gap-3">
             {peutModifier && modifies.l.length > 0 && (
@@ -241,8 +277,8 @@ export function CoursChangePage() {
                 {modifies.l.length} modification{modifies.l.length > 1 ? "s" : ""} non enregistrée{modifies.l.length > 1 ? "s" : ""}
               </span>
             )}
-            {peutModifier && <Button variant="ledger" className="min-h-10 gap-2" disabled={modifies.l.length === 0 || modifies.invalide || enregistrement} onClick={() => void enregistrer()}>
-              <Save className="size-4" />
+            {peutModifier && <Button variant="outline" className="cours-enregistrer" disabled={modifies.l.length === 0 || modifies.invalide || enregistrement} onClick={() => void enregistrer()}>
+              <Check className="size-4" />
               {enregistrement ? "Enregistrement…" : `Enregistrer ${annee}`}
             </Button>}
           </div>

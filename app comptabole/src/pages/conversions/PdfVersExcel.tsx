@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CONVERSIONS_MOCK_ACTIF, fichiersPdfDemo } from "@/mocks/conversions"; // [mock]
+import { FlaskConical } from "lucide-react"; // [mock]
 import { toast } from "sonner";
 import { CheckCircle2, ChevronDown, Copy, Download, FileSpreadsheet, FileText, LoaderCircle, RotateCcw, TriangleAlert, X } from "lucide-react";
 import { LedgerSheet } from "@/components/ledger/LedgerSheet";
@@ -246,6 +248,13 @@ export function PdfVersExcel({ onStats }: { onStats: (s: StatsConversion) => voi
           <EtapeEntete numero={1} titre="Déposer les fichiers" aide="Tous les PDF sont acceptés : le texte est lu directement, et un PDF scanné ou photographié est lu par reconnaissance de caractères (à vérifier)." />
           <div className="p-[18px]">
             <ZoneDepot accept=".pdf,application/pdf" extensions={["pdf"]} types=".pdf" compact={items.length > 0} occupe={occupe} libelleOccupe="Lecture en cours…" onFiles={(f) => void convertir(f)} />
+            {/* [mock] Fichiers fictifs pour tester (développement seulement). */}
+            {CONVERSIONS_MOCK_ACTIF && items.length === 0 && (
+              <button type="button" disabled={occupe} onClick={() => void fichiersPdfDemo().then((f) => convertir(f))} className="mt-3 inline-flex h-9 items-center gap-2 rounded-[10px] border border-dashed border-[#CBD5E1] bg-white px-3.5 text-[13px] font-semibold text-[#0D2142] hover:border-[#B8862F] hover:bg-[#FFFBF2] disabled:opacity-50">
+                <FlaskConical className="size-4 text-[#B8862F]" aria-hidden="true" />
+                Fichiers de démonstration
+              </button>
+            )}
           </div>
         {items.length > 0 && (
           <div className="conv-file border-t border-border">

@@ -54,13 +54,14 @@ describe("page Cours de change", () => {
     expect(screen.getAllByRole("columnheader").map((c) => c.textContent).slice(1, 4)).toEqual(["Jan", "Fév", "Mar"]);
   });
 
-  it("change d'année et en liste les années déjà renseignées", () => {
+  it("change d'année avec « Toutes les années », qui liste les années déjà renseignées", () => {
     rendre();
-    expect(screen.getByRole("button", { name: String(annee - 1) }).getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(screen.getByRole("button", { name: String(annee - 1) }));
+    const choix = screen.getByRole("combobox", { name: "Choisir l'année" });
+    expect(choix.textContent).toContain(String(annee));
+    fireEvent.keyDown(choix, { key: "Enter", code: "Enter" });
+    expect(screen.getByText("Toutes les années")).toBeTruthy();
+    fireEvent.click(screen.getByRole("option", { name: String(annee - 1) }));
     expect((screen.getByLabelText(`EUR Décembre ${annee - 1}`) as HTMLInputElement).value).toBe("3,4");
-    fireEvent.click(screen.getByRole("button", { name: "Année précédente" }));
-    expect(screen.getByText(String(annee - 2), { selector: "span" })).toBeTruthy();
   });
 
   it("n'enregistre que ce qui a changé, et efface un mois vidé", async () => {

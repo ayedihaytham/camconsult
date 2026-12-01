@@ -138,10 +138,10 @@
 .bande-filtre[data-statut="valide"] b { background: rgba(52, 211, 153, .18); color: #6ee7b7; }
 
 /* Page Honoraires : police DM Sans (titres, chiffres, barre de filtres et tableau), comme la maquette. */
-:is(.honoraires-page, .collectes-page) { font-family: "DM Sans", Inter, system-ui, sans-serif; }
-:is(.honoraires-page, .collectes-page) :is(.page-head-title, .font-display, .font-serif, .bande-pilule__annee, .bande-filtre, .bande-pilule__mois) { font-family: inherit; }
-:is(.honoraires-page, .collectes-page) .page-head .page-head-carte dd { font-family: inherit; }
-:is(.honoraires-page, .collectes-page) .page-head-title { letter-spacing: -.02em; }
+:is(.honoraires-page, .collectes-page, .entete-module) { font-family: "DM Sans", Inter, system-ui, sans-serif; }
+:is(.honoraires-page, .collectes-page, .entete-module) :is(.page-head-title, .font-display, .font-serif, .bande-pilule__annee, .bande-filtre, .bande-pilule__mois) { font-family: inherit; }
+:is(.honoraires-page, .collectes-page, .entete-module) .page-head .page-head-carte dd { font-family: inherit; }
+:is(.honoraires-page, .collectes-page, .entete-module) .page-head-title { letter-spacing: -.02em; }
 
 /* ===== Collectes de pièces (maquette) ===== */
 /* Chiffres des cartes : « Tableaux reçus » en or, « En retard » en rouge quand il y en a. */
@@ -163,35 +163,35 @@
 .collectes-retour-btn b { min-width: 24px; padding: 1px 7px; border-radius: 6px; background: hsl(var(--accent) / .2); font-size: 12px; font-weight: 800; text-align: center; color: hsl(var(--accent)); }
 
 /* Collectes : bandeau plus compact que la maquette d'origine (dimensions réduites ~20 %). */
-.collectes-page .page-head--cartes { padding: 18px 22px 0; border-radius: 16px; }
-.collectes-page .page-head--cartes .page-head-main { gap: 12px 22px; }
-.collectes-page .page-head--cartes .page-head-eyebrow { margin-bottom: 4px; font-size: 12px; }
-.collectes-page .page-head--cartes .page-head-title { font-size: clamp(1.35rem, 1.9vw, 1.7rem); }
-.collectes-page .page-head--cartes .page-head-desc { margin-top: 6px; font-size: 13px; }
-.collectes-page .page-head-cartes { grid-template-columns: repeat(var(--nb-cartes, 4), minmax(112px, 146px)); gap: 10px; }
-.collectes-page .page-head-carte { gap: 6px; padding: 10px 14px 11px; border-radius: 10px; }
-.collectes-page .page-head-carte dt { font-size: 12.5px; }
-.collectes-page .page-head-carte__icone { width: 15px; height: 15px; }
-.collectes-page .page-head .page-head-carte dd { font-size: clamp(.95rem, 14cqi, 1.55rem); }
-.collectes-page .page-head-carte dd small { margin-left: 4px; font-size: 11px; }
-.collectes-page .page-head--cartes .page-head-actions--bar :is(button, a)[class*="bg-accent"] { height: 44px; min-height: 44px; gap: 8px; padding: 0 20px; border-radius: 11px; font-size: 14px; }
-.collectes-page .page-head--cartes .page-head-actions--bar :is(button, a)[class*="bg-accent"] svg { width: 16px; height: 16px; }
-.collectes-page .page-head--cartes .page-head-pied { margin: 16px -22px 0; padding: 12px 22px 14px; }
-.collectes-page .bande-pilule { padding: 3px; border-radius: 12px; }
-.collectes-page .bande-pilule__annee { height: 30px; font-size: 12px; }
-.collectes-page .bande-pilule__fleche { height: 30px; }
-.collectes-page .bande-pilule__mois { min-width: 36px; height: 30px; font-size: 11px; }
-.collectes-page .bande-trait { bottom: 3px; width: 12px; margin-left: -6px; }
-.collectes-page .bande-filtre { height: 30px; padding: 0 9px; font-size: 11.5px; }
-.collectes-page .bande-filtre b { min-width: 18px; font-size: 10.5px; }
-.collectes-page .page-head-avatar { width: 48px; height: 48px; border-radius: 12px; font-size: 17px; }
+:is(.collectes-page, .entete-module) .page-head--cartes { padding: 18px 22px 0; border-radius: 16px; }
+:is(.collectes-page, .entete-module) .page-head--cartes .page-head-main { gap: 12px 22px; }
+:is(.collectes-page, .entete-module) .page-head--cartes .page-head-eyebrow { margin-bottom: 4px; font-size: 12px; }
+:is(.collectes-page, .entete-module) .page-head--cartes .page-head-title { font-size: clamp(1.35rem, 1.9vw, 1.7rem); }
+:is(.collectes-page, .entete-module) .page-head--cartes .page-head-desc { margin-top: 6px; font-size: 13px; }
+:is(.collectes-page, .entete-module) .page-head-cartes { grid-template-columns: repeat(var(--nb-cartes, 4), minmax(112px, 146px)); gap: 10px; }
+:is(.collectes-page, .entete-module) .page-head-carte { gap: 6px; padding: 10px 14px 11px; border-radius: 10px; }
+:is(.collectes-page, .entete-module) .page-head-carte dt { font-size: 12.5px; }
+:is(.collectes-page, .entete-module) .page-head-carte__icone { width: 15px; height: 15px; }
+:is(.collectes-page, .entete-module) .page-head .page-head-carte dd { font-size: clamp(.95rem, 14cqi, 1.55rem); }
+:is(.collectes-page, .entete-module) .page-head-carte dd small { margin-left: 4px; font-size: 11px; }
+:is(.collectes-page, .entete-module) .page-head--cartes .page-head-actions--bar :is(button, a)[class*="bg-accent"] { height: 44px; min-height: 44px; gap: 8px; padding: 0 20px; border-radius: 11px; font-size: 14px; }
+:is(.collectes-page, .entete-module) .page-head--cartes .page-head-actions--bar :is(button, a)[class*="bg-accent"] svg { width: 16px; height: 16px; }
+:is(.collectes-page, .entete-module) .page-head--cartes .page-head-pied { margin: 16px -22px 0; padding: 12px 22px 14px; }
+:is(.collectes-page, .entete-module) .bande-pilule { padding: 3px; border-radius: 12px; }
+:is(.collectes-page, .entete-module) .bande-pilule__annee { height: 30px; font-size: 12px; }
+:is(.collectes-page, .entete-module) .bande-pilule__fleche { height: 30px; }
+:is(.collectes-page, .entete-module) .bande-pilule__mois { min-width: 36px; height: 30px; font-size: 11px; }
+:is(.collectes-page, .entete-module) .bande-trait { bottom: 3px; width: 12px; margin-left: -6px; }
+:is(.collectes-page, .entete-module) .bande-filtre { height: 30px; padding: 0 9px; font-size: 11.5px; }
+:is(.collectes-page, .entete-module) .bande-filtre b { min-width: 18px; font-size: 10.5px; }
+:is(.collectes-page, .entete-module) .page-head-avatar { width: 48px; height: 48px; border-radius: 12px; font-size: 17px; }
 .collectes-page .collectes-fiche-btn { height: 28px; gap: 6px; padding: 0 10px; border-radius: 8px; font-size: 12.5px; }
 .collectes-page .collectes-fiche-btn svg { width: 14px; height: 14px; }
 .collectes-page .page-head--cartes .page-head-complement { margin-top: 14px; }
 .collectes-page .collectes-retour-btn { height: 36px; gap: 8px; padding: 0 12px 0 14px; border-radius: 10px; font-size: 13px; }
 .collectes-page .collectes-retour-btn svg { width: 14px; height: 14px; }
 .collectes-page .collectes-retour-btn b { min-width: 20px; font-size: 11px; }
-@media (max-width: 639px) { .collectes-page .page-head--cartes { padding: 16px 14px 0; } .collectes-page .page-head--cartes .page-head-pied { margin: 14px -14px 0; padding: 12px 14px 14px; } }
+@media (max-width: 639px) { :is(.collectes-page, .entete-module) .page-head--cartes { padding: 16px 14px 0; } :is(.collectes-page, .entete-module) .page-head--cartes .page-head-pied { margin: 14px -14px 0; padding: 12px 14px 14px; } }
 
 /* Rangée du haut du bandeau (page d'une société dans Collectes) : bouton retour puis fil d'Ariane, séparés du titre par un filet. */
 .page-head-haut { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 18px; padding-bottom: 18px; border-bottom: 1px solid rgba(159, 182, 211, .16); }
@@ -206,14 +206,14 @@
 .page-head-titre-ligne:has(> .page-head-avatar) { column-gap: 14px; }
 
 /* Collectes : cartes aux dimensions de la maquette (largeur selon le contenu, chiffres en 28 px). */
-.collectes-page .page-head-cartes { grid-template-columns: repeat(var(--nb-cartes, 4), minmax(108px, auto)); gap: 8px; }
-.collectes-page .page-head-carte { container-type: normal; gap: 7px; padding: 10px 13px 11px; border-radius: 10px; }
-.collectes-page .page-head-carte dt { gap: 10px; font-size: 12.5px; }
-.collectes-page .page-head-carte__icone { width: 15px; height: 15px; }
-.collectes-page .page-head .page-head-carte dd { font-size: 23px; line-height: 1; }
-.collectes-page .page-head-carte dd small { margin-left: 5px; font-size: 11.5px; font-weight: 600; letter-spacing: 0; }
-@media (max-width: 1279px) { .collectes-page .page-head-cartes { grid-template-columns: repeat(var(--nb-cartes, 4), minmax(0, 1fr)); } .collectes-page .page-head .page-head-carte dd { font-size: 21px; } }
-@media (max-width: 767px) { .collectes-page .page-head-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+:is(.collectes-page, .entete-module) .page-head-cartes { grid-template-columns: repeat(var(--nb-cartes, 4), minmax(108px, auto)); gap: 8px; }
+:is(.collectes-page, .entete-module) .page-head-carte { container-type: normal; gap: 7px; padding: 10px 13px 11px; border-radius: 10px; }
+:is(.collectes-page, .entete-module) .page-head-carte dt { gap: 10px; font-size: 12.5px; }
+:is(.collectes-page, .entete-module) .page-head-carte__icone { width: 15px; height: 15px; }
+:is(.collectes-page, .entete-module) .page-head .page-head-carte dd { font-size: 23px; line-height: 1; }
+:is(.collectes-page, .entete-module) .page-head-carte dd small { margin-left: 5px; font-size: 11.5px; font-weight: 600; letter-spacing: 0; }
+@media (max-width: 1279px) { :is(.collectes-page, .entete-module) .page-head-cartes { grid-template-columns: repeat(var(--nb-cartes, 4), minmax(0, 1fr)); } :is(.collectes-page, .entete-module) .page-head .page-head-carte dd { font-size: 21px; } }
+@media (max-width: 767px) { :is(.collectes-page, .entete-module) .page-head-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* « Fiche Société » collé au nom, comme la maquette. */
 .collectes-page .page-head-titre-ligne { flex-wrap: nowrap; }
 .collectes-page .page-head-titre-ligne .page-head-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -244,8 +244,11 @@
 .collectes-page .page-head.collecte-entete .page-head-carte dd small { color: #c9d5e3; }
 
 /* Honoraires : toutes les pages et fenêtres un peu plus petites (≈ 90 %). Les fenêtres réduisent leur contenu, pas leur position. */
-.honoraires-page { zoom: .9; }
-.honoraires-reduit > * { zoom: .9; }
+/* Le bandeau garde la taille commune (comme Collectes) ; le reste de la page est réduit. */
+.honoraires-page > :not(.page-head) { zoom: .92; }
+.honoraires-reduit > * { zoom: .85; }
+/* Fenêtre « ligne d honoraires » : contenu un peu plus serré. */
+.honoraires-reduit.honoraires-ligne > * { zoom: .8; }
 
 /* Honoraires : barre du récapitulatif (recherche à pastille marine, filtres, case, nombre de clients, export). */
 .hon-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid #EEF2F6; }

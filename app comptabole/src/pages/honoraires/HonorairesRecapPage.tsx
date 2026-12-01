@@ -70,7 +70,7 @@ export function HonorairesRecapPage() {
   const general = totauxClients(recap);
 
   return (
-    <div className="honoraires-page flex flex-1 flex-col">
+    <div className="honoraires-page entete-module flex flex-1 flex-col">
       <SignatureLedgerBanner
         icon={Receipt}
         eyebrow="Comptabilité · Financial Ledger"

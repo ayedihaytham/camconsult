@@ -5,7 +5,6 @@ import { useUi } from "@/store/ui";
 import { toast } from "sonner";
 import { cn, toTitleCase } from "@/lib/utils";
 import { DossierTabs } from "./DossierTabs";
-import { RechercheBouton } from "./RechercheBouton";
 import { RepriseBouton } from "./RepriseBouton";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useAuth } from "@/store/auth";
@@ -13,7 +12,6 @@ import { useSocietes } from "@/store/data";
 import { useDossiersOuverts } from "@/store/dossiersOuverts";
 import { usePermissions } from "@/hooks/usePermissions";
 import { SocieteActiveSelect } from "./SocieteActiveSelect";
-import { TourHelpButton } from "@/components/tour/TourHelpButton";
 import { NotificationBell } from "./NotificationBell";
 import { MesAppareilsDialog } from "@/components/auth/AppareilsConnectes";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -75,12 +73,10 @@ export function Topbar() {
           <span className="mr-1 hidden h-[26px] w-px bg-white/15 lg:block" aria-hidden="true" />
           <SocieteActiveSelect />
           <div className="topbar-champs hidden min-w-0 items-center gap-2 lg:flex">
-            <RechercheBouton />
             <RepriseBouton />
           </div>
           <span className="mx-1.5 hidden h-[26px] w-px bg-white/15 sm:block" aria-hidden="true" />
-          <TourHelpButton />
-          <NotificationBell />
+          <span className="topbar-cloche"><NotificationBell /></span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button

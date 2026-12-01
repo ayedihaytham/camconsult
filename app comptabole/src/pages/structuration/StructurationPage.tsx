@@ -6,14 +6,12 @@ import {
   Plus,
   Building2,
   CalendarDays,
-  Download,
   FileSpreadsheet,
   FileText,
   FolderOpen,
   FolderTree,
   Layers,
   Network,
-  Printer,
   Search,
 } from "lucide-react";
 import { PageHeaderBar } from "@/components/ledger/PageHeaderBar";
@@ -21,12 +19,6 @@ import { LedgerSheet } from "@/components/ledger/LedgerSheet";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -45,7 +37,6 @@ import {
 } from "@/components/ui/select";
 import { exportRows, type ExportFormat } from "@/lib/export";
 import { provisionnerArborescenceSociete } from "@/lib/classement";
-import { printTable } from "@/lib/print";
 import { cn, formatDate } from "@/lib/utils";
 import { useData, useNoeuds, useSocietes } from "@/store/data";
 import { contenuNoeud } from "@/lib/contenus";
@@ -61,6 +52,7 @@ import { armoiresDe, COMMUN, useGroupeAnnee } from "./useGroupeAnnee";
 import "./structuration-armoire.css";
 import { FileUploadDialog, type NewFichier, type SuiviEnvoi } from "./FileUploadDialog";
 import { MoveNodeDialog } from "./MoveNodeDialog";
+import { useIdentiteCabinet } from "@/pages/conversions/useIdentiteCabinet";
 import { FilePreviewDialog } from "./FilePreviewDialog";
 
 export function StructurationPage() {
@@ -211,17 +203,18 @@ export function StructurationPage() {
     [nodes, societeFilter],
   );
 
+  // Années des documents (année de dépôt), de la plus récente à la plus ancienne, pour le filtre « Toutes les années ».
+  const anneesDocuments = useMemo(() => [...new Set(scopedNodes.map(anneeDe).filter((a) => a > 0))].sort((a, b) => b - a), [scopedNodes]);
+
   // Ce que la liste affiche : le contenu du dossier ouvert, ou, dès qu'on cherche ou filtre, les résultats dans toute l'arborescence.
   const filtreActif = search.trim() !== "" || typeFilter !== "all" || dateFilter !== "all";
   const listed = useMemo(() => {
     if (!filtreActif) return scopedNodes.filter((n) => n.parentId === currentFolder);
     const q = search.trim().toLowerCase();
-    const now = Date.now();
-    const spanDays = dateFilter === "7" ? 7 : dateFilter === "30" ? 30 : dateFilter === "365" ? 365 : null;
     return scopedNodes.filter((n) => {
       const matchQ = !q || [n.libelle, n.description].join(" ").toLowerCase().includes(q);
       const matchType = typeFilter === "all" || n.type === typeFilter;
-      const matchDate = spanDays === null || now - new Date(n.majLe).getTime() <= spanDays * 86400000;
+      const matchDate = dateFilter === "all" || anneeDe(n) === Number(dateFilter);
       return matchQ && matchType && matchDate;
     });
   }, [scopedNodes, filtreActif, currentFolder, search, typeFilter, dateFilter]);
@@ -524,45 +517,40 @@ export function StructurationPage() {
     toast.success(`Export ${format.toUpperCase()} généré`);
   }
 
-  function handlePrint() {
-    const source =
-      selectedIds.length > 0
-        ? listed.filter((n) => selectedIds.includes(n.id))
-        : listed;
-    printTable({
-      title: "Structuration documentaire",
-      subtitle: activeSociete
-        ? `Société : ${activeSociete.raisonSociale}`
-        : undefined,
-      columns: [
-        { header: "Libellé", value: (n) => n.libelle },
-        { header: "Description", value: (n) => n.description },
-        {
-          header: "Société",
-          value: (n) =>
-            getSocieteById(n.societeId)?.raisonSociale ?? "Modèle générique",
-        },
-        {
-          header: "Sous-dossiers",
-          align: "right",
-          value: (n) =>
-            descendantIds(n.id).filter(
-              (id) => nodes.find((x) => x.id === id)?.type === "dossier",
-            ).length,
-        },
-        {
-          header: "Fichiers",
-          align: "right",
-          value: (n) =>
-            descendantIds(n.id).filter(
-              (id) => nodes.find((x) => x.id === id)?.type === "fichier",
-            ).length,
-        },
-        { header: "Mise à jour", value: (n) => formatDate(n.majLe) },
-      ],
-      rows: source,
-    });
+  /** La liste affichée (ou la sélection) en PDF, avec l'en-tête du cabinet. */
+  async function exporterPdf() {
+    const source = selectedIds.length > 0 ? listed.filter((n) => selectedIds.includes(n.id)) : listed;
+    const compter = (n: Noeud, type: Noeud["type"]) => descendantIds(n.id).filter((id) => nodes.find((x) => x.id === id)?.type === type).length;
+    try {
+      const { downloadTablesPdf } = await import("@/lib/pdfTables");
+      await downloadTablesPdf({
+        title: "Structuration documentaire",
+        subtitle: activeSociete ? `Société : ${activeSociete.raisonSociale}` : undefined,
+        sheets: [{
+          name: "Structuration",
+          headerRow: true,
+          rows: [
+            ["Libellé", "Type", "Société", "Sous-dossiers", "Fichiers", "Mise à jour"],
+            ...source.map((n) => [
+              n.libelle,
+              n.type === "dossier" ? "Dossier" : (n.format ?? "Fichier").toUpperCase(),
+              getSocieteById(n.societeId)?.raisonSociale ?? "Modèle générique",
+              n.type === "dossier" ? compter(n, "dossier") : "",
+              n.type === "dossier" ? compter(n, "fichier") : "",
+              formatDate(n.majLe),
+            ]),
+          ],
+        }],
+        fileName: "structuration.pdf",
+        plain: true,
+        logo,
+        cabinet,
+      });
+    } catch {
+      toast.error("PDF impossible");
+    }
   }
+
 
   function openFolder(n: Noeud) {
     setCurrentFolder(n.id);
@@ -570,6 +558,7 @@ export function StructurationPage() {
   }
 
   const activeSociete = societeParam ? getSocieteById(societeParam) : null;
+  const { logo, cabinet } = useIdentiteCabinet();
 
   const avecBoutonsStructure = tab !== "documents";
   const avecAjout = canStructEdit && avecBoutonsStructure;
@@ -603,7 +592,7 @@ export function StructurationPage() {
     ) : undefined;
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="entete-module flex flex-1 flex-col">
       <PageHeaderBar
         presentation="cartes"
         className="struct-entete"
@@ -788,59 +777,31 @@ export function StructurationPage() {
                       </button>
                     ))}
                   </div>
-                  {filtreSocieteUtile && (
-                    <Select value={societeFilter} onValueChange={choisirSociete}>
-                      <SelectTrigger className={cn("struct-filtre struct-filtre--societe", societeFilter !== "all" && "is-actif")} aria-label="Société">
-                        <Building2 aria-hidden="true" />
-                        <span className="min-w-0 flex-1 truncate text-left"><SelectValue placeholder="Société" /></span>
+                  {/* Le choix de la société se fait en haut à droite, dans la barre des onglets. */}
+                  <div className="struct-filtres__fin">
+                  {!estClient && (
+                    <Select value={dateFilter} onValueChange={setDateFilter}>
+                      <SelectTrigger className={cn("struct-filtre", dateFilter !== "all" && "is-actif")} aria-label="Année">
+                        <CalendarDays aria-hidden="true" />
+                        <SelectValue placeholder="Année" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">Toutes les sociétés</SelectItem>
-                        <SelectItem value="none">Modèles génériques</SelectItem>
-                        {societesVisibles.map((s) => (
-                          <SelectItem key={s.id} value={s.id}>
-                            {s.raisonSociale}
-                          </SelectItem>
+                        <SelectItem value="all">Toutes les années</SelectItem>
+                        {anneesDocuments.map((a) => (
+                          <SelectItem key={a} value={String(a)}>{a}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   )}
-                  {!estClient && (
-                    <Select value={dateFilter} onValueChange={setDateFilter}>
-                      <SelectTrigger className={cn("struct-filtre", dateFilter !== "all" && "is-actif")} aria-label="Date">
-                        <CalendarDays aria-hidden="true" />
-                        <SelectValue placeholder="Date" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Toutes dates</SelectItem>
-                        <SelectItem value="7">7 derniers jours</SelectItem>
-                        <SelectItem value="30">30 derniers jours</SelectItem>
-                        <SelectItem value="365">Cette année</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button type="button" className="struct-exporter xl:ml-auto">
-                        <FileText aria-hidden="true" />
-                        Exporter CSV
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => handleExport("csv")}>
-                        <Download className="h-4 w-4" />
-                        Exporter en CSV
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleExport("xlsx")}>
-                        <FileSpreadsheet className="h-4 w-4" />
-                        Exporter en Excel
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handlePrint}>
-                        <Printer className="h-4 w-4" />
-                        Imprimer
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <button type="button" className="struct-exporter" onClick={() => handleExport("xlsx")}>
+                    <FileSpreadsheet aria-hidden="true" />
+                    Exporter Excel
+                  </button>
+                  <button type="button" className="struct-exporter" onClick={() => void exporterPdf()}>
+                    <FileText aria-hidden="true" />
+                    Exporter PDF
+                  </button>
+                  </div>
                 </div>
               }
               onNavigate={(id) => {
@@ -1014,4 +975,10 @@ export function StructurationPage() {
 function monogramme(nom: string): string {
   const mots = nom.replace(/\(.*?\)/g, "").trim().split(/\s+/).filter(Boolean);
   return (mots.length > 1 ? mots[0][0] + mots[1][0] : (mots[0] ?? "").slice(0, 2)).toUpperCase() || "—";
+}
+
+/** Année d'un élément : celle de son dépôt (création), sinon de sa dernière mise à jour. */
+function anneeDe(n: Noeud): number {
+  const d = new Date(n.creeLe || n.majLe);
+  return Number.isNaN(d.getTime()) ? 0 : d.getFullYear();
 }

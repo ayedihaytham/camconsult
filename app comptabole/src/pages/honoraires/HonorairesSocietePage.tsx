@@ -121,7 +121,7 @@ export function HonorairesSocietePage() {
   }
 
   return (
-    <div className="honoraires-page">
+    <div className="honoraires-page entete-module">
       <SignatureLedgerBanner
         presentation="cartes"
         icon={Receipt}

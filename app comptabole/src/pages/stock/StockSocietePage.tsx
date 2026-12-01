@@ -319,7 +319,7 @@ export function StockSocietePage() {
   }
 
   return (
-    <div className="stock-page">
+    <div className="stock-page entete-module">
       <PageHeaderBar
         presentation="cartes"
         className="stock-entete"

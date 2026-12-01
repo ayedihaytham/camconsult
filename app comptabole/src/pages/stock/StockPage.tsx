@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight, Boxes, CircleCheck, Coins, Plus, Search } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
+import { ArrowRight, Boxes, Building2, CircleAlert, CircleCheck, Coins, Eye, Package, Plus, Search } from "lucide-react";
+import { Switch } from "@/components/common/Switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PageHeaderBar } from "@/components/ledger/PageHeaderBar";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -40,7 +40,7 @@ export function listerSocietes<T extends Pick<Societe, "id" | "raisonSociale" | 
     const n = synthese[s.id]?.mouvements ?? 0;
     if (options.filtre === "avec" && n === 0) return false;
     if (options.filtre === "sans" && n > 0) return false;
-    return !q || `${s.raisonSociale} ${s.theme} ${s.rne}`.toLowerCase().includes(q);
+    return !q || `${s.raisonSociale} ${s.theme} ${s.rne} ${(s as { code?: string }).code ?? ""}`.toLowerCase().includes(q);
   });
   const valeur = (s: T): number | string => {
     const l = synthese[s.id];
@@ -133,7 +133,7 @@ export function StockPage() {
   const ouvrir = (id: string, nouveau = false) => navigate(`/stock/${id}`, nouveau ? { state: { nouveauMouvement: true } } : undefined);
 
   return (
-    <div className="stock-page flex flex-1 flex-col">
+    <div className="stock-page entete-module flex flex-1 flex-col">
       <PageHeaderBar
         presentation="cartes"
         className="stock-entete"
@@ -181,22 +181,25 @@ export function StockPage() {
         </div>
       ) : (
         <>
-          <section data-tour="stock-summary" className="stock-kpis" aria-label="Chiffres du stock">
-            <div>
+          <section data-tour="stock-summary" className="stock-cartes" aria-label="Chiffres du stock">
+            <div className="stock-carte-kpi">
+              <span className="stock-carte-kpi__icone" aria-hidden="true"><Building2 /></span>
               <p>Sociétés avec stock actif</p>
-              <b className="stock-kpis__qte">{nbAvec}<small>sur {societes.length} · {total} lot{total > 1 ? "s" : ""} suivi{total > 1 ? "s" : ""}</small></b>
+              <b className="text-[#0D2142]">{nbAvec}<small>sur {societes.length}</small></b>
+              <span className="stock-carte-kpi__pied">{total} lot{total > 1 ? "s" : ""} suivi{total > 1 ? "s" : ""}</span>
             </div>
-            <div>
+            <div className="stock-carte-kpi">
+              <span className="stock-carte-kpi__icone is-or" aria-hidden="true"><Package /></span>
               <p>Lots encore à solder</p>
-              <b className="stock-kpis__reste">{nonSoldes}<small>lot{nonSoldes > 1 ? "s" : ""} non soldé{nonSoldes > 1 ? "s" : ""}</small></b>
+              <b className="text-[#B8862F]">{nonSoldes}<small>lot{nonSoldes > 1 ? "s" : ""}</small></b>
+              <span className="stock-carte-kpi__pied">lot{nonSoldes > 1 ? "s" : ""} non soldé{nonSoldes > 1 ? "s" : ""}</span>
             </div>
-            <div className="stock-kpis__action">
-              <div>
-                <p>Cours de change à saisir</p>
-                <b className={coursManquants > 0 ? "stock-kpis__alerte" : "stock-kpis__marge"}>{coursManquants > 0 ? `${coursManquants} manquant${coursManquants > 1 ? "s" : ""}` : "Tout est saisi"}</b>
-              </div>
+            <div className={cn("stock-carte-kpi", coursManquants > 0 && "is-alerte")}>
+              <span className={cn("stock-carte-kpi__icone", coursManquants > 0 ? "is-alerte" : "is-ok")} aria-hidden="true">{coursManquants > 0 ? <CircleAlert /> : <CircleCheck />}</span>
+              <p>Cours de change à saisir</p>
+              <b className={coursManquants > 0 ? "text-[#C2410C]" : "text-[#047857]"}>{coursManquants > 0 ? `${coursManquants} manquant${coursManquants > 1 ? "s" : ""}` : "Tout est saisi"}</b>
               {premiereACompleter && (
-                <button type="button" className="stock-kpis__completer" onClick={() => ouvrir(premiereACompleter.id)} title={`Ouvrir le stock de ${premiereACompleter.raisonSociale}`}>
+                <button type="button" className="stock-carte-kpi__bouton" onClick={() => ouvrir(premiereACompleter.id)} title={`Ouvrir le stock de ${premiereACompleter.raisonSociale}`}>
                   Compléter →
                 </button>
               )}
@@ -207,13 +210,15 @@ export function StockPage() {
             <div className="stock-societes__barre">
               <label className="stock-societes__recherche">
                 <span className="sr-only">Rechercher une société</span>
-                <Search aria-hidden="true" />
-                <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher une société…" />
+                <span className="stock-societes__recherche-icone" aria-hidden="true"><Search /></span>
+                <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher une société, un code ou un secteur…" />
               </label>
-              <label className="stock-societes__case">
-                <Checkbox checked={avecSansMouvement} onCheckedChange={(v) => setAvecSansMouvement(v === true)} />
-                Afficher aussi les sociétés sans mouvement
-              </label>
+              <div className="stock-societes__bascule">
+                <Eye aria-hidden="true" />
+                <span id="stock-sans-mouvement">Sociétés sans mouvement</span>
+                <span className="stock-societes__bascule-nb" aria-hidden="true">· {societes.length - nbAvec}</span>
+                <Switch checked={avecSansMouvement} onCheckedChange={setAvecSansMouvement} label="Afficher aussi les sociétés sans mouvement" />
+              </div>
             </div>
             <div className="stock-societes__tete" aria-hidden="true">
               <span>Société</span>

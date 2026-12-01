@@ -2022,3 +2022,6 @@
   .signature-sidebar__content { padding-top: 4px; }
   [data-sidebar="footer"] { border-top: 1px solid rgb(255 255 255 / .1); }
 }
+
+/* Cloche des notifications ronde, comme l'avatar du compte. */
+.topbar-cloche .topbar-ctrl--icone { border-radius: 999px; }

@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/sidebar";
 import { useNavigationGroups } from "./useNavigationGroups";
 import { SidebarNavigation } from "./SidebarNavigation";
+import { TourHelpButton } from "@/components/tour/TourHelpButton";
 import { PagesRecentes } from "./MenuFluide";
 import { useCompteursMenu } from "./useCompteursMenu";
 
@@ -144,6 +145,8 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
           unreadNotifications={unreadNotifications}
           compteurs={compteurs}
         />
+        {/* Aide (visite guidée de la page), sous Paramètres. */}
+        <TourHelpButton variante="menu" />
       </SidebarContent>
 
       <SidebarUtilisateur />

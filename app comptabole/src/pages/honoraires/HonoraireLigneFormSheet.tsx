@@ -207,7 +207,7 @@ export function HonoraireLigneFormSheet({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="honoraires-reduit flex max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-[756px] flex-col gap-0 overflow-hidden rounded-[22px] border-0 bg-white p-0 shadow-[0_30px_80px_-20px_rgba(10,26,51,0.55)] [&>button:last-child]:hidden"
+        className="honoraires-reduit honoraires-ligne flex max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-[600px] flex-col gap-0 overflow-hidden rounded-[18px] border-0 bg-white p-0 shadow-[0_30px_80px_-20px_rgba(10,26,51,0.55)] [&>button:last-child]:hidden"
       >
         {/* En-tête marine */}
         <div className="relative shrink-0 bg-[#0D2142] px-8 pb-5 pt-6">
@@ -407,13 +407,13 @@ export function HonoraireLigneFormSheet({
         </div>
 
         {/* Pied */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#E6EBF2] bg-[#F8FAFC] px-8 py-5">
-          <p className="text-[15px] text-[#64748B]">Les totaux du tableau seront recalculés immédiatement.</p>
-          <div className="flex items-center gap-3">
+        <div className="flex shrink-0 flex-nowrap items-center justify-between gap-4 border-t border-[#E6EBF2] bg-[#F8FAFC] px-8 py-4 max-sm:flex-wrap">
+          <p className="min-w-0 flex-1 text-[14px] leading-snug text-[#64748B]">Les totaux du tableau seront recalculés immédiatement.</p>
+          <div className="flex shrink-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="h-12 rounded-xl border border-[#DCE3EC] bg-white px-5 text-[17px] font-bold text-primary transition-colors hover:bg-[#F1F5F9]"
+              className="h-10 rounded-[10px] border border-[#DCE3EC] bg-white px-4 text-[15px] font-bold text-primary transition-colors hover:bg-[#F1F5F9]"
             >
               Annuler
             </button>
@@ -431,7 +431,7 @@ export function HonoraireLigneFormSheet({
                   setSaving(false);
                 }
               }}
-              className="h-12 rounded-xl bg-[linear-gradient(180deg,#F2B95A_0%,hsl(var(--accent))_100%)] px-6 text-[17px] font-bold text-primary shadow-[0_10px_22px_-12px_hsl(var(--accent)/0.95),inset_0_1px_0_rgba(255,255,255,0.25)] transition-[filter] hover:brightness-105 disabled:opacity-60"
+              className="h-10 rounded-[10px] bg-[linear-gradient(180deg,#F2B95A_0%,hsl(var(--accent))_100%)] px-5 text-[15px] font-bold text-primary shadow-[0_10px_22px_-12px_hsl(var(--accent)/0.95),inset_0_1px_0_rgba(255,255,255,0.25)] transition-[filter] hover:brightness-105 disabled:opacity-60"
             >
               {saving ? "Enregistrement…" : isEdit ? "Enregistrer" : "Ajouter la ligne"}
             </button>

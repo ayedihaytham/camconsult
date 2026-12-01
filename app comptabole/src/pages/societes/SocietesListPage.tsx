@@ -1035,7 +1035,7 @@ export function SocietesListPage() {
   return (
     <OperationalLedgerPage
       className={cn(
-        "societes-ledger-page flex-1",
+        "societes-ledger-page entete-module flex-1",
         densite === "compact" ? "societes-dense" : "societes-aere",
         canEdit && !isMobileSelectionActive && "ledger-fab-clearance lg:pb-0",
         selectedIds.length > 0 && "ledger-selection-clearance lg:pb-0",

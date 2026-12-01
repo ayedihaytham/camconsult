@@ -706,3 +706,29 @@
 .stock-carte__infos { grid-template-columns: 1.5fr 1fr 0.9fr 1.2fr; }
 /* Icônes seules (poubelle, classer) un peu plus grandes. */
 .stock-carte .stock-btn--icone svg, .stock-douane .stock-btn--icone svg { width: 16px !important; height: 16px !important; }
+
+/* ===================== Stock (toutes les sociétés) : trois cartes de chiffres et barre de recherche ===================== */
+.stock-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 900px) { .stock-cartes { grid-template-columns: 1fr; } }
+.stock-carte-kpi { position: relative; display: flex; min-height: 132px; flex-direction: column; align-items: flex-start; border: 1px solid #E6EBF1; border-radius: 16px; background: #fff; padding: 18px 20px; box-shadow: 0 1px 2px rgba(13, 33, 66, .04); }
+.stock-carte-kpi.is-alerte { border-color: #FDE68A; background: linear-gradient(180deg, #FFFDF6, #FFFBEB); }
+.stock-carte-kpi p { padding-right: 52px; font-size: 13.5px; color: #475569; }
+.stock-carte-kpi b { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; font-size: 27px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stock-carte-kpi b small { font-size: 13.5px; font-weight: 500; color: #64748B; }
+.stock-carte-kpi__pied { margin-top: 8px; font-size: 13px; color: #94A3B8; }
+.stock-carte-kpi__icone { position: absolute; top: 16px; right: 16px; display: grid; width: 40px; height: 40px; place-items: center; border-radius: 11px; background: #F1F5F9; color: #0D2142; }
+.stock-carte-kpi__icone svg { width: 18px; height: 18px; }
+.stock-carte-kpi__icone.is-or { background: #FEF7E8; color: #B8862F; }
+.stock-carte-kpi__icone.is-alerte { background: #FEF3C7; color: #C2410C; }
+.stock-carte-kpi__icone.is-ok { background: #ECFDF5; color: #047857; }
+.stock-carte-kpi__bouton { margin-top: 10px; height: 32px; border-radius: 9px; background: #0D2142; padding: 0 13px; font-size: 13px; font-weight: 700; color: #fff; transition: background-color .15s; }
+.stock-carte-kpi__bouton:hover { background: #17325C; }
+
+.stock-societes__recherche { height: 42px; max-width: 720px; gap: 10px; border-radius: 13px; background: #F8FAFC; padding: 0 12px 0 4px; }
+.stock-societes__recherche:focus-within { background: #fff; }
+.stock-societes__recherche-icone { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 9px; background: #0D2142; color: #fff; }
+.stock-societes__recherche-icone svg { width: 15px !important; height: 15px !important; color: #fff !important; }
+.stock-societes__recherche input { font-size: 13.5px; }
+.stock-societes__bascule { display: inline-flex; height: 42px; align-items: center; gap: 10px; border: 1px solid #E6EBF1; border-radius: 13px; background: #fff; padding: 0 12px 0 14px; font-size: 13.5px; font-weight: 700; color: #0D2142; }
+.stock-societes__bascule > svg { width: 16px; height: 16px; color: #64748B; }
+.stock-societes__bascule-nb { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; font-weight: 500; color: #64748B; }

@@ -83,7 +83,7 @@ export function EmployeViewSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] max-w-[540px] flex-col gap-0 overflow-hidden rounded-lg p-0">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] max-w-[480px] equipe-fenetre flex-col gap-0 overflow-hidden rounded-lg p-0">
         {employe && (
           <>
             <DialogHeader className="flex-row items-center gap-3.5 space-y-0 border-b border-border px-[18px] py-4 pr-14">

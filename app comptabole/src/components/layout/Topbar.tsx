@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { cn, toTitleCase } from "@/lib/utils";
 import { DossierTabs } from "./DossierTabs";
 import { RepriseBouton } from "./RepriseBouton";
+import { RetourSectionBouton } from "./RetourSectionBouton";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useAuth } from "@/store/auth";
 import { useSocietes } from "@/store/data";
@@ -62,6 +63,7 @@ export function Topbar() {
           className="topbar-ctrl topbar-ctrl--icone shrink-0 border-transparent bg-transparent"
           aria-label="Afficher ou réduire le menu"
         />
+        <RetourSectionBouton />
 
         {/* Le fil d'Ariane est dans la bande sous la barre ; la barre porte les onglets de dossiers (grand écran) et reste dégagée sur petit écran. */}
         <div className="topbar-onglets hidden min-w-0 flex-1 self-stretch lg:flex">

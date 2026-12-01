@@ -16,7 +16,7 @@ interface ListeProps {
   charger: () => Promise<SessionAppareil[]>;
   fermer: (id: string) => Promise<unknown>;
   /** Texte quand la liste est vide (ex. employé jamais connecté). */
-  vide: string;
+  vide: React.ReactNode;
   /** Boutons d'actions globales, rendus sous la liste (reçoivent un « recharger »). */
   actions?: (recharger: () => Promise<void>, sessions: SessionAppareil[]) => React.ReactNode;
 }
@@ -56,7 +56,7 @@ export function ListeAppareils({ charger, fermer, vide, actions }: ListeProps) {
   return (
     <div className="space-y-3">
       {sessions.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{vide}</p>
+        typeof vide === "string" ? <p className="text-sm text-muted-foreground">{vide}</p> : vide
       ) : (
         <ul className="space-y-2" aria-label="Appareils connectés">
           {sessions.map((s) => {

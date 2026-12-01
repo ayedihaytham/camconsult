@@ -116,3 +116,65 @@
 .societes-ledger-page .fp-declencheur svg { width: 13px; height: 13px; }
 .societes-ledger-page .ledger-work-surface .operational-ledger-toolbar :is(button, [role="status"], span.rounded-lg, span.rounded-xl) { max-height: 38px; }
 .societes-ledger-page .ledger-work-surface .operational-ledger-toolbar > div:last-child button { height: 38px; padding: 0 12px; border-radius: 10px; font-size: 13px; }
+
+/* ===================== Équipe : barre de filtres et cartes des collaborateurs ===================== */
+.employes-ledger-page .ledger-work-surface { overflow: visible; border: 0; background: transparent; box-shadow: none; }
+.equipe-barre { margin-bottom: 14px; border: 1px solid #E6EBF1; border-radius: 16px; background: #fff; padding: 14px 18px; box-shadow: 0 1px 2px rgba(13, 33, 66, .04); }
+.equipe-barre__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.equipe-barre__ligne + .equipe-barre__ligne { margin-top: 12px; }
+.equipe-recherche { display: flex; height: 44px; min-width: 18rem; flex: 1; align-items: center; gap: 10px; border: 1px solid #E2E8F0; border-radius: 13px; background: #F8FAFC; padding: 0 6px 0 5px; }
+.equipe-recherche:focus-within { border-color: #0D2142; background: #fff; }
+.equipe-recherche__icone { display: grid; width: 34px; height: 34px; flex: none; place-items: center; border-radius: 10px; background: #0D2142; color: #E8AC4E; }
+.equipe-recherche__icone svg { width: 16px; height: 16px; }
+.equipe-recherche input { min-width: 0; flex: 1; height: 100%; background: transparent; font-size: 14px; color: #0D2142; outline: none; }
+.equipe-recherche input::placeholder { color: #94A3B8; }
+.equipe-recherche__tri { position: relative; display: inline-flex; height: 34px; flex: none; align-items: center; gap: 7px; margin-left: 10px; border-radius: 9px; padding: 0 12px; font-size: 13.5px; font-weight: 600; color: #334155; }
+.equipe-recherche__tri::before { content: ""; position: absolute; left: -10px; top: 7px; bottom: 7px; width: 1px; background: #E2E8F0; }
+.equipe-recherche__tri svg { width: 15px; height: 15px; }
+.equipe-recherche__tri:hover { background: #EEF2F6; color: #0D2142; }
+.equipe-nb { flex: none; font-size: 13.5px; font-weight: 600; color: #475569; }
+.equipe-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; border: 1px solid #E6EBF1; border-radius: 12px; background: #F5F7FA; }
+.equipe-seg button { height: 32px; border-radius: 8px; padding: 0 12px; font-size: 13.5px; font-weight: 600; color: #475569; white-space: nowrap; }
+.equipe-seg button:hover { color: #0D2142; }
+.equipe-seg button[aria-pressed="true"] { background: #0D2142; color: #fff; font-weight: 700; }
+.equipe-exports { display: inline-flex; gap: 4px; margin-left: auto; padding: 4px; border: 1px solid #E6EBF1; border-radius: 12px; background: #F5F7FA; }
+.equipe-exports button { display: inline-flex; height: 32px; align-items: center; gap: 7px; border-radius: 8px; background: #fff; padding: 0 12px; font-size: 13.5px; font-weight: 600; color: #0D2142; }
+.equipe-exports button svg { width: 15px; height: 15px; color: #059669; }
+.equipe-exports button:first-child svg { color: #475569; }
+.equipe-exports button:hover { background: #F1F5F9; }
+.equipe-exports button.is-plein { background: #0D2142; color: #fff; font-weight: 700; }
+.equipe-exports button.is-plein svg { color: #E8AC4E; }
+.equipe-exports button.is-plein:hover { background: #17325C; }
+
+.equipe-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1279px) { .equipe-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.equipe-vide { grid-column: 1 / -1; border: 1px dashed #CBD5E1; border-radius: 16px; padding: 40px 16px; text-align: center; font-size: 14px; color: #64748B; }
+.equipe-carte { display: flex; min-width: 0; cursor: pointer; flex-direction: column; gap: 12px; border: 1px solid #E6EBF1; border-radius: 16px; background: #fff; padding: 18px 20px 14px; box-shadow: 0 1px 2px rgba(13, 33, 66, .04); transition: border-color .15s, box-shadow .15s; }
+.equipe-carte:hover { border-color: #CBD5E1; box-shadow: 0 12px 28px -18px rgba(13, 33, 66, .4); }
+.equipe-carte.is-choisi { border-color: #E8AC4E; box-shadow: 0 0 0 1px #E8AC4E; }
+.equipe-carte__tete { display: flex; align-items: center; gap: 12px; }
+.equipe-carte__mono { display: grid; width: 46px; height: 46px; flex: none; place-items: center; border-radius: 12px; background: #0D2142; font-size: 15px; font-weight: 800; color: #E8AC4E; }
+.equipe-carte__tete h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 700; color: #0D2142; }
+.equipe-carte__tete p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #64748B; }
+.equipe-carte__statut { display: inline-flex; flex: none; align-items: center; gap: 6px; align-self: flex-start; border: 1px solid; border-radius: 9px; padding: 3px 9px; font-size: 12.5px; font-weight: 700; }
+.equipe-carte__statut i { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+.equipe-carte__case { display: none; align-self: flex-start; padding-top: 4px; }
+.equipe-carte:hover .equipe-carte__case, .equipe-carte.is-choisi .equipe-carte__case { display: block; }
+.equipe-carte__infos { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 10px; border: 1px solid #EEF2F6; border-radius: 12px; background: #F8FAFC; padding: 12px 14px; }
+.equipe-carte__infos dt { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #94A3B8; }
+.equipe-carte__infos dd { margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; color: #0D2142; }
+.equipe-carte__role { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 7px; padding: 3px 9px; font-size: 12.5px; font-weight: 700; vertical-align: middle; }
+.equipe-carte__alerte { border-radius: 8px; background: #FFFBEB; padding: 4px 10px; font-size: 12px; font-weight: 600; color: #B45309; }
+.equipe-carte__pied { display: flex; align-items: center; gap: 8px; border-top: 1px solid #EEF2F6; padding-top: 10px; font-size: 13px; color: #64748B; cursor: default; }
+.equipe-carte__ouvrir { display: inline-flex; flex: none; align-items: center; gap: 5px; border-radius: 8px; padding: 4px 6px; font-size: 13.5px; font-weight: 700; color: #0D2142; }
+.equipe-carte__ouvrir svg { width: 15px; height: 15px; }
+.equipe-carte__ouvrir:hover { background: #F1F5F9; }
+
+/* Équipe : fenêtres plus compactes (contenu à 88 %, la fenêtre garde sa position). */
+.equipe-fenetre > * { zoom: .88; }
+
+/* ===================== Fenêtres Équipe et fiche société : téléphone ===================== */
+@media (max-width: 639px) {
+  .equipe-fenetre > * { zoom: 1; }
+  .equipe-fenetre { max-height: 100dvh !important; }
+}

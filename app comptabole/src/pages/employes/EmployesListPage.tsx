@@ -10,13 +10,22 @@ import {
   MonitorSmartphone,
   MoreHorizontal,
   Pencil,
-  Printer,
   ShieldCheck,
   ListChecks,
   Trash2,
   User,
   X,
+  ArrowUpDown,
+  ArrowUpRight,
+  Clock,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Search,
+  UserCheck,
+  Users,
 } from "lucide-react";
+import { useAuth } from "@/store/auth";
 import { DataTable } from "@/components/data-table/DataTable";
 import { DataTableColumnHeader } from "@/components/data-table/DataTableColumnHeader";
 import { useDataTable } from "@/components/data-table/useDataTable";
@@ -30,7 +39,6 @@ import {
   LedgerWorkSurface,
   OperationalLedgerPage,
   OperationalLedgerFooter,
-  OperationalLedgerToolbar,
   OperationalMobileHeader,
   OperationalMobilePagination,
   OperationalMobileUtility,
@@ -78,6 +86,7 @@ import { AppareilsEmployeDialog } from "@/components/auth/AppareilsConnectes";
 import { api, ApiError } from "@/lib/api";
 import type { EmailEnvoi } from "@/types";
 import { EmployeViewSheet } from "./EmployeViewSheet";
+import { EmployeTableauDialog } from "./EmployeTableauDialog";
 import "../societes/societes-registre.css";
 import { PageHeaderBar } from "@/components/ledger/PageHeaderBar";
 import {
@@ -94,6 +103,80 @@ const TYPES: EmployeType[] = [
   "Gestionnaire de paie",
 ];
 const PERMISSION_TOTAL = Object.keys(PERMISSION_LABELS).length;
+const TRIS: [string, string][] = [["nom", "Collaborateur"], ["perimetre", "Périmètre"], ["taches", "Tâches ouvertes"], ["acces", "Accès"], ["statut", "Statut"]];
+
+const TEINTE_TYPE: Record<string, string> = {
+  Comptable: "bg-[#F1F5F9] text-[#0D2142]",
+  Assistant: "bg-[#E0F2FE] text-[#0369A1]",
+  Stagiaire: "bg-[#ECFDF5] text-[#047857]",
+  "Gestionnaire de paie": "bg-[#F3E8FF] text-[#7E22CE]",
+};
+const PASTILLE_STATUT: Record<Statut, string> = {
+  actif: "border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]",
+  en_attente: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]",
+  inactif: "border-[#E2E8F0] bg-[#F1F5F9] text-[#64748B]",
+};
+
+/** « Mardi 1 Décembre 2026 » : la date du jour, en tête du bandeau. */
+function dateDuJour(): string {
+  return new Date()
+    .toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    .replace(/(^|\s)(\p{L})/gu, (_, espace: string, lettre: string) => espace + lettre.toUpperCase());
+}
+
+/** Carte d'un collaborateur : identité, statut, rôle, dossiers, tâches ouvertes et sociétés suivies. */
+function CarteCollaborateur({ employe: e, societes, taches, choisi, onChoisir, onOuvrir, actions }: {
+  employe: Employe;
+  societes: string;
+  taches: number;
+  choisi: boolean;
+  onChoisir: () => void;
+  onOuvrir: () => void;
+  actions: RowAction[];
+}) {
+  const nb = e.societesAssignees.length;
+  return (
+    <article className={cn("equipe-carte", choisi && "is-choisi")} aria-label={employeNomComplet(e)} onClick={onOuvrir}>
+      <header className="equipe-carte__tete">
+        <span className="equipe-carte__mono" aria-hidden="true">{initials(employeNomComplet(e))}</span>
+        <div className="min-w-0 flex-1">
+          <h3>{employeNomComplet(e)}</h3>
+          <p>{e.email}</p>
+        </div>
+        <span className={cn("equipe-carte__statut", PASTILLE_STATUT[e.statut])}>
+          <i aria-hidden="true" />
+          {STATUT_LABELS[e.statut]}
+        </span>
+        <span onClick={(ev) => ev.stopPropagation()} className="equipe-carte__case">
+          <Checkbox checked={choisi} onCheckedChange={onChoisir} aria-label={`Sélectionner ${employeNomComplet(e)}`} />
+        </span>
+      </header>
+      <dl className="equipe-carte__infos">
+        <div>
+          <dt>Rôle</dt>
+          <dd><span className={cn("equipe-carte__role", TEINTE_TYPE[e.type] ?? "bg-[#F1F5F9] text-[#0D2142]")} title={e.type}>{e.type}</span></dd>
+        </div>
+        <div>
+          <dt>Dossiers</dt>
+          <dd>{nb} société{nb > 1 ? "s" : ""}</dd>
+        </div>
+        <div>
+          <dt>Tâches</dt>
+          <dd className={taches > 0 ? "text-[#C2410C]" : "text-[#94A3B8]"}>{taches > 0 ? `${taches} ouverte${taches > 1 ? "s" : ""}` : "Aucune"}</dd>
+        </div>
+      </dl>
+      {e.doitChangerMotDePasse && <p className="equipe-carte__alerte">Doit changer son mot de passe</p>}
+      <footer className="equipe-carte__pied" onClick={(ev) => ev.stopPropagation()}>
+        <span className="min-w-0 flex-1 truncate" title={societes}>{societes || "Aucune société assignée"}</span>
+        <LedgerRowMenu actions={actions} />
+        <button type="button" className="equipe-carte__ouvrir" onClick={onOuvrir}>
+          Ouvrir
+          <ArrowUpRight aria-hidden="true" />
+        </button>
+      </footer>
+    </article>
+  );
+}
 
 function TeamMonogram({
   employe,
@@ -253,6 +336,7 @@ function MobileCollaboratorRow({
 export function EmployesListPage() {
   const { isAdmin } = usePermissions();
   const rows = useCollaborateurs();
+  const cabinetNom = useAuth((st) => st.session?.cabinetNom ?? "");
   const societes = useSocietes();
   const taches = useTaches();
   const isDataLoading = useData((s) => !s.hydrated);
@@ -262,6 +346,8 @@ export function EmployesListPage() {
   const deleteEmployes = useData((s) => s.deleteEmployes);
   const setEmployeAcces = useData((s) => s.setEmployeAcces);
   const [search, setSearch] = useState("");
+  /** Collaborateur ouvert avec « Ouvrir » : tableau de ses actions. */
+  const [tableauDe, setTableauDe] = useState<Employe | null>(null);
   const [typeFilter, setTypeFilter] = useState("all");
   const [statutFilter, setStatutFilter] = useState("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -437,6 +523,28 @@ export function EmployesListPage() {
     );
     toast.success(`Export ${format.toUpperCase()} généré`);
   }
+  /** La liste affichée en PDF, avec l'en-tête du cabinet. */
+  async function telechargerPdf() {
+    try {
+      const { downloadTablesPdf } = await import("@/lib/pdfTables");
+      await downloadTablesPdf({
+        title: "Collaborateurs du cabinet",
+        sheets: [{
+          name: "Équipe",
+          headerRow: true,
+          rows: [
+            ["Prénom", "Nom", "Identifiant", "Type", "Email", "Statut", "Sociétés", "Tâches ouvertes"],
+            ...exportSource().map((e) => [e.prenom, e.nom, e.identifiant, e.type, e.email, STATUT_LABELS[e.statut], e.societesAssignees.length, openTaskCounts.get(e.id) ?? 0]),
+          ],
+        }],
+        fileName: "equipe.pdf",
+        plain: true,
+      });
+    } catch {
+      toast.error("PDF impossible");
+    }
+  }
+
   function handlePrint() {
     printTable({
       title: "Collaborateurs du cabinet",
@@ -737,74 +845,75 @@ export function EmployesListPage() {
     </LedgerSearchFilter>
   );
 
-  const desktopUtilityMenu = (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="sm" className="shrink-0">
-          <MoreHorizontal className="size-4" />
-          Outils
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>Trier par</DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            {[
-              ["nom", "Collaborateur"],
-              ["perimetre", "Périmètre"],
-              ["taches", "Tâches ouvertes"],
-              ["acces", "Accès"],
-              ["statut", "Statut"],
-            ].map(([id, label]) => (
-              <DropdownMenuItem
-                key={id}
-                onClick={() => table.setSorting([{ id, desc: false }])}
-              >
-                {label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuItem onClick={() => handleExport("csv")}>
-          Exporter CSV
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => handleExport("xlsx")}>
-          Exporter Excel
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handlePrint}>
-          <Printer className="size-4" />
-          Imprimer
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+
 
   return (
     <OperationalLedgerPage
       className={cn(
-        "employes-ledger-page min-w-0 flex-1",
+        "employes-ledger-page entete-module min-w-0 flex-1",
         !mobileSelecting && "ledger-fab-clearance",
         mobileSelecting && "ledger-selection-clearance lg:pb-0",
       )}
     >
-      <div className="reg-bloc">
+      <div className="flex flex-col gap-4">
       <PageHeaderBar
+        presentation="cartes"
         title="Équipe"
         titleId="team-ledger-title"
-        description="Collaborateurs du cabinet"
+        eyebrow={dateDuJour()}
+        eyebrowSuite={`${rows.length} collaborateur${rows.length > 1 ? "s" : ""}${cabinetNom ? ` · cabinet ${cabinetNom}` : ""}`}
+        description="Collaborateurs du cabinet — vue en cartes avec accès direct à la fiche, droits, lien d'accès et appareils connectés."
+        metrics={[
+          { label: "Équipe", value: rows.length, icon: Users },
+          { label: "Actifs", value: rows.filter((x) => x.statut === "actif").length, icon: UserCheck, tone: "success", onSelect: () => setStatutFilter(statutFilter === "actif" ? "all" : "actif"), active: statutFilter === "actif" },
+          { label: "Tâches ouvertes", value: [...openTaskCounts.values()].reduce((t, n) => t + n, 0), icon: Clock, tone: "warning" },
+        ]}
         action={{ label: "Collaborateur", onClick: startCreate }}
+        exerciceSocieteId={null}
       />
 
       <LedgerWorkSurface className="employes-ledger-surface ledger-soft-rows">
       {selectedIds.length === 0 && !mobileSelecting && (
-        <OperationalLedgerToolbar
-          label="Outils du registre des collaborateurs"
-          search={renderSearchFilter()}
-          resultCount={!isDataLoading ? `${filtered.length} collaborateur${filtered.length > 1 ? "s" : ""}` : undefined}
-          tools={<>
-            {desktopUtilityMenu}
-          </>}
-        />
+        <div className="equipe-barre hidden lg:block" role="search" aria-label="Outils du registre des collaborateurs">
+          <div className="equipe-barre__ligne">
+            <div className="equipe-recherche">
+              <span className="equipe-recherche__icone" aria-hidden="true"><Search /></span>
+              <input value={search} onChange={(ev) => setSearch(ev.target.value)} placeholder="Rechercher un collaborateur, un identifiant…" aria-label="Rechercher un collaborateur" />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" className="equipe-recherche__tri">
+                    <ArrowUpDown aria-hidden="true" />
+                    Trier : {TRIS.find(([id]) => id === (table.getState().sorting[0]?.id ?? "nom"))?.[1] ?? "Collaborateur"}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {TRIS.map(([id, label]) => (
+                    <DropdownMenuItem key={id} onClick={() => table.setSorting([{ id, desc: false }])}>{label}</DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            {!isDataLoading && <span className="equipe-nb">{filtered.length} collaborateur{filtered.length > 1 ? "s" : ""}</span>}
+          </div>
+          <div className="equipe-barre__ligne">
+            <div role="group" aria-label="Statut" className="equipe-seg">
+              {([["all", "Tous"], ["actif", "Actifs"], ["en_attente", "En attente"], ["inactif", "Inactifs"]] as const).map(([valeur, nom]) => (
+                <button key={valeur} type="button" aria-pressed={statutFilter === valeur} onClick={() => setStatutFilter(valeur)}>{nom}</button>
+              ))}
+            </div>
+            <div role="group" aria-label="Type de collaborateur" className="equipe-seg">
+              <button type="button" aria-pressed={typeFilter === "all"} onClick={() => setTypeFilter("all")}>Tous les types</button>
+              {TYPES.map((t) => (
+                <button key={t} type="button" aria-pressed={typeFilter === t} onClick={() => setTypeFilter(t)}>{t}</button>
+              ))}
+            </div>
+            <div className="equipe-exports">
+              <button type="button" onClick={() => handleExport("csv")}><FileText aria-hidden="true" />CSV</button>
+              <button type="button" onClick={() => handleExport("xlsx")}><FileSpreadsheet aria-hidden="true" />Excel</button>
+              <button type="button" className="is-plein" onClick={() => void telechargerPdf()}><Download aria-hidden="true" />Télécharger</button>
+            </div>
+          </div>
+        </div>
       )}
       {!mobileSelecting && (
         <OperationalMobileUtility label="Recherche et filtres du registre des collaborateurs">
@@ -928,7 +1037,24 @@ export function EmployesListPage() {
           </div>
         </div>
       )}
-      <div>
+      {selectedIds.length === 0 && !isDataLoading && (
+        <div className="equipe-grille hidden lg:grid">
+          {table.getPrePaginationRowModel().rows.map((r) => r.original).map((e) => (
+            <CarteCollaborateur
+              key={e.id}
+              employe={e}
+              societes={assignmentPreview(e, societyNames)}
+              taches={openTaskCounts.get(e.id) ?? 0}
+              choisi={selectedIds.includes(e.id)}
+              onChoisir={() => toggleSelected(e.id)}
+              onOuvrir={() => setTableauDe(e)}
+              actions={employeMenuActions(e)}
+            />
+          ))}
+          {filtered.length === 0 && <p className="equipe-vide">{emptyMessage}</p>}
+        </div>
+      )}
+      <div className={cn(selectedIds.length === 0 && "lg:hidden")}>
         <DataTable
           className="ledger-work-table bg-transparent [&>div:last-child]:space-y-0"
           desktopDensity="ledger"
@@ -1039,6 +1165,37 @@ export function EmployesListPage() {
               `Droits mis à jour — ${employeNomComplet(e)}`,
             );
         }}
+      />
+      <EmployeTableauDialog
+        open={Boolean(tableauDe)}
+        onOpenChange={(o) => !o && setTableauDe(null)}
+        employe={tableauDe ? rows.find((x) => x.id === tableauDe.id) ?? tableauDe : null}
+        societes={societes}
+        tachesOuvertes={tableauDe ? openTaskCounts.get(tableauDe.id) ?? 0 : 0}
+        onSaveAcces={(id, societesAssignees, permissions) => {
+          setEmployeAcces(id, societesAssignees, permissions);
+          const x = rows.find((entry) => entry.id === id);
+          if (x) logJournal("acces", "employe", `Droits mis à jour — ${employeNomComplet(x)}`);
+        }}
+        demanderLien={async (e) => {
+          try {
+            const r = await api.post<{ emailEnvoi: EmailEnvoi; lienAcces: string; but: "activation" | "reset" }>(`/employes/${e.id}/envoyer-acces`);
+            return { nom: `${e.prenom} ${e.nom}`, lien: r.lienAcces, emailEnvoi: r.emailEnvoi, but: r.but };
+          } catch (err) {
+            toast.error(err instanceof ApiError ? err.message : "Lien d'accès impossible.");
+            return null;
+          }
+        }}
+        onAppareils={isAdmin}
+        onDupliquer={duplicate}
+        onModifier={(e, values) => {
+          const nom = `${values.prenom} ${values.nom}`;
+          updateEmploye(e.id, { ...values, role: isAdmin ? values.role : e.role } as Partial<Employe>);
+          logJournal("modification", "employe", nom);
+          toast.success("Collaborateur modifié", { description: nom });
+        }}
+        peutChangerRole={isAdmin}
+        onSupprimer={isAdmin ? (e) => setToDelete(e) : undefined}
       />
       <EmployeViewSheet
         open={viewOpen}

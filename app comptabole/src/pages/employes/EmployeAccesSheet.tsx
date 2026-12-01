@@ -70,7 +70,7 @@ export function EmployeAccesSheet({ open, onOpenChange, employe, onSave }: Props
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="sm:max-w-md">
+      <SheetContent side="right" className="equipe-fenetre sm:max-w-sm">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-accent" />

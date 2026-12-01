@@ -732,3 +732,58 @@
 .stock-societes__bascule { display: inline-flex; height: 42px; align-items: center; gap: 10px; border: 1px solid #E6EBF1; border-radius: 13px; background: #fff; padding: 0 12px 0 14px; font-size: 13.5px; font-weight: 700; color: #0D2142; }
 .stock-societes__bascule > svg { width: 16px; height: 16px; color: #64748B; }
 .stock-societes__bascule-nb { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; font-weight: 500; color: #64748B; }
+
+/* ===================== Stock : téléphone et tablette ===================== */
+@media (max-width: 1023px) {
+  .stock-entete__actions { min-width: 0; width: 100%; flex-direction: row; flex-wrap: wrap; }
+  .stock-entete__actions > * { flex: 1 1 12rem; }
+  .stock-entete__societe { margin-left: 0; }
+  .stock-filtres__droite { width: 100%; margin-left: 0; }
+  .stock-filtres__chiffres { width: 100%; margin-left: 0; justify-content: flex-start; }
+  .stock-chiffre { align-items: flex-start; }
+  .stock-tout.avec-piece { grid-template-columns: 1fr; }
+}
+@media (max-width: 639px) {
+  .stock-page { gap: 10px; }
+  .stock-filtres__ligne { padding: 12px 12px 0; }
+  .stock-filtres__ligne--situations { padding-bottom: 12px; }
+  .stock-recherche { min-width: 0; flex-basis: 100%; max-width: none; }
+  .stock-seg { flex: 1 1 auto; }
+  .stock-seg button { flex: 1; justify-content: center; padding: 0 8px; }
+  .stock-situations { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .stock-situations button { flex: none; }
+  .stock-exporter { flex: 1; justify-content: center; }
+  .stock-kpis b, .stock-carte-kpi b { font-size: 20px; }
+  .stock-carte-kpi { min-height: 0; }
+  /* Détail d'un lot */
+  .stock-lot { border-radius: 12px; }
+  .stock-lot__tete { padding: 10px 12px; }
+  .stock-lot__titre { flex-basis: 100%; order: 1; }
+  .stock-lot__retour { order: 0; }
+  .stock-lot__nav { order: 0; margin-left: auto; }
+  .stock-lot__onglets { order: 2; width: 100%; }
+  .stock-lot__onglets button { flex: 1 1 auto; justify-content: center; }
+  .stock-lot__corbeille { order: 0; }
+  .stock-lot__corps { padding: 12px 10px; }
+  .stock-carte__tete { padding: 10px 12px; }
+  .stock-carte__actions { width: 100%; }
+  .stock-carte__infos { grid-template-columns: 1fr 1fr; padding: 10px 12px; }
+  .stock-produits { display: block; overflow-x: auto; white-space: nowrap; }
+  .stock-douane__principal { padding-right: 0; border-right: 0; }
+  .stock-douane__tiers { grid-template-columns: 1fr; }
+  .stock-bilan { padding: 12px; }
+  .stock-bilan__actions { width: 100%; }
+  .stock-bilan__actions > * { flex: 1; justify-content: center; }
+  /* Modification sur place */
+  .stock-ed__champs, .stock-ed__champs--douane, .stock-tout__champs { grid-template-columns: 1fr; }
+  .stock-ed__lignes { display: block; overflow-x: auto; white-space: nowrap; }
+  .stock-ed__lignes td:first-child input { min-width: 180px; }
+  .stock-ed__pied .stock-ed__actions { margin-left: 0; width: 100%; }
+  .stock-ed__note { flex-basis: 100%; }
+  .stock-tout__bandeau p { flex-basis: 100%; }
+  /* Toutes les sociétés */
+  .stock-societes__barre { padding: 10px 12px; }
+  .stock-societes__recherche { min-width: 0; flex-basis: 100%; }
+  .stock-societes__bascule { width: 100%; justify-content: space-between; }
+  .stock-societes__bascule > :last-child { margin-left: auto; }
+}

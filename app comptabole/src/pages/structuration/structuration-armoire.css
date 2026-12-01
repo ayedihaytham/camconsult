@@ -475,3 +475,22 @@
 .struct-filtres__fin > * { width: 100% !important; min-width: 0; justify-content: center; }
 .struct-filtres__fin .struct-filtre { justify-content: space-between; }
 @media (max-width: 639px) { .struct-filtres__fin { grid-auto-flow: row; } }
+
+/* ===================== Structuration (Documents) : téléphone ===================== */
+@media (max-width: 639px) {
+  .struct-ctx .struct-ctx__champs { flex-wrap: wrap; width: 100%; }
+  .struct-filtres { padding: 10px 12px; }
+  .struct-recherche { max-width: none; flex-basis: 100%; }
+  .struct-segment { width: 100%; }
+  .struct-segment button { flex: 1; }
+  .struct-contenu { padding: 12px; }
+  .struct-ariane__pas { font-size: 12.5px; }
+  .struct-actions-barre { padding: 8px; }
+  .struct-actions-barre__sep { display: none; }
+  .struct-actions-barre .struct-btn { flex: 1 1 auto; justify-content: center; }
+  .struct-actions-barre__presse { margin-left: 0; width: 100%; }
+  .struct-tiroir { padding: 12px; }
+  .struct-depot p { flex-basis: 100%; }
+  .struct-ligne { padding: 9px 12px; }
+  .struct-selection { padding: 0; }
+}

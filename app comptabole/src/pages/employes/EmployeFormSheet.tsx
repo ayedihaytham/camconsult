@@ -58,6 +58,8 @@ const schema = z.object({
 
 // Le mot de passe n'est plus saisi ici : la personne le choisit elle-même par un lien d'activation.
 const editSchema = schema;
+/** Règles de validation du collaborateur, partagées avec l'onglet « Modifier » de sa fenêtre. */
+export const employeSchema = schema;
 
 export type EmployeFormValues = z.infer<typeof schema>;
 
@@ -144,7 +146,7 @@ export function EmployeFormSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="sm:max-w-lg">
+      <SheetContent side="right" className="equipe-fenetre sm:max-w-md">
         <SheetHeader>
           <SheetTitle>
             {isEdit ? "Modifier le collaborateur" : "Ajouter un collaborateur"}

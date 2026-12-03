@@ -2,35 +2,27 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
+  BookText,
+  Building2,
   Check,
   CheckCircle2,
-  ChevronDown,
-  Download,
+  CircleAlert,
+  CircleCheck,
+  Clock3,
+  FileSpreadsheet,
   FileText,
   Pencil,
+  Plus,
   Printer,
+  Search,
   Trash2,
   Upload,
   X,
 } from "lucide-react";
-import { LedgerSegmented } from "@/components/ledger/LedgerSegmented";
-import { SignatureLedgerBanner } from "@/components/ledger/SignatureLedgerBanner";
-import {
-  LedgerWorkSurface,
-  OperationalContentHeader,
-  OperationalLedgerToolbar,
-  OperationalMobileUtility,
-} from "@/components/ledger/OperationalLedgerLayout";
+import { PageHeaderBar } from "@/components/ledger/PageHeaderBar";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { AmountInput } from "@/components/common/AmountInput";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -63,6 +55,9 @@ import { useSocieteById } from "@/store/data";
 import { useSoucheCheques, type SoucheChequeInput } from "@/store/soucheCheques";
 import type { SoucheCheque, SoucheChequeDevise } from "@/types";
 import { SoucheChequeImportDialog } from "./SoucheChequeImportDialog";
+import "../stock/stock-page.css";
+import "../coursChange/cours-change.css";
+import "./souche-cheques.css";
 
 type Vue = "tous" | "a_debiter" | "debites";
 
@@ -394,57 +389,70 @@ export function SoucheChequesSocietePage() {
   const busyAny = busy !== null;
 
   return (
-    <div className="min-w-0">
+    <div className="stock-page entete-module souche-page min-w-0">
       <h1 className="sr-only">{`Souche de chèques — ${societeNom}`}</h1>
 
-      <SignatureLedgerBanner
-        icon={FileText}
-        className="mb-0 sm:mb-2"
-        eyebrow="Comptabilité · Financial Ledger"
+      <PageHeaderBar
+        presentation="cartes"
+        className="cours-entete"
         title={societeNom}
+        eyebrow="Souche de chèques"
+        eyebrowSuite="Comptabilité · banque"
         description="Chèques émis, montants et statut de débit — le reste à débiter est calculé par devise (TND, EUR, USD)."
         metrics={[
-          { label: "Chèques", value: list.length },
-          { label: "À débiter", value: nbADebiter, tone: nbADebiter > 0 ? "warning" : "default" },
-          { label: "En attente (> 30 j)", value: enAttente.length, tone: enAttente.length > 0 ? "destructive" : "default" },
+          { label: "Chèques", value: list.length, icon: BookText },
+          { label: "À débiter", value: nbADebiter, icon: Clock3, tone: nbADebiter > 0 ? "warning" : "default" },
+          { label: `En attente (> ${SEUIL_ATTENTE_JOURS} j)`, value: enAttente.length, icon: CircleAlert, tone: enAttente.length > 0 ? "destructive" : "default" },
         ]}
-        action={{ label: "Nouveau chèque", onClick: startNew }}
+        actions={
+          <div className="cours-entete__actions">
+            <button type="button" className="cours-entete__coller" onClick={() => setImportOpen(true)}>
+              <Upload aria-hidden="true" />
+              Importer
+            </button>
+            <button type="button" className="cours-entete__ajouter" onClick={startNew} disabled={isEditing}>
+              <Plus aria-hidden="true" />
+              Nouveau chèque
+            </button>
+          </div>
+        }
+        exerciceSocieteId={societeId}
       />
 
       {totaux.length > 0 && (
-        <dl className="mt-3 grid grid-cols-1 divide-y divide-border border-y border-border bg-muted/35 sm:grid-cols-2 lg:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <section className="souche-cartes" aria-label="Reste à débiter">
           {totaux.map((t) => (
-            <div key={t.devise} className="flex items-center justify-between gap-3 px-3 py-2.5">
-              <dt className="text-xs text-muted-foreground">
-                Reste à débiter ({t.devise})
-                <span className="block text-[0.65rem]">
-                  {t.nb} chèque(s) · moyenne {fmtMontant(t.moyenEmis)}
-                </span>
-              </dt>
-              <dd className={cn("font-mono text-sm font-semibold tabular-nums", t.restant > 0.0005 ? "text-warning" : "text-foreground")}>
-                {fmtMontant(t.restant)}
-              </dd>
+            <div key={t.devise} className="stock-carte-kpi souche-carte">
+              <span className={cn("stock-carte-kpi__icone", t.restant > 0.0005 ? "is-or" : "is-ok")} aria-hidden="true">
+                {t.restant > 0.0005 ? <Clock3 /> : <CircleCheck />}
+              </span>
+              <p>Reste à débiter ({t.devise})</p>
+              <b className={t.restant > 0.0005 ? "souche-carte__reste" : undefined}>
+                {fmtMontant(t.restant)} <small>{t.devise}</small>
+              </b>
+              <span className="stock-carte-kpi__pied">{t.nb} chèque{t.nb > 1 ? "s" : ""} · moyenne {fmtMontant(t.moyenEmis)}</span>
             </div>
           ))}
-          <div className="flex items-center justify-between gap-3 px-3 py-2.5">
-            <dt className="text-xs text-muted-foreground">
-              Chèques en attente
-              <span className="block text-[0.65rem]">Émis depuis plus de {SEUIL_ATTENTE_JOURS} jours</span>
-            </dt>
-            <dd className={cn("font-mono text-sm font-semibold tabular-nums", enAttente.length > 0 ? "text-warning" : "text-foreground")}>
-              {enAttente.length}
-            </dd>
+          <div className={cn("stock-carte-kpi souche-carte", enAttente.length > 0 && "is-alerte")}>
+            <span className={cn("stock-carte-kpi__icone", enAttente.length > 0 ? "is-alerte" : "is-ok")} aria-hidden="true">
+              {enAttente.length > 0 ? <CircleAlert /> : <CircleCheck />}
+            </span>
+            <p>Chèques en attente</p>
+            <b>{enAttente.length}</b>
+            <span className="stock-carte-kpi__pied">Émis depuis plus de {SEUIL_ATTENTE_JOURS} jours</span>
           </div>
-        </dl>
+        </section>
       )}
 
       {nbBanques > 1 && (
-        <div className="mt-3 min-w-0">
-          <p className="mb-1 text-[0.66rem] font-bold uppercase tracking-wide text-muted-foreground">
-            Reste à débiter par banque
-          </p>
-          <div className="overflow-visible border-y border-border/80 bg-transparent">
-            <Table>
+        <section className="cours-carte souche-banques" aria-label="Reste à débiter par banque">
+          <div className="souche-carte-titre">
+            <Building2 aria-hidden="true" />
+            <h2>Reste à débiter par banque</h2>
+            <span>{nbBanques} banques</span>
+          </div>
+          <div className="overflow-x-auto">
+            <Table className="souche-table">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Banque</TableHead>
@@ -457,20 +465,11 @@ export function SoucheChequesSocietePage() {
               <TableBody>
                 {parBanque.map((t) => (
                   <TableRow key={`${t.banque}-${t.devise}`}>
-                    <TableCell className="text-foreground">{t.banque}</TableCell>
+                    <TableCell><span className="souche-banque">{t.banque}</span></TableCell>
                     <TableCell className="text-muted-foreground">{t.devise}</TableCell>
-                    <TableCell className="whitespace-nowrap text-right tabular-nums text-muted-foreground">
-                      {fmtMontant(t.emis)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-right tabular-nums text-muted-foreground">
-                      {fmtMontant(t.debite)}
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        "whitespace-nowrap text-right font-semibold tabular-nums",
-                        t.restant > 0.0005 && "text-destructive",
-                      )}
-                    >
+                    <TableCell className="souche-num whitespace-nowrap text-right text-muted-foreground">{fmtMontant(t.emis)}</TableCell>
+                    <TableCell className="souche-num whitespace-nowrap text-right text-muted-foreground">{fmtMontant(t.debite)}</TableCell>
+                    <TableCell className={cn("souche-num whitespace-nowrap text-right font-bold", t.restant > 0.0005 ? "text-[#B8862F]" : "text-[#0D2142]")}>
                       {fmtMontant(t.restant)}
                     </TableCell>
                   </TableRow>
@@ -478,112 +477,66 @@ export function SoucheChequesSocietePage() {
               </TableBody>
             </Table>
           </div>
-        </div>
+        </section>
       )}
 
-      <LedgerWorkSurface className="mt-3">
-        <div data-tour="cheques-filters" className="px-3">
-          <LedgerSegmented<Vue>
-            value={vue}
-            onChange={setVue}
-            ariaLabel="Filtrer par statut"
-            options={[
-              { value: "tous", label: `Tous (${list.length})` },
-              { value: "a_debiter", label: `À débiter (${nbADebiter})` },
-              { value: "debites", label: `Débités (${list.length - nbADebiter})` },
-            ]}
-          />
-        </div>
-        <OperationalLedgerToolbar
-          label="Recherche des chèques"
-          search={
-            <Input
-              value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Rechercher (n°, bénéficiaire, banque, motif)…"
-              className="h-9"
-            />
-          }
-          tools={
-            <>
-              <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
-                <Upload className="h-4 w-4" />
-                Importer
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" disabled={busyAny || list.length === 0}>
-                    Outils
-                    <ChevronDown className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => void exportPdf()}>
-                    <FileText className="h-4 w-4" /> Enregistrer PDF
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void exportExcel()}>
-                    <Download className="h-4 w-4" /> Excel
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void imprimer()}>
-                    <Printer className="h-4 w-4" /> Imprimer
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
-          }
-        />
-        <OperationalMobileUtility label="Recherche des chèques">
-          <div className="flex flex-col gap-2">
-            <Input
-              value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Rechercher (n°, bénéficiaire, banque, motif)…"
-              className="h-9"
-            />
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" className="flex-1" onClick={() => setImportOpen(true)}>
-                <Upload className="h-4 w-4" />
-                Importer
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="flex-1" disabled={busyAny || list.length === 0}>
-                    Outils
-                    <ChevronDown className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => void exportPdf()}>
-                    <FileText className="h-4 w-4" /> Enregistrer PDF
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void exportExcel()}>
-                    <Download className="h-4 w-4" /> Excel
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void imprimer()}>
-                    <Printer className="h-4 w-4" /> Imprimer
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+      <section className="cours-carte souche-registre" aria-label="Registre des chèques">
+        <div className="cours-barre souche-barre">
+          <div data-tour="cheques-filters" className="souche-barre__filtres">
+            <div role="group" aria-label="Filtrer par statut" className="cours-seg cours-seg--base">
+              {([
+                ["tous", `Tous · ${list.length}`],
+                ["a_debiter", `À débiter · ${nbADebiter}`],
+                ["debites", `Débités · ${list.length - nbADebiter}`],
+              ] as const).map(([v, libelle]) => (
+                <button key={v} type="button" aria-pressed={vue === v} onClick={() => setVue(v)}>{libelle}</button>
+              ))}
             </div>
+            <label className="souche-recherche">
+              <span className="sr-only">Recherche des chèques</span>
+              <Search aria-hidden="true" />
+              <input
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                placeholder="Rechercher (n°, bénéficiaire, banque, motif)…"
+              />
+              {recherche && (
+                <button type="button" aria-label="Effacer la recherche" onClick={() => setRecherche("")}>
+                  <X aria-hidden="true" />
+                </button>
+              )}
+            </label>
           </div>
-        </OperationalMobileUtility>
-        <OperationalContentHeader>
-          <div className="flex min-w-0 items-baseline gap-3">
-            <h2 className="shrink-0 text-[10px] font-extrabold uppercase tracking-[0.11em] text-primary">Registre des chèques</h2>
-            <p className="hidden truncate text-[11px] text-muted-foreground md:block">Banque, montant et statut de débit</p>
+          <div className="cours-exports souche-exports">
+            <button type="button" disabled={busyAny || list.length === 0} onClick={() => void exportExcel()}>
+              <FileSpreadsheet aria-hidden="true" />
+              Excel
+            </button>
+            <button type="button" disabled={busyAny || list.length === 0} onClick={() => void exportPdf()}>
+              <FileText aria-hidden="true" />
+              PDF
+            </button>
+            <button type="button" disabled={busyAny || list.length === 0} onClick={() => void imprimer()}>
+              <Printer aria-hidden="true" />
+              Imprimer
+            </button>
           </div>
-          {!loading && <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">{visibles.length} chèque{visibles.length === 1 ? "" : "s"} visible{visibles.length === 1 ? "" : "s"}</span>}
-        </OperationalContentHeader>
+        </div>
 
         {!showTable ? (
-          <div className="border-b border-border/80 px-4 py-5">
-            <p className="text-sm text-muted-foreground">
-              {loading ? "Chargement…" : list.length === 0 ? "Aucun chèque." : "Aucun chèque ne correspond à ce filtre."}
-            </p>
+          <div className="souche-vide">
+            <span aria-hidden="true"><BookText /></span>
+            <p>{loading ? "Chargement…" : list.length === 0 ? "Aucun chèque." : "Aucun chèque ne correspond à ce filtre."}</p>
+            {!loading && list.length === 0 && (
+              <button type="button" className="cours-entete__ajouter" onClick={startNew}>
+                <Plus aria-hidden="true" />
+                Nouveau chèque
+              </button>
+            )}
           </div>
         ) : (
           <div data-tour="cheques-register" className="overflow-x-auto">
-            <Table>
+            <Table className="souche-table souche-table--registre">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Banque</TableHead>
@@ -613,29 +566,28 @@ export function SoucheChequesSocietePage() {
                     />
                   ) : (
                     <TableRow key={l.id} className={cn(isEditing && "opacity-60")}>
-                      <TableCell className="text-foreground">{l.banque || "—"}</TableCell>
-                      <TableCell className="font-mono text-xs">{l.numCheque || "—"}</TableCell>
+                      <TableCell>{l.banque ? <span className="souche-banque">{l.banque}</span> : "—"}</TableCell>
+                      <TableCell className="souche-num font-semibold text-[#0D2142]">{l.numCheque || "—"}</TableCell>
                       <TableCell className="whitespace-nowrap text-muted-foreground">
                         {fmtDate(l.dateEmission) || "—"}
                         {!l.debite && jours !== null && (
-                          <span className={cn("ml-1.5 text-[11px]", attente ? "font-semibold text-amber-600" : "text-muted-foreground/70")}>
-                            · {jours} j
-                          </span>
+                          <span className={cn("souche-jours", attente && "is-attente")}>{jours} j</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-foreground">{l.beneficiaire || "—"}</TableCell>
+                      <TableCell className="font-semibold text-[#0D2142]">{l.beneficiaire || "—"}</TableCell>
                       <TableCell className="text-muted-foreground">{l.motif || "—"}</TableCell>
-                      <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">
-                        {fmtMontant(l.montant)} <span className="text-xs font-normal text-muted-foreground">{l.devise}</span>
+                      <TableCell className="souche-num whitespace-nowrap text-right font-bold text-[#0D2142]">
+                        {fmtMontant(l.montant)} <span className="text-xs font-medium text-muted-foreground">{l.devise}</span>
                       </TableCell>
                       <TableCell>
                         {l.debite ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Oui
+                          <span className="souche-statut is-debite">
+                            <CheckCircle2 aria-hidden="true" />
+                            Débité
                           </span>
                         ) : (
                           <button
+                            type="button"
                             title={
                               attente
                                 ? `Émis il y a ${jours} jours, toujours non débité — marquer comme débité aujourd'hui`
@@ -643,37 +595,20 @@ export function SoucheChequesSocietePage() {
                             }
                             disabled={isEditing}
                             onClick={() => marquerDebite(l)}
-                            className={cn(
-                              "inline-flex items-center gap-1 rounded-[5px] border px-1.5 py-0.5 text-xs transition-colors hover:border-success hover:text-success disabled:pointer-events-none",
-                              attente
-                                ? "border-amber-300 bg-amber-50 text-amber-700"
-                                : "border-border text-muted-foreground",
-                            )}
+                            className={cn("souche-statut is-bouton", attente && "is-attente")}
                           >
                             Non · marquer débité
                           </button>
                         )}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">
-                        {fmtDate(l.dateDebit) || "—"}
-                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">{fmtDate(l.dateDebit) || "—"}</TableCell>
                       <TableCell>
-                        <div className="flex gap-0.5">
-                          <button
-                            aria-label="Modifier"
-                            disabled={isEditing}
-                            onClick={() => startEdit(l)}
-                            className="flex h-[26px] w-[26px] items-center justify-center rounded-[5px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
+                        <div className="souche-actions">
+                          <button aria-label="Modifier" disabled={isEditing} onClick={() => startEdit(l)}>
+                            <Pencil aria-hidden="true" />
                           </button>
-                          <button
-                            aria-label="Supprimer"
-                            disabled={isEditing}
-                            onClick={() => setToDelete(l)}
-                            className="flex h-[26px] w-[26px] items-center justify-center rounded-[5px] text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:pointer-events-none"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
+                          <button aria-label="Supprimer" className="is-suppr" disabled={isEditing} onClick={() => setToDelete(l)}>
+                            <Trash2 aria-hidden="true" />
                           </button>
                         </div>
                       </TableCell>
@@ -695,11 +630,20 @@ export function SoucheChequesSocietePage() {
           </div>
         )}
         {showTable && (
-          <div className="operational-ledger-footer">
-            {visibles.length} chèque{visibles.length === 1 ? "" : "s"}
+          <div className="cours-pied souche-pied">
+            <p>
+              <Clock3 aria-hidden="true" />
+              {visibles.length} chèque{visibles.length === 1 ? "" : "s"} visible{visibles.length === 1 ? "" : "s"} · les exports reprennent ce qui est affiché (filtres compris).
+            </p>
+            {!isEditing && (
+              <button type="button" className="souche-ajout-ligne" onClick={startNew}>
+                <Plus aria-hidden="true" />
+                Ajouter un chèque
+              </button>
+            )}
           </div>
         )}
-      </LedgerWorkSurface>
+      </section>
 
       <SoucheChequeImportDialog open={importOpen} onOpenChange={setImportOpen} societeId={societeId} />
 

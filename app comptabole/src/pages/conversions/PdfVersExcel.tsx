@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CONVERSIONS_MOCK_ACTIF, fichiersPdfDemo } from "@/mocks/conversions"; // [mock]
-import { FlaskConical } from "lucide-react"; // [mock]
 import { toast } from "sonner";
-import { CheckCircle2, ChevronDown, Copy, Download, FileSpreadsheet, FileText, LoaderCircle, RotateCcw, TriangleAlert, X } from "lucide-react";
-import { LedgerSheet } from "@/components/ledger/LedgerSheet";
-import { LedgerSegmented } from "@/components/ledger/LedgerSegmented";
+import { CheckCircle2, ChevronDown, Columns2, Copy, Download, FileSpreadsheet, FileText, LoaderCircle, Printer, RotateCcw, TriangleAlert, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -24,8 +21,8 @@ import { detailPourCopie, diagnostic, diagnostiquerErreurPdf, type DiagnosticCon
 import { lirePdfParOcr, relireMontantsParColonnes } from "@/lib/ocrPdf";
 import { cn } from "@/lib/utils";
 import { TelechargerTout } from "./TelechargerTout";
-import { EtapeEntete } from "./EtapeEntete";
 import { ZoneDepot } from "./ZoneDepot";
+import { ConversionVide, ID_ENTREE_FICHIERS } from "./ConversionVide";
 import { ColonnesDialog } from "./ColonnesDialog";
 import { useIdentiteCabinet } from "./useIdentiteCabinet";
 import type { StatsConversion } from "./types";
@@ -62,7 +59,7 @@ function ecartDeControle(pages: PdfTextItem[][]): number | null {
 /** Conversion PDF vers Excel ou texte : lecture du texte du PDF dans le navigateur, reconstruction des lignes et
  * colonnes d'après la position du texte, puis export .xlsx ou .txt. Un PDF scanné (image) n'a pas de texte : il
  * est refusé avec un message clair plutôt que converti en classeur vide. */
-export function PdfVersExcel({ onStats }: { onStats: (s: StatsConversion) => void }) {
+export function PdfVersExcel({ onStats, demandeDemo = 0, demandeVider = 0 }: { onStats: (s: StatsConversion) => void; /** Incrémenté par le bouton « Démonstration » de la page. */ demandeDemo?: number; /** Incrémenté par le bouton « Vider » de la page. */ demandeVider?: number }) {
   const [items, setItems] = useState<PdfItem[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeSheet, setActiveSheet] = useState(0);
@@ -82,6 +79,7 @@ export function PdfVersExcel({ onStats }: { onStats: (s: StatsConversion) => voi
   const occupe = items.some((i) => i.status === "cours");
 
   // Les adresses temporaires des PDF d'origine vivent tant que la page est ouverte, puis sont libérées.
+  const apercuPdf = useRef<HTMLIFrameElement>(null);
   const urlsRef = useRef<string[]>([]);
   useEffect(() => {
     const urls = urlsRef.current;
@@ -105,6 +103,29 @@ export function PdfVersExcel({ onStats }: { onStats: (s: StatsConversion) => voi
   /** Version texte du relevé converti : les écritures (deux lignes par mouvement), recalculée quand le tableau ou le compte change. */
   const ecritures = useMemo(() => (tableauSeul && feuilles[0] ? ecrituresDepuisReleve(feuilles[0].rows, compte.trim() || COMPTE_BANQUE) : null), [tableauSeul, feuilles, compte]);
   const ecrituresTexte = useMemo(() => (ecritures ? texteEcritures(ecritures) : null), [ecritures]);
+
+  // [mock] Fichiers fictifs de démonstration (développement seulement).
+  function chargerDemo() {
+    if (!CONVERSIONS_MOCK_ACTIF || occupe) return;
+    void fichiersPdfDemo().then((f) => convertir(f));
+  }
+  const derniereDemande = useRef(demandeDemo);
+  useEffect(() => {
+    if (demandeDemo === derniereDemande.current) return;
+    derniereDemande.current = demandeDemo;
+    chargerDemo();
+    // chargerDemo change à chaque rendu : seule la demande compte.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demandeDemo]);
+
+  // « Vider » de la barre de la page : la file est remise à zéro.
+  const derniereVidange = useRef(demandeVider);
+  useEffect(() => {
+    if (demandeVider === derniereVidange.current) return;
+    derniereVidange.current = demandeVider;
+    setItems([]);
+    setActiveId(null);
+  }, [demandeVider]);
 
   async function convertir(fichiers: File[]) {
     const nouveaux: PdfItem[] = fichiers.map((file) => ({
@@ -241,260 +262,318 @@ export function PdfVersExcel({ onStats }: { onStats: (s: StatsConversion) => voi
     download(new Blob([texteEcritures(lignes)], { type: "text/plain;charset=utf-8" }), `${item.baseName}-ecritures.txt`);
   }
 
-  return (
-    <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-stretch">
-      <div className="grid min-w-0 gap-4 lg:grid-rows-[auto_1fr]">
-        <LedgerSheet>
-          <EtapeEntete numero={1} titre="Déposer les fichiers" aide="Tous les PDF sont acceptés : le texte est lu directement, et un PDF scanné ou photographié est lu par reconnaissance de caractères (à vérifier)." />
-          <div className="p-[18px]">
-            <ZoneDepot accept=".pdf,application/pdf" extensions={["pdf"]} types=".pdf" compact={items.length > 0} occupe={occupe} libelleOccupe="Lecture en cours…" onFiles={(f) => void convertir(f)} />
-            {/* [mock] Fichiers fictifs pour tester (développement seulement). */}
-            {CONVERSIONS_MOCK_ACTIF && items.length === 0 && (
-              <button type="button" disabled={occupe} onClick={() => void fichiersPdfDemo().then((f) => convertir(f))} className="mt-3 inline-flex h-9 items-center gap-2 rounded-[10px] border border-dashed border-[#CBD5E1] bg-white px-3.5 text-[13px] font-semibold text-[#0D2142] hover:border-[#B8862F] hover:bg-[#FFFBF2] disabled:opacity-50">
-                <FlaskConical className="size-4 text-[#B8862F]" aria-hidden="true" />
-                Fichiers de démonstration
-              </button>
-            )}
-          </div>
-        {items.length > 0 && (
-          <div className="conv-file border-t border-border">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-[18px] py-3">
-              <h2 className="text-[0.86rem] font-bold text-foreground">File de conversion <span className="font-normal text-muted-foreground">· {items.length}</span></h2>
-            </div>
-            <ul className="divide-y divide-border">
-              {items.map((item) => (
-                <li key={item.id}>
-                  <div
-                    role={item.status === "ok" ? "button" : undefined}
-                    tabIndex={item.status === "ok" ? 0 : undefined}
-                    onClick={() => { if (item.status === "ok") { setActiveId(item.id); setActiveSheet(0); } }}
-                    onKeyDown={(e) => { if (item.status === "ok" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setActiveId(item.id); setActiveSheet(0); } }}
-                    className={cn("flex flex-wrap items-center gap-3 border-l-4 px-[18px] py-2.5", item.status === "ok" ? "cursor-pointer border-l-success hover:bg-accent/10" : item.status === "erreur" ? "border-l-destructive" : "border-l-accent", activeId === item.id && "bg-accent/15")}
-                  >
-                    {item.status === "ok" ? <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" /> : item.status === "erreur" ? <TriangleAlert className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" /> : <LoaderCircle className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" />}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
-                      <p className={cn("text-xs", item.status === "erreur" ? "text-destructive" : item.ocr ? "font-medium text-foreground" : "text-muted-foreground")}>{item.detail}</p>
-                    </div>
-                    {item.status === "ok" && (
-                      <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); telechargerEcritures(item); }}>
-                          <FileText className="h-3.5 w-3.5" /> Écritures (.txt)
-                        </Button>
-                        <Button type="button" variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); telechargerTexte(item); }}>
-                          <FileText className="h-3.5 w-3.5" /> Texte brut (.txt)
-                        </Button>
-                        <Button type="button" variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); void telechargerPdf(item); }}>
-                          <Download className="h-3.5 w-3.5" /> Télécharger le PDF
-                        </Button>
-                        <Button type="button" variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); void telecharger(item); }}>
-                          <FileSpreadsheet className="h-3.5 w-3.5" /> Télécharger l'Excel
-                        </Button>
-                      </div>
-                    )}
-                    {item.status === "erreur" && item.diagnostic && (
-                      <Button type="button" variant="ghost" size="sm" aria-expanded={!replies.includes(item.id)} onClick={(e) => { e.stopPropagation(); setReplies((r) => (r.includes(item.id) ? r.filter((x) => x !== item.id) : [...r, item.id])); }}>
-                        {replies.includes(item.id) ? "Voir le problème" : "Masquer le problème"}
-                        <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", !replies.includes(item.id) && "rotate-180")} aria-hidden="true" />
-                      </Button>
-                    )}
-                    {item.status === "erreur" && (
-                      <Button type="button" variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); reessayer(item); }}>
-                        <RotateCcw className="h-3.5 w-3.5" /> Réessayer
-                      </Button>
-                    )}
-                    <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={`Retirer ${item.name}`} onClick={(e) => { e.stopPropagation(); retirer(item.id); }}>
-                      <X className="h-4 w-4" />
-                    </Button>
-                    {item.status === "erreur" && item.diagnostic && !replies.includes(item.id) && (
-                      <div className="grid basis-full gap-3 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-xs sm:ml-7 sm:basis-[calc(100%-1.75rem)]" onClick={(e) => e.stopPropagation()}>
-                        <div>
-                          <p className="font-semibold text-foreground">Cause</p>
-                          <p className="mt-0.5 text-muted-foreground">{item.diagnostic.cause}</p>
-                        </div>
-                        <div>
-                          <p className="font-semibold text-foreground">Que faire</p>
-                          <ol className="mt-0.5 list-decimal space-y-1 pl-4 text-muted-foreground">{item.diagnostic.solutions.map((solution) => <li key={solution}>{solution}</li>)}</ol>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          <Button type="button" variant="outline" size="sm" onClick={() => void copierDetail(item)}>
-                            <Copy className="h-3.5 w-3.5" /> Copier le détail
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        </LedgerSheet>
+  if (items.length === 0) {
+    return (
+      <ConversionVide
+        accept=".pdf,application/pdf"
+        extensions={["pdf"]}
+        types=".pdf"
+        occupe={occupe}
+        libelleOccupe="Lecture en cours…"
+        onFiles={(f) => void convertir(f)}
+        onDemo={CONVERSIONS_MOCK_ACTIF ? chargerDemo : undefined}
+      />
+    );
+  }
 
-        <LedgerSheet>
-          <EtapeEntete numero={2} titre="Options de l'Excel" aide="Ce qui est repris dans le classeur produit." />
-          <div className="grid gap-4 p-[18px] text-sm">
-            <label className="flex cursor-pointer items-start gap-2.5">
-              <Checkbox checked={tableauSeul} onCheckedChange={(c) => setTableauSeul(Boolean(c))} className="mt-0.5" />
-              <span>Tableaux seulement<span className="block text-xs text-muted-foreground">Seul le nécessaire est converti : les lignes du tableau (mouvements d'un relevé, balance, état). Titres, adresses, en-têtes et pieds de page sont écartés.</span></span>
-            </label>
-            {active && tableauSeul && (
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <Button type="button" variant="outline" size="sm" onClick={() => setColonnesOuvert(true)}>
-                  Indiquer les colonnes
-                </Button>
-                {colonnesActive ? (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setColonnesParId((c) => Object.fromEntries(Object.entries(c).filter(([id]) => id !== active.id)))}>
-                    Revenir à la lecture automatique
-                  </Button>
-                ) : (
-                  <span className="text-muted-foreground">Une colonne mal rangée ou un en-tête non reconnu ? Indiquez ce que contient chaque colonne.</span>
+  const pretsListe = items.filter((i) => i.status === "ok");
+  const cellule = (v: unknown) => (typeof v === "number" ? v.toLocaleString("fr-FR", { maximumFractionDigits: 6 }) : String(v ?? ""));
+  const entete = feuille?.headerRow ? feuille.rows[0] ?? [] : null;
+  const lignesApercu = feuille ? (feuille.headerRow ? feuille.rows.slice(1) : feuille.rows) : [];
+  const nbColonnes = feuille ? Math.max(0, ...feuille.rows.map((r) => r.length)) : 0;
+  const controleOk = controle ? controle.rows.slice(1).every((l) => l[4] === "OK") : false;
+
+  return (
+    <div className="conv-vide">
+      <section className="conv-carte" aria-labelledby="conv-depot-titre">
+        <header className="conv-carte__tete">
+          <h2 id="conv-depot-titre">Dépôt &amp; File de conversion</h2>
+          <span className="conv-carte__sous">{pluriel(items.length, "document")} · suppression automatique à la fermeture</span>
+          <code className="conv-carte__types">.pdf</code>
+        </header>
+        <ul className="conv-fichiers">
+          <li>
+            <ZoneDepot accept=".pdf,application/pdf" extensions={["pdf"]} types=".pdf" tuile occupe={occupe} libelleOccupe="Lecture en cours…" onFiles={(f) => void convertir(f)} inputId={ID_ENTREE_FICHIERS} />
+          </li>
+          {items.map((item) => (
+            <li key={item.id}>
+              <div
+                role={item.status === "ok" ? "button" : undefined}
+                tabIndex={item.status === "ok" ? 0 : undefined}
+                aria-pressed={item.status === "ok" ? activeId === item.id : undefined}
+                onClick={() => { if (item.status === "ok") { setActiveId(item.id); setActiveSheet(0); } }}
+                onKeyDown={(e) => { if (item.status === "ok" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setActiveId(item.id); setActiveSheet(0); } }}
+                className={cn("conv-fichier", item.status === "ok" && "is-pret", item.status === "erreur" && "is-erreur", activeId === item.id && item.status === "ok" && "is-actif")}
+              >
+                <div className="conv-fichier__tete">
+                  {item.status === "ok" ? <CheckCircle2 className="conv-fichier__etat is-ok" aria-hidden="true" /> : item.status === "erreur" ? <TriangleAlert className="conv-fichier__etat is-erreur" aria-hidden="true" /> : <LoaderCircle className="conv-fichier__etat animate-spin" aria-hidden="true" />}
+                  <div className="min-w-0 flex-1">
+                    <p className="conv-fichier__nom" title={item.name}>{item.name}</p>
+                    <p className={cn("conv-fichier__detail", item.ocr && "font-semibold text-[#B45309]")}>{item.detail}</p>
+                  </div>
+                  <button type="button" className="conv-fichier__retirer" aria-label={`Retirer ${item.name}`} onClick={(e) => { e.stopPropagation(); retirer(item.id); }}>
+                    <X aria-hidden="true" />
+                  </button>
+                </div>
+                {item.status === "ok" && (
+                  <div className="conv-fichier__actions">
+                    <button type="button" className="is-marine" aria-label="Télécharger le PDF" title={`PDF de ${item.name}`} onClick={(e) => { e.stopPropagation(); void telechargerPdf(item); }}>
+                      <Download aria-hidden="true" /> PDF
+                    </button>
+                    <button type="button" aria-label="Télécharger l'Excel" title={`Excel de ${item.name}`} onClick={(e) => { e.stopPropagation(); void telecharger(item); }}>
+                      <FileSpreadsheet aria-hidden="true" /> Excel
+                    </button>
+                    <button type="button" aria-label="Texte brut (.txt)" title={`Texte brut de ${item.name}`} onClick={(e) => { e.stopPropagation(); telechargerTexte(item); }}>
+                      <FileText aria-hidden="true" /> TXT
+                    </button>
+                    <button type="button" aria-label="Écritures (.txt)" title={`Écritures de ${item.name}`} onClick={(e) => { e.stopPropagation(); telechargerEcritures(item); }}>
+                      <FileText aria-hidden="true" /> Écritures
+                    </button>
+                  </div>
+                )}
+                {item.status === "erreur" && (
+                  <>
+                    {item.diagnostic && !replies.includes(item.id) && (
+                      <div className="conv-fichier__diagnostic" onClick={(e) => e.stopPropagation()}>
+                        <p><b>Cause</b>{item.diagnostic.cause}</p>
+                        <div>
+                          <b>Que faire</b>
+                          <ol>{item.diagnostic.solutions.map((solution) => <li key={solution}>{solution}</li>)}</ol>
+                        </div>
+                      </div>
+                    )}
+                    <div className="conv-fichier__actions">
+                      <button type="button" onClick={(e) => { e.stopPropagation(); reessayer(item); }}>
+                        <RotateCcw aria-hidden="true" /> Réessayer
+                      </button>
+                      {item.diagnostic && (
+                        <>
+                          <button type="button" aria-expanded={!replies.includes(item.id)} onClick={(e) => { e.stopPropagation(); setReplies((r) => (r.includes(item.id) ? r.filter((x) => x !== item.id) : [...r, item.id])); }}>
+                            <ChevronDown className={cn("transition-transform", !replies.includes(item.id) && "rotate-180")} aria-hidden="true" />
+                            {replies.includes(item.id) ? "Voir le problème" : "Masquer le problème"}
+                          </button>
+                          <button type="button" onClick={(e) => { e.stopPropagation(); void copierDetail(item); }}>
+                            <Copy aria-hidden="true" /> Copier le détail
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </>
                 )}
               </div>
-            )}
-            <label className="flex cursor-pointer items-start gap-2.5">
-              <Checkbox checked={nombres} onCheckedChange={(c) => setNombres(Boolean(c))} className="mt-0.5" />
-              <span>Convertir les montants en nombres<span className="block text-xs text-muted-foreground">Sinon, ils restent du texte tel qu'imprimé.</span></span>
-            </label>
-            <label className="flex cursor-pointer items-start gap-2.5">
-              <Checkbox checked={uneSeuleFeuille} onCheckedChange={(c) => setUneSeuleFeuille(Boolean(c))} className="mt-0.5" />
-              <span>Toutes les pages dans une seule feuille<span className="block text-xs text-muted-foreground">Sinon, une feuille par page du PDF.</span></span>
-            </label>
-            <label className="flex cursor-pointer items-start gap-2.5">
-              <Checkbox checked={modele} onCheckedChange={(c) => setModele(Boolean(c))} className="mt-0.5" />
-              <span>Modèle du cabinet<span className="block text-xs text-muted-foreground">Titre, bandeau d'en-têtes bleu, lignes alternées, dates et montants formatés, comme les tableaux de Collecte. Décochez pour un classeur simple dont les données commencent en A1.</span></span>
-            </label>
-            <label className="flex flex-wrap items-center justify-between gap-2">
-              <span>Compte de banque <span className="block text-xs text-muted-foreground">Utilisé par le fichier d'écritures (.txt).</span></span>
-              <Input value={compte} onChange={(e) => setCompte(e.target.value)} className="h-8 w-36 text-sm" inputMode="numeric" />
-            </label>
-          </div>
-        </LedgerSheet>
-      </div>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <div className="min-w-0 lg:self-stretch">
-      <LedgerSheet data-tour="conversions-results" className="min-w-0 lg:h-full">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-[#FBF8F1] px-[18px] py-3">
-          <div className="flex items-center gap-3"><span className="conv-etape__num" aria-hidden="true">3</span><h2 className="conv-etape__titre">Aperçu</h2></div>
-          <div role="group" aria-label="Mode d'aperçu" className="conv-seg">{[{ value: "pdf", label: "PDF" }, { value: "both", label: "Côte à côte" }, { value: "xls", label: "Excel" }].map((o) => <button key={o.value} type="button" aria-pressed={mode === o.value} onClick={() => setMode(o.value as Mode)}>{o.label}</button>)}</div>
+      <section className="conv-carte" aria-labelledby="conv-options-titre">
+        <header className="conv-carte__tete">
+          <h2 id="conv-options-titre">Options de l'Excel</h2>
+          <span className="conv-carte__sous">Ce qui est repris dans le classeur produit.</span>
+        </header>
+        <div className="conv-options">
+          <label className="conv-option">
+            <Checkbox checked={tableauSeul} onCheckedChange={(c) => setTableauSeul(Boolean(c))} className="mt-0.5" />
+            <span>Tableaux seulement<small>Seules les lignes du tableau sont converties (mouvements, balance, état) ; titres, adresses et pieds de page sont écartés.</small></span>
+          </label>
+          <label className="conv-option">
+            <Checkbox checked={nombres} onCheckedChange={(c) => setNombres(Boolean(c))} className="mt-0.5" />
+            <span>Convertir les montants en nombres<small>Sinon, ils restent du texte tel qu'imprimé.</small></span>
+          </label>
+          <label className="conv-option">
+            <Checkbox checked={uneSeuleFeuille} onCheckedChange={(c) => setUneSeuleFeuille(Boolean(c))} className="mt-0.5" />
+            <span>Toutes les pages dans une seule feuille<small>Sinon, une feuille par page du PDF.</small></span>
+          </label>
+          <label className="conv-option">
+            <Checkbox checked={modele} onCheckedChange={(c) => setModele(Boolean(c))} className="mt-0.5" />
+            <span>Modèle du cabinet<small>Titre, bandeau d'en-têtes bleu, lignes alternées, dates et montants formatés. Décochez pour un classeur simple dont les données commencent en A1.</small></span>
+          </label>
+          <label className="conv-option conv-option--champ">
+            <span>Compte de banque<small>Utilisé par le fichier d'écritures (.txt).</small></span>
+            <Input value={compte} onChange={(e) => setCompte(e.target.value)} className="h-9 w-36 text-sm" inputMode="numeric" />
+          </label>
+          {active && tableauSeul && (
+            <div className="conv-option conv-option--colonnes">
+              <button type="button" className="conv-bouton conv-bouton--petit" onClick={() => setColonnesOuvert(true)}>Indiquer les colonnes</button>
+              {colonnesActive ? (
+                <button type="button" className="conv-bouton conv-bouton--petit" onClick={() => setColonnesParId((c) => Object.fromEntries(Object.entries(c).filter(([id]) => id !== active.id)))}>
+                  Revenir à la lecture automatique
+                </button>
+              ) : (
+                <small>Une colonne mal rangée ou un en-tête non reconnu ? Indiquez ce que contient chaque colonne.</small>
+              )}
+            </div>
+          )}
         </div>
-        {active && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-border bg-[#FBF8F1] px-[18px] py-2.5" role="group" aria-label="Télécharger le fichier affiché">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Télécharger</span>
-            <Button type="button" variant="outline" size="sm" aria-label="Télécharger l'Excel affiché" onClick={() => void telecharger(active)}>
-              <FileSpreadsheet className="h-3.5 w-3.5" /> Excel
-            </Button>
-            <Button type="button" variant="outline" size="sm" aria-label="Télécharger le PDF affiché" onClick={() => void telechargerPdf(active)}>
-              <Download className="h-3.5 w-3.5" /> PDF
-            </Button>
-            <Button type="button" variant="outline" size="sm" aria-label="Télécharger les écritures affichées" onClick={() => telechargerEcritures(active)}>
-              <FileText className="h-3.5 w-3.5" /> Écritures (.txt)
-            </Button>
-            <Button type="button" variant="outline" size="sm" aria-label="Télécharger le texte brut affiché" onClick={() => telechargerTexte(active)}>
-              <FileText className="h-3.5 w-3.5" /> Texte brut (.txt)
-            </Button>
-          </div>
-        )}
-        {active && feuille ? (
+      </section>
+
+      <section data-tour="conversions-results" className="conv-carte" aria-labelledby="conv-apercu-titre">
+        {active ? (
           <>
-            {controle && (
-              <div className={cn("mx-[18px] mt-3 rounded-lg border px-3 py-2 text-xs", controle.rows.slice(1).every((l) => l[4] === "OK") ? "border-success/40 bg-success/10 text-foreground" : "border-destructive/30 bg-destructive/5 text-destructive")} role="status">
-                <p className="font-semibold">{controle.rows.slice(1).every((l) => l[4] === "OK") ? "Relevé contrôlé : les totaux calculés sont exactement ceux du relevé" : "Les totaux calculés ne sont pas ceux du relevé : vérifiez les lignes concernées"}</p>
-                <ul className="mt-1 space-y-0.5 text-foreground">
-                  {controle.rows.slice(1).map((l) => String(l[0]).startsWith("Lignes dont") ? (
-                    <li key={String(l[0])}>{String(l[0])} : {Number(l[1]) === 0 ? "aucune ✓" : `${Number(l[1])} à vérifier`}</li>
-                  ) : (
-                    <li key={String(l[0])}>{String(l[0])} : {Number(l[1]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })} {String(l[0]).startsWith("Ligne ") ? "attendu" : "calculé"}, {Number(l[2]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })} {String(l[0]).startsWith("Ligne ") ? "lu" : "au relevé"}{l[4] === "OK" ? " ✓" : ` — écart ${Number(l[3]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })}`}</li>
+            <header className="conv-carte__tete conv-apercu__tete">
+              <div className="min-w-0 flex-1">
+                <h2 id="conv-apercu-titre" className="truncate">{active.name}</h2>
+                <p>{feuilles.length > 0 ? `${pluriel(feuilles.length, "feuille")} · ${active.detail}` : active.detail}</p>
+              </div>
+              <div role="group" aria-label="Mode d'aperçu" className="conv-seg2">
+                {([
+                  { value: "xls", label: "Excel", icone: FileSpreadsheet },
+                  { value: "both", label: "Côte à côte", icone: Columns2 },
+                  { value: "pdf", label: "PDF", icone: FileText },
+                ] as const).map((o) => (
+                  <button key={o.value} type="button" aria-pressed={mode === o.value} onClick={() => setMode(o.value)}>
+                    <o.icone aria-hidden="true" />
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+              <div className="conv-telecharger" role="group" aria-label="Télécharger le fichier affiché">
+                <button type="button" aria-label="Télécharger le PDF affiché" onClick={() => void telechargerPdf(active)}>
+                  <Download aria-hidden="true" className="text-[#B8862F]" /> PDF
+                </button>
+                <button type="button" aria-label="Télécharger l'Excel affiché" onClick={() => void telecharger(active)}>
+                  <FileSpreadsheet aria-hidden="true" className="text-[#059669]" /> Excel
+                </button>
+                <button type="button" aria-label="Télécharger le texte brut affiché" onClick={() => telechargerTexte(active)}>
+                  <FileText aria-hidden="true" /> Texte (.txt)
+                </button>
+                <button type="button" aria-label="Télécharger les écritures affichées" onClick={() => telechargerEcritures(active)}>
+                  <FileText aria-hidden="true" /> Écritures
+                </button>
+              </div>
+            </header>
+
+            {feuilles.length > 0 && (
+              <div className="conv-onglets">
+                <div role="group" aria-label="Choisir une feuille" className="conv-onglets__liste">
+                  {feuilles.map((fe, i) => (
+                    <span key={fe.name} className={cn("conv-onglet", i === Math.min(activeSheet, feuilles.length - 1) && "is-actif")}>
+                      <button type="button" aria-pressed={i === activeSheet} onClick={() => setActiveSheet(i)}>{fe.name}</button>
+                    </span>
                   ))}
-                </ul>
+                </div>
+                {feuille && <span className="conv-onglets__info">{pluriel(lignesApercu.length, "ligne")} · {nbColonnes} col.</span>}
               </div>
             )}
-            {!controle && tableauSeul && modeDePdf(active.pages, options) === "mouvements" && (
-              <p className="mx-[18px] mt-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs font-medium text-foreground" role="alert">
-                Non vérifiable : ce relevé n'imprime ni totaux, ni solde de départ et final, ni colonne « Solde ». Les lignes sont lues, mais aucune preuve ne confirme les montants : comparez au PDF avant de les utiliser.
-              </p>
-            )}
-            {active.ocr && (controle && controle.rows.slice(1).every((l) => l[4] === "OK") ? (
-              <p className="mx-[18px] mt-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-foreground" role="status">
-                Texte lu par reconnaissance de caractères : les montants sont confirmés par les totaux et le solde du relevé. Relisez seulement les libellés.
-              </p>
-            ) : (
-              <p className="mx-[18px] mt-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs font-medium text-foreground" role="alert">
-                Texte lu par reconnaissance de caractères : une erreur de lecture est possible (un 5 lu comme un 6). Comparez chaque montant avec le PDF avant de l'utiliser.
-              </p>
-            ))}
-            {tableauSeul && modeDePdf(active.pages, options) === "complet" && (
-              <p className="mx-[18px] mt-3 rounded-lg border border-destructive/30 px-3 py-2 text-xs font-medium text-destructive" role="alert">
-                Aucun tableau reconnu dans ce document : il est converti en entier. Décochez « Tableaux seulement » si c'est voulu.
-              </p>
-            )}
-            {feuilles.length > 1 && (
-              <div className="px-[18px] pt-3">
-                <LedgerSegmented value={String(activeSheet)} onChange={(v) => setActiveSheet(Number(v))} options={feuilles.map((f, i) => ({ value: String(i), label: f.name }))} ariaLabel="Choisir une feuille" />
-              </div>
-            )}
-            <div className={cn("grid gap-3 p-[18px]", mode === "both" && "xl:grid-cols-2")}>
-              {mode !== "xls" && (
-                <div className="min-w-0">
-                  <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Aperçu PDF</p>
-                  <iframe src={active.pdfUrl ? `${active.pdfUrl}${PARAMETRES_APERCU}` : undefined} title="Aperçu PDF" className="h-[560px] w-full rounded-lg border border-border bg-muted" />
+
+            <div className="conv-alertes">
+              {controle && (
+                <div className={cn("conv-alerte", controleOk ? "is-ok" : "is-erreur")} role="status">
+                  <p className="font-semibold">{controleOk ? "Relevé contrôlé : les totaux calculés sont exactement ceux du relevé" : "Les totaux calculés ne sont pas ceux du relevé : vérifiez les lignes concernées"}</p>
+                  <ul>
+                    {controle.rows.slice(1).map((l) => String(l[0]).startsWith("Lignes dont") ? (
+                      <li key={String(l[0])}>{String(l[0])} : {Number(l[1]) === 0 ? "aucune ✓" : `${Number(l[1])} à vérifier`}</li>
+                    ) : (
+                      <li key={String(l[0])}>{String(l[0])} : {Number(l[1]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })} {String(l[0]).startsWith("Ligne ") ? "attendu" : "calculé"}, {Number(l[2]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })} {String(l[0]).startsWith("Ligne ") ? "lu" : "au relevé"}{l[4] === "OK" ? " ✓" : ` — écart ${Number(l[3]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })}`}</li>
+                    ))}
+                  </ul>
                 </div>
               )}
+              {!controle && tableauSeul && modeDePdf(active.pages, options) === "mouvements" && (
+                <p className="conv-alerte is-attention" role="alert">
+                  Non vérifiable : ce relevé n'imprime ni totaux, ni solde de départ et final, ni colonne « Solde ». Les lignes sont lues, mais aucune preuve ne confirme les montants : comparez au PDF avant de les utiliser.
+                </p>
+              )}
+              {active.ocr && (controleOk ? (
+                <p className="conv-alerte" role="status">
+                  Texte lu par reconnaissance de caractères : les montants sont confirmés par les totaux et le solde du relevé. Relisez seulement les libellés.
+                </p>
+              ) : (
+                <p className="conv-alerte is-attention" role="alert">
+                  Texte lu par reconnaissance de caractères : une erreur de lecture est possible (un 5 lu comme un 6). Comparez chaque montant avec le PDF avant de l'utiliser.
+                </p>
+              ))}
+              {tableauSeul && modeDePdf(active.pages, options) === "complet" && (
+                <p className="conv-alerte is-erreur" role="alert">
+                  Aucun tableau reconnu dans ce document : il est converti en entier. Décochez « Tableaux seulement » si c'est voulu.
+                </p>
+              )}
+            </div>
+
+            <div className={cn("conv-apercus", mode === "both" && "is-double")}>
               {mode !== "pdf" && (
-                <div className="min-w-0">
-                  <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Aperçu Excel — {pluriel(feuille.rows.length, "ligne")}</p>
-                  <div className="max-h-[560px] overflow-auto rounded-lg border border-border">
-                    <table className="w-full border-collapse text-xs">
-                      <tbody>
-                        {feuille.rows.map((row, ri) => (
-                          <tr key={ri}>
-                            {row.map((cell, ci) => (
-                              <td key={ci} className={cn("whitespace-nowrap border border-border px-2 py-1", typeof cell === "number" && "text-right tabular-nums",)}>
-                                {typeof cell === "number" ? cell.toLocaleString("fr-FR", { maximumFractionDigits: 6 }) : String(cell ?? "")}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                <div className="conv-xls">
+                  <div className="conv-xls__tete">
+                    <FileSpreadsheet aria-hidden="true" />
+                    <b>Aperçu Excel{feuille ? ` · ${feuille.name}` : ""}</b>
+                    <span>{pluriel(lignesApercu.length, "ligne")} · {nbColonnes} colonnes</span>
                   </div>
+                  {feuille ? (
+                    <div className="conv-xls__table">
+                      <table>
+                        {entete && (
+                          <thead>
+                            <tr>
+                              <th className="is-num">#</th>
+                              {Array.from({ length: nbColonnes }, (_, ci) => <th key={ci} className={lignesApercu.some((r) => typeof r[ci] === "number") ? "is-droite" : undefined}>{cellule(entete[ci])}</th>)}
+                            </tr>
+                          </thead>
+                        )}
+                        <tbody>
+                          {lignesApercu.map((row, ri) => (
+                            <tr key={ri}>
+                              <td className="is-num">{ri + 1}</td>
+                              {Array.from({ length: nbColonnes }, (_, ci) => (
+                                <td key={ci} className={cn(typeof row[ci] === "number" && "is-montant", ci === 0 && "is-cle")}>{cellule(row[ci])}</td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="conv-pdf__message">Aucun tableau lu dans ce document.</p>
+                  )}
+                </div>
+              )}
+              {mode !== "xls" && (
+                <div className="conv-pdf">
+                  <div className="conv-pdf__barre">
+                    <span className="conv-pdf__nom">{active.name}</span>
+                    <button type="button" aria-label="Imprimer le PDF" disabled={!active.pdfUrl} onClick={() => apercuPdf.current?.contentWindow?.print()}>
+                      <Printer aria-hidden="true" />
+                    </button>
+                    <button type="button" aria-label="Télécharger le PDF d'origine" onClick={() => download(active.file, active.name)}>
+                      <Download aria-hidden="true" />
+                    </button>
+                  </div>
+                  <iframe ref={apercuPdf} src={active.pdfUrl ? `${active.pdfUrl}${PARAMETRES_APERCU}` : undefined} title="Aperçu PDF" className="conv-pdf__cadre" />
                 </div>
               )}
             </div>
+
             {ecrituresTexte && (
-              <div className="border-t border-border p-[18px]">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Fichier .txt des écritures — {(ecritures?.length ?? 0) / 2} mouvements, deux lignes chacun
-                </p>
-                <pre aria-label="Aperçu du fichier texte" className="max-h-[320px] overflow-auto rounded-lg border border-border bg-secondary/30 p-3 font-mono text-[0.7rem] [tab-size:6]">
-                  {ecrituresTexte}
-                </pre>
+              <div className="conv-ecritures">
+                <p>Fichier .txt des écritures — {(ecritures?.length ?? 0) / 2} mouvements, deux lignes chacun</p>
+                <pre aria-label="Aperçu du fichier texte">{ecrituresTexte}</pre>
               </div>
             )}
           </>
         ) : (
-          <p className="p-8 text-center text-sm text-muted-foreground">Ajoutez un fichier, puis cliquez sur sa ligne pour voir l'aperçu.</p>
+          <div className="conv-apercu-vide">
+            <span className="conv-apercu-vide__icone" aria-hidden="true">{occupe ? <LoaderCircle className="animate-spin" /> : <Upload />}</span>
+            <h3 id="conv-apercu-titre">{occupe ? "Lecture en cours…" : "Aucun document sélectionné"}</h3>
+            <p>{occupe ? "L'aperçu s'affiche dès que le premier fichier est lu." : "Cliquez sur un fichier converti ci-dessus pour voir son aperçu."}</p>
+          </div>
         )}
-      </LedgerSheet>
-      </div>
-      {items.length > 0 && (
-        <LedgerSheet className="conv-pied lg:col-span-2">
-          <div className="flex flex-wrap items-center gap-3 px-[18px] py-3.5">
-            <div className="min-w-0 flex-1 basis-48">
-              <p className="text-sm font-bold text-primary">{items.filter((i) => i.status === "ok").length} fichier{items.filter((i) => i.status === "ok").length > 1 ? "s" : ""} prêt{items.filter((i) => i.status === "ok").length > 1 ? "s" : ""}</p>
-              <p className="text-xs text-muted-foreground">{items.length} dans la file · format du téléchargement groupé</p>
-            </div>
-            <TelechargerTout
+      </section>
+
+      {pretsListe.length > 1 && (
+        <section className="conv-carte conv-groupe" aria-label="Téléchargement groupé">
+          <div className="min-w-0 flex-1">
+            <p className="conv-groupe__titre">{pretsListe.length} fichiers prêts</p>
+            <p className="conv-groupe__aide">Téléchargement groupé : chaque fichier dans le format choisi.</p>
+          </div>
+          <TelechargerTout
             formats={FORMATS_PDF_VERS_EXCEL}
             valeur={formatGroupe}
             onValeur={setFormatGroupe}
             onTelecharger={() => void toutTelecharger()}
-            disabled={items.filter((i) => i.status === "ok").length < 2}
-            title={items.filter((i) => i.status === "ok").length < 2 ? "Disponible à partir de deux fichiers convertis" : "Télécharge chaque fichier dans le format choisi"}
-            />
-            <Button type="button" variant="ghost" size="sm" onClick={() => { setItems([]); setActiveId(null); }}>Vider la liste</Button>
-          </div>
-        </LedgerSheet>
+            disabled={pretsListe.length < 2}
+            title="Télécharge chaque fichier dans le format choisi"
+          />
+          <Button type="button" variant="ghost" size="sm" onClick={() => { setItems([]); setActiveId(null); }}>Vider la liste</Button>
+        </section>
       )}
 
       {active && (

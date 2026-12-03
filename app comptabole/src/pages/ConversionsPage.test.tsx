@@ -20,11 +20,12 @@ describe("page Conversions", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "PDF vers Excel" }));
     expect(document.querySelector('input[type="file"]')?.getAttribute("accept")).toBe(".pdf,application/pdf");
-    expect(screen.getByText("Convertir les montants en nombres")).toBeTruthy();
-    expect(screen.getByText("Toutes les pages dans une seule feuille")).toBeTruthy();
+    // Avant tout dépôt : l'écran de départ (zone de dépôt et aperçu vide).
+    expect(screen.getByText("Aucun document sélectionné")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Importer un fichier" })).toBeTruthy();
   });
 
-  it("affiche le bandeau (traitement local, compteurs) et le choix « tableaux seulement », sans options de mise en page", () => {
+  it("affiche le bandeau (traitement local, compteurs) et l'écran de départ, sans options de mise en page", () => {
     render(
       <MemoryRouter>
         <ConversionsPage />
@@ -32,12 +33,12 @@ describe("page Conversions", () => {
     );
     expect(screen.getByRole("heading", { name: "Conversions" })).toBeTruthy();
     expect(screen.getByText(/Traitement 100 % local/)).toBeTruthy();
-    for (const l of ["Fichiers", "Convertis", "En erreur", "Tableaux"]) expect(screen.getAllByText(l).length).toBeGreaterThan(0);
-    expect(screen.getByRole("checkbox", { name: /Tableaux seulement/ }).getAttribute("aria-checked")).toBe("true");
+    for (const l of ["Fichiers", "Convertis", "Tableaux"]) expect(screen.getAllByText(l).length).toBeGreaterThan(0);
+    expect(screen.getByText("Dépôt & File de conversion")).toBeTruthy();
     // les options d'orientation, de format, d'en-tête et de fusion ont été retirées
     expect(screen.queryByRole("button", { name: "Paysage" })).toBeNull();
     expect(screen.queryByText("Options du PDF")).toBeNull();
-    expect(screen.getByText(/Ajoutez un fichier, puis cliquez/)).toBeTruthy();
+    expect(screen.getByText(/Déposez un fichier ci-dessus/)).toBeTruthy();
   });
 
   it("glisser-déposer : seuls les fichiers du bon format sont convertis", async () => {

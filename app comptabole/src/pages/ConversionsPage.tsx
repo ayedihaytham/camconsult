@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { FileOutput, FileSpreadsheet, Lock, type LucideIcon } from "lucide-react";
-import { SignatureLedgerBanner } from "@/components/ledger/SignatureLedgerBanner";
-import { cn } from "@/lib/utils";
+import { CircleCheck, FileSpreadsheet, FileText, FlaskConical, Layers, Lock, Trash2, TriangleAlert, type LucideIcon } from "lucide-react";
+import { PageHeaderBar } from "@/components/ledger/PageHeaderBar";
+import { CONVERSIONS_MOCK_ACTIF } from "@/mocks/conversions"; // [mock]
+import { useAuth } from "@/store/auth";
 import { ExcelVersPdf } from "./conversions/ExcelVersPdf";
 import { PdfVersExcel } from "./conversions/PdfVersExcel";
 import { STATS_VIDES, type StatsConversion } from "./conversions/types";
@@ -10,14 +11,24 @@ import "./conversions/conversions.css";
 type Sens = "excel-pdf" | "pdf-excel";
 
 const SENS: { value: Sens; titre: string; detail: string; icone: LucideIcon }[] = [
-  { value: "excel-pdf", titre: "Excel vers PDF", detail: "Classeurs .xlsx / .xls en PDF mis en page, ou en texte (.txt)", icone: FileOutput },
   { value: "pdf-excel", titre: "PDF vers Excel", detail: "PDF contenant du texte en Excel (.xlsx) ou en texte (.txt)", icone: FileSpreadsheet },
+  { value: "excel-pdf", titre: "Excel vers PDF", detail: "Classeurs .xlsx / .xls en PDF mis en page, ou en texte (.txt)", icone: FileText },
 ];
+
+/** « Jeudi 3 Décembre 2026 » : la date du jour, en tête du bandeau. */
+function dateDuJour(): string {
+  return new Date()
+    .toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    .replace(/(^|\s)(\p{L})/gu, (_, espace: string, lettre: string) => espace + lettre.toUpperCase());
+}
 
 export function ConversionsPage() {
   const [sens, setSens] = useState<Sens>("excel-pdf");
   // Chaque sens garde ses propres fichiers (ils sont remis à zéro quand on change de sens) ; le bandeau affiche ceux du sens courant.
   const [stats, setStats] = useState<StatsConversion>(STATS_VIDES);
+  const [demandeDemo, setDemandeDemo] = useState(0);
+  const [demandeVider, setDemandeVider] = useState(0);
+  const cabinetNom = useAuth((st) => st.session?.cabinetNom ?? "");
 
   function changerSens(s: Sens) {
     setStats(STATS_VIDES);
@@ -25,52 +36,56 @@ export function ConversionsPage() {
   }
 
   return (
-    <div className="conv-page">
-      <SignatureLedgerBanner
-        icon={FileOutput}
-        eyebrow="Outils · Fichiers"
+    <div className="conv-page entete-module">
+      <PageHeaderBar
+        presentation="cartes"
         title="Conversions"
+        eyebrow={dateDuJour()}
+        eyebrowSuite={`${stats.fichiers} fichier${stats.fichiers > 1 ? "s" : ""}${cabinetNom ? ` · cabinet ${cabinetNom}` : ""}`}
         description="Convertit des fichiers Excel en PDF, ou des PDF en Excel, directement dans votre navigateur."
-        metrics={[]}
-        actions={
-          <span className="inline-flex items-center gap-2 rounded-md border border-accent/60 px-3 py-2 text-xs font-semibold text-primary-foreground" title="Aucun fichier n'est envoyé au serveur">
-            <Lock className="size-4 text-accent" aria-hidden="true" />
-            Traitement 100 % local · rien n'est envoyé au serveur
-          </span>
-        }
+        metrics={[
+          { label: "Fichiers", value: stats.fichiers, icon: FileText },
+          { label: "Convertis", value: stats.convertis, icon: CircleCheck, tone: stats.convertis > 0 ? "success" : "default" },
+          ...(stats.erreurs > 0 ? [{ label: "En erreur", value: stats.erreurs, icon: TriangleAlert, tone: "destructive" as const }] : []),
+          { label: stats.libelleElements, value: stats.elements, icon: Layers },
+        ]}
+        exerciceSocieteId={null}
       />
 
-      <div className="conv-barre">
-      <div role="group" aria-label="Sens de la conversion" className="flex min-w-0 gap-1 overflow-x-auto px-2.5 [scrollbar-width:none]">
-        {[...SENS].reverse().map((s) => {
-          const actif = sens === s.value;
-          return (
-            <button
-              key={s.value}
-              type="button"
-              aria-label={s.titre}
-              aria-pressed={actif}
-              title={s.detail}
-              onClick={() => changerSens(s.value)}
-              className={cn(
-                "h-[54px] shrink-0 whitespace-nowrap border-b-[3px] px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                actif ? "border-[#C9A96A] text-primary" : "border-transparent text-muted-foreground hover:text-primary",
-              )}
-            >
+      <section className="conv-carte conv-barre2" aria-label="Sens de la conversion">
+        <div role="group" aria-label="Sens de la conversion" className="conv-sens">
+          {SENS.map((s) => (
+            <button key={s.value} type="button" aria-label={s.titre} aria-pressed={sens === s.value} title={s.detail} onClick={() => changerSens(s.value)}>
+              <s.icone aria-hidden="true" />
               {s.titre}
             </button>
-          );
-        })}
-      </div>
-      <dl className="conv-stats" aria-label="Avancement des conversions">
-        <div><dt>Fichiers</dt><dd>{stats.fichiers}</dd></div>
-        <div className="is-ok"><dt>Convertis</dt><dd>{stats.convertis}</dd></div>
-        <div className={stats.erreurs > 0 ? "is-erreur" : "is-zero"}><dt>En erreur</dt><dd>{stats.erreurs}</dd></div>
-        <div><dt>{stats.libelleElements}</dt><dd>{stats.elements}</dd></div>
-      </dl>
-      </div>
+          ))}
+        </div>
+        <div className="conv-barre2__droite">
+          <span className="conv-local" title="Aucun fichier n'est envoyé au serveur">
+            <Lock aria-hidden="true" />
+            Traitement 100 % local
+          </span>
+          {CONVERSIONS_MOCK_ACTIF && (
+            <button type="button" className="conv-bouton" onClick={() => setDemandeDemo((n) => n + 1)}>
+              <FlaskConical aria-hidden="true" className="text-[#B8862F]" />
+              Démonstration
+            </button>
+          )}
+          {stats.fichiers > 0 && (
+            <button type="button" className="conv-bouton" onClick={() => setDemandeVider((n) => n + 1)}>
+              <Trash2 aria-hidden="true" />
+              Vider
+            </button>
+          )}
+        </div>
+      </section>
 
-      {sens === "pdf-excel" ? <PdfVersExcel onStats={setStats} /> : <ExcelVersPdf onStats={setStats} />}
+      {sens === "pdf-excel" ? (
+        <PdfVersExcel onStats={setStats} demandeDemo={demandeDemo} demandeVider={demandeVider} />
+      ) : (
+        <ExcelVersPdf onStats={setStats} demandeDemo={demandeDemo} demandeVider={demandeVider} />
+      )}
     </div>
   );
 }

@@ -42,3 +42,172 @@
 /* Pied : « n fichiers prêts », format du lot, Tout télécharger, Vider la liste. */
 .conv-pied { background: #FBF8F1; }
 .conv-file ul > li:first-child { border-top: 0; }
+
+/* ===================== Conversions (maquette : bandeau à cartes, barre du sens, cartes) ===================== */
+.conv-page { display: flex; flex-direction: column; gap: 14px; }
+.conv-entete__ajouter { display: inline-flex; height: 44px; align-items: center; gap: 9px; border-radius: 12px; background: linear-gradient(180deg, #F2BE5C, #E5A63E); padding: 0 20px; font-size: 15px; font-weight: 800; color: #0D2142; box-shadow: 0 10px 22px -12px rgba(229, 166, 62, .9); transition: filter .15s; }
+.conv-entete__ajouter svg { width: 17px; height: 17px; }
+.conv-entete__ajouter:hover { filter: brightness(1.04); }
+
+.conv-carte { overflow: hidden; border: 1px solid #E6EBF1; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(13, 33, 66, .04); }
+.conv-carte__tete { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 16px 24px; border-bottom: 1px solid #EEF2F6; background: #FBFCFD; }
+.conv-carte__tete h2 { font-size: 19px; font-weight: 700; color: #0D2142; }
+.conv-carte__sous { font-size: 14px; color: #64748B; }
+.conv-carte__sous::before { content: "·"; margin-right: 10px; color: #CBD5E1; }
+.conv-carte__types { margin-left: auto; border-radius: 8px; background: #F1F5F9; padding: 5px 11px; font-size: 13.5px; color: #475569; }
+.conv-carte__tete--bloc { display: block; }
+.conv-carte__tete--bloc p, .conv-apercu__tete p { margin-top: 3px; font-size: 14px; color: #64748B; }
+.conv-carte__corps { padding: 20px 20px 22px; }
+.conv-vide { display: flex; flex-direction: column; gap: 14px; }
+
+/* Barre : sens de la conversion à gauche, traitement local et boutons à droite */
+.conv-barre2 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; }
+.conv-sens { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid #E6EBF1; border-radius: 14px; background: #F5F7FA; }
+.conv-sens button { display: inline-flex; height: 44px; align-items: center; gap: 9px; border-radius: 10px; padding: 0 20px; font-size: 15px; font-weight: 600; color: #475569; white-space: nowrap; transition: background-color .12s, color .12s; }
+.conv-sens button svg { width: 17px; height: 17px; color: #059669; }
+.conv-sens button:hover { color: #0D2142; }
+.conv-sens button[aria-pressed="true"] { background: #0D2142; color: #fff; font-weight: 700; }
+.conv-sens button[aria-pressed="true"] svg { color: #E8AC4E; }
+.conv-barre2__droite { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.conv-local { display: inline-flex; align-items: center; gap: 7px; padding-right: 12px; border-right: 1px solid #E2E8F0; font-size: 14.5px; color: #64748B; }
+.conv-local svg { width: 16px; height: 16px; color: #059669; }
+.conv-bouton { display: inline-flex; height: 44px; align-items: center; gap: 9px; border: 1px solid #E2E8F0; border-radius: 12px; background: #fff; padding: 0 18px; font-size: 15px; font-weight: 700; color: #0D2142; box-shadow: 0 1px 2px rgba(13, 33, 66, .04); transition: border-color .15s, background-color .15s; }
+.conv-bouton svg { width: 16px; height: 16px; }
+.conv-bouton:hover:not(:disabled) { border-color: #B8862F; background: #FFFBF2; }
+.conv-bouton:disabled { opacity: .5; }
+.conv-bouton--marine { border-color: #0D2142; background: #0D2142; color: #fff; }
+.conv-bouton--marine:hover:not(:disabled) { border-color: #17325C; background: #17325C; }
+
+/* Aperçu vide */
+.conv-apercu-vide { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 70px 20px 76px; text-align: center; }
+.conv-apercu-vide__icone { display: grid; width: 58px; height: 58px; place-items: center; border-radius: 14px; background: #EEF2F6; color: #0D2142; }
+.conv-apercu-vide__icone svg { width: 24px; height: 24px; }
+.conv-apercu-vide h3 { margin-top: 8px; font-size: 21px; font-weight: 700; color: #0D2142; }
+.conv-apercu-vide p { max-width: 36rem; font-size: 15px; line-height: 1.6; color: #64748B; }
+.conv-apercu-vide__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+
+/* Fichiers déposés : tuile d'ajout puis une carte par fichier */
+.conv-fichiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; padding: 20px; }
+.conv-fichier { display: flex; height: 100%; flex-direction: column; gap: 14px; border: 1px solid #E2E8F0; border-radius: 14px; background: #fff; padding: 16px 18px; transition: border-color .15s, background-color .15s; }
+.conv-fichier.is-pret { cursor: pointer; }
+.conv-fichier.is-pret:hover { border-color: #E8C27A; }
+.conv-fichier.is-actif { border-color: #E5A63E; background: #FFF9EC; }
+.conv-fichier.is-erreur { border-color: #FECACA; background: #FFFBFB; }
+.conv-fichier__tete { display: flex; align-items: flex-start; gap: 10px; }
+.conv-fichier__etat { width: 20px; height: 20px; flex: none; margin-top: 2px; color: #94A3B8; }
+.conv-fichier__etat.is-ok { color: #059669; }
+.conv-fichier__etat.is-erreur { color: #DC2626; }
+.conv-fichier__nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15.5px; font-weight: 700; color: #0D2142; }
+.conv-fichier__detail { margin-top: 3px; font-size: 13.5px; color: #64748B; }
+.conv-fichier.is-erreur .conv-fichier__detail { color: #DC2626; }
+.conv-fichier__retirer { display: grid; width: 28px; height: 28px; flex: none; place-items: center; border-radius: 8px; color: #94A3B8; }
+.conv-fichier__retirer:hover { background: #F1F5F9; color: #0D2142; }
+.conv-fichier__retirer svg { width: 16px; height: 16px; }
+.conv-fichier__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid #EEF2F6; }
+.conv-fichier.is-actif .conv-fichier__actions { border-top-color: #F3D9A4; }
+.conv-fichier__actions button { display: inline-flex; height: 36px; align-items: center; gap: 7px; border: 1px solid #E2E8F0; border-radius: 10px; background: #fff; padding: 0 13px; font-size: 14px; font-weight: 600; color: #0D2142; transition: border-color .15s, background-color .15s; }
+.conv-fichier__actions button svg { width: 15px; height: 15px; color: #475569; }
+.conv-fichier__actions button:nth-child(2) svg { color: #059669; }
+.conv-fichier__actions button:hover { border-color: #B8862F; background: #FFFBF2; }
+.conv-fichier__actions button.is-marine { border-color: #0D2142; background: #0D2142; color: #fff; }
+.conv-fichier__actions button.is-marine svg { color: #E8AC4E; }
+.conv-fichier__actions button.is-marine:hover { background: #17325C; }
+
+/* Options de conversion */
+.conv-options { display: flex; flex-wrap: wrap; gap: 12px 32px; padding: 16px 24px; }
+.conv-option { display: flex; max-width: 34rem; cursor: pointer; align-items: flex-start; gap: 10px; font-size: 14.5px; font-weight: 600; color: #0D2142; }
+.conv-option small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: #64748B; }
+.conv-option__alerte { flex-basis: 100%; border: 1px solid #FDE68A; border-radius: 10px; background: #FFFBEB; padding: 8px 12px; font-size: 13px; color: #B45309; }
+
+/* Aperçu : en-tête, onglets des tableaux, Excel et PDF */
+.conv-apercu__tete { gap: 12px; }
+.conv-apercu__tete h2 { font-size: 21px; }
+.conv-seg2, .conv-telecharger { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid #E6EBF1; border-radius: 14px; background: #F5F7FA; }
+.conv-seg2 button, .conv-telecharger button { display: inline-flex; height: 40px; align-items: center; gap: 8px; border-radius: 10px; padding: 0 15px; font-size: 14.5px; font-weight: 600; color: #475569; white-space: nowrap; }
+.conv-seg2 button svg, .conv-telecharger button svg { width: 16px; height: 16px; }
+.conv-seg2 button:hover { color: #0D2142; }
+.conv-seg2 button[aria-pressed="true"] { background: #0D2142; color: #fff; font-weight: 700; }
+.conv-telecharger button { background: #fff; color: #0D2142; box-shadow: 0 1px 1px rgba(13, 33, 66, .04); }
+.conv-telecharger button:hover { background: #F1F5F9; }
+.conv-onglets { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 24px; padding: 16px 0; border-bottom: 1px solid #EEF2F6; }
+.conv-onglets__liste { display: flex; flex-wrap: wrap; gap: 8px; }
+.conv-onglet { display: inline-flex; height: 40px; align-items: center; gap: 8px; border: 1px solid transparent; border-radius: 10px; padding: 0 14px; }
+.conv-onglet button { font-size: 14.5px; font-weight: 600; color: #475569; white-space: nowrap; }
+.conv-onglet:hover button { color: #0D2142; }
+.conv-onglet.is-actif { border-color: #E8C27A; background: #FFF4DC; }
+.conv-onglet.is-actif button { color: #0D2142; font-weight: 700; }
+.conv-onglet.is-exclu button { color: #94A3B8; text-decoration: line-through; }
+.conv-onglets__info { margin-left: auto; font-size: 13.5px; color: #64748B; }
+.conv-apercus { display: grid; gap: 20px; padding: 20px 24px 24px; }
+@media (min-width: 1280px) { .conv-apercus.is-double { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.conv-xls, .conv-pdf { min-width: 0; overflow: hidden; border: 1px solid #E2E8F0; border-radius: 14px; background: #fff; }
+.conv-xls__tete { display: flex; align-items: center; gap: 9px; padding: 13px 20px; border-bottom: 1px solid #E2E8F0; background: #F8FAFC; font-size: 14.5px; color: #0D2142; }
+.conv-xls__tete svg { width: 16px; height: 16px; color: #059669; }
+.conv-xls__tete span { margin-left: auto; font-size: 13.5px; color: #64748B; }
+.conv-xls__table { max-height: 620px; overflow: auto; }
+.conv-xls table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.conv-xls thead th { position: sticky; top: 0; z-index: 1; border-bottom: 1px solid #E2E8F0; background: #F8FAFC; padding: 13px 16px; text-align: left; font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #475569; white-space: nowrap; }
+.conv-xls thead th.is-droite { text-align: right; }
+.conv-xls tbody tr { border-bottom: 1px solid #EEF2F6; }
+.conv-xls tbody tr:nth-child(even) { background: #FBFCFD; }
+.conv-xls td { padding: 11px 16px; color: #334155; }
+.conv-xls .is-num { width: 1%; color: #94A3B8; font-size: 13px; text-align: left; }
+.conv-xls td.is-cle { font-weight: 700; color: #0D2142; }
+.conv-xls td.is-montant { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; color: #0D2142; white-space: nowrap; }
+.conv-pdf { border-color: #0D2142; }
+.conv-pdf__barre { display: flex; align-items: center; gap: 6px; padding: 12px 18px; background: #0D2142; color: #fff; }
+.conv-pdf__nom { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 600; }
+.conv-pdf__barre button { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 9px; color: #fff; }
+.conv-pdf__barre button:nth-of-type(2) { color: #E8AC4E; }
+.conv-pdf__barre button:hover:not(:disabled) { background: rgba(255, 255, 255, .1); }
+.conv-pdf__barre button:disabled { opacity: .4; }
+.conv-pdf__barre button svg { width: 18px; height: 18px; }
+.conv-pdf__cadre { display: block; width: 100%; height: 640px; border: 0; background: #E2E8F0; }
+.conv-pdf__message { display: flex; min-height: 240px; align-items: center; justify-content: center; gap: 8px; padding: 20px; font-size: 14px; color: #64748B; }
+.conv-pdf__message.is-erreur { color: #DC2626; }
+.conv-groupe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 20px; }
+.conv-groupe__titre { font-size: 15px; font-weight: 700; color: #0D2142; }
+.conv-groupe__aide { font-size: 13px; color: #64748B; }
+
+@media (max-width: 767px) {
+  .conv-barre2 { padding: 12px; }
+  .conv-sens { width: 100%; }
+  .conv-sens button { flex: 1; justify-content: center; padding: 0 10px; font-size: 14px; }
+  .conv-barre2__droite { width: 100%; }
+  .conv-local { border-right: 0; }
+  .conv-carte__tete { padding: 14px 16px; }
+  .conv-carte__types { margin-left: 0; }
+  .conv-fichiers { grid-template-columns: 1fr; padding: 14px; }
+  .conv-onglets { margin: 0 16px; }
+  .conv-apercus { padding: 14px 16px 18px; }
+  .conv-seg2, .conv-telecharger { width: 100%; }
+  .conv-seg2 button, .conv-telecharger button { flex: 1; justify-content: center; padding: 0 8px; }
+  .conv-pdf__cadre { height: 460px; }
+  .conv-apercu-vide { padding: 40px 16px 44px; }
+}
+
+/* ===================== Dimensions réduites (bureau) ===================== */
+/* Le bandeau garde la taille commune des modules ; la barre, les cartes et l'aperçu sont plus compacts. */
+@media (min-width: 1024px) {
+  .conv-page > :not(.page-head) { zoom: .85; }
+}
+
+/* PDF vers Excel : diagnostic d'erreur, options supplémentaires, alertes de contrôle, aperçu des écritures */
+.conv-fichier__diagnostic { display: grid; gap: 8px; border: 1px solid #FECACA; border-radius: 10px; background: #FEF2F2; padding: 10px 12px; font-size: 13px; color: #475569; }
+.conv-fichier__diagnostic b { display: block; color: #0D2142; }
+.conv-fichier__diagnostic ol { margin-top: 2px; list-style: decimal; padding-left: 18px; }
+.conv-option--champ { align-items: center; gap: 14px; }
+.conv-option--colonnes { flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 400; }
+.conv-option--colonnes small { font-size: 13px; color: #64748B; }
+.conv-bouton--petit { height: 36px; padding: 0 13px; font-size: 13.5px; }
+.conv-alertes { display: grid; gap: 8px; padding: 0 24px; }
+.conv-alertes:empty { display: none; }
+.conv-alertes > :first-child { margin-top: 16px; }
+.conv-alerte { border: 1px solid #E2E8F0; border-radius: 10px; background: #F8FAFC; padding: 9px 13px; font-size: 13.5px; color: #334155; }
+.conv-alerte ul { margin-top: 4px; display: grid; gap: 2px; }
+.conv-alerte.is-ok { border-color: #A7F3D0; background: #ECFDF5; }
+.conv-alerte.is-attention { border-color: #FDE68A; background: #FFFBEB; font-weight: 600; color: #92400E; }
+.conv-alerte.is-erreur { border-color: #FECACA; background: #FEF2F2; color: #B91C1C; }
+.conv-ecritures { padding: 0 24px 24px; }
+.conv-ecritures p { margin-bottom: 8px; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #64748B; }
+.conv-ecritures pre { max-height: 320px; overflow: auto; border: 1px solid #E2E8F0; border-radius: 12px; background: #F8FAFC; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; tab-size: 6; }

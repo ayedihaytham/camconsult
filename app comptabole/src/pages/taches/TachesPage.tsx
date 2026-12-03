@@ -32,12 +32,10 @@ import {
   useSocietes,
   useTaches,
 } from "@/store/data";
-import { TACHE_STATUT_LABELS } from "@/types";
 import type { Tache, TacheModule, TacheStatut } from "@/types";
 import { TacheFormSheet } from "./TacheFormSheet";
 
 const ALL = "all";
-const STATUS_ORDER: TacheStatut[] = ["a_faire", "en_cours", "termine"];
 
 export function TachesPage() {
   const {
@@ -84,7 +82,8 @@ export function TachesPage() {
     setSocieteFilter(ALL);
   }, [societeActive?.id]);
   const [assigneFilter, setAssigneFilter] = useState(ALL);
-  const [statutFilter, setStatutFilter] = useState(ALL);
+  // « Ajouter pour cette société » : société proposée à la création.
+  const [societeCreation, setSocieteCreation] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Tache | null>(null);
   const [toDelete, setToDelete] = useState<Tache | null>(null);
@@ -115,9 +114,9 @@ export function TachesPage() {
           : task.assigneId === assigneFilter;
         if (!matchesAssignee) return false;
       }
-      return statutFilter === ALL || task.statut === statutFilter;
+      return true;
     });
-  }, [assigneFilter, canManageCollaborateurs, societeFilter, statutFilter, taches]);
+  }, [assigneFilter, canManageCollaborateurs, societeFilter, taches]);
 
   function canChangeStatus(task: Tache, status: TacheStatut) {
     return peutChangerStatut(task, status, { isResponsableSociete, isDelegue, canManageCollaborateurs, employeId });
@@ -162,6 +161,13 @@ export function TachesPage() {
 
   function openCreate() {
     setEditing(null);
+    setSocieteCreation(null);
+    setFormOpen(true);
+  }
+
+  function openCreateFor(societeId: string) {
+    setEditing(null);
+    setSocieteCreation(societeId);
     setFormOpen(true);
   }
 
@@ -189,8 +195,7 @@ export function TachesPage() {
         hasAnyTasks={taches.length > 0}
         activeFilterCount={
           (societeFilter !== ALL ? 1 : 0) +
-          (canManageCollaborateurs && assigneFilter !== ALL ? 1 : 0) +
-          (statutFilter !== ALL ? 1 : 0)
+          (canManageCollaborateurs && assigneFilter !== ALL ? 1 : 0)
         }
         societes={societes}
         collaborateurs={employes}
@@ -210,12 +215,13 @@ export function TachesPage() {
         onCreate={openCreate}
         onEdit={openEdit}
         onDelete={setToDelete}
-        filterKey={`${societeFilter}:${assigneFilter}:${statutFilter}`}
+        filterKey={`${societeFilter}:${assigneFilter}`}
         onResetFilters={() => {
           setSocieteFilter(ALL);
           setAssigneFilter(ALL);
-          setStatutFilter(ALL);
         }}
+        onCreateFor={ownSocieteId ? undefined : openCreateFor}
+        exerciceSocieteId={societeActive?.id ?? null}
         filterControls={
           <div className="grid gap-2">
             {!societeActive && (
@@ -257,22 +263,6 @@ export function TachesPage() {
                 </div>
               )}
 
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">Statut</p>
-              <Select value={statutFilter} onValueChange={setStatutFilter}>
-                <SelectTrigger aria-label="Filtrer par statut">
-                  <SelectValue placeholder="Statut" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>Tous les statuts</SelectItem>
-                  {STATUS_ORDER.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {TACHE_STATUT_LABELS[status]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
         }
       />
@@ -282,10 +272,13 @@ export function TachesPage() {
           open={formOpen}
           onOpenChange={(open) => {
             setFormOpen(open);
-            if (!open) setEditing(null);
+            if (!open) {
+              setEditing(null);
+              setSocieteCreation(null);
+            }
           }}
           tache={editing}
-          defaultSocieteId={societeActive?.id ?? (societeFilter !== ALL ? societeFilter : null)}
+          defaultSocieteId={societeCreation ?? societeActive?.id ?? (societeFilter !== ALL ? societeFilter : null)}
           assignees={isResponsableSociete ? delegues : undefined}
           lockedSocieteId={ownSocieteId}
           onSubmit={handleSubmit}

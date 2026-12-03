@@ -25,12 +25,12 @@ export const MODULES = [
   { cle: "parametres", libelle: "Paramètres", chemins: ["/parametres"], api: ["/api/administrateurs"] },
   { cle: "bordereaux", libelle: "Bordereaux", chemins: ["/bordereaux"], api: ["/api/bordereaux"] },
   { cle: "souche-cheques", libelle: "Souche de chèques", chemins: ["/souche-cheques", "/ma-souche"], api: ["/api/souche-cheques"] },
+  { cle: "fournisseurs", libelle: "Fournisseurs", chemins: ["/fournisseurs"], api: ["/api/fournisseurs"], dependants: ["stock"] },
+  { cle: "banque", libelle: "Suivi bancaire", chemins: ["/banque"], api: ["/api/banque"], dependants: ["stock", "suivi-devise"] },
   // Modules pas encore validés pour la production.
   { cle: "apurement", libelle: "Apurement TVA", chemins: ["/apurement"], api: ["/api/apurement"] },
   { cle: "facturation", libelle: "Facturation", chemins: ["/facturation"], api: ["/api/facturation", "/api/ttn", "/api/signature"] },
   { cle: "honoraires", libelle: "Honoraires", chemins: ["/honoraires"], api: ["/api/honoraires"] },
-  { cle: "fournisseurs", libelle: "Fournisseurs", chemins: ["/fournisseurs"], api: ["/api/fournisseurs"], dependants: ["stock"] },
-  { cle: "banque", libelle: "Suivi bancaire", chemins: ["/banque"], api: ["/api/banque"], dependants: ["stock", "suivi-devise"] },
   { cle: "etat-swift", libelle: "État SWIFT", chemins: ["/etat-swift"], api: ["/api/etat-swift"], dependants: ["collectes"] },
   { cle: "etats-financiers", libelle: "États financiers", chemins: ["/etats-financiers"], api: ["/api/balances", "/api/notes", "/api/immobilisations"] },
   { cle: "affectat", libelle: "Paramétrage AFFECTAT", chemins: ["/grille-affectat"], api: ["/api/grille-affectat"] },
@@ -38,7 +38,7 @@ export const MODULES = [
 ];
 
 /** Modules ouverts en production (validés en test) : c'est la valeur par défaut du fichier docker-compose de production. */
-export const MODULES_PRODUCTION = MODULES.slice(0, 15).map((m) => m.cle);
+export const MODULES_PRODUCTION = MODULES.slice(0, 17).map((m) => m.cle);
 
 /** « a,b,c » → Set des clés connues ; null = tous les modules (variable vide ou « * »). */
 export function lireModulesActifs(valeur) {

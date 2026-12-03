@@ -19,9 +19,9 @@ describe("modules par environnement", () => {
 
   it("production : seuls les modules validés sont ouverts", () => {
     const actifs = lireModulesActifs(MODULES_PRODUCTION.join(","));
-    for (const ouvert of ["/", "/taches", "/messagerie", "/societes", "/collectes/12", "/structuration", "/stock", "/journal", "/cours-change", "/suivi-devise/x", "/employes", "/conversions", "/parametres", "/bordereaux", "/souche-cheques", "/ma-souche", "/login", "/profil"])
+    for (const ouvert of ["/", "/taches", "/messagerie", "/societes", "/collectes/12", "/structuration", "/stock", "/journal", "/cours-change", "/suivi-devise/x", "/employes", "/conversions", "/parametres", "/bordereaux", "/souche-cheques", "/ma-souche", "/fournisseurs", "/banque/x", "/login", "/profil"])
       expect(cheminOuvert(actifs, ouvert), ouvert).toBe(true);
-    for (const ferme of ["/facturation", "/honoraires", "/apurement/x", "/fournisseurs", "/banque", "/etat-swift", "/etats-financiers/1", "/simulation-paie", "/grille-affectat"])
+    for (const ferme of ["/facturation", "/honoraires", "/apurement/x", "/etat-swift", "/etats-financiers/1", "/simulation-paie", "/grille-affectat"])
       expect(cheminOuvert(actifs, ferme), ferme).toBe(false);
   });
 
@@ -30,9 +30,11 @@ describe("modules par environnement", () => {
     expect(apiOuverte(actifs, "/api/stock/synthese")).toBe(true);
     for (const fermee of ["/api/facturation", "/api/honoraires", "/api/apurement/achats", "/api/balances", "/api/grille-affectat", "/api/ttn"])
       expect(apiOuverte(actifs, fermee), fermee).toBe(false);
-    // Stock → fournisseurs et banque ; Collectes → État SWIFT : leurs pages sont fermées, leur API reste lisible par ces modules.
-    for (const dependance of ["/api/fournisseurs", "/api/banque", "/api/etat-swift"]) expect(apiOuverte(actifs, dependance), dependance).toBe(true);
-    expect(cheminOuvert(actifs, "/fournisseurs")).toBe(false);
+    // Collectes → État SWIFT : sa page est fermée, son API reste lisible par ce module.
+    expect(apiOuverte(actifs, "/api/etat-swift")).toBe(true);
+    expect(cheminOuvert(actifs, "/etat-swift")).toBe(false);
+    // Fournisseurs et Suivi bancaire sont ouverts : pages et API.
+    for (const ouvert of ["/api/fournisseurs", "/api/banque/coherence"]) expect(apiOuverte(actifs, ouvert), ouvert).toBe(true);
   });
 
   it("l'identité du cabinet (en-tête des PDF du Stock) reste lisible en production, le reste de Facturation non", () => {

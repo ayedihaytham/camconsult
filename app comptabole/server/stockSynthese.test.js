@@ -33,6 +33,20 @@ describe("synthèse du stock par société", () => {
     expect(synthese.s1.enDevise).toBe(1);
   });
 
+  it("compte aussi le cours en dollar manquant, une seule fois par côté, et jamais pour une facture en dollars", () => {
+    const lignes = ["m1", "m2", "m3", "m4"].map((id) => ligne(id, "achat", 10, 100));
+    const synthese = syntheseStock(
+      [
+        mouvement("m1", "s1", { achat_cours: 3.4, achat_cours_usd: 0 }), // dollar manquant
+        mouvement("m2", "s1", { achat_cours: 0, achat_cours_usd: 0 }), // les deux manquent : un seul côté
+        mouvement("m3", "s1", { achat_cours: 3.4, achat_cours_usd: 1.08 }), // complet
+        mouvement("m4", "s1", { achat_devise: "USD", achat_cours: 3.1, achat_cours_usd: 0 }), // dollars : le cours USD vaut 1
+      ],
+      lignes,
+    );
+    expect(synthese.s1.coursManquants).toBe(2);
+  });
+
   it("ne montre que les sociétés visibles et la date du dernier mouvement", () => {
     const synthese = syntheseStock(
       [mouvement("m1", "s1", { maj_le: "2026-10-01T08:00:00Z" }), mouvement("m2", "s1", { maj_le: "2026-10-09T08:00:00Z" }), mouvement("m3", "s2")],

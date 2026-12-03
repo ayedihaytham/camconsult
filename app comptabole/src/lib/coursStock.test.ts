@@ -111,6 +111,13 @@ describe("montants dans la monnaie choisie", () => {
     expect(montantCote(lignes, 1.1, "USD")).toBe(1650);
     expect(montantCote(lignes, undefined, "USD")).toBe(0);
   });
+
+  it("une facture en dollars vaut des dollars : son cours par rapport au dollar est 1, même non saisi", () => {
+    const lignes = [ligne(1000, 3100), ligne(500, 1550)];
+    expect(montantCote(lignes, undefined, "USD", { cours: 3.1, devise: "USD" })).toBe(1500);
+    expect(montantCote(lignes, 0, "USD", { cours: 3.1, devise: "usd" })).toBe(1500);
+    expect(montantCote(lignes, undefined, "USD", { cours: 3.3, devise: "EUR" })).toBe(0);
+  });
 });
 
 describe("cours en dollars saisis dans « Cours de change »", () => {

@@ -12,12 +12,17 @@ export function valeurRestante(dto) {
   return achatTnd * (Math.min(dto.ecart, achatQuantite) / achatQuantite);
 }
 
-/** Cours à saisir : un côté (achat ou vente) facturé en devise dont le cours de change n'est pas renseigné. */
+/** Un côté facturé en devise a-t-il un cours à saisir ? Le cours en dinars manque, ou le cours par rapport au dollar (sauf pour une facture en
+ * dollars, dont le cours est 1 par définition). Un côté compte une fois, quel que soit le nombre de cours qui lui manquent. */
+export function coteACoursASaisir(devise, lignes, coursTnd, coursUsd) {
+  if (!estDevise(devise) || lignes.length === 0) return false;
+  const dollar = String(devise).trim().toUpperCase() === "USD";
+  return !coursTnd || (!dollar && !coursUsd);
+}
+
+/** Cours à saisir : nombre de côtés (achat, vente) facturés en devise dont un cours de change n'est pas renseigné. */
 export function coursASaisir(dto) {
-  return (
-    Number(estDevise(dto.achatDevise) && dto.achatLignes.length > 0 && !dto.achatCours) +
-    Number(estDevise(dto.venteDevise) && dto.venteLignes.length > 0 && !dto.venteCours)
-  );
+  return Number(coteACoursASaisir(dto.achatDevise, dto.achatLignes, dto.achatCours, dto.achatCoursUsd)) + Number(coteACoursASaisir(dto.venteDevise, dto.venteLignes, dto.venteCours, dto.venteCoursUsd));
 }
 
 /** Synthèse par société pour l'accueil du stock : mouvements, dernier mouvement, valeur du stock, alertes (écarts), cours à saisir,

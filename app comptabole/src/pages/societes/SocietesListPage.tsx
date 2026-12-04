@@ -24,12 +24,13 @@ import {
   CircleCheck,
   Filter,
   Search,
+  ChevronRight,
+  Plus,
+  TriangleAlert,
 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { ColumnDef, Table as TanstackTable } from "@tanstack/react-table";
 import { LedgerRowMenu } from "@/components/ledger/LedgerRowMenu";
-import { OperationalFab } from "@/components/ledger/OperationalFab";
-import { LedgerSearchFilter } from "@/components/ledger/LedgerSearchFilter";
 import {
   LedgerWorkSurface,
   OperationalLedgerPage,
@@ -37,7 +38,6 @@ import {
   OperationalLedgerToolbar,
   OperationalMobileHeader,
   OperationalMobilePagination,
-  OperationalMobileUtility,
 } from "@/components/ledger/OperationalLedgerLayout";
 import { DataTable } from "@/components/data-table/DataTable";
 import { DataTableColumnHeader } from "@/components/data-table/DataTableColumnHeader";
@@ -58,13 +58,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { exportRows, type ExportFormat } from "@/lib/export";
 import { printTable } from "@/lib/print";
 import { api } from "@/lib/api";
@@ -137,50 +130,6 @@ function BulkActionsMenu({
   );
 }
 
-function SocietesFilterControls({
-  themeFilter,
-  statutFilter,
-  onSetStatut,
-  onSetTheme,
-}: {
-  themeFilter: string;
-  statutFilter: string;
-  onSetStatut: (statut: Statut) => void;
-  onSetTheme: (theme: SocieteTheme) => void;
-}) {
-  return (
-    <div className="grid gap-2">
-      <div className="space-y-1">
-        <p className="text-xs font-medium text-muted-foreground">Type de structure</p>
-        <Select value={themeFilter} onValueChange={(value) => onSetTheme(value as SocieteTheme)}>
-          <SelectTrigger aria-label="Filtrer par type de structure">
-            <SelectValue placeholder="Type de structure" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Tous les types</SelectItem>
-            {THEME_OPTIONS.map((theme) => (
-              <SelectItem key={theme} value={theme}>{theme}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-1">
-        <p className="text-xs font-medium text-muted-foreground">Statut</p>
-        <Select value={statutFilter} onValueChange={onSetStatut}>
-          <SelectTrigger aria-label="Filtrer par statut">
-            <SelectValue placeholder="Statut" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Tous les statuts</SelectItem>
-            {(Object.keys(STATUT_LABELS) as Statut[]).map((statut) => (
-              <SelectItem key={statut} value={statut}>{STATUT_LABELS[statut]}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-    </div>
-  );
-}
 
 /** Panneau de filtres : Tous / Structures / Statuts, recherche, une case par valeur avec son nombre de sociétés, puis « Appliquer ». */
 function SocietesFiltrePanel({ rows, affichees, themeFilter, statutFilter, onSetTheme, onSetStatut }: {
@@ -978,8 +927,6 @@ export function SocietesListPage() {
         : "Aucune société accessible."
       : "Aucune société ne correspond à votre recherche ou à vos filtres.";
 
-  const activeFilterCount =
-    (themeFilter !== "all" ? 1 : 0) + (statutFilter !== "all" ? 1 : 0);
   const isMobileSelectionActive = mobileSelectionMode || selectedIds.length > 0;
 
   const [densite, setDensite] = useState<Densite>(() => {
@@ -1008,29 +955,6 @@ export function SocietesListPage() {
     </div>
   );
 
-  const renderSearchFilter = (className?: string) => (
-    <LedgerSearchFilter
-      value={search}
-      onValueChange={setSearch}
-      placeholder="Rechercher une société ou un RNE"
-      searchLabel="Rechercher une société"
-      filterLabel="Filtrer les sociétés"
-      filterButtonText="Filtres"
-      activeFilterCount={activeFilterCount}
-      onReset={() => {
-        setThemeFilter("all");
-        setStatutFilter("all");
-      }}
-      className={className}
-    >
-      <SocietesFilterControls
-        themeFilter={themeFilter}
-        statutFilter={statutFilter}
-        onSetTheme={setThemeFilter}
-        onSetStatut={setStatutFilter}
-      />
-    </LedgerSearchFilter>
-  );
 
   return (
     <OperationalLedgerPage
@@ -1045,6 +969,7 @@ export function SocietesListPage() {
       <div className="flex flex-col gap-4">
       <PageHeaderBar
         presentation="cartes"
+        className="max-lg:hidden"
         title="Sociétés"
         eyebrow={dateDuJour()}
         eyebrowSuite={`${rows.length} dossier${rows.length > 1 ? "s" : ""} client${rows.length > 1 ? "s" : ""} · ${isAdmin ? "registre du cabinet" : "sociétés auxquelles vous avez accès"}`}
@@ -1086,15 +1011,41 @@ export function SocietesListPage() {
       )}
 
       {!isMobileSelectionActive && (
-        <OperationalMobileUtility label="Recherche et filtres du registre des sociétés">
-          <div className="mb-2 overflow-x-auto">{onglets}</div>
-          {renderSearchFilter()}
-        </OperationalMobileUtility>
+        <div className="soc-m lg:hidden" role="toolbar" aria-label="Recherche et filtres du registre des sociétés" data-tour="page-search-mobile">
+          <div className="soc-m-recherche">
+            <span className="soc-m-recherche__icone" aria-hidden="true"><Search /></span>
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher une société, un code ou un RNE…" aria-label="Rechercher une société" />
+            <span className="soc-m-recherche__sep" aria-hidden="true" />
+            <SocietesFiltrePanel rows={rows} affichees={filtered.length} themeFilter={themeFilter} statutFilter={statutFilter} onSetTheme={setThemeFilter} onSetStatut={setStatutFilter} />
+          </div>
+          <div className="soc-m-tuiles">
+            <button type="button" className="soc-m-tuile" aria-pressed={statutFilter === "all"} onClick={() => setStatutFilter("all")}>
+              <b>{rows.length}</b>
+              <span>Dossiers</span>
+            </button>
+            <button type="button" className="soc-m-tuile is-vert" aria-pressed={statutFilter === "actif"} onClick={() => setStatutFilter(statutFilter === "actif" ? "all" : "actif")}>
+              <b>{rows.filter((x) => x.statut === "actif").length}</b>
+              <span>Actives</span>
+            </button>
+            <div className="soc-m-tuile is-rouge">
+              <b>{rows.filter((x) => retardDe(x) > 0).length}</b>
+              <span>En retard</span>
+            </div>
+          </div>
+          <div className="soc-m-compte">
+            <span>{isDataLoading ? "Chargement…" : `${filtered.length} société${filtered.length > 1 ? "s" : ""}`}</span>
+            <button type="button" className="soc-m-lien" onClick={() => setMobileSelectionMode(true)}>Sélectionner</button>
+            <button type="button" className="soc-m-export" onClick={() => handleExport("csv")} disabled={filtered.length === 0}>
+              <Download aria-hidden="true" />
+              Exporter CSV
+            </button>
+          </div>
+        </div>
       )}
 
       <div className="societes-ledger-register">
 
-      <OperationalMobileHeader>
+      {isMobileSelectionActive && <OperationalMobileHeader>
         <div className="min-w-0 flex-1">
           <h2>
             <DataTableColumnHeader
@@ -1141,7 +1092,7 @@ export function SocietesListPage() {
             </>
           )}
         </div>
-      </OperationalMobileHeader>
+      </OperationalMobileHeader>}
 
       {selectedIds.length > 0 && (
         <div className="ledger-selection-strip hidden items-center justify-between gap-4 px-3 py-1.5 lg:flex">
@@ -1189,11 +1140,6 @@ export function SocietesListPage() {
         </div>
       )}
 
-      <div className="reg-mobile-entete lg:hidden" aria-hidden="true">
-        <span>Société</span>
-        <span>Dossiers</span>
-        <span>Retard</span>
-      </div>
       <div>
         <DataTable
           className="ledger-work-table societes-ledger-table bg-transparent [&>div:last-child]:space-y-0"
@@ -1219,41 +1165,62 @@ export function SocietesListPage() {
             return (
               <article
                 data-state={selected ? "selected" : undefined}
-                className="reg-mobile-ligne data-[state=selected]:bg-accent/[0.12]"
+                className="soc-carte"
               >
-                {isMobileSelectionActive && (
-                  <Checkbox
-                    checked={selected}
-                    onCheckedChange={() =>
-                      setSelectedIds((ids) => (selected ? ids.filter((id) => id !== s.id) : [...ids, s.id]))
-                    }
-                    aria-label={`Sélectionner ${s.raisonSociale}`}
-                    className="shrink-0 self-center"
-                  />
-                )}
-                <div className="reg-mobile-ligne__nom">
-                  {isMobileSelectionActive ? (
-                    <b>{s.raisonSociale}</b>
-                  ) : (
-                    <button type="button" onClick={() => openView(s)} className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      <b>{s.raisonSociale}</b>
+                <div className="soc-carte__tete">
+                  {isMobileSelectionActive && (
+                    <Checkbox
+                      checked={selected}
+                      onCheckedChange={() =>
+                        setSelectedIds((ids) => (selected ? ids.filter((id) => id !== s.id) : [...ids, s.id]))
+                      }
+                      aria-label={`Sélectionner ${s.raisonSociale}`}
+                      className="mt-1 shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <h3 className="soc-carte__nom">{s.raisonSociale}</h3>
+                    <p className="soc-carte__type">{s.theme}</p>
+                  </div>
+                  <span className={cn("soc-carte__statut", `is-${s.statut}`)}>
+                    {s.statut === "actif" ? <CircleCheck aria-hidden="true" /> : <CircleDot aria-hidden="true" />}
+                    {STATUT_LABELS[s.statut]}
+                  </span>
+                  {!isMobileSelectionActive && <LedgerRowMenu actions={societeMenuActions(s)} />}
+                </div>
+                <dl className="soc-carte__infos">
+                  <div><dt>Code client</dt><dd className="font-mono">{s.code || "—"}</dd></div>
+                  <div><dt>Matricule RNE</dt><dd className="font-mono">{s.rne || "—"}</dd></div>
+                  <div><dt>Code TVA</dt><dd className="font-mono">{s.tva || "—"}</dd></div>
+                  {voitTaches && (
+                    <div>
+                      <dt>Déclaration</dt>
+                      {(() => {
+                        const collecte = collecteDuMois.get(s.id);
+                        if (!collecte) return <dd className="text-muted-foreground">Aucune collecte</dd>;
+                        const libelle: Record<string, string> = { transmis: "Transmise", valide: "Validée" };
+                        return <dd className={cn("soc-carte__decl", `is-${collecte.statut}`)}>{libelle[collecte.statut] ?? COLLECTE_STATUT_LABELS[collecte.statut as keyof typeof COLLECTE_STATUT_LABELS] ?? collecte.statut}</dd>;
+                      })()}
+                    </div>
+                  )}
+                </dl>
+                <div className="soc-carte__pied">
+                  <span className="soc-carte__dossiers">Dossiers : <b>{dossiers}</b></span>
+                  {retards > 0 && (
+                    <span className="soc-carte__retard"><TriangleAlert aria-hidden="true" />{retards} en retard</span>
+                  )}
+                  {!isMobileSelectionActive && (
+                    <button type="button" className="soc-carte__ouvrir" onClick={() => openView(s)} aria-label={`Ouvrir ${s.raisonSociale}`}>
+                      Ouvrir
+                      <ChevronRight aria-hidden="true" />
                     </button>
                   )}
-                  <small>
-                    {s.code} · {s.theme}
-                  </small>
                 </div>
-                <span className={cn("reg-num", dossiers === 0 && "reg-num--zero")}>{dossiers}</span>
-                <span className={cn("reg-num", retards > 0 ? "reg-num--retard" : "reg-num--zero")}>{retards > 0 ? retards : "—"}</span>
-                {!isMobileSelectionActive && <LedgerRowMenu actions={societeMenuActions(s)} />}
               </article>
             );
           }}
         />
       </div>
-      {!isDataLoading && filtered.length > 0 && (
-        <TotalRegistre className="lg:hidden" total={filtered.length} dossiers={totalDossiers} retards={totalRetards} />
-      )}
       {!isDataLoading && filtered.length > 0 && (
         <OperationalMobilePagination table={table} itemLabel="sociétés" />
       )}
@@ -1262,7 +1229,10 @@ export function SocietesListPage() {
       </div>
 
       {canEdit && !isMobileSelectionActive && (
-        <OperationalFab label="Ajouter une société" onClick={startCreate} />
+        <button type="button" data-tour="page-primary-action" className="soc-fab lg:hidden" onClick={startCreate}>
+          <Plus aria-hidden="true" />
+          Nouvelle société
+        </button>
       )}
 
       {isMobileSelectionActive && selectedIds.length > 0 && (

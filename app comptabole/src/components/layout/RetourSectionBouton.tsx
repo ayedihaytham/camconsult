@@ -29,7 +29,8 @@ export function RetourSectionBouton() {
       onClick={() => navigate(cible)}
       aria-label="Retour à la page précédente"
       title="Retour à la page précédente"
-      className="topbar-ctrl topbar-ctrl--icone shrink-0"
+      // Collectes d'une société : sur petit écran, le retour est dans la page (à côté du nom), pas dans la barre du haut.
+      className={`topbar-ctrl topbar-ctrl--icone shrink-0${pathname === "/collectes" ? " max-lg:hidden" : ""}`}
     >
       <ArrowLeft className="h-[18px] w-[18px]" aria-hidden="true" />
     </button>

@@ -24,6 +24,7 @@ describe("vues des tâches", () => {
   it("sépare les poignées de déplacement des actions et restaure le statut après un échec", async () => {
     const onStatusChange = vi.fn().mockRejectedValue(new Error("Connexion"));
     const { container } = mount(onStatusChange);
+    fireEvent.click(screen.getByRole("button", { name: "Colonnes Kanban" }));
     expect(screen.getByRole("button", { name: "Déplacer la tâche : Contrôle TVA" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Passer en cours : Contrôle TVA" }));
     await waitFor(() => expect(onStatusChange).toHaveBeenCalledWith(tasks[0], "en_cours"));
@@ -40,9 +41,10 @@ describe("vue par défaut et choix mémorisé par appareil", () => {
   };
   beforeEach(() => window.localStorage.clear());
 
-  it("ordinateur : le Kanban est la seule vue, sans onglets", () => {
+  it("ordinateur : les tâches sont regroupées par société, sans les anciens onglets", () => {
     const { container } = mount();
-    expect(container.querySelector(".task-board-column")).toBeTruthy();
+    expect(container.querySelector(".taches-groupe")).toBeTruthy();
+    expect(container.querySelector(".task-board-column")).toBeNull();
     for (const nom of ["Liste", "Kanban", "Tableau", "Chronologie"]) expect(screen.queryByRole("button", { name: nom })).toBeNull();
   });
 
@@ -57,6 +59,14 @@ describe("vue par défaut et choix mémorisé par appareil", () => {
   it("un ancien choix mémorisé (Tableau) est ignoré", () => {
     window.localStorage.setItem("taches-vue-bureau", "table");
     const { container } = mount();
-    expect(container.querySelector(".task-board-column")).toBeTruthy();
+    expect(container.querySelector(".taches-groupe")).toBeTruthy();
+  });
+
+  it("les onglets de statut filtrent les tâches et gardent leurs compteurs", () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "En cours (1)" }));
+    expect(screen.queryByText("Contrôle TVA")).toBeNull();
+    expect(screen.getAllByText("Rapprochement bancaire").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Toutes (2)" })).toBeTruthy();
   });
 });

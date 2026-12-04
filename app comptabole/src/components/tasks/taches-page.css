@@ -1,0 +1,127 @@
+/* ===================== Mes tâches (maquette : bandeau à cartes, barre d'outils, tâches par société) ===================== */
+.taches-page { display: flex; flex-direction: column; gap: 14px; }
+
+/* Barre d'outils */
+.taches-outils { display: flex; flex-direction: column; gap: 10px; border: 1px solid #E6EBF1; border-radius: 16px; background: #fff; padding: 14px 16px; box-shadow: 0 1px 2px rgba(13, 33, 66, .04); }
+.taches-outils__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.taches-recherche { display: flex; height: 44px; min-width: 0; flex: 1 1 28rem; align-items: center; gap: 6px; border: 1px solid #E2E8F0; border-radius: 13px; background: #F8FAFC; padding: 0 6px; transition: border-color .15s, box-shadow .15s, background-color .15s; }
+.taches-recherche:focus-within { border-color: #B8862F; background: #fff; box-shadow: 0 0 0 3px rgba(184, 134, 47, .14); }
+.taches-recherche__icone { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 10px; background: #0D2142; color: #E8AC4E; }
+.taches-recherche__icone svg { width: 15px; height: 15px; }
+.taches-recherche input { min-width: 0; flex: 1; height: 100%; background: transparent; padding-left: 4px; font-size: 14px; color: #0D2142; outline: none; }
+.taches-recherche input::placeholder { color: #94A3B8; }
+.taches-recherche__effacer { display: grid; width: 26px; height: 26px; flex: none; place-items: center; border-radius: 7px; color: #94A3B8; }
+.taches-recherche__effacer:hover { background: #F1F5F9; color: #0D2142; }
+.taches-recherche__effacer svg { width: 13px; height: 13px; }
+.taches-recherche__sep { width: 1px; height: 22px; flex: none; background: #E2E8F0; }
+.taches-recherche__outil { display: inline-flex; height: 32px; flex: none; align-items: center; gap: 6px; border-radius: 9px; padding: 0 10px; font-size: 13.5px; font-weight: 600; color: #334155; white-space: nowrap; }
+.taches-recherche__outil svg { width: 15px; height: 15px; color: #64748B; }
+.taches-recherche__outil:hover, .taches-recherche__outil[data-state="open"] { background: #EEF2F6; color: #0D2142; }
+.taches-recherche__outil.is-actif { color: #0D2142; }
+.taches-recherche__outil b { min-width: 18px; border-radius: 999px; background: #0D2142; padding: 0 5px; text-align: center; font-size: 11px; color: #fff; }
+.taches-outils__nb { flex: none; padding: 0 4px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: #64748B; white-space: nowrap; }
+.taches-exports { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid #E6EBF1; border-radius: 12px; background: #F5F7FA; }
+.taches-exports button { display: inline-flex; height: 36px; align-items: center; gap: 7px; border-radius: 9px; background: #fff; padding: 0 13px; font-size: 13.5px; font-weight: 700; color: #0D2142; box-shadow: 0 1px 1px rgba(13, 33, 66, .04); }
+.taches-exports button svg { width: 15px; height: 15px; color: #475569; }
+.taches-exports button:last-child svg { color: #059669; }
+.taches-exports button:hover:not(:disabled) { background: #F1F5F9; }
+.taches-exports button:disabled { opacity: .5; }
+.taches-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; border: 1px solid #E6EBF1; border-radius: 12px; background: #F5F7FA; }
+.taches-seg button { display: inline-flex; height: 34px; align-items: center; gap: 6px; border-radius: 9px; padding: 0 13px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: #475569; white-space: nowrap; transition: background-color .12s, color .12s; }
+.taches-seg button:hover { color: #0D2142; }
+.taches-seg button[aria-pressed="true"] { background: #0D2142; color: #fff; font-weight: 700; }
+.taches-seg button svg { width: 15px; height: 15px; }
+.taches-seg--vue { margin-left: auto; }
+.taches-seg--vue button { padding: 0 9px; }
+
+/* Tâches regroupées par société */
+.taches-groupes { display: flex; flex-direction: column; gap: 14px; }
+.taches-groupe { overflow: hidden; border: 1px solid #E6EBF1; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(13, 33, 66, .04); }
+.taches-groupe__tete { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #EEF2F6; }
+.taches-groupe__initiales { display: grid; width: 40px; height: 40px; flex: none; place-items: center; border-radius: 11px; background: #0D2142; font-size: 13px; font-weight: 800; color: #E8AC4E; }
+.taches-groupe__tete h3 { font-size: 16px; font-weight: 700; color: #0D2142; }
+.taches-groupe__tete p { font-size: 13px; color: #64748B; }
+.taches-groupe__ajouter { display: inline-flex; height: 38px; flex: none; align-items: center; gap: 7px; border: 1px solid #E2E8F0; border-radius: 11px; background: #fff; padding: 0 14px; font-size: 13.5px; font-weight: 700; color: #0D2142; transition: border-color .15s, background-color .15s; }
+.taches-groupe__ajouter svg { width: 15px; height: 15px; color: #B8862F; }
+.taches-groupe__ajouter:hover { border-color: #B8862F; background: #FFFBF2; }
+
+.taches-lignes > li + li { border-top: 1px solid #EEF2F6; }
+.taches-ligne { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(150px, 200px) minmax(170px, 210px) 104px auto; align-items: center; gap: 16px; padding: 14px 18px; transition: background-color .12s; }
+.taches-ligne:hover { background: #FBFCFD; }
+.taches-ligne.is-attente { opacity: .7; pointer-events: none; }
+.taches-ligne__case { display: grid; width: 22px; height: 22px; place-items: center; border: 2px solid #CBD5E1; border-radius: 999px; background: #fff; color: #fff; transition: border-color .15s, background-color .15s; }
+.taches-ligne__case:hover:not(:disabled) { border-color: #059669; background: #ECFDF5; }
+.taches-ligne__case:disabled { cursor: default; }
+.taches-ligne__case.is-coche { border-color: #059669; background: #059669; }
+.taches-ligne__case svg { width: 13px; height: 13px; }
+.taches-ligne__corps { min-width: 0; }
+.taches-ligne__titre { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-size: 14.5px; font-weight: 700; color: #0D2142; }
+button.taches-ligne__titre:hover { text-decoration: underline; text-underline-offset: 3px; }
+.taches-ligne.is-termine .taches-ligne__titre { color: #64748B; text-decoration: line-through; text-decoration-color: #CBD5E1; }
+.taches-ligne__contexte { margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #64748B; }
+.taches-ligne__interne { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; border-radius: 6px; background: #F1F5F9; padding: 1px 7px; font-size: 11.5px; font-weight: 600; color: #475569; }
+.taches-ligne__interne svg { width: 11px; height: 11px; }
+.taches-ligne__assigne { min-width: 0; }
+.taches-ligne__assigne .text-xs { font-size: 13.5px; font-weight: 600; color: #0D2142; }
+.taches-ligne__echeance { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.taches-ligne__date { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: #0D2142; }
+.taches-ligne__date svg { width: 15px; height: 15px; color: #64748B; }
+.taches-ligne__date.is-vide { font-weight: 500; color: #94A3B8; }
+.taches-ligne__meta { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 12px; color: #94A3B8; }
+.taches-ligne__delai { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: #64748B; }
+.taches-ligne__delai::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+.taches-ligne__delai.is-bad { color: #DC2626; }
+.taches-ligne__delai.is-warn { color: #B45309; }
+.taches-ligne__delai.is-ok { color: #047857; }
+.taches-statut { display: inline-flex; height: 30px; align-items: center; justify-self: start; gap: 6px; border: 1px solid transparent; border-radius: 9px; padding: 0 11px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.taches-statut::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+.taches-statut.is-a_faire { border-color: #E2E8F0; background: #F8FAFC; color: #475569; }
+.taches-statut.is-en_cours { border-color: #FDE68A; background: #FFFBEB; color: #B45309; }
+.taches-statut.is-termine { border-color: #A7F3D0; background: #ECFDF5; color: #047857; }
+.taches-ligne__actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.taches-ligne__actions > button:first-child { height: 36px; border-radius: 10px; padding: 0 14px; font-size: 13px; }
+
+.taches-vide, .taches-vue-carte { overflow: hidden; border: 1px solid #E6EBF1; border-radius: 16px; background: #fff; }
+.taches-vide { padding: 18px 0; }
+
+/* Écrans moyens : la ligne passe sur deux rangées. */
+@media (max-width: 1279px) {
+  .taches-ligne { grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-areas: "case corps actions" ". assigne statut" ". echeance echeance"; row-gap: 8px; }
+  .taches-ligne__case { grid-area: case; }
+  .taches-ligne__corps { grid-area: corps; }
+  .taches-ligne__actions { grid-area: actions; }
+  .taches-ligne__assigne { grid-area: assigne; }
+  .taches-statut { grid-area: statut; justify-self: end; }
+  .taches-ligne__echeance { grid-area: echeance; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+}
+@media (max-width: 639px) {
+  .taches-outils { padding: 12px; }
+  .taches-recherche { flex-basis: 100%; flex-wrap: wrap; height: auto; min-height: 44px; padding: 5px 6px; }
+  .taches-recherche input { flex-basis: calc(100% - 80px); height: 32px; }
+  .taches-recherche__sep { display: none; }
+  .taches-exports { flex: 1; }
+  .taches-exports button { flex: 1; justify-content: center; }
+  .taches-seg { width: 100%; }
+  .taches-seg button { flex: 1 1 auto; justify-content: center; padding: 0 9px; font-size: 12.5px; }
+  .taches-groupe__tete { flex-wrap: wrap; padding: 12px; }
+  .taches-groupe__ajouter { width: 100%; justify-content: center; }
+  .taches-ligne { padding: 12px; gap: 10px; }
+}
+
+/* ===================== Dimensions réduites (bureau) ===================== */
+/* Le bandeau garde la taille commune des modules ; le reste de la page et la fenêtre de tâche sont un peu plus petits. */
+@media (min-width: 1024px) {
+  .taches-page > :not(.page-head) { zoom: .9; }
+  .taches-fenetre > * { zoom: .9; }
+}
+
+/* En-tête de chaque société : même fond que la barre de recherche. */
+.taches-groupe__tete { background: #F8FAFC; border-bottom-color: #E2E8F0; }
+
+/* Colonnes alignées d'une ligne à l'autre : la zone d'actions a une largeur fixe (avec ou sans bouton Commencer / Terminer). */
+@media (min-width: 1280px) {
+  .taches-ligne { grid-template-columns: 28px minmax(0, 1fr) 200px 210px 104px 150px; }
+}
+/* Pastille de la personne assignée : ronde, bleu marine, initiales dorées (comme le carré de la société). */
+.taches-ligne__assigne .relative > span:first-child { border: 0; border-radius: 999px; }
+.taches-ligne__assigne .relative > span:first-child > span { border-radius: 999px; background: #0D2142; font-size: 11px; font-weight: 800; color: #E8AC4E; }

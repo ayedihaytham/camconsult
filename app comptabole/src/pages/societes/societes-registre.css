@@ -178,3 +178,84 @@
   .equipe-fenetre > * { zoom: 1; }
   .equipe-fenetre { max-height: 100dvh !important; }
 }
+
+/* ===================== Sociétés — PETIT ÉCRAN UNIQUEMENT (< 1024 px), maquette mobile =====================
+   Tout est dans la media query : chargées après Tailwind, ces règles écraseraient sinon « lg:hidden » sur grand écran. */
+@media (max-width: 1023px) {
+  .societes-ledger-page .societes-ledger-surface { border: 0; background: transparent; box-shadow: none; }
+  .societes-ledger-page [data-tour="page-table-mobile"] { display: flex; flex-direction: column; gap: 14px; }
+  .societes-ledger-page [data-tour="page-table-mobile"] > div + div { margin-top: 0; }
+  .soc-m { display: flex; flex-direction: column; gap: 14px; margin-bottom: 14px; }
+  .soc-m-recherche { display: flex; height: 58px; align-items: center; gap: 8px; border: 1px solid #E6EBF1; border-radius: 18px; background: #fff; padding: 0 8px; box-shadow: 0 2px 8px rgba(13, 33, 66, .05); }
+  .soc-m-recherche:focus-within { border-color: #B8862F; }
+  .soc-m-recherche__icone { display: grid; width: 42px; height: 42px; flex: none; place-items: center; border-radius: 13px; background: #0D2142; color: #fff; }
+  .soc-m-recherche__icone svg { width: 19px; height: 19px; }
+  .soc-m-recherche input { min-width: 0; flex: 1; height: 100%; background: transparent; font-size: 15px; color: #0D2142; outline: none; }
+  .soc-m-recherche input::placeholder { color: #94A3B8; }
+  .soc-m-recherche__sep { width: 1px; height: 26px; flex: none; background: #E2E8F0; }
+  .soc-m-recherche > button, .soc-m-recherche [data-state] { flex: none; }
+  .soc-m-recherche > button:last-child { display: grid; min-width: 42px; height: 42px; place-items: center; border-radius: 13px; background: #F1F5F9; color: #0D2142; }
+  .soc-m-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .soc-m-tuile { display: flex; min-height: 80px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px solid #E6EBF1; border-radius: 16px; background: #fff; text-align: center; transition: background-color .15s, border-color .15s; }
+  .soc-m-tuile b { font-size: 25px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: #0D2142; }
+  .soc-m-tuile span { font-size: 13.5px; font-weight: 600; color: #475569; }
+  .soc-m-tuile.is-vert b { color: #047857; }
+  .soc-m-tuile.is-rouge b { color: #B91C1C; }
+  .soc-m-tuile[aria-pressed="true"] { border-color: #0D2142; background: #0D2142; }
+  .soc-m-tuile[aria-pressed="true"] b { color: #fff; }
+  .soc-m-tuile[aria-pressed="true"] span { color: #E8AC4E; }
+  .soc-m-compte { display: flex; align-items: center; gap: 10px; }
+  .soc-m-compte > span { flex: 1; font-size: 14px; font-weight: 600; color: #475569; }
+  .soc-m-lien { font-size: 13px; font-weight: 600; color: #64748B; text-decoration: underline; text-underline-offset: 3px; }
+  .soc-m-export { display: inline-flex; height: 42px; align-items: center; gap: 8px; border: 1px solid #E2E8F0; border-radius: 13px; background: #fff; padding: 0 15px; font-size: 14px; font-weight: 700; color: #0D2142; }
+  .soc-m-export svg { width: 16px; height: 16px; }
+  .soc-m-export:disabled { opacity: .5; }
+  .soc-carte { border: 1px solid #E6EBF1; border-radius: 18px; background: #fff; padding: 18px 20px 16px; box-shadow: 0 2px 8px rgba(13, 33, 66, .04); }
+  .soc-carte[data-state="selected"] { border-color: #E5A63E; background: #FFF9EC; }
+  .soc-carte__tete { display: flex; align-items: flex-start; gap: 10px; }
+  .soc-carte__nom { font-size: 18px; font-weight: 800; line-height: 1.25; color: #0D2142; }
+  .soc-carte__type { margin-top: 2px; font-size: 14px; color: #64748B; }
+  .soc-carte__statut { display: inline-flex; flex: none; align-items: center; gap: 5px; margin-top: 3px; font-size: 14px; font-weight: 700; color: #64748B; }
+  .soc-carte__statut svg { width: 17px; height: 17px; }
+  .soc-carte__statut.is-actif { color: #047857; }
+  .soc-carte__statut.is-en_attente { color: #B45309; }
+  .soc-carte__infos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin-top: 14px; padding: 14px 0; border-top: 1px solid #EEF2F6; border-bottom: 1px solid #EEF2F6; }
+  .soc-carte__infos dt { font-size: 13px; color: #94A3B8; }
+  .soc-carte__infos dd { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 600; color: #0D2142; }
+  .soc-carte__decl.is-a_corriger { color: #B91C1C; }
+  .soc-carte__decl.is-valide { color: #047857; }
+  .soc-carte__decl.is-transmis { color: #1D4ED8; }
+  .soc-carte__decl.is-brouillon { color: #64748B; }
+  .soc-carte__pied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 14px; }
+  .soc-carte__dossiers { font-size: 14px; color: #475569; }
+  .soc-carte__dossiers b { color: #0D2142; }
+  .soc-carte__retard { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: #B91C1C; }
+  .soc-carte__retard svg { width: 16px; height: 16px; }
+  .soc-carte__ouvrir { display: inline-flex; height: 44px; align-items: center; gap: 6px; margin-left: auto; border-radius: 13px; background: #0D2142; padding: 0 18px; font-size: 15px; font-weight: 700; color: #fff; }
+  .soc-carte__ouvrir svg { width: 17px; height: 17px; }
+  .soc-carte__ouvrir:active { background: #17325C; }
+  .soc-fab { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 40; display: inline-flex; height: 56px; align-items: center; gap: 10px; border-radius: 18px; background: linear-gradient(180deg, #F2BE5C, #E5A63E); padding: 0 22px; font-size: 16px; font-weight: 800; color: #0D2142; box-shadow: 0 14px 28px -12px rgba(229, 166, 62, .95), 0 4px 10px rgba(13, 33, 66, .15); }
+  .soc-fab svg { width: 20px; height: 20px; }
+}
+/* Tablette : deux cartes par ligne. */
+@media (min-width: 700px) and (max-width: 1023px) {
+  .societes-ledger-page [data-tour="page-table-mobile"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .soc-carte { height: 100%; display: flex; flex-direction: column; }
+  .soc-carte__pied { margin-top: auto; }
+}
+/* Téléphones étroits (≤ 379 px) : marges et textes resserrés. */
+@media (max-width: 379px) {
+  .soc-m-recherche { height: 52px; border-radius: 16px; padding: 0 6px; }
+  .soc-m-recherche__icone, .soc-m-recherche > button:last-child { width: 38px; min-width: 38px; height: 38px; border-radius: 12px; }
+  .soc-m-recherche input { font-size: 14px; }
+  .soc-m-tuiles { gap: 8px; }
+  .soc-m-tuile { min-height: 70px; }
+  .soc-m-tuile b { font-size: 21px; }
+  .soc-m-tuile span { font-size: 12px; }
+  .soc-m-export { padding: 0 11px; font-size: 13px; }
+  .soc-carte { padding: 14px 14px 12px; }
+  .soc-carte__nom { font-size: 16px; }
+  .soc-carte__infos { gap: 10px 12px; }
+  .soc-carte__ouvrir { height: 40px; padding: 0 14px; font-size: 14px; }
+  .soc-fab { right: 12px; height: 50px; padding: 0 16px; font-size: 15px; }
+}

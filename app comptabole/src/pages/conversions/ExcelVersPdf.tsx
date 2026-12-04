@@ -1,10 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CONVERSIONS_MOCK_ACTIF, fichiersExcelDemo } from "@/mocks/conversions"; // [mock]
-import { FlaskConical } from "lucide-react"; // [mock]
 import { toast } from "sonner";
-import { CheckCircle2, Download, FileSpreadsheet, FileText, LoaderCircle, RotateCcw, TriangleAlert, X } from "lucide-react";
-import { LedgerSheet } from "@/components/ledger/LedgerSheet";
-import { LedgerSegmented } from "@/components/ledger/LedgerSegmented";
+import { CheckCircle2, Columns2, Download, FileSpreadsheet, FileText, LoaderCircle, Printer, RotateCcw, TriangleAlert, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { feuillesDeClasseur } from "@/lib/classeurFeuilles";
@@ -16,8 +13,8 @@ import { buildTablesPdf, type PdfSheet } from "@/lib/pdfTables";
 import { detecterTableaux } from "@/lib/tableaux";
 import { cn } from "@/lib/utils";
 import { TelechargerTout } from "./TelechargerTout";
-import { EtapeEntete } from "./EtapeEntete";
 import { ZoneDepot } from "./ZoneDepot";
+import { ConversionVide, ID_ENTREE_FICHIERS } from "./ConversionVide";
 import type { StatsConversion } from "./types";
 import { useIdentiteCabinet } from "./useIdentiteCabinet";
 
@@ -65,7 +62,7 @@ const unites = (i: ConvItem, seulementTableaux: boolean) => (seulementTableaux &
 const retenues = (i: ConvItem, seulementTableaux: boolean) => unites(i, seulementTableaux).filter((s) => !i.exclues.includes(s.name));
 
 /** Excel vers PDF : lecture locale du classeur, options du PDF, aperçu qui suit les options, téléchargement par fichier ou regroupé. */
-export function ExcelVersPdf({ onStats }: { onStats: (s: StatsConversion) => void }) {
+export function ExcelVersPdf({ onStats, demandeDemo = 0, demandeVider = 0 }: { onStats: (s: StatsConversion) => void; /** Incrémenté par le bouton « Démonstration » de la page. */ demandeDemo?: number; /** Incrémenté par le bouton « Vider » de la page. */ demandeVider?: number }) {
   const [items, setItems] = useState<ConvItem[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeSheet, setActiveSheet] = useState(0);
@@ -132,6 +129,30 @@ export function ExcelVersPdf({ onStats }: { onStats: (s: StatsConversion) => voi
     // fabriquer ne dépend que de optionsPdf et de l'élément actif
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, optionsPdf, seulementTableaux]);
+
+  // [mock] Fichiers fictifs de démonstration (développement seulement).
+  function chargerDemo() {
+    if (!CONVERSIONS_MOCK_ACTIF || occupe) return;
+    void fichiersExcelDemo().then((f) => convertir(f));
+  }
+  const derniereDemande = useRef(demandeDemo);
+  useEffect(() => {
+    if (demandeDemo === derniereDemande.current) return;
+    derniereDemande.current = demandeDemo;
+    chargerDemo();
+    // chargerDemo change à chaque rendu : seule la demande compte.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demandeDemo]);
+
+  // « Vider » de la barre de la page : la file est remise à zéro.
+  const derniereVidange = useRef(demandeVider);
+  useEffect(() => {
+    if (demandeVider === derniereVidange.current) return;
+    derniereVidange.current = demandeVider;
+    setItems([]);
+    setActiveId(null);
+  }, [demandeVider]);
+  const apercuPdf = useRef<HTMLIFrameElement>(null);
 
   async function convertir(fichiers: File[]) {
     const nouveaux: ConvItem[] = fichiers.map((file) => ({
@@ -227,193 +248,241 @@ export function ExcelVersPdf({ onStats }: { onStats: (s: StatsConversion) => voi
   const prets = items.filter((i) => i.status === "ok");
   const feuilleVisible = active ? retenues(active, seulementTableaux).length > 0 : false;
 
-  return (
-    <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-stretch">
-      <div className="grid min-w-0 gap-4 lg:grid-rows-[auto_1fr]">
-        <LedgerSheet>
-          <EtapeEntete numero={1} titre="Déposer les fichiers" aide="Les fichiers restent dans cette page : ils disparaissent à sa fermeture." />
-          <div className="p-[18px]">
-            <ZoneDepot accept=".xlsx,.xls" extensions={["xlsx", "xls"]} types=".xlsx / .xls" compact={items.length > 0} occupe={occupe} libelleOccupe="Conversion en cours…" onFiles={(f) => void convertir(f)} />
-            {/* [mock] Fichiers fictifs pour tester (développement seulement). */}
-            {CONVERSIONS_MOCK_ACTIF && items.length === 0 && (
-              <button type="button" disabled={occupe} onClick={() => void fichiersExcelDemo().then((f) => convertir(f))} className="mt-3 inline-flex h-9 items-center gap-2 rounded-[10px] border border-dashed border-[#CBD5E1] bg-white px-3.5 text-[13px] font-semibold text-[#0D2142] hover:border-[#B8862F] hover:bg-[#FFFBF2] disabled:opacity-50">
-                <FlaskConical className="size-4 text-[#B8862F]" aria-hidden="true" />
-                Fichiers de démonstration
-              </button>
-            )}
-          </div>
-        {items.length > 0 && (
-          <div className="conv-file border-t border-border">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-[18px] py-3">
-              <h2 className="text-[0.86rem] font-bold text-foreground">File de conversion <span className="font-normal text-muted-foreground">· {items.length}</span></h2>
-            </div>
-            <ul className="divide-y divide-border">
-              {items.map((item) => (
-                <li key={item.id}>
-                  <div
-                    role={item.status === "ok" ? "button" : undefined}
-                    tabIndex={item.status === "ok" ? 0 : undefined}
-                    onClick={() => { if (item.status === "ok") { setActiveId(item.id); setActiveSheet(0); } }}
-                    onKeyDown={(e) => { if (item.status === "ok" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setActiveId(item.id); setActiveSheet(0); } }}
-                    className={cn("flex items-center gap-3 border-l-4 px-[18px] py-2.5", item.status === "ok" ? "cursor-pointer border-l-success hover:bg-accent/10" : item.status === "erreur" ? "border-l-destructive" : "border-l-accent", activeId === item.id && "bg-accent/15")}
-                  >
-                    {item.status === "ok" ? <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" /> : item.status === "erreur" ? <TriangleAlert className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" /> : <LoaderCircle className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" />}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
-                      <p className={cn("text-xs", item.status === "erreur" ? "text-destructive" : "text-muted-foreground")}>{item.detail}</p>
-                    </div>
-                    {item.status === "ok" && (
-                      <>
-                        <Button type="button" variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); telechargerTexte(item); }}>
-                          <FileText className="h-3.5 w-3.5" /> Texte (.txt)
-                        </Button>
-                        <Button type="button" variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); void telechargerExcel(item); }}>
-                          <FileSpreadsheet className="h-3.5 w-3.5" /> Télécharger l'Excel
-                        </Button>
-                        <Button type="button" variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); void telecharger([item]); }}>
-                          <Download className="h-3.5 w-3.5" /> Télécharger le PDF
-                        </Button>
-                      </>
-                    )}
-                    {item.status === "erreur" && (
-                      <Button type="button" variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); reessayer(item); }}>
-                        <RotateCcw className="h-3.5 w-3.5" /> Réessayer
-                      </Button>
-                    )}
-                    <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={`Retirer ${item.name}`} onClick={(e) => { e.stopPropagation(); retirer(item.id); }}>
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        </LedgerSheet>
+  if (items.length === 0) {
+    return (
+      <ConversionVide
+        accept=".xlsx,.xls"
+        extensions={["xlsx", "xls"]}
+        types=".xlsx / .xls"
+        occupe={occupe}
+        libelleOccupe="Conversion en cours…"
+        onFiles={(f) => void convertir(f)}
+        onDemo={CONVERSIONS_MOCK_ACTIF ? chargerDemo : undefined}
+      />
+    );
+  }
 
-        <LedgerSheet>
-          <EtapeEntete numero={2} titre="Choisir ce qui est converti" aide="Seul le nécessaire est converti : les tableaux. Les titres, adresses, mentions et lignes isolées qui les entourent sont laissés de côté." />
-          <div className="grid gap-4 p-[18px] text-sm">
-            <label className="flex cursor-pointer items-start gap-2.5">
-              <Checkbox checked={seulementTableaux} onCheckedChange={(c) => setSeulementTableaux(Boolean(c))} className="mt-0.5" />
-              <span>Tableaux seulement<span className="block text-xs text-muted-foreground">Décochez pour convertir les feuilles entières, telles quelles.</span></span>
-            </label>
-            <label className="flex cursor-pointer items-start gap-2.5">
-              <Checkbox checked={modele} onCheckedChange={(c) => setModele(Boolean(c))} className="mt-0.5" />
-              <span>Modèle du cabinet pour l'Excel<span className="block text-xs text-muted-foreground">Titre, bandeau d'en-têtes bleu, lignes alternées, dates et montants formatés, comme les tableaux de Collecte. Décochez pour un classeur simple.</span></span>
-            </label>
-            {aucunTableau && <p className="rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 text-xs text-warning" role="status">Aucun tableau reconnu dans ce fichier : les feuilles entières sont converties.</p>}
-            {active && unitesActives.length > 1 && (
-              <div>
-                <p className="mb-1.5">{seulementTableaux && !aucunTableau ? "Tableaux" : "Feuilles"} à inclure <span className="text-xs text-muted-foreground">— {active.name}</span></p>
-                <ul className="max-h-72 space-y-1 overflow-auto">
-                  {unitesActives.map((u) => {
+  /** Valeur lisible d'une cellule : les nombres en format français (espaces des milliers). */
+  const cellule = (v: unknown) => (typeof v === "number" ? v.toLocaleString("fr-FR", { maximumFractionDigits: 3 }) : String(v ?? ""));
+  const estNombre = (v: unknown) => typeof v === "number";
+  const entete = activeSheetData?.headerRow ? activeSheetData.rows[0] ?? [] : null;
+  const lignesApercu = activeSheetData ? (activeSheetData.headerRow ? activeSheetData.rows.slice(1) : activeSheetData.rows) : [];
+  const nbColonnes = activeSheetData ? Math.max(0, ...activeSheetData.rows.map((r) => r.length)) : 0;
+
+  return (
+    <div className="conv-vide">
+      <section className="conv-carte" aria-labelledby="conv-depot-titre">
+        <header className="conv-carte__tete">
+          <h2 id="conv-depot-titre">Dépôt &amp; File de conversion</h2>
+          <span className="conv-carte__sous">{pluriel(items.length, "document")} · suppression automatique à la fermeture</span>
+          <code className="conv-carte__types">.xlsx / .xls</code>
+        </header>
+        <ul className="conv-fichiers">
+          <li>
+            <ZoneDepot accept=".xlsx,.xls" extensions={["xlsx", "xls"]} types=".xlsx / .xls" tuile occupe={occupe} libelleOccupe="Conversion en cours…" onFiles={(f) => void convertir(f)} inputId={ID_ENTREE_FICHIERS} />
+          </li>
+          {items.map((item) => (
+            <li key={item.id}>
+              <div
+                role={item.status === "ok" ? "button" : undefined}
+                tabIndex={item.status === "ok" ? 0 : undefined}
+                aria-pressed={item.status === "ok" ? activeId === item.id : undefined}
+                onClick={() => { if (item.status === "ok") { setActiveId(item.id); setActiveSheet(0); } }}
+                onKeyDown={(e) => { if (item.status === "ok" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setActiveId(item.id); setActiveSheet(0); } }}
+                className={cn("conv-fichier", item.status === "ok" && "is-pret", item.status === "erreur" && "is-erreur", activeId === item.id && item.status === "ok" && "is-actif")}
+              >
+                <div className="conv-fichier__tete">
+                  {item.status === "ok" ? <CheckCircle2 className="conv-fichier__etat is-ok" aria-hidden="true" /> : item.status === "erreur" ? <TriangleAlert className="conv-fichier__etat is-erreur" aria-hidden="true" /> : <LoaderCircle className="conv-fichier__etat animate-spin" aria-hidden="true" />}
+                  <div className="min-w-0 flex-1">
+                    <p className="conv-fichier__nom" title={item.name}>{item.name}</p>
+                    <p className="conv-fichier__detail">{item.detail}</p>
+                  </div>
+                  <button type="button" className="conv-fichier__retirer" aria-label={`Retirer ${item.name}`} onClick={(e) => { e.stopPropagation(); retirer(item.id); }}>
+                    <X aria-hidden="true" />
+                  </button>
+                </div>
+                {item.status === "ok" && (
+                  <div className="conv-fichier__actions">
+                    <button type="button" className="is-marine" aria-label="Télécharger le PDF" title={`PDF de ${item.name}`} onClick={(e) => { e.stopPropagation(); void telecharger([item]); }}>
+                      <Download aria-hidden="true" /> PDF
+                    </button>
+                    <button type="button" aria-label="Télécharger l'Excel" title={`Excel de ${item.name}`} onClick={(e) => { e.stopPropagation(); void telechargerExcel(item); }}>
+                      <FileSpreadsheet aria-hidden="true" /> Excel
+                    </button>
+                    <button type="button" aria-label="Texte (.txt)" title={`Texte de ${item.name}`} onClick={(e) => { e.stopPropagation(); telechargerTexte(item); }}>
+                      <FileText aria-hidden="true" /> TXT
+                    </button>
+                  </div>
+                )}
+                {item.status === "erreur" && (
+                  <div className="conv-fichier__actions">
+                    <button type="button" onClick={(e) => { e.stopPropagation(); reessayer(item); }}>
+                      <RotateCcw aria-hidden="true" /> Réessayer
+                    </button>
+                  </div>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="conv-carte" aria-labelledby="conv-options-titre">
+        <header className="conv-carte__tete">
+          <h2 id="conv-options-titre">Options de conversion</h2>
+          <span className="conv-carte__sous">Seul le nécessaire est converti : les tableaux, sans les titres, adresses et mentions qui les entourent.</span>
+        </header>
+        <div className="conv-options">
+          <label className="conv-option">
+            <Checkbox checked={seulementTableaux} onCheckedChange={(c) => setSeulementTableaux(Boolean(c))} className="mt-0.5" />
+            <span>Tableaux seulement<small>Décochez pour convertir les feuilles entières, telles quelles.</small></span>
+          </label>
+          <label className="conv-option">
+            <Checkbox checked={modele} onCheckedChange={(c) => setModele(Boolean(c))} className="mt-0.5" />
+            <span>Modèle du cabinet pour l'Excel<small>Titre, bandeau d'en-têtes bleu, lignes alternées, dates et montants formatés. Décochez pour un classeur simple.</small></span>
+          </label>
+          {aucunTableau && <p className="conv-option__alerte" role="status">Aucun tableau reconnu dans ce fichier : les feuilles entières sont converties.</p>}
+        </div>
+      </section>
+
+      <section data-tour="conversions-results" className="conv-carte" aria-labelledby="conv-apercu-titre">
+        {active ? (
+          <>
+            <header className="conv-carte__tete conv-apercu__tete">
+              <div className="min-w-0 flex-1">
+                <h2 id="conv-apercu-titre" className="truncate">{active.name}</h2>
+                <p>{active.detail}</p>
+              </div>
+              <div role="group" aria-label="Mode d'aperçu" className="conv-seg2">
+                {([
+                  { value: "xls", label: "Excel", icone: FileSpreadsheet },
+                  { value: "both", label: "Côte à côte", icone: Columns2 },
+                  { value: "pdf", label: "PDF", icone: FileText },
+                ] as const).map((o) => (
+                  <button key={o.value} type="button" aria-pressed={mode === o.value} onClick={() => setMode(o.value)}>
+                    <o.icone aria-hidden="true" />
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+              <div className="conv-telecharger" role="group" aria-label="Télécharger le fichier affiché">
+                <button type="button" aria-label="Télécharger le PDF affiché" onClick={() => void telecharger([active])}>
+                  <Download aria-hidden="true" className="text-[#B8862F]" /> PDF
+                </button>
+                <button type="button" aria-label="Télécharger l'Excel affiché" onClick={() => void telechargerExcel(active)}>
+                  <FileSpreadsheet aria-hidden="true" className="text-[#059669]" /> Excel
+                </button>
+                <button type="button" aria-label="Télécharger le texte affiché" onClick={() => telechargerTexte(active)}>
+                  <FileText aria-hidden="true" /> Texte (.txt)
+                </button>
+              </div>
+            </header>
+
+            {unitesActives.length > 0 && (
+              <div className="conv-onglets">
+                <div role="group" aria-label="Choisir un tableau" className="conv-onglets__liste">
+                  {unitesActives.map((u, i) => {
                     const incluse = !active.exclues.includes(u.name);
-                    const lignes = Math.max(0, u.rows.length - 1);
                     return (
-                      <li key={u.name}>
-                        <label className="flex cursor-pointer items-center gap-2.5 rounded-md px-1.5 py-1 hover:bg-accent/10">
-                          <Checkbox checked={incluse} onCheckedChange={() => basculerFeuille(active, u.name)} aria-label={u.name} />
-                          <span className="min-w-0 flex-1 truncate">{u.name}</span>
-                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{lignes} ligne{lignes > 1 ? "s" : ""} · {Math.max(...u.rows.map((r) => r.length))} col.</span>
-                        </label>
-                      </li>
+                      <span key={u.name} className={cn("conv-onglet", i === Math.min(activeSheet, unitesActives.length - 1) && "is-actif", !incluse && "is-exclu")}>
+                        {unitesActives.length > 1 && (
+                          <Checkbox checked={incluse} onCheckedChange={() => basculerFeuille(active, u.name)} aria-label={`Inclure ${u.name}`} />
+                        )}
+                        <button type="button" aria-pressed={i === activeSheet} onClick={() => setActiveSheet(i)}>{u.name}</button>
+                      </span>
                     );
                   })}
-                </ul>
+                </div>
+                {activeSheetData && <span className="conv-onglets__info">{pluriel(lignesApercu.length, "ligne")} · {nbColonnes} col.</span>}
               </div>
             )}
-          </div>
-        </LedgerSheet>
-      </div>
 
-      <div className="min-w-0 lg:self-stretch">
-      <LedgerSheet data-tour="conversions-results" className="min-w-0 lg:h-full">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-[#FBF8F1] px-[18px] py-3">
-          <div className="flex items-center gap-3"><span className="conv-etape__num" aria-hidden="true">3</span><h2 className="conv-etape__titre">Aperçu</h2></div>
-          <div role="group" aria-label="Mode d'aperçu" className="conv-seg">{[{ value: "pdf", label: "PDF" }, { value: "both", label: "Côte à côte" }, { value: "xls", label: "Excel" }].map((o) => <button key={o.value} type="button" aria-pressed={mode === o.value} onClick={() => setMode(o.value as Mode)}>{o.label}</button>)}</div>
-        </div>
-        {active && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-border bg-[#FBF8F1] px-[18px] py-2.5" role="group" aria-label="Télécharger le fichier affiché">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Télécharger</span>
-            <Button type="button" variant="outline" size="sm" aria-label="Télécharger le PDF affiché" onClick={() => void telecharger([active])}>
-              <Download className="h-3.5 w-3.5" /> PDF
-            </Button>
-            <Button type="button" variant="outline" size="sm" aria-label="Télécharger l'Excel affiché" onClick={() => void telechargerExcel(active)}>
-              <FileSpreadsheet className="h-3.5 w-3.5" /> Excel
-            </Button>
-            <Button type="button" variant="outline" size="sm" aria-label="Télécharger le texte affiché" onClick={() => telechargerTexte(active)}>
-              <FileText className="h-3.5 w-3.5" /> Texte (.txt)
-            </Button>
-          </div>
-        )}
-        {active && activeSheetData ? (
-          <>
-            {unitesActives.length > 1 && (
-              <div className="px-[18px] pt-3">
-                <LedgerSegmented value={String(activeSheet)} onChange={(v) => setActiveSheet(Number(v))} options={unitesActives.map((s, i) => ({ value: String(i), label: s.name }))} ariaLabel="Choisir un tableau" />
+            {activeSheetData && (
+              <div className={cn("conv-apercus", mode === "both" && "is-double")}>
+                {mode !== "pdf" && (
+                  <div className="conv-xls">
+                    <div className="conv-xls__tete">
+                      <FileSpreadsheet aria-hidden="true" />
+                      <b>Aperçu Excel · {activeSheetData.name}</b>
+                      <span>{pluriel(lignesApercu.length, "ligne")} · {nbColonnes} colonnes</span>
+                    </div>
+                    <div className="conv-xls__table">
+                      <table>
+                        {entete && (
+                          <thead>
+                            <tr>
+                              <th className="is-num">#</th>
+                              {Array.from({ length: nbColonnes }, (_, ci) => <th key={ci} className={lignesApercu.some((r) => estNombre(r[ci])) ? "is-droite" : undefined}>{cellule(entete[ci])}</th>)}
+                            </tr>
+                          </thead>
+                        )}
+                        <tbody>
+                          {lignesApercu.map((row, ri) => (
+                            <tr key={ri}>
+                              <td className="is-num">{ri + 1}</td>
+                              {Array.from({ length: nbColonnes }, (_, ci) => (
+                                <td key={ci} className={cn(estNombre(row[ci]) && "is-montant", ci === 0 && "is-cle")}>{cellule(row[ci])}</td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+                {mode !== "xls" && (
+                  <div className="conv-pdf">
+                    <div className="conv-pdf__barre">
+                      <span className="conv-pdf__nom">{active.baseName}.pdf</span>
+                      <button type="button" aria-label="Imprimer le PDF" disabled={!pdfUrl} onClick={() => apercuPdf.current?.contentWindow?.print()}>
+                        <Printer aria-hidden="true" />
+                      </button>
+                      <button type="button" aria-label="Télécharger ce PDF" onClick={() => void telecharger([active])}>
+                        <Download aria-hidden="true" />
+                      </button>
+                    </div>
+                    {pdfErreur ? (
+                      <p className="conv-pdf__message is-erreur" role="alert">L'aperçu n'a pas pu être préparé.</p>
+                    ) : !feuilleVisible ? (
+                      <p className="conv-pdf__message">Rien à convertir : cochez au moins un tableau.</p>
+                    ) : pdfUrl ? (
+                      <iframe ref={apercuPdf} src={`${pdfUrl}${PARAMETRES_APERCU}`} title="Aperçu PDF" className="conv-pdf__cadre" />
+                    ) : (
+                      <p className="conv-pdf__message"><LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> Préparation de l'aperçu…</p>
+                    )}
+                  </div>
+                )}
               </div>
             )}
-            <div className={cn("grid gap-3 p-[18px]", mode === "both" && "xl:grid-cols-2")}>
-              {mode !== "pdf" && (
-                <div className="min-w-0">
-                  <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Aperçu Excel</p>
-                  <div className="max-h-[560px] overflow-auto rounded-lg border border-border">
-                    <table className="w-full border-collapse text-xs">
-                      <tbody>
-                        {activeSheetData.rows.map((row, ri) => (
-                          <tr key={ri} className={ri === 0 && activeSheetData.headerRow ? "bg-muted/60 font-semibold" : ""}>
-                            {row.map((cell, ci) => (
-                              <td key={ci} className="whitespace-nowrap border border-border px-2 py-1">{String(cell ?? "")}</td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-              {mode !== "xls" && (
-                <div className="min-w-0">
-                  <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Aperçu PDF</p>
-                  {pdfErreur ? (
-                    <p className="rounded-lg border border-destructive/30 p-4 text-sm text-destructive" role="alert">L'aperçu n'a pas pu être préparé.</p>
-                  ) : !feuilleVisible ? (
-                    <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">Rien à convertir : cochez au moins un tableau.</p>
-                  ) : pdfUrl ? (
-                    <iframe src={`${pdfUrl}${PARAMETRES_APERCU}`} title="Aperçu PDF" className="h-[560px] w-full rounded-lg border border-border bg-muted" />
-                  ) : (
-                    <p className="flex h-[560px] items-center justify-center gap-2 rounded-lg border border-border text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> Préparation de l'aperçu…</p>
-                  )}
-                </div>
-              )}
-            </div>
           </>
         ) : (
-          <p className="p-8 text-center text-sm text-muted-foreground">Ajoutez un fichier, puis cliquez sur sa ligne pour voir l'aperçu.</p>
+          <div className="conv-apercu-vide">
+            <span className="conv-apercu-vide__icone" aria-hidden="true">{occupe ? <LoaderCircle className="animate-spin" /> : <Upload />}</span>
+            <h3 id="conv-apercu-titre">{occupe ? "Conversion en cours…" : "Aucun document sélectionné"}</h3>
+            <p>{occupe ? "L'aperçu s'affiche dès que le premier fichier est lu." : "Cliquez sur un fichier converti ci-dessus pour voir son aperçu."}</p>
+          </div>
         )}
-      </LedgerSheet>
-      </div>
-      {items.length > 0 && (
-        <LedgerSheet className="conv-pied lg:col-span-2">
-          <div className="flex flex-wrap items-center gap-3 px-[18px] py-3.5">
-            <div className="min-w-0 flex-1 basis-48">
-              <p className="text-sm font-bold text-primary">{prets.length} fichier{prets.length > 1 ? "s" : ""} prêt{prets.length > 1 ? "s" : ""}</p>
-              <p className="text-xs text-muted-foreground">{items.length} dans la file · format du téléchargement groupé</p>
-            </div>
-            <TelechargerTout
+      </section>
+
+      {prets.length > 1 && (
+        <section className="conv-carte conv-groupe" aria-label="Téléchargement groupé">
+          <div className="min-w-0 flex-1">
+            <p className="conv-groupe__titre">{prets.length} fichiers prêts</p>
+            <p className="conv-groupe__aide">Téléchargement groupé : chaque fichier dans le format choisi.</p>
+          </div>
+          <TelechargerTout
             formats={FORMATS_SORTIE}
             valeur={formatGroupe}
             onValeur={setFormatGroupe}
             onTelecharger={() => void toutTelecharger()}
             disabled={prets.length < 2}
-            title={prets.length < 2 ? "Disponible à partir de deux fichiers convertis" : "Télécharge chaque fichier dans le format choisi"}
-            />
-            <Button type="button" variant="ghost" size="sm" onClick={() => { setItems([]); setActiveId(null); }}>Vider la liste</Button>
-          </div>
-        </LedgerSheet>
+            title="Télécharge chaque fichier dans le format choisi"
+          />
+          <Button type="button" variant="ghost" size="sm" onClick={() => { setItems([]); setActiveId(null); }}>
+            Vider la liste
+          </Button>
+        </section>
       )}
-
     </div>
   );
 }

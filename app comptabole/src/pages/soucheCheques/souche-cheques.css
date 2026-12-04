@@ -1,0 +1,79 @@
+/* ===================== Souche de chèques d'une société (style Cours de change / Stock) ===================== */
+.souche-page .cours-carte { margin-top: 0; }
+.souche-page .cours-entete__ajouter:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Cartes « Reste à débiter » par devise + chèques en attente */
+.souche-cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.souche-carte { min-height: 0; padding: 15px 18px; border-radius: 14px; }
+.souche-carte .stock-carte-kpi__icone { top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 10px; }
+.souche-carte .stock-carte-kpi__icone svg { width: 16px; height: 16px; }
+.souche-carte p { font-size: 13px; }
+.souche-carte b { margin-top: 8px; font-size: 23px; color: #0D2142; }
+.souche-carte b small { font-size: 12.5px; }
+.souche-carte b.souche-carte__reste { color: #B8862F; }
+.souche-carte .stock-carte-kpi__pied { margin-top: 6px; font-size: 12.5px; }
+
+/* Titre de carte (par banque) */
+.souche-carte-titre { display: flex; align-items: center; gap: 9px; padding: 12px 18px; border-bottom: 1px solid #EEF2F6; }
+.souche-carte-titre svg { width: 16px; height: 16px; color: #B8862F; }
+.souche-carte-titre h2 { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #0D2142; }
+.souche-carte-titre span { margin-left: auto; border-radius: 999px; background: #F1F5F9; padding: 2px 9px; font-size: 12px; font-weight: 600; color: #64748B; }
+
+/* Barre d'outils : statut + recherche à gauche, exports à droite */
+.souche-barre__filtres { display: flex; min-width: 0; flex: 1 1 32rem; flex-wrap: wrap; align-items: center; gap: 8px; }
+.souche-recherche { display: flex; height: 40px; min-width: 14rem; max-width: 420px; flex: 1 1 16rem; align-items: center; gap: 8px; border: 1px solid #E6EBF1; border-radius: 11px; background: #fff; padding: 0 10px; transition: border-color .15s, box-shadow .15s; }
+.souche-recherche:focus-within { border-color: #B8862F; box-shadow: 0 0 0 3px rgba(184, 134, 47, .14); }
+.souche-recherche > svg { width: 15px; height: 15px; flex: none; color: #0D2142; }
+.souche-recherche input { min-width: 0; flex: 1; height: 100%; background: transparent; font-size: 13.5px; color: #0D2142; outline: none; }
+.souche-recherche input::placeholder { color: #94A3B8; }
+.souche-recherche button { display: grid; width: 24px; height: 24px; place-items: center; border-radius: 6px; color: #94A3B8; }
+.souche-recherche button:hover { background: #F1F5F9; color: #0D2142; }
+.souche-recherche button svg { width: 13px; height: 13px; }
+.souche-exports button:nth-child(2) svg { color: #DC2626; }
+.souche-exports button:last-child svg { color: #475569; }
+.souche-exports button:first-child svg { color: #059669; }
+
+/* Tableaux */
+.souche-table { font-size: 13.5px; }
+.souche-table thead th { height: auto; border-bottom: 1px solid #EEF2F6; background: #F8FAFC; padding: 10px 12px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #475569; white-space: nowrap; }
+.souche-table thead th:first-child, .souche-table tbody td:first-child { padding-left: 18px; }
+.souche-table thead th:last-child, .souche-table tbody td:last-child { padding-right: 18px; }
+.souche-table tbody tr { border-bottom: 1px solid #EEF2F6; }
+.souche-table tbody tr:last-child { border-bottom: 0; }
+.souche-table tbody tr:hover { background: #FBFCFD; }
+.souche-table tbody td { padding: 10px 12px; vertical-align: middle; }
+.souche-table--registre tbody td { padding-top: 9px; padding-bottom: 9px; }
+.souche-num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.souche-banque { display: inline-flex; height: 24px; align-items: center; border-radius: 7px; background: #0D2142; padding: 0 9px; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; color: #E8AC4E; white-space: nowrap; }
+.souche-jours { margin-left: 7px; border-radius: 999px; background: #F1F5F9; padding: 1px 7px; font-size: 11px; font-weight: 600; color: #64748B; }
+.souche-jours.is-attente { background: #FEF3C7; color: #B45309; }
+.souche-statut { display: inline-flex; height: 26px; align-items: center; gap: 5px; border-radius: 999px; padding: 0 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.souche-statut svg { width: 13px; height: 13px; }
+.souche-statut.is-debite { background: #ECFDF5; color: #047857; }
+.souche-statut.is-bouton { border: 1px solid #E2E8F0; background: #fff; color: #64748B; transition: border-color .15s, color .15s, background-color .15s; }
+.souche-statut.is-bouton:hover { border-color: #059669; background: #ECFDF5; color: #047857; }
+.souche-statut.is-bouton.is-attente { border-color: #FCD34D; background: #FFFBEB; color: #B45309; }
+.souche-statut.is-bouton:disabled { pointer-events: none; }
+.souche-actions { display: flex; gap: 2px; }
+.souche-actions button { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 8px; color: #94A3B8; transition: background-color .15s, color .15s; }
+.souche-actions button svg { width: 15px; height: 15px; }
+.souche-actions button:hover { background: #F1F5F9; color: #0D2142; }
+.souche-actions button.is-suppr:hover { background: #FEF2F2; color: #DC2626; }
+.souche-actions button:disabled { pointer-events: none; }
+
+/* État vide et pied */
+.souche-vide { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 16px; text-align: center; }
+.souche-vide > span { display: grid; width: 46px; height: 46px; place-items: center; border-radius: 13px; background: #FEF7E8; color: #B8862F; }
+.souche-vide > span svg { width: 20px; height: 20px; }
+.souche-vide p { font-size: 14px; color: #64748B; }
+.souche-ajout-ligne { display: inline-flex; height: 38px; align-items: center; gap: 7px; border: 1px dashed #CBD5E1; border-radius: 11px; background: #fff; padding: 0 14px; font-size: 13.5px; font-weight: 700; color: #0D2142; transition: border-color .15s, background-color .15s; }
+.souche-ajout-ligne svg { width: 15px; height: 15px; color: #B8862F; }
+.souche-ajout-ligne:hover { border-color: #B8862F; background: #FFFBF2; }
+
+@media (max-width: 639px) {
+  .souche-barre__filtres { flex-basis: 100%; }
+  .souche-recherche { max-width: none; min-width: 0; flex-basis: 100%; }
+  .souche-cartes { grid-template-columns: 1fr; }
+  .souche-carte b { font-size: 20px; }
+  .souche-ajout-ligne { width: 100%; justify-content: center; }
+}

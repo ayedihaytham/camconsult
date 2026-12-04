@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Keyboard, LogOut, MonitorOff, ShieldCheck, ShieldHalf, User } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Keyboard, LogOut, Menu, MonitorOff, ShieldCheck, ShieldHalf, User } from "lucide-react";
+import { labelDeChemin } from "./breadcrumbs";
 import { useUi } from "@/store/ui";
 import { toast } from "sonner";
 import { cn, toTitleCase } from "@/lib/utils";
 import { DossierTabs } from "./DossierTabs";
 import { RepriseBouton } from "./RepriseBouton";
 import { RetourSectionBouton } from "./RetourSectionBouton";
-import { SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/store/auth";
 import { useSocietes } from "@/store/data";
 import { useDossiersOuverts } from "@/store/dossiersOuverts";
@@ -27,6 +28,11 @@ import {
 export function Topbar() {
   const { session, logout, deconnecterAutresAppareils } = useAuth();
   const navigate = useNavigate();
+  const { toggleSidebar } = useSidebar();
+  const { pathname } = useLocation();
+  // Petit écran : logo, cabinet, nom de la page et mois en cours (les onglets de dossiers sont réservés au grand écran).
+  const titrePage = labelDeChemin(pathname);
+  const moisCourt = new Date().toLocaleDateString("fr-FR", { month: "short", year: "numeric" }).replace(".", "").toUpperCase();
   const [autresOpen, setAutresOpen] = useState(false);
   const [appareilsOpen, setAppareilsOpen] = useState(false);
 
@@ -60,16 +66,31 @@ export function Topbar() {
     <header className={cn("sticky top-0 z-30 bg-sidebar text-sidebar-foreground no-print", compacte && "topbar--compacte")}>
       <div className="topbar-rangee flex h-[60px] items-center gap-2 px-3 lg:px-5">
         <SidebarTrigger
-          className="topbar-ctrl topbar-ctrl--icone shrink-0 border-transparent bg-transparent"
+          className="topbar-ctrl topbar-ctrl--icone shrink-0 border-transparent bg-transparent max-lg:hidden"
           aria-label="Afficher ou réduire le menu"
         />
+        {/* Petit écran : bouton menu (trois traits) qui ouvre le menu latéral. */}
+        <button type="button" className="topbar-mobile__menu lg:hidden" aria-label="Ouvrir le menu" onClick={toggleSidebar}>
+          <Menu aria-hidden="true" />
+        </button>
         <RetourSectionBouton />
 
         {/* Le fil d'Ariane est dans la bande sous la barre ; la barre porte les onglets de dossiers (grand écran) et reste dégagée sur petit écran. */}
         <div className="topbar-onglets hidden min-w-0 flex-1 self-stretch lg:flex">
           <DossierTabs />
         </div>
-        <div className="min-w-0 flex-1 lg:hidden" />
+        <div className="topbar-mobile min-w-0 flex-1 lg:hidden">
+          <span className="topbar-mobile__logo" aria-hidden="true">
+            <img src="/brand/logo-mark-light.png" alt="" />
+          </span>
+          <span className="min-w-0">
+            <span className="topbar-mobile__cabinet">Cabinet Ayadi</span>
+            <span className="topbar-mobile__titre">
+              <span className="truncate">{titrePage}</span>
+              <span className="topbar-mobile__mois">{moisCourt}</span>
+            </span>
+          </span>
+        </div>
 
         <div className="topbar-droite ml-auto flex min-w-0 items-center gap-2">
           <span className="mr-1 hidden h-[26px] w-px bg-white/15 lg:block" aria-hidden="true" />
@@ -82,11 +103,11 @@ export function Topbar() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                className="relative ml-1 flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-accent text-primary transition-shadow hover:ring-4 hover:ring-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
+                className="topbar-avatar relative ml-1 flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-accent text-primary transition-shadow hover:ring-4 hover:ring-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
                 aria-label={`Menu du compte de ${nom}`}
               >
                 <span className="text-xs font-bold tracking-wide">{initiales}</span>
-                <span aria-hidden="true" className="absolute -bottom-px -right-px size-2.5 rounded-full border-2 border-sidebar bg-success" />
+                <span aria-hidden="true" className="absolute -bottom-px -right-px size-2.5 rounded-full border-2 border-sidebar bg-success max-lg:hidden" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={12} className="topbar-account-menu w-[21rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border-primary/10 p-0 shadow-pop">

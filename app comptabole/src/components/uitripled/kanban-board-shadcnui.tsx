@@ -27,18 +27,22 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, ListChecks, Lock } from "lucide-react";
+import { ArrowUpDown, Building2, Check, FileSpreadsheet, FileText, GripVertical, LayoutGrid, Lock, Search, X } from "lucide-react";
 import { useDataTable } from "@/components/data-table/useDataTable";
 import { useOperationalPageSize } from "@/components/data-table/useOperationalPageSize";
-import { SignatureLedgerBanner } from "@/components/ledger/SignatureLedgerBanner";
-import { LedgerSearchFilter } from "@/components/ledger/LedgerSearchFilter";
+import { PageHeaderBar } from "@/components/ledger/PageHeaderBar";
 import {
-  LedgerWorkSurface,
   OperationalContentHeader,
   OperationalLedgerPage,
-  OperationalLedgerToolbar,
-  OperationalMobileUtility,
 } from "@/components/ledger/OperationalLedgerLayout";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { TaskSocieteGroupsView, TRIS_TACHES, nomSociete, type TriTaches } from "@/components/tasks/TaskSocieteGroupsView";
+import { exportRows, type ExportFormat } from "@/lib/export";
 import { TaskActionsMenu } from "@/components/tasks/TaskActionsMenu";
 import { TaskAssignee } from "@/components/tasks/TaskAssignee";
 import { TaskActivity } from "@/components/tasks/TaskActivity";
@@ -53,7 +57,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import "@/components/tasks/tasks-views.css";
-import { TACHE_MODULE_LABELS } from "@/types";
+import "@/components/tasks/taches-page.css";
+import { TACHE_MODULE_LABELS, TACHE_STATUT_LABELS } from "@/types";
 import type { Employe, Societe, Tache, TacheStatut } from "@/types";
 
 type Column = {
@@ -86,12 +91,30 @@ interface TasksKanbanProps {
   filterControls: ReactNode;
   filterKey: string;
   onResetFilters: () => void;
+  /** « Ajouter pour cette société » (vue par société). */
+  onCreateFor?: (societeId: string) => void;
+  /** Bande d'exercice du bandeau : société active, ou toutes (null). */
+  exerciceSocieteId?: string | null;
 }
 
-type VueTaches = "kanban" | "list" | "gantt" | "table";
+type Perimetre = "tout" | "cabinet" | "societe" | "sans_echeance";
+const PERIMETRES: { id: Perimetre; label: string }[] = [
+  { id: "tout", label: "Tout le périmètre" },
+  { id: "cabinet", label: "Confiées (cabinet)" },
+  { id: "societe", label: "Internes (lecture seule)" },
+  { id: "sans_echeance", label: "Sans échéance" },
+];
+
+/** « Jeudi 3 décembre » : la date du jour, en tête du bandeau. */
+function dateDuJour(): string {
+  const t = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+type VueTaches = "societes" | "kanban" | "list" | "gantt" | "table";
 type Appareil = "mobile" | "bureau";
-const VUES_PAR_APPAREIL: Record<Appareil, VueTaches[]> = { bureau: ["kanban"], mobile: ["list"] };
-const VUE_PAR_DEFAUT: Record<Appareil, VueTaches> = { bureau: "kanban", mobile: "list" };
+const VUES_PAR_APPAREIL: Record<Appareil, VueTaches[]> = { bureau: ["societes", "kanban"], mobile: ["list"] };
+const VUE_PAR_DEFAUT: Record<Appareil, VueTaches> = { bureau: "societes", mobile: "list" };
 const cleVue = (appareil: Appareil) => `taches-vue-${appareil}`;
 
 /** Vue choisie sur cet appareil (mémoire du navigateur), ou rien. */
@@ -131,7 +154,6 @@ function useAppareilTaches(): Appareil {
 export function TasksKanban({
   tasks,
   hasAnyTasks,
-  activeFilterCount,
   societes,
   collaborateurs,
   collaboratorPresence,
@@ -144,12 +166,15 @@ export function TasksKanban({
   onCreate,
   onEdit,
   onDelete,
-  filterControls,
   filterKey,
-  onResetFilters,
+  onCreateFor,
+  exerciceSocieteId = null,
 }: TasksKanbanProps) {
   const [activeTask, setActiveTask] = useState<PresentedTask | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [statut, setStatut] = useState<TacheStatut | "all">("all");
+  const [perimetre, setPerimetre] = useState<Perimetre>("tout");
+  const [tri, setTri] = useState<TriTaches>("statut");
   const appareil = useAppareilTaches();
   const [choixVues, setChoixVues] = useState<Partial<Record<Appareil, VueTaches>>>(() => ({ mobile: lireVue("mobile"), bureau: lireVue("bureau") }));
   // Ordinateur : Kanban seul. Mobile : Liste groupée seule. Les autres vues (Tableau, Chronologie) gardent leur logique mais ne sont plus proposées.
@@ -216,16 +241,47 @@ export function TasksKanban({
     tasks,
   ]);
 
-  const filteredTasks = useMemo(() => {
+  // Recherche et périmètre (origine, échéance) ; le statut est appliqué ensuite pour garder les compteurs des onglets.
+  const searchedTasks = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase("fr");
-    if (!query) return presentedTasks;
-
-    return presentedTasks.filter(({ task, societeName, assigneeName }) =>
-      [task.titre, task.description, societeName, assigneeName].some((value) =>
+    return presentedTasks.filter(({ task, societeName, assigneeName }) => {
+      if (perimetre === "cabinet" && task.origine !== "cabinet") return false;
+      if (perimetre === "societe" && task.origine !== "societe") return false;
+      if (perimetre === "sans_echeance" && task.finPrevue) return false;
+      if (!query) return true;
+      return [task.titre, task.description, societeName, assigneeName].some((value) =>
         value.toLocaleLowerCase("fr").includes(query),
-      ),
+      );
+    });
+  }, [presentedTasks, searchQuery, perimetre]);
+  const compteurs = useMemo(() => {
+    const c: Record<TacheStatut, number> = { a_faire: 0, en_cours: 0, termine: 0 };
+    for (const t of searchedTasks) c[t.columnId] += 1;
+    return c;
+  }, [searchedTasks]);
+  const filteredTasks = useMemo(
+    () => (statut === "all" ? searchedTasks : searchedTasks.filter((t) => t.columnId === statut)),
+    [searchedTasks, statut],
+  );
+
+  function exporter(format: ExportFormat) {
+    exportRows(
+      "mes-taches",
+      filteredTasks,
+      [
+        { header: "Société", value: (t) => nomSociete(t) },
+        { header: "Titre", value: (t) => t.task.titre },
+        { header: "Description", value: (t) => t.task.description },
+        { header: "Module", value: (t) => (t.task.module ? TACHE_MODULE_LABELS[t.task.module] : "") },
+        { header: "Assignée à", value: (t) => t.assigneeName },
+        { header: "Statut", value: (t) => TACHE_STATUT_LABELS[t.columnId] },
+        { header: "Début prévu", value: (t) => t.task.debutPrevu ?? "" },
+        { header: "Fin prévue", value: (t) => t.task.finPrevue ?? "" },
+        { header: "Mise à jour", value: (t) => t.task.majLe.slice(0, 10) },
+      ],
+      format,
     );
-  }, [presentedTasks, searchQuery]);
+  }
   const mobileColumn = filteredTasks.some((item) => item.columnId === mobileStatus) ? mobileStatus : filteredTasks[0]?.columnId ?? mobileStatus;
 
   function clearStatusOverride(taskId: string) {
@@ -357,23 +413,8 @@ export function TasksKanban({
     data: filteredTasks,
     getRowId: (task) => task.task.id,
     pageSize: taskPageSize,
-    resetKey: `${filterKey}\u0000${searchQuery}`,
+    resetKey: `${filterKey}\u0000${searchQuery}\u0000${statut}\u0000${perimetre}`,
   });
-
-  const renderSearchFilter = (className?: string) => (
-    <LedgerSearchFilter
-      value={searchQuery}
-      onValueChange={setSearchQuery}
-      placeholder="Rechercher une tâche..."
-      searchLabel="Rechercher une tâche"
-      filterLabel="Filtrer les tâches"
-      activeFilterCount={activeFilterCount}
-      onReset={onResetFilters}
-      className={className}
-    >
-      {filterControls}
-    </LedgerSearchFilter>
-  );
 
   const kanbanBoard = (
     <DndContext
@@ -430,39 +471,109 @@ export function TasksKanban({
     </DndContext>
   );
 
+  const vueBureau = appareil === "bureau";
+
   return (
-    <OperationalLedgerPage className="taches-work-ledger font-sans">
-      <SignatureLedgerBanner
-        icon={ListChecks}
+    <OperationalLedgerPage className="taches-work-ledger taches-page entete-module font-sans">
+      <PageHeaderBar
+        presentation="cartes"
         className="operational-signature-banner"
-        eyebrow="Clients & travail · Work Ledger"
         title="Mes tâches"
+        eyebrow={dateDuJour()}
         description={description}
         metrics={[
-          { label: "Ouvertes", value: summary.open },
+          { label: "Ouvertes", value: summary.open, tone: "warning" },
           { label: "À faire", value: summary.todo },
           { label: "En cours", value: summary.doing },
-          { label: "Terminées", value: summary.done },
+          { label: "Terminées", value: summary.done, tone: "success" },
         ]}
-        action={
-          canManage ? { label: "Nouvelle tâche", onClick: onCreate } : undefined
-        }
+        action={canManage ? { label: "Nouvelle tâche", onClick: onCreate } : undefined}
+        exerciceSocieteId={exerciceSocieteId}
       />
 
-      <LedgerWorkSurface className="taches-work-surface flex min-w-0 flex-col">
-        <OperationalLedgerToolbar
-          label="Outils des tâches"
-          search={renderSearchFilter("max-w-none")}
-          resultCount={`${filteredTasks.length} tâches`}
-        />
-        <OperationalMobileUtility label="Recherche et filtres des tâches">
-          {renderSearchFilter()}
-        </OperationalMobileUtility>
-        {vuesPermises.length > 1 && <div className="task-views-toolbar" data-tour="tasks-views"><div className="task-view-options" role="group" aria-label="Vue des tâches">{([{ id: "list", label: "Liste" }, { id: "gantt", label: "Chronologie" }, { id: "kanban", label: "Kanban" }, { id: "table", label: "Tableau" }] as const).filter(({ id }) => vuesPermises.includes(id)).map(({ id, label }) => <button key={id} type="button" className="task-view-tab" aria-pressed={view === id} onClick={() => { setView(id); setActiveTask(null); }}>{label}</button>)}</div><span className="text-xs tabular-nums text-muted-foreground">{filteredTasks.length} tâche{filteredTasks.length > 1 ? "s" : ""}</span></div>}
-        <div data-tour="tasks-board" className="min-w-0">
-          {filteredTasks.length === 0 ? <TasksEmptyState message={emptyMessage} /> : view === "gantt" ? <TaskGanttView tasks={filteredTasks} {...taskActions} /> : view === "list" ? <TaskListView table={taskTable} emptyMessage={emptyMessage} {...taskActions} /> : view === "table" ? <TaskTableView table={taskTable} emptyMessage={emptyMessage} {...taskActions} /> : kanbanBoard}
+      <section className="taches-outils" aria-label="Outils des tâches">
+        <div className="taches-outils__ligne">
+          <div className="taches-recherche">
+            <span className="taches-recherche__icone" aria-hidden="true"><Search /></span>
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Rechercher une tâche…"
+              aria-label="Rechercher une tâche"
+            />
+            {searchQuery && (
+              <button type="button" className="taches-recherche__effacer" aria-label="Effacer la recherche" onClick={() => setSearchQuery("")}>
+                <X aria-hidden="true" />
+              </button>
+            )}
+            <span className="taches-recherche__sep" aria-hidden="true" />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className="taches-recherche__outil">
+                  <ArrowUpDown aria-hidden="true" />
+                  <span>Trier : {TRIS_TACHES.find((t) => t.id === tri)?.label}</span>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {TRIS_TACHES.map((t) => (
+                  <DropdownMenuItem key={t.id} onSelect={() => setTri(t.id)}>
+                    <Check className={cn("size-4", tri === t.id ? "opacity-100" : "opacity-0")} aria-hidden="true" />
+                    {t.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          <span className="taches-outils__nb">{filteredTasks.length} tâche{filteredTasks.length > 1 ? "s" : ""}</span>
+          <div className="taches-exports">
+            <button type="button" disabled={filteredTasks.length === 0} onClick={() => exporter("csv")}>
+              <FileText aria-hidden="true" />
+              CSV
+            </button>
+            <button type="button" disabled={filteredTasks.length === 0} onClick={() => exporter("xlsx")}>
+              <FileSpreadsheet aria-hidden="true" />
+              Excel
+            </button>
+          </div>
         </div>
-      </LedgerWorkSurface>
+        <div className="taches-outils__ligne">
+          <div className="taches-seg" role="group" aria-label="Filtrer par statut">
+            <button type="button" aria-pressed={statut === "all"} onClick={() => setStatut("all")}>Toutes ({searchedTasks.length})</button>
+            {COLUMNS.map((c) => (
+              <button key={c.id} type="button" aria-pressed={statut === c.id} onClick={() => setStatut(c.id)}>
+                {c.title} ({compteurs[c.id]})
+              </button>
+            ))}
+          </div>
+          <div className="taches-seg" role="group" aria-label="Périmètre">
+            {PERIMETRES.map((p) => (
+              <button key={p.id} type="button" aria-pressed={perimetre === p.id} onClick={() => setPerimetre(p.id)}>{p.label}</button>
+            ))}
+          </div>
+          {vueBureau && (
+            <div className="taches-seg taches-seg--vue" role="group" aria-label="Présentation">
+              <button type="button" aria-pressed={view === "societes"} aria-label="Par société" title="Par société" onClick={() => { setView("societes"); setActiveTask(null); }}>
+                <Building2 aria-hidden="true" />
+              </button>
+              <button type="button" aria-pressed={view === "kanban"} aria-label="Colonnes Kanban" title="Colonnes Kanban" onClick={() => { setView("kanban"); setActiveTask(null); }}>
+                <LayoutGrid aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <div data-tour="tasks-board" className="min-w-0">
+        {filteredTasks.length === 0 ? (
+          <div className="taches-vide"><TasksEmptyState message={emptyMessage} /></div>
+        ) : view === "societes" ? (
+          <TaskSocieteGroupsView tasks={filteredTasks} tri={tri} onCreateFor={onCreateFor} {...taskActions} />
+        ) : (
+          <div className="taches-vue-carte">
+            {view === "gantt" ? <TaskGanttView tasks={filteredTasks} {...taskActions} /> : view === "list" ? <TaskListView table={taskTable} emptyMessage={emptyMessage} {...taskActions} /> : view === "table" ? <TaskTableView table={taskTable} emptyMessage={emptyMessage} {...taskActions} /> : kanbanBoard}
+          </div>
+        )}
+      </div>
     </OperationalLedgerPage>
   );
 }

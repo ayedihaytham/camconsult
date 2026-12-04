@@ -2036,9 +2036,10 @@
   .topbar-mobile { display: flex; align-items: center; gap: 12px; }
   .topbar-mobile__logo { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
   .topbar-mobile__logo img { width: 30px; height: 30px; }
-  .topbar-mobile__cabinet { display: block; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255, 255, 255, .8); line-height: 1.2; }
-  .topbar-mobile__titre { display: flex; min-width: 0; align-items: center; gap: 8px; font-size: 19px; font-weight: 800; color: #fff; line-height: 1.25; }
-  .topbar-mobile__mois { flex: none; border-radius: 6px; background: rgba(232, 172, 78, .18); padding: 2px 8px; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #E8AC4E; }
+  .topbar-mobile__cabinet { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255, 255, 255, .8); line-height: 1.2; }
+  /* Le titre n'est jamais coupé : il passe sur deux lignes si besoin. */
+  .topbar-mobile__titre { display: block; min-width: 0; font-size: 19px; font-weight: 800; color: #fff; line-height: 1.15; text-wrap: balance; }
+  .topbar-mobile__mois { flex: none; text-transform: none; border-radius: 6px; background: rgba(232, 172, 78, .18); padding: 2px 8px; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #E8AC4E; }
   .topbar-droite > .topbar-societe { display: none; }
   .topbar-cloche .topbar-ctrl--icone { width: 42px; height: 42px; border-radius: 999px; background: transparent; border-color: transparent; }
   .topbar-cloche .topbar-ctrl--icone svg { width: 22px; height: 22px; }
@@ -2046,6 +2047,11 @@
   .topbar-cloche .topbar-ctrl--icone > span.absolute { top: 7px; right: 8px; width: 10px; min-width: 10px; height: 10px; padding: 0; overflow: hidden; border-width: 2px; background: #E8AC4E; font-size: 0; color: transparent; }
   .topbar-avatar { width: 48px !important; height: 48px !important; }
   .topbar-avatar > span:first-child { font-size: 15px; }
+}
+/* Téléphone : pas la place pour le badge du mois (déjà dans le bandeau de la page) ; le nom du cabinet ne se coupe pas. */
+@media (max-width: 430px) {
+  .topbar-mobile__mois { display: none; }
+  .topbar-mobile__cabinet { white-space: nowrap; }
 }
 @media (max-width: 379px) {
   header .topbar-rangee { gap: 6px; padding-left: 8px; padding-right: 8px; }

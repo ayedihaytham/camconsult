@@ -84,11 +84,11 @@ export function Topbar() {
             <img src="/brand/logo-mark-light.png" alt="" />
           </span>
           <span className="min-w-0">
-            <span className="topbar-mobile__cabinet">Cabinet Ayadi</span>
-            <span className="topbar-mobile__titre">
-              <span className="truncate">{titrePage}</span>
+            <span className="topbar-mobile__cabinet">
+              Cabinet Ayadi
               <span className="topbar-mobile__mois">{moisCourt}</span>
             </span>
+            <span className="topbar-mobile__titre">{titrePage}</span>
           </span>
         </div>
 

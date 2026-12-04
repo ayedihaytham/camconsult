@@ -14,8 +14,9 @@ import {
   societeEmployePermissions,
   fullPermissions,
 } from "../permissions.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const employesRouter = Router();
+export const employesRouter = safeRouter(Router());
 // Gestion d'équipe ouverte à l'admin ET au responsable des collaborateurs
 // (voir requireEquipeManager) — la suppression reste strictement admin
 // (voir POST /bulk-delete ci-dessous, seule route avec son propre requireAdmin).

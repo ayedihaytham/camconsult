@@ -6,6 +6,7 @@ import { requireAuth, requireAdmin } from "../auth.js";
 import { logAction } from "../journal.js";
 import { hashPassword, identifiantPris, verifierMdpAdmin } from "../passwords.js";
 import { revoquerSession, sessionsDuCompte } from "../sessions.js";
+import { safeRouter } from "../asyncRoutes.js";
 
 /**
  * Gestion des administrateurs (plusieurs comptes). Tout administrateur actif peut en créer, modifier, désactiver ou réinitialiser un autre ;
@@ -13,7 +14,7 @@ import { revoquerSession, sessionsDuCompte } from "../sessions.js";
  * sa double authentification retirée — il y aura donc toujours au moins un administrateur actif. Chaque action sensible redemande le mot de
  * passe de celui qui agit et est inscrite au journal.
  */
-export const administrateursRouter = Router();
+export const administrateursRouter = safeRouter(Router());
 administrateursRouter.use(requireAuth, requireAdmin);
 
 const dto = (r) => ({

@@ -3,8 +3,9 @@ import { z } from "zod";
 import { query, withTransaction } from "../db.js";
 import { requireAuth, requireEquipeManager } from "../auth.js";
 import { logAction } from "../journal.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const coursChangeRouter = Router();
+export const coursChangeRouter = safeRouter(Router());
 coursChangeRouter.use(requireAuth);
 
 /** Lecture : l'équipe du cabinet (admin, responsable, collaborateurs) qui saisit les factures en devise — jamais le client d'une société. */

@@ -7,13 +7,14 @@ import { autoriserLocal, enregistrerConnexion, enregistrerEssai, etatConnexion, 
 import { ErreurTtn } from "../ttn/erreur.js";
 import { actualiserToutes } from "../ttn/suivi.js";
 import { consulterFacture } from "../ttn/soap.js";
+import { safeRouter } from "../asyncRoutes.js";
 
 /**
  * Accès au service web TTN (El Fatoora). Administrateur seulement. Le mot de passe est chiffré avant d'être enregistré et n'est jamais
  * renvoyé, journalisé ni répété dans une erreur. Voir docs/facturation-electronique.md (étape 3).
  */
 
-export const ttnRouter = Router();
+export const ttnRouter = safeRouter(Router());
 ttnRouter.use(requireAuth, requireAdmin);
 
 const connexionSchema = z.object({

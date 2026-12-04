@@ -6,8 +6,9 @@ import { canAccessFinanceSociete, canViewGlobalAffectat } from "../financeAccess
 import { logAction } from "../journal.js";
 import { grilleAffectatCodeDto, grilleCompteDto, grilleCompteSocieteDto } from "../mappers.js";
 import { renameAffectatCode } from "../affectatCodeRename.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const grilleAffectatRouter = Router();
+export const grilleAffectatRouter = safeRouter(Router());
 grilleAffectatRouter.use(requireAuth);
 
 grilleAffectatRouter.get("/", async (req, res) => {

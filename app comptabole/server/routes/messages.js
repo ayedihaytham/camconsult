@@ -9,8 +9,9 @@ import { pushToUser } from "../sse.js";
 import { messageDtoLeger } from "../mappers.js";
 import { lireMessages } from "../messagesLecture.js";
 import { notifKey } from "../notifications.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const messagesRouter = Router();
+export const messagesRouter = safeRouter(Router());
 messagesRouter.use(requireAuth);
 
 function requireMessagerie(req, res, next) {

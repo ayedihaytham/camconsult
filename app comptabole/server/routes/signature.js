@@ -7,6 +7,7 @@ import { chiffrer, dechiffrer, secretConfigure } from "../signature/coffre.js";
 import { deverrouiller, etat, memoriser, verrouiller } from "../signature/deverrouillage.js";
 import { ErreurSignature } from "../signature/erreur.js";
 import { lirePkcs12 } from "../signature/pkcs12.js";
+import { safeRouter } from "../asyncRoutes.js";
 
 /**
  * Certificat de signature électronique du cabinet (facture électronique El Fatoora). Administrateur seulement.
@@ -14,7 +15,7 @@ import { lirePkcs12 } from "../signature/pkcs12.js";
  * Les erreurs sont renvoyées en français (ErreurSignature) ; tout le reste part en 500 sans détail.
  */
 
-export const signatureRouter = Router();
+export const signatureRouter = safeRouter(Router());
 signatureRouter.use(requireAuth, requireAdmin);
 
 const BASE64 = /^[A-Za-z0-9+/=\r\n]+$/;

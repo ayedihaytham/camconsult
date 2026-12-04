@@ -11,8 +11,9 @@ import {
 } from "../notifications.js";
 import { societeDto } from "../mappers.js";
 import { sendSocieteWelcomeEmail } from "../mailer.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const societesRouter = Router();
+export const societesRouter = safeRouter(Router());
 societesRouter.use(requireAuth);
 
 const schema = z.object({

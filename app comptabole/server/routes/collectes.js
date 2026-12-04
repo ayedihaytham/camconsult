@@ -3,6 +3,7 @@ import { z } from "zod";
 import { query, withTransaction } from "../db.js";
 import { requireAuth, requireAdmin, canSeeSociete, porteeSocietes } from "../auth.js";
 import { logAction } from "../journal.js";
+import { safeRouter } from "../asyncRoutes.js";
 import {
   notify,
   notifyMany,
@@ -21,7 +22,7 @@ import { sendRelance } from "../relances.js";
 import { pushToUser } from "../sse.js";
 import { acteurSession, nomsActeurs } from "../acteurs.js";
 
-export const collectesRouter = Router();
+export const collectesRouter = safeRouter(Router());
 collectesRouter.use(requireAuth);
 
 /** Signal temps réel : « cette collecte a changé » (jamais son contenu : le client refait la lecture habituelle). Envoyé à tous ceux qui la
@@ -1177,13 +1178,23 @@ collectesRouter.post("/:id/relance", async (req, res) => {
 });
 
 // ── Pièces jointes ─────────────────────────────────
-const fichierSchema = z.object({
-  onglet: z.string().default(""),
-  nom: z.string().min(1),
-  format: z.string().default(""),
-  taille: z.string().default(""),
-  dataUrl: z.string().min(10),
-});
+// Types qu'un navigateur exécuterait ou qui n'ont rien à faire dans une collecte (script, page, exécutable) : refusés même déguisés en pièce.
+const TYPES_REFUSES = /^(text\/html|application\/xhtml\+xml|image\/svg\+xml|text\/javascript|application\/(x-)?javascript|application\/x-msdownload|application\/x-dosexec|application\/x-sh|application\/x-msdos-program)$/i;
+const EXTENSIONS_REFUSEES = /\.(html?|xhtml|svg|js|mjs|exe|dll|bat|cmd|com|msi|scr|sh|ps1|vbs|jar)$/i;
+const nomDeFichier = (brut) => brut.replace(/[\u0000-\u001f\u007f]/g, "").split(/[\\/]/).pop().trim().slice(0, 255);
+const fichierSchema = z
+  .object({
+    onglet: z.string().max(60).default(""),
+    nom: z.string().min(1).max(1000).transform(nomDeFichier).pipe(z.string().min(1, "Nom de fichier invalide")),
+    format: z.string().max(40).default(""),
+    taille: z.string().max(40).default(""),
+    dataUrl: z.string().min(10),
+  })
+  .superRefine((v, ctx) => {
+    const m = /^data:([\w.+-]+\/[\w.+-]+)(?:;[\w=.+-]+)*;base64,/i.exec(v.dataUrl);
+    if (!m) return ctx.addIssue({ code: "custom", message: "Fichier illisible", path: ["dataUrl"] });
+    if (TYPES_REFUSES.test(m[1]) || EXTENSIONS_REFUSEES.test(v.nom)) ctx.addIssue({ code: "custom", message: "Ce type de fichier n'est pas accepté", path: ["dataUrl"] });
+  });
 
 collectesRouter.post("/:id/fichiers", async (req, res) => {
   const c = (await query("select * from collectes where id = $1", [req.params.id]))

@@ -3,8 +3,9 @@ import { query } from "../db.js";
 import { requireAuth, requireAdmin } from "../auth.js";
 import { logAction } from "../journal.js";
 import { journalDto } from "../mappers.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const journalRouter = Router();
+export const journalRouter = safeRouter(Router());
 journalRouter.use(requireAuth, requireAdmin);
 
 journalRouter.get("/", async (_req, res) => {

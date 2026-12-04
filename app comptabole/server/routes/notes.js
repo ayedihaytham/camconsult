@@ -4,8 +4,9 @@ import { query } from "../db.js";
 import { requireAuth } from "../auth.js";
 import { logAction } from "../journal.js";
 import { notesModeleDto, ficheSocieteDto, notesExerciceDto } from "../mappers.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const notesRouter = Router();
+export const notesRouter = safeRouter(Router());
 notesRouter.use(requireAuth);
 
 /** Notes aux états financiers = données comptables internes, même règle

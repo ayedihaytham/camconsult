@@ -132,6 +132,8 @@ if (existsSync(dist)) {
 // Gestion d'erreurs
 // eslint-disable-next-line no-unused-vars
 app.use((err, _req, res, _next) => {
+  if (err?.type === "entity.too.large") return res.status(413).json({ error: "Fichier trop volumineux" });
+  if (err?.type === "entity.parse.failed") return res.status(400).json({ error: "Requête illisible" });
   console.error("[api] erreur non gérée:", err);
   res.status(500).json({ error: "Erreur serveur" });
 });

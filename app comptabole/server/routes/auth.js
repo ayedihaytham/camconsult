@@ -19,8 +19,9 @@ import { logAction } from "../journal.js";
 import { loginGuard, activationGuard, oubliGuard, adresseClient, egalConstant, leverBlocage } from "../loginGuard.js";
 import { sendAccessLinkEmail, sendPasswordChangedEmail } from "../mailer.js";
 import { hashPassword, verifyPassword, verifierMdpAdmin, besoinDeRehash, estHash, verificationFactice, consommerJeton, creerJeton, lienAcces, lireJeton, motDePasseAcceptable, identifiantPris } from "../passwords.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const authRouter = Router();
+export const authRouter = safeRouter(Router());
 
 /** Vérifie le mot de passe d'un employé. Un compte hérité (valeur en clair, sans empreinte) est converti à la première
  * connexion réussie : l'empreinte est enregistrée et la valeur en clair effacée. Un compte sans aucun des deux n'a pas

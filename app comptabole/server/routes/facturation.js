@@ -17,8 +17,9 @@ import { actualiserFacture } from "../ttn/suivi.js";
 import { lireRefTtn } from "../ttn/refTtn.js";
 import { aDesBloquants, controlerFactureTeif } from "../teif/validerTeif.js";
 import { TEIF_VERSION } from "../teif/constantes.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const facturationRouter = Router();
+export const facturationRouter = safeRouter(Router());
 facturationRouter.use(requireAuth, requireAdmin);
 // Certificat de signature électronique (déclaré avant les routes /:id).
 facturationRouter.use("/signature", signatureRouter);

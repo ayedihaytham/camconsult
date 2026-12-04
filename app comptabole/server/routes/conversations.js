@@ -5,8 +5,9 @@ import { requireAuth, requireAdmin } from "../auth.js";
 import { logAction } from "../journal.js";
 import { notifyMany } from "../notifications.js";
 import { conversationDto } from "../mappers.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const conversationsRouter = Router();
+export const conversationsRouter = safeRouter(Router());
 conversationsRouter.use(requireAuth);
 
 const schema = z.object({

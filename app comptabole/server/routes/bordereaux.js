@@ -4,8 +4,9 @@ import { query, withTransaction } from "../db.js";
 import { requireAuth, requireAdmin } from "../auth.js";
 import { logAction } from "../journal.js";
 import { bordereauDto, bordereauLigneDto } from "../mappers.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const bordereauxRouter = Router();
+export const bordereauxRouter = safeRouter(Router());
 bordereauxRouter.use(requireAuth, requireAdmin);
 
 const TYPES = ["virement", "remise_traite", "remise_cheque"];

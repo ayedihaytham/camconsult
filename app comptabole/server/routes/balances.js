@@ -12,8 +12,9 @@ import {
   tdrfLigneDto,
   tdrfParametresDto,
 } from "../mappers.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const balancesRouter = Router();
+export const balancesRouter = safeRouter(Router());
 balancesRouter.use(requireAuth);
 
 const ligneSchema = z.object({

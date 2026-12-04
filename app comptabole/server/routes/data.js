@@ -21,8 +21,9 @@ import { lireMessages } from "../messagesLecture.js";
 import { hashPassword } from "../passwords.js";
 import { tachesVisibles } from "./taches.js";
 import { taskPlanningError } from "../../shared/taskPlanning.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const dataRouter = Router();
+export const dataRouter = safeRouter(Router());
 dataRouter.use(requireAuth);
 
 /** Toutes les données visibles par la session, en un appel. */

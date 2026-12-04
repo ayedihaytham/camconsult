@@ -11,7 +11,8 @@ import {
 } from "../mappers.js";
 
 import { arrondi3 as r3 } from "../../shared/arrondi.js";
-export const suiviDeviseRouter = Router();
+import { safeRouter } from "../asyncRoutes.js";
+export const suiviDeviseRouter = safeRouter(Router());
 suiviDeviseRouter.use(requireAuth);
 
 /** Suivi client devise = données comptables internes, comme États

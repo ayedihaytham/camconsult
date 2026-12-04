@@ -6,12 +6,13 @@ import { logAction } from "../journal.js";
 import { notify, notifyMany } from "../notifications.js";
 import { tacheDto } from "../mappers.js";
 import { isPlanningDate, taskPlanningError } from "../../shared/taskPlanning.js";
+import { safeRouter } from "../asyncRoutes.js";
 
 /** Notification liée à une tâche (lien → /taches). */
 const notifT = (userKey, type, titre, corps = "") =>
   notify(userKey, type, titre, corps, "/taches");
 
-export const tachesRouter = Router();
+export const tachesRouter = safeRouter(Router());
 tachesRouter.use(requireAuth);
 
 const STATUTS = ["a_faire", "en_cours", "termine"];

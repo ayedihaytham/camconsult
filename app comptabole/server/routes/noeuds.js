@@ -12,6 +12,7 @@ import {
 } from "../notifications.js";
 import { noeudDto, noeudDtoLeger, NOEUD_COLONNES_LEGERES } from "../mappers.js";
 import { pushToUser } from "../sse.js";
+import { safeRouter } from "../asyncRoutes.js";
 
 /** Prévient les personnes concernées par la société (sauf l'auteur). */
 async function notifyStructure(req, societeId, titre, corps) {
@@ -46,7 +47,7 @@ async function diffuserNoeuds(societeIds) {
   }
 }
 
-export const noeudsRouter = Router();
+export const noeudsRouter = safeRouter(Router());
 noeudsRouter.use(requireAuth);
 
 const schema = z.object({

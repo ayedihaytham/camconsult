@@ -4,8 +4,9 @@ import { query, withTransaction } from "../db.js";
 import { requireAuth } from "../auth.js";
 import { logAction } from "../journal.js";
 import { immoCategorieDto, immoBienDto } from "../mappers.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const immobilisationsRouter = Router();
+export const immobilisationsRouter = safeRouter(Router());
 immobilisationsRouter.use(requireAuth);
 
 /** Registre d'immobilisations = données comptables internes, même règle

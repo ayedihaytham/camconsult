@@ -5,8 +5,9 @@ import { porteeSocietes } from "../auth.js";
 import { isCabinet } from "../apurement/permissions.js";
 import { notifKey } from "../notifications.js";
 import { notificationDto } from "../mappers.js";
+import { safeRouter } from "../asyncRoutes.js";
 
-export const notificationsRouter = Router();
+export const notificationsRouter = safeRouter(Router());
 notificationsRouter.use(requireAuth);
 
 notificationsRouter.get("/", async (req, res) => {

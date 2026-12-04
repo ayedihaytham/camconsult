@@ -351,6 +351,8 @@ export function SocietesListPage() {
     [allRows, canSeeSociete],
   );
   const canEdit = isAdmin || can("modifierSocietes");
+  // Créer ou dupliquer une société : administrateur seulement (le serveur le refuse aux autres).
+  const canCreate = isAdmin;
   const canDelete = isAdmin || can("supprimer");
 
   const addSociete = useData((s) => s.addSociete);
@@ -658,9 +660,9 @@ export function SocietesListPage() {
         label: "Mes dossiers",
         onClick: () => navigate(`/structuration?societe=${s.id}`),
       },
+      ...(canCreate ? [{ icon: Copy, label: "Dupliquer", onClick: () => duplicate(s) }] : []),
       ...(canEdit
         ? [
-            { icon: Copy, label: "Dupliquer", onClick: () => duplicate(s) },
             {
               icon: Pencil,
               label: "Modifier",
@@ -979,7 +981,7 @@ export function SocietesListPage() {
           { label: "Actives", value: rows.filter((x) => x.statut === "actif").length, icon: CircleCheck, tone: "success", onSelect: () => setStatutFilter(statutFilter === "actif" ? "all" : "actif"), active: statutFilter === "actif" },
           { label: "En retard", value: rows.filter((x) => retardDe(x) > 0).length, icon: AlertCircle, tone: "warning" },
         ]}
-        action={canEdit ? { label: "Nouvelle société", onClick: startCreate } : undefined}
+        action={canCreate ? { label: "Nouvelle société", onClick: startCreate } : undefined}
         exerciceSocieteId={null}
       />
 
@@ -1014,7 +1016,7 @@ export function SocietesListPage() {
         <div className="soc-m lg:hidden" role="toolbar" aria-label="Recherche et filtres du registre des sociétés" data-tour="page-search-mobile">
           <div className="soc-m-recherche">
             <span className="soc-m-recherche__icone" aria-hidden="true"><Search /></span>
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher une société, un code ou un RNE…" aria-label="Rechercher une société" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher une société…" aria-label="Rechercher une société" />
             <span className="soc-m-recherche__sep" aria-hidden="true" />
             <SocietesFiltrePanel rows={rows} affichees={filtered.length} themeFilter={themeFilter} statutFilter={statutFilter} onSetTheme={setThemeFilter} onSetStatut={setStatutFilter} />
           </div>
@@ -1228,7 +1230,7 @@ export function SocietesListPage() {
       </LedgerWorkSurface>
       </div>
 
-      {canEdit && !isMobileSelectionActive && (
+      {canCreate && !isMobileSelectionActive && (
         <button type="button" data-tour="page-primary-action" className="soc-fab lg:hidden" onClick={startCreate}>
           <Plus aria-hidden="true" />
           Nouvelle société

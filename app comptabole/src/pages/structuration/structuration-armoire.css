@@ -443,7 +443,7 @@
 .struct-ligne__dossier svg { width: 17px; height: 17px; }
 .struct-ligne__format { min-width: 34px; height: 26px; border-radius: 6px; font-size: 10.5px; }
 .struct-ligne__nom { font-size: 14px; }
-.struct-ligne__sous { margin-top: 1px; font-size: 12.5px; }
+.struct-ligne__sous { margin-top: 1px; font-size: 12.5px; overflow: visible; text-overflow: clip; white-space: normal; }
 .struct-ligne .struct-col-type { font-size: 12.5px; }
 .struct-ligne .struct-col-taille, .struct-ligne .struct-col-date { font-size: 13px; }
 .struct-ouvrir { font-size: 13px; }

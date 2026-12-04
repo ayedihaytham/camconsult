@@ -238,7 +238,7 @@ export function SocieteRegistryPage({
                     <SocietyMonogram name={societe.raisonSociale} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-foreground">{societe.raisonSociale}</span>
+                    <span className="block break-words text-sm font-semibold text-foreground">{societe.raisonSociale}</span>
                     <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
                       <span className="shrink-0 font-mono font-medium text-foreground/80">{societe.code || "—"}</span>
                       <span aria-hidden="true">·</span>

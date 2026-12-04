@@ -403,7 +403,7 @@ export function CollectesListPage() {
       <RechercheMobile
         value={query}
         onChange={setQuery}
-        placeholder="Rechercher une société ou une période…"
+        placeholder="Rechercher une société…"
         label="Rechercher une société ou une période"
         filtres={
           <FiltresMobile

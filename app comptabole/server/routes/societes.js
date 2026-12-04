@@ -51,7 +51,13 @@ societesRouter.get("/", async (req, res) => {
   res.json(visible.map(societeDto));
 });
 
-societesRouter.post("/", requireEdit, async (req, res) => {
+// Créer ou dupliquer une société est réservé à l'administrateur ; modifier une fiche reste soumis au droit « modifier les sociétés ».
+function requireAdminCreation(req, res, next) {
+  if (req.session.role === "admin") return next();
+  res.status(403).json({ error: "Seul l'administrateur peut créer une société" });
+}
+
+societesRouter.post("/", requireAdminCreation, async (req, res) => {
   const parsed = schema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ error: parsed.error.issues[0].message });
@@ -106,7 +112,7 @@ societesRouter.patch("/:id", requireEdit, async (req, res) => {
   res.json(societeDto(rows[0]));
 });
 
-societesRouter.post("/:id/duplicate", requireEdit, async (req, res) => {
+societesRouter.post("/:id/duplicate", requireAdminCreation, async (req, res) => {
   const src = (await query("select * from societes where id = $1", [req.params.id])).rows[0];
   if (!src) return res.status(404).json({ error: "Société introuvable" });
   const nextCode = String(req.body?.nextCode || `${src.code}-copie`);

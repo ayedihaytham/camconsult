@@ -321,3 +321,10 @@
 .fp-reinit:hover { color: #0D2142; }
 .fp-appliquer { height: 34px; border-radius: 10px; background: #0D2142; padding: 0 16px; font-size: 13.5px; font-weight: 700; color: #fff; }
 .fp-appliquer:hover { background: #17325C; }
+
+/* Téléphone : les cartes d'en-tête (3 par ligne, ex. Structuration) gardent leur libellé entier : icône décorative masquée, marges réduites. */
+@media (max-width: 480px) {
+  .page-head-carte { padding: 12px 10px 13px; }
+  .page-head-carte__icone { display: none; }
+  .page-head-carte dt .truncate { overflow: visible; text-overflow: clip; white-space: normal; }
+}

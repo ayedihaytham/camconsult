@@ -103,7 +103,7 @@ export function TaskListView({
                     <p className="truncate text-sm font-bold leading-5 text-primary" title={task.titre}>{task.titre}</p>
                     {task.description && <p className="mt-0.5 truncate text-xs leading-4 text-muted-foreground" title={task.description}>{task.description}</p>}
                   </div>
-                  <span className="min-w-0 truncate text-xs text-foreground/75" title={presented.societeName}>{presented.societeName}</span>
+                  <span className="min-w-0 break-words text-xs text-foreground/75" title={presented.societeName}>{presented.societeName}</span>
                   <div className="min-w-0"><TaskAssignee task={presented} /></div>
                   <TaskActivity task={task} className="truncate" />
                   <div className="min-w-[98px]">

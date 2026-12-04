@@ -35,12 +35,11 @@ export function TaskActionsMenu({
   // les tâches internes d'une société (lecture seule), et inversement.
   const manageable =
     canManage && (task.origine === "societe") === isResponsableSociete;
-  // Exception : l'admin peut nettoyer une tâche société déjà Terminée, sans
-  // pouvoir la modifier ni supprimer une tâche société encore active — ça
-  // reste la main du responsable de société tant qu'elle est en cours.
-  const canDeleteAsAdminCleanup =
-    isAdmin && task.origine === "societe" && task.statut === "termine";
-  const canDelete = manageable || canDeleteAsAdminCleanup;
+  // Une tâche créée par une société se supprime uniquement par l'admin (quel que soit son statut) :
+  // le responsable de société la modifie et la fait avancer, mais ne la supprime pas.
+  const canDeleteAsAdminCleanup = isAdmin && task.origine === "societe";
+  const canDelete =
+    task.origine === "societe" ? canDeleteAsAdminCleanup : manageable;
   const availableStatuses = STATUSES.filter(
     (status) => status !== task.statut && canChangeStatus(task, status),
   );

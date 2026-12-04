@@ -337,19 +337,15 @@ tachesRouter.delete("/:id", async (req, res) => {
     await query("select origine, societe_id, statut from taches where id = $1", [req.params.id])
   ).rows[0];
   if (!existing) return res.status(404).json({ error: "Tâche introuvable" });
-  // Le circuit société reste piloté par son responsable, mais l'admin peut
-  // nettoyer une tâche société déjà Terminée (pas les tâches actives : le
-  // responsable de société garde la main dessus tant qu'elles sont en cours).
-  const allowed =
-    existing.origine === "societe"
-      ? (isResponsableSociete(s) && ownSociete(s, existing.societe_id)) ||
-        (s.role === "admin" && existing.statut === "termine")
-      : isCabinetManager(s);
+  // Une tâche créée par une société : seul l'administrateur peut la supprimer (quel que soit son statut).
+  // Le responsable de la société ne supprime pas : il peut la modifier et la faire avancer, mais l'effacer
+  // revient au cabinet.
+  const allowed = existing.origine === "societe" ? s.role === "admin" : isCabinetManager(s);
   if (!allowed)
     return res.status(403).json({
       error:
         existing.origine === "societe"
-          ? "Seul le responsable de la société peut supprimer cette tâche"
+          ? "Seul l'administrateur peut supprimer une tâche créée par une société"
           : "Accès réservé à l'administrateur ou au responsable des collaborateurs",
     });
   const { rows } = await query(

@@ -1837,7 +1837,7 @@
 .dossier-tabs::-webkit-scrollbar { display: none; }
 .dossier-tab { position: relative; display: flex; height: 46px; flex: 0 1 172px; min-width: 104px; max-width: 220px; align-items: center; gap: 9px; padding: 0 14px; border-radius: 12px 12px 0 0; color: #b9c9d8; font-size: 13.5px; font-weight: 600; transition: background-color .2s, color .2s; }
 /* « Cabinet » garde toujours la même largeur, quelle que soit la page (la place manquante est prise sur la recherche et « Reprendre »). */
-.dossier-tab--cabinet { flex: none; width: 172px; font-weight: 700; }
+.dossier-tab--cabinet { flex: none; width: 172px; padding: 0 8px 0 0; font-weight: 700; }
 .dossier-tab--societe { padding: 0 8px 0 0; }
 .dossier-tab:hover { background: rgba(254, 244, 232, .09); }
 .dossier-tab[data-actif="true"] { font-weight: 700; }
@@ -1848,9 +1848,10 @@
 .dossier-tab__corps { display: flex; min-width: 0; flex: 1 1 auto; align-items: center; gap: 8px; height: 100%; padding: 0 4px 0 14px; font-weight: inherit; }
 .dossier-tab__fermer { display: grid; width: 22px; height: 22px; flex: none; place-items: center; border-radius: 6px; opacity: .55; }
 .dossier-tab__fermer:hover { background: rgba(127, 145, 165, .3); opacity: 1; }
-.dossier-tab__plus { display: grid; width: 34px; height: 34px; flex: none; place-items: center; border-radius: 9px; color: #dbe4ee; }
-.dossier-tab__plus:hover { background: rgba(254, 244, 232, .12); color: #fff; }
-.dossier-tab:focus-visible, .dossier-tab__corps:focus-visible, .dossier-tab__fermer:focus-visible, .dossier-tab__plus:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: -2px; }
+/* « + » dans l'onglet Cabinet : ouvre la recherche pour ouvrir une autre société. */
+.dossier-tab__ajouter { display: grid; width: 26px; height: 26px; flex: none; place-items: center; border-radius: 7px; opacity: .75; transition: background-color .2s, opacity .2s; }
+.dossier-tab__ajouter:hover { background: rgba(127, 145, 165, .3); opacity: 1; }
+.dossier-tab:focus-visible, .dossier-tab__corps:focus-visible, .dossier-tab__fermer:focus-visible, .dossier-tab__ajouter:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: -2px; }
 
 .topbar-search { display: flex; height: 38px; width: 420px; align-items: center; gap: 10px; padding: 0 8px 0 14px; border: 1px solid hsl(var(--accent) / .75); border-radius: 10px; background: rgba(254, 244, 232, .05); color: #e6edf4; font-size: 13.5px; font-weight: 500; transition: background-color .2s, border-color .2s; }
 .topbar-search > svg { color: hsl(var(--accent)); }

@@ -19,6 +19,8 @@ interface DossiersOuvertsState {
   ids: string[];
   ouvrir: (id: string) => void;
   fermer: (id: string) => void;
+  /** Remet un onglet déjà ouvert en dernière position (le plus récent) : il redevient visible dans la barre. */
+  remonter: (id: string) => void;
 }
 
 export const useDossiersOuverts = create<DossiersOuvertsState>((set, get) => ({
@@ -26,6 +28,13 @@ export const useDossiersOuverts = create<DossiersOuvertsState>((set, get) => ({
   ouvrir: (id) => {
     if (get().ids.includes(id)) return;
     const ids = [...get().ids, id].slice(-MAX_DOSSIERS_OUVERTS);
+    safeLocalStorage.setItem(CLE, JSON.stringify(ids));
+    set({ ids });
+  },
+  remonter: (id) => {
+    const actuels = get().ids;
+    if (!actuels.includes(id) || actuels[actuels.length - 1] === id) return;
+    const ids = [...actuels.filter((x) => x !== id), id];
     safeLocalStorage.setItem(CLE, JSON.stringify(ids));
     set({ ids });
   },

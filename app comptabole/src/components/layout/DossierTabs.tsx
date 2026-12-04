@@ -16,10 +16,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const CABINET = "__cabinet__";
+/** Onglets de sociétés affichés dans la barre : les plus récents ; les plus anciens passent dans le bouton doré. */
+const ONGLETS_VISIBLES = 3;
 
-/** Onglets de dossiers de la barre du haut (maquette) : « Cabinet » (toutes les sociétés) et les sociétés ouvertes ; un clic change la société
- * active, la croix ferme l'onglet, « + » ouvre la recherche pour en ouvrir une autre. Quand les onglets débordent, des flèches les font défiler
- * (chacune n'apparaît que s'il reste des onglets de son côté) et le bouton « calques » liste tous les onglets ouverts.
+/** Onglets de dossiers de la barre du haut (maquette) : « Cabinet » (toutes les sociétés, avec le « + » qui ouvre la recherche pour ouvrir
+ * une autre société) et les trois sociétés ouvertes le plus récemment ; un clic change la société active, la croix ferme l'onglet.
+ * Les onglets plus anciens sont rangés dans le bouton doré « calques » ; en choisir un le remet parmi les onglets visibles.
  * Aucun droit nouveau : mêmes sociétés que le sélecteur. */
 export function DossierTabs() {
   const { canSeeSociete, lectureSeule } = usePermissions();
@@ -29,6 +31,7 @@ export function DossierTabs() {
   const ids = useDossiersOuverts((s) => s.ids);
   const ouvrir = useDossiersOuverts((s) => s.ouvrir);
   const fermer = useDossiersOuverts((s) => s.fermer);
+  const remonter = useDossiersOuverts((s) => s.remonter);
 
   const listeRef = useRef<HTMLDivElement>(null);
   const [peutGauche, setPeutGauche] = useState(false);
@@ -45,6 +48,14 @@ export function DossierTabs() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ids, societes],
   );
+  // Les plus récents restent en onglet ; les plus anciens passent dans le bouton doré.
+  const visibles = onglets.slice(-ONGLETS_VISIBLES);
+  const masques = onglets.slice(0, Math.max(0, onglets.length - ONGLETS_VISIBLES));
+
+  // Société active rangée dans le bouton doré (choisie dans sa liste, le sélecteur ou la palette) : elle redevient un onglet visible.
+  useEffect(() => {
+    if (active && masques.some((s) => s.id === active.id)) remonter(active.id);
+  }, [active, masques, remonter]);
 
   const mesurer = useCallback(() => {
     const el = listeRef.current;
@@ -91,8 +102,6 @@ export function DossierTabs() {
     el.scrollBy({ left: sens * Math.max(140, el.clientWidth * 0.7), behavior: "smooth" });
   }
 
-  const total = onglets.length + 1;
-
   return (
     <div className="dossier-barre">
       {peutGauche && (
@@ -101,19 +110,16 @@ export function DossierTabs() {
         </button>
       )}
       <div ref={listeRef} onScroll={mesurer} role="tablist" aria-label="Dossiers ouverts" className="dossier-tabs">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!active}
-          onClick={() => choisir(null)}
-          className="dossier-tab dossier-tab--cabinet"
-          data-actif={!active}
-          data-onglet={CABINET}
-        >
-          <Home className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">Cabinet</span>
-        </button>
-        {onglets.map((s) => {
+        <div className="dossier-tab dossier-tab--cabinet" data-actif={!active} data-onglet={CABINET}>
+          <button type="button" role="tab" aria-selected={!active} onClick={() => choisir(null)} className="dossier-tab__corps">
+            <Home className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">Cabinet</span>
+          </button>
+          <button type="button" onClick={() => useUi.getState().setPaletteOpen(true)} className="dossier-tab__ajouter" aria-label="Ouvrir un autre dossier" title="Ouvrir un autre dossier">
+            <Plus className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+        {visibles.map((s) => {
           const actif = active?.id === s.id;
           return (
             <div key={s.id} className={cn("dossier-tab", "dossier-tab--societe")} data-actif={actif} data-onglet={s.id}>
@@ -133,33 +139,22 @@ export function DossierTabs() {
             <ChevronRight className="size-4" aria-hidden="true" />
           </button>
         )}
-        <button type="button" onClick={() => useUi.getState().setPaletteOpen(true)} className="dossier-tab__plus" aria-label="Ouvrir un autre dossier" title="Ouvrir un autre dossier">
-          <Plus className="size-[18px]" aria-hidden="true" />
-        </button>
-        {onglets.length > 0 && (
+        {masques.length > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button type="button" className="dossier-calques" aria-label={`Tous les onglets ouverts (${total})`} title="Tous les onglets ouverts">
+              <button type="button" className="dossier-calques" aria-label={`Autres onglets ouverts (${masques.length})`} title="Autres onglets ouverts">
                 <Layers className="size-4 shrink-0 text-accent" aria-hidden="true" />
-                <span>{total}</span>
+                <span>{masques.length}</span>
                 <ChevronDown className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" sideOffset={10} className="w-[18rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border-primary/10 p-1.5 shadow-pop">
               <DropdownMenuLabel className="px-2.5 pb-1.5 pt-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-muted-foreground">
-                Onglets ouverts · {total}
+                Autres onglets ouverts · {masques.length}
               </DropdownMenuLabel>
-              <DropdownMenuItem
-                onSelect={() => choisir(null)}
-                className={cn("gap-3 rounded-xl px-2.5 py-2 text-sm", !active && "bg-accent/15 font-semibold text-primary")}
-              >
-                <Home className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate">Cabinet</span>
-                {!active && <Check className="size-4 shrink-0 text-accent" aria-hidden="true" />}
-              </DropdownMenuItem>
               <DropdownMenuSeparator className="my-1" />
               <div className="max-h-80 overflow-y-auto">
-                {onglets.map((s) => {
+                {[...masques].reverse().map((s) => {
                   const actif = active?.id === s.id;
                   return (
                     <DropdownMenuItem

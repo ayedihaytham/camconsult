@@ -203,6 +203,9 @@ interface DataState {
   }) => Promise<void>;
 }
 
+/** Messages en cours d'envoi (clé : conversation + contenu + pièce jointe), pour ne jamais en envoyer deux identiques en même temps. */
+const envoisEnCours = new Set<string>();
+
 export const useData = create<DataState>((set, get) => ({
   hydrated: false,
   enLigneIds: [],
@@ -515,11 +518,17 @@ export const useData = create<DataState>((set, get) => ({
 
   // ── Messagerie ──────────────────────────────
   addMessage: async (msg) => {
+    // Un même message encore en cours d'envoi (double clic, touche Entrée répétée) n'est jamais envoyé deux fois.
+    const cle = `${msg.conversationId}|${msg.contenu}|${msg.pieceJointe?.libelle ?? ""}|${msg.pieceJointe?.dataUrl?.length ?? 0}`;
+    if (envoisEnCours.has(cle)) return;
+    envoisEnCours.add(cle);
     try {
       const m = await api.post<Message>("/messages", msg);
       set((st) => ({ messages: [...st.messages, m] }));
     } catch (e) {
       fail(e);
+    } finally {
+      envoisEnCours.delete(cle);
     }
   },
   // Appelée au fil de l'eau par le signal temps réel (voir

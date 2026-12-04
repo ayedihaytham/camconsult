@@ -18,13 +18,26 @@ export function ContactPage({ lang = 'fr' }: ContactPageProps) {
   const [formKey, setFormKey] = useState(0)
 
   function toggleDay(day: string) { setSelectedDays((current) => current.includes(day) ? current.filter((item) => item !== day) : [...current, day]) }
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (status === 'loading') return
     setError('')
     const form = new FormData(event.currentTarget)
     if (!form.get('name') || !form.get('email') || !form.get('message')) { setError(contact.form.required); return }
+    form.set('kind', 'contact')
+    form.set('requestType', requestType)
+    form.set('days', selectedDays.join(', '))
     setStatus('loading')
-    window.setTimeout(() => { setStatus('success'); setFormKey((key) => key + 1) }, 700)
+    try {
+      const response = await fetch('/api/contact', { method: 'POST', body: form })
+      if (!response.ok) throw new Error(String(response.status))
+      setStatus('success')
+      setFormKey((key) => key + 1)
+    } catch {
+      // Jamais de faux succès : si la demande n'est pas partie, la personne le sait et ses saisies sont conservées.
+      setStatus('idle')
+      setError(contact.form.sendError)
+    }
   }
 
   return (
@@ -65,7 +78,8 @@ export function ContactPage({ lang = 'fr' }: ContactPageProps) {
                       </div>
                     </fieldset>
                   )}
-                  <label className="lb">{contact.form.message}<textarea name="message" required rows={5} /></label>
+                  <label className="lb">{contact.form.message}<textarea name="message" required rows={5} maxLength={4000} /></label>
+                  <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', opacity: 0 }} />
                   {error && <p className="err" role="alert">{error}</p>}
                   <button type="submit" className="send" disabled={status === 'loading'} style={{ justifySelf: 'start' }}>
                     <span>{status === 'loading' ? contact.form.loading : contact.form.submit}</span><Ico n="arrow" />

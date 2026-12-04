@@ -56,7 +56,7 @@ export function CamconsultFooter({ lang = 'fr', clientPortalUrl = DEFAULT_PORTAL
               <p>{dict.footer.taxCalendarText}</p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 20px', alignItems: 'center' }}>
-              <NewsletterForm placeholder={dict.footer.newsletterPlaceholder} cta={dict.footer.newsletterCta} success={dict.footer.newsletterSuccess} />
+              <NewsletterForm placeholder={dict.footer.newsletterPlaceholder} cta={dict.footer.newsletterCta} success={dict.footer.newsletterSuccess} error={dict.footer.newsletterError} />
               <a href={L('/outils-fiscaux#calendrier-fiscal')}>{dict.footer.newsletterSeeCalendar} →</a>
             </div>
           </div>

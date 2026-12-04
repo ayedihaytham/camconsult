@@ -357,7 +357,7 @@ export default function HomePage({ lang }: { lang: Lang }) {
             </div>
             <div className="nl">
               <div><b>{home.blogUi.newsletterTitle}</b><p>{home.blogUi.newsletterText}</p></div>
-              <NewsletterForm placeholder={footer.newsletterPlaceholder} cta={footer.newsletterCta} success={footer.newsletterSuccess} />
+              <NewsletterForm placeholder={footer.newsletterPlaceholder} cta={footer.newsletterCta} success={footer.newsletterSuccess} error={footer.newsletterError} />
             </div>
           </div>
         </section>

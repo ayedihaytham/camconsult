@@ -7,7 +7,7 @@ import { safeRouter } from "../asyncRoutes.js";
 
 import { arrondi3 as r3 } from "../../shared/arrondi.js";
 /** Suivi fournisseur : état des factures d'achat du stock et de leurs règlements.
- * Lecture : admin, collaborateurs de la société, et responsable de la société (jamais un délégué).
+ * Lecture : admin, collaborateurs de la société, et responsable ou délégué de la société (lecture seule).
  * Écriture : admin et collaborateurs de la société. */
 export const fournisseursRouter = safeRouter(Router());
 fournisseursRouter.use(requireAuth);
@@ -139,11 +139,12 @@ fournisseursRouter.get("/", async (req, res) => {
   res.json(await etat(societeId));
 });
 
-const num = z.coerce.number().default(0);
+const num = z.coerce.number().finite("Nombre invalide").default(0);
+const dateValide = z.string().nullish().refine((d) => !d || !Number.isNaN(Date.parse(d)), "Date invalide");
 const reglementSchema = z.object({
   societeId: z.string().uuid(),
   fournisseurCle: z.string().min(1),
-  dateReglement: z.string().nullish(),
+  dateReglement: dateValide,
   mode: z.enum(MODES).default("virement"),
   reference: z.string().default(""),
   banque: z.string().default(""),
@@ -151,12 +152,12 @@ const reglementSchema = z.object({
   cours: num,
   rsTaux: num,
   rsNumero: z.string().default(""),
-  rsMontant: z.coerce.number().min(0).default(0),
+  rsMontant: z.coerce.number().finite("Nombre invalide").min(0).default(0),
   note: z.string().default(""),
   // Mouvement bancaire qui a payé ce règlement (rapprochement), ou rien.
   mouvementBancaireId: z.string().uuid().nullish(),
   affectations: z
-    .array(z.object({ mouvementId: z.string().uuid(), montant: z.coerce.number().positive("Montant affecté invalide") }))
+    .array(z.object({ mouvementId: z.string().uuid(), montant: z.coerce.number().finite("Montant affecté invalide").positive("Montant affecté invalide") }))
     .min(1, "Choisissez au moins une facture"),
 });
 

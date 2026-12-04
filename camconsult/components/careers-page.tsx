@@ -22,6 +22,7 @@ export function CareersPage({ lang = 'fr' }: CareersPageProps) {
   const [values, setValues] = useState({ name: '', email: '', phone: '', position: '', message: '' })
   const [file, setFile] = useState<File | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [honeypot, setHoneypot] = useState('')
   const set = (key: keyof typeof values) => (value: string) => setValues((v) => ({ ...v, [key]: value }))
 
   const filled = [values.name, values.email, values.phone, values.position, values.message].filter((v) => v.trim()).length + (file ? 1 : 0)
@@ -34,16 +35,33 @@ export function CareersPage({ lang = 'fr' }: CareersPageProps) {
     setFile(next)
   }
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (status === 'loading') return
     setError('')
     if (!values.name.trim() || !values.email.trim() || !values.position || !file) { setError(careers.form.required); return }
+    const body = new FormData()
+    body.set('kind', 'candidature')
+    body.set('name', values.name)
+    body.set('email', values.email)
+    body.set('phone', values.phone)
+    body.set('position', values.position)
+    body.set('message', values.message)
+    body.set('website', honeypot)
+    body.set('cv', file)
     setStatus('loading')
-    window.setTimeout(() => {
+    try {
+      const response = await fetch('/api/contact', { method: 'POST', body })
+      if (response.status === 400 && (await response.json().catch(() => null))?.error === 'file') { setStatus('idle'); setError(ui.fileInvalid); return }
+      if (!response.ok) throw new Error(String(response.status))
       setStatus('success')
       setValues({ name: '', email: '', phone: '', position: '', message: '' })
       setFile(null)
-    }, 700)
+    } catch {
+      // Jamais de faux succès : si la candidature n'est pas partie, la personne le sait et ses saisies (et son CV) sont conservées.
+      setStatus('idle')
+      setError(careers.form.sendError)
+    }
   }
 
   const titleWords = careers.sidebarTitle.trim().split(' ')
@@ -107,6 +125,7 @@ export function CareersPage({ lang = 'fr' }: CareersPageProps) {
                       <input type="file" accept=".pdf,.doc,.docx" className="sr" onChange={(e) => pickFile(e.currentTarget.files?.[0])} />
                     </label>
                   </div>
+                  <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', opacity: 0 }} />
                   {error && <p className="err" role="alert">{error}</p>}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
                     <button type="submit" className="send" disabled={status === 'loading'}><span>{status === 'loading' ? careers.form.loading : careers.form.submit}</span><Ico n="arrow" /></button>

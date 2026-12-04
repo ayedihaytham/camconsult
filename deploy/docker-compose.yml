@@ -83,6 +83,13 @@ services:
     environment:
       NODE_ENV: production
       PORT: "3000"
+      # Formulaires du site (contact, candidature, newsletter) : envoi par email. Sans ces réglages, le site répond « indisponible » (jamais un faux succès).
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      CONTACT_TO: ${CONTACT_TO:-camcompta@planet.tn}
     ports:
       # Nginx (sur l'hôte) fait le reverse-proxy depuis camconsult.com.tn / www
       - "127.0.0.1:3000:3000"

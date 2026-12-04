@@ -10,6 +10,7 @@ import { messageDtoLeger } from "../mappers.js";
 import { lireMessages } from "../messagesLecture.js";
 import { notifKey } from "../notifications.js";
 import { safeRouter } from "../asyncRoutes.js";
+import { refusDataUrl } from "../fichiersRefuses.js";
 
 export const messagesRouter = safeRouter(Router());
 messagesRouter.use(requireAuth);
@@ -23,9 +24,8 @@ function requireMessagerie(req, res, next) {
 const schema = z.object({
   conversationId: z.string().min(1),
   auteurId: z.string().min(1),
-  contenu: z.string().default(""),
-  envoyeLe: z.string().optional(),
-  statut: z.enum(["envoye", "lu"]).default("envoye"),
+  contenu: z.string().max(20_000, "Message trop long").default(""),
+  envoyeLe: z.string().datetime({ offset: true }).optional(),
   pieceJointe: z
     .object({
       libelle: z.string(),
@@ -145,6 +145,14 @@ messagesRouter.post("/", requireMessagerie, async (req, res) => {
   if (!parsed.success)
     return res.status(400).json({ error: parsed.error.issues[0].message });
   const v = parsed.data;
+  if (v.pieceJointe?.dataUrl) {
+    const refus = refusDataUrl(v.pieceJointe.dataUrl, v.pieceJointe.libelle ?? "");
+    if (refus) return res.status(400).json({ error: refus });
+  }
+  // L'auteur est celui de la session, jamais celui que le client déclare : « me » pour le cabinet, l'identifiant de l'employé sinon.
+  v.auteurId = req.session.role === "admin" ? "me" : req.session.employeId;
+  // L'heure d'envoi est celle du serveur ; celle du client n'est gardée que si elle est proche (horloge décalée), jamais antidatée.
+  if (v.envoyeLe && Math.abs(Date.parse(v.envoyeLe) - Date.now()) > 10 * 60_000) v.envoyeLe = undefined;
   if (!(await ownConversation(req, v.conversationId)))
     return res.status(403).json({ error: "Conversation hors périmètre" });
   // Un document de la Structuration ne peut être joint que dans la conversation du responsable de sa société : jamais celui d'une autre société, ni dans un groupe.
@@ -168,7 +176,7 @@ messagesRouter.post("/", requireMessagerie, async (req, res) => {
       v.auteurId,
       v.contenu,
       v.envoyeLe ?? null,
-      v.statut,
+      "envoye",
       v.pieceJointe ? JSON.stringify(v.pieceJointe) : null,
       // Un message du cabinet porte l'administrateur qui l'écrit ; l'état « lu » du message envoyé est celui de l'employé.
       req.session.role === "admin" && v.auteurId === "me" ? req.session.adminId : null,
@@ -254,8 +262,8 @@ messagesRouter.post("/:id/reaction", requireMessagerie, async (req, res) => {
 });
 
 messagesRouter.post("/mark-read", requireMessagerie, async (req, res) => {
-  const { conversationId, viewerAuthorId } = req.body ?? {};
-  if (!conversationId) return res.status(400).json({ error: "conversationId requis" });
+  const { conversationId } = req.body ?? {};
+  if (typeof conversationId !== "string" || !conversationId) return res.status(400).json({ error: "conversationId requis" });
   if (!(await ownConversation(req, conversationId)))
     return res.status(403).json({ error: "Conversation hors périmètre" });
   const admin = req.session.role === "admin";
@@ -271,7 +279,7 @@ messagesRouter.post("/mark-read", requireMessagerie, async (req, res) => {
     `update messages set statut = 'lu'
       where conversation_id = $1 and auteur_id <> $2 and statut <> 'lu'
       returning auteur_id`,
-    [conversationId, admin ? "me" : viewerAuthorId || "me"],
+    [conversationId, admin ? "me" : req.session.employeId],
   );
   // Signal temps réel à l'expéditeur : ses coches passent à "lu" sans qu'il
   // ait besoin de recharger la page.

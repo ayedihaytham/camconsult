@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
 import { safeRouter } from "../asyncRoutes.js";
 import { persistStock, deleteStock } from "../stock/stockService.js";
 import { circuitDuMouvement } from "../stock/circuitFinancier.js";
+import { lockCompany } from "../apurement/audit.js";
 
 export const stockRouter = safeRouter(Router());
 stockRouter.use(requireAuth);
@@ -23,8 +24,8 @@ function canAccess(session, societeId) {
   return (session.societeIds || []).includes(societeId);
 }
 
-const num = z.coerce.number().default(0);
-const dateStr = z.string().nullish();
+const num = z.coerce.number().finite("Nombre invalide").default(0);
+const dateStr = z.string().nullish().refine((d) => !d || !Number.isNaN(Date.parse(d)), "Date invalide");
 
 // Une facture peut lister plusieurs marchandises/quantités, pas une seule —
 // voir stock_lignes (schema.sql) et le commentaire sur stockMouvementDto.
@@ -173,17 +174,19 @@ stockRouter.post("/mouvements", async (req, res) => {
   ).rows[0];
   if (!soc) return res.status(400).json({ error: "Société introuvable" });
 
-  const { rows: ordreRows } = await query(
-    "select coalesce(max(ordre), 0) + 1 as n from stock_mouvements where societe_id = $1",
-    [v.societeId],
-  );
-
   const allCols = [...COL_NAMES, "ordre"];
-  const allVals = [...values(v), ordreRows[0].n];
-  const row = await withTransaction(client => persistStock(client, {
-    columns: allCols, values: allVals, achatLignes: v.achatLignes,
-    venteLignes: v.venteLignes, session: req.session, societeId: v.societeId,
-  }));
+  // Le numéro d'ordre est pris sous le verrou de la société : deux créations simultanées (double clic) ne reçoivent jamais le même.
+  const row = await withTransaction(async (client) => {
+    await lockCompany(client, v.societeId);
+    const { rows: ordreRows } = await client.query(
+      "select coalesce(max(ordre), 0) + 1 as n from stock_mouvements where societe_id = $1",
+      [v.societeId],
+    );
+    return persistStock(client, {
+      columns: allCols, values: [...values(v), ordreRows[0].n], achatLignes: v.achatLignes,
+      venteLignes: v.venteLignes, session: req.session, societeId: v.societeId,
+    });
+  });
 
   logAction(
     req.session.nom,

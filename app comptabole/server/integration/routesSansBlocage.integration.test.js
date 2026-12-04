@@ -44,8 +44,9 @@ describe.skipIf(!actif)("intégration PostgreSQL : aucune requête laissée en a
     await base?.supprimer();
   });
 
-  it("chaque route répond avec des identifiants mal formés", async () => {
+  it("chaque route répond (jamais d'attente, jamais de 500) avec des identifiants mal formés", async () => {
     const bloquees = [];
+    const pannes = [];
     for (const { methode, chemin } of routes()) {
       const sansCorps = methode === "GET" || methode === "DELETE";
       const r = await fetch(`${serveur.base}${chemin}`, {
@@ -58,7 +59,9 @@ describe.skipIf(!actif)("intégration PostgreSQL : aucune requête laissée en a
         (e) => `BLOQUEE:${e.name}`,
       );
       if (typeof r === "string") bloquees.push(`${methode} ${chemin} -> ${r}`);
+      else if (r === 500) pannes.push(`${methode} ${chemin}`);
     }
     expect(bloquees).toEqual([]);
+    expect(pannes).toEqual([]);
   });
 });

@@ -132,6 +132,8 @@ if (existsSync(dist)) {
 // Gestion d'erreurs
 // eslint-disable-next-line no-unused-vars
 app.use((err, _req, res, _next) => {
+  // Identifiant mal formé dans l'URL (« abc » pour un uuid ou un entier) : la ressource n'existe pas, ce n'est pas une panne serveur.
+  if (err?.code === "22P02" && /invalid input syntax for type (uuid|integer|bigint|smallint)/.test(err.message ?? "")) return res.status(404).json({ error: "Introuvable" });
   if (err?.type === "entity.too.large") return res.status(413).json({ error: "Fichier trop volumineux" });
   if (err?.type === "entity.parse.failed") return res.status(400).json({ error: "Requête illisible" });
   console.error("[api] erreur non gérée:", err);

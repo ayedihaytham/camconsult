@@ -27,6 +27,9 @@ import { Button } from "@/components/ui/button";
 const ActivationPage = lazy(() =>
   import("@/pages/ActivationPage").then((m) => ({ default: m.ActivationPage })),
 );
+const MotDePasseOubliePage = lazy(() =>
+  import("@/pages/MotDePasseOubliePage").then((m) => ({ default: m.MotDePasseOubliePage })),
+);
 const LoginPage = lazy(() =>
   import("@/pages/LoginPage").then((m) => ({ default: m.LoginPage })),
 );
@@ -339,6 +342,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/activation" element={<ActivationPage />} />
+          <Route path="/mot-de-passe-oublie" element={<MotDePasseOubliePage />} />
           <Route element={<RequireAuth />}>
             <Route
               element={

@@ -11,7 +11,7 @@ vi.mock("../journal.js", () => ({ logAction: vi.fn() }));
 // Le blocage est testé pour lui-même (loginGuard.test.js et tests d'intégration) : ici, la version en mémoire, sans base.
 vi.mock("../loginGuard.js", async (importOriginal) => {
   const m = await importOriginal();
-  return { ...m, loginGuard: m.createLoginGuard(), activationGuard: m.createLoginGuard({ maxParCompte: 40, maxParIdentifiant: 400, maxParAdresse: 400 }), leverBlocage: async () => false };
+  return { ...m, loginGuard: m.createLoginGuard(), activationGuard: m.createLoginGuard({ maxParCompte: 40, maxParIdentifiant: 400, maxParAdresse: 400 }), oubliGuard: m.createLoginGuard({ maxParCompte: 3, maxParIdentifiant: 5, maxParAdresse: 20, fenetreMs: 3_600_000 }), leverBlocage: async () => false };
 });
 vi.mock("../auth.js", () => ({
   signToken: (p) => `jeton-${p.employeId ?? p.role}`,
@@ -66,9 +66,9 @@ beforeEach(() => {
       return { rows: [] };
     }
     if (sql.startsWith("update employes set last_login")) return { rows: [] };
-    if (sql.startsWith("select identifiant, statut from employes where id")) {
+    if (sql.startsWith("select identifiant, statut")) {
       const e = db.employes.find((x) => x.id === params[0]);
-      return { rows: e ? [{ identifiant: e.identifiant, statut: e.statut }] : [] };
+      return { rows: e ? [{ identifiant: e.identifiant, statut: e.statut, nom: "Test", prenom: "Test", email: null, avait_mdp: Boolean(e.mdp_hash || e.mot_de_passe) }] : [] };
     }
     if (sql.startsWith("update password_tokens set used_at = now() where employe_id")) {
       db.tokens.filter((t) => t.employe_id === params[0] && !t.used).forEach((t) => (t.used = true));

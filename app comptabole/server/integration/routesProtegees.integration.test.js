@@ -16,7 +16,7 @@ const serveurDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ID = "00000000-0000-0000-0000-000000000000";
 
 /** Routes publiques voulues : santé, connexion et activation par lien. Tout le reste exige un jeton valide. */
-const PUBLIQUES = new Set(["GET /api/health", "POST /api/auth/login", "POST /api/auth/activate"]);
+const PUBLIQUES = new Set(["GET /api/health", "POST /api/auth/login", "POST /api/auth/activate", "POST /api/auth/mot-de-passe-oublie"]);
 
 /** Relève « méthode + chemin complet » dans server/index.js (montages) et server/routes/*.js (routes). */
 export function releverRoutes() {

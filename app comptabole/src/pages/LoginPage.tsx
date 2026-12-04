@@ -350,6 +350,9 @@ export function LoginPage() {
                 Verrouillage majuscules activé
               </p>
             )}
+            <button type="button" className="lx-forgot" onClick={() => navigate("/mot-de-passe-oublie")}>
+              Mot de passe oublié ?
+            </button>
 
             {error && (
               <p className="lx-err">

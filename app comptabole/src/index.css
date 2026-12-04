@@ -2062,3 +2062,26 @@
   .topbar-mobile__titre { font-size: 17px; }
   .topbar-avatar { width: 42px !important; height: 42px !important; }
 }
+
+/* Mot de passe oublié : lien sous le champ du mot de passe et message de confirmation. */
+.lx-forgot {
+  align-self: flex-end;
+  margin-top: -4px;
+  padding: 2px 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--lx-navy);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lx-forgot:hover {
+  color: #8a6d2f;
+}
+.lx-ok {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--lx-mute);
+  background: rgba(11, 37, 69, 0.05);
+}

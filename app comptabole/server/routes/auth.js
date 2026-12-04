@@ -16,8 +16,9 @@ import {
   requireAdmin,
 } from "../auth.js";
 import { logAction } from "../journal.js";
-import { loginGuard, activationGuard, adresseClient, egalConstant, leverBlocage } from "../loginGuard.js";
-import { hashPassword, verifyPassword, verifierMdpAdmin, besoinDeRehash, estHash, verificationFactice, consommerJeton, lireJeton, motDePasseAcceptable, identifiantPris } from "../passwords.js";
+import { loginGuard, activationGuard, oubliGuard, adresseClient, egalConstant, leverBlocage } from "../loginGuard.js";
+import { sendAccessLinkEmail, sendPasswordChangedEmail } from "../mailer.js";
+import { hashPassword, verifyPassword, verifierMdpAdmin, besoinDeRehash, estHash, verificationFactice, consommerJeton, creerJeton, lienAcces, lireJeton, motDePasseAcceptable, identifiantPris } from "../passwords.js";
 
 export const authRouter = Router();
 
@@ -217,6 +218,41 @@ authRouter.post("/2fa/codes-secours", requireAuth, requireAdmin, async (req, res
   res.json({ codesSecours: codes });
 });
 
+const MESSAGE_OUBLI = "Si un compte de société correspond à cette adresse, un email vient de lui être envoyé avec un lien valable 24 heures.";
+const EMAIL_VALIDE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Envoie le lien de réinitialisation aux comptes de société (responsable ou délégué) actifs qui portent cette adresse. Jamais d'erreur vers l'appelant. */
+async function traiterOubli(email) {
+  const { rows } = await query(
+    "select id, nom, prenom, identifiant, email from employes where lower(email) = $1 and role = 'societe_employe' and statut = 'actif'",
+    [email],
+  );
+  for (const compte of rows) {
+    const jeton = await creerJeton(compte.id, "reset", "mot de passe oublié"); // invalide les liens précédents du compte
+    logAction(`${compte.prenom} ${compte.nom}`, "modification", "compte", "Réinitialisation du mot de passe demandée (« mot de passe oublié »)");
+    const etat = await sendAccessLinkEmail(compte, lienAcces(jeton), "oubli").catch((err) => {
+      console.error("[mailer] envoi du lien « mot de passe oublié » échoué", err.message);
+      return "echec";
+    });
+    if (etat !== "envoye") logAction(`${compte.prenom} ${compte.nom}`, "modification", "compte", `Lien « mot de passe oublié » non envoyé (${etat})`);
+  }
+}
+
+/** « Mot de passe oublié » (responsables et délégués de société) : la réponse est la même que l'adresse existe ou non, le traitement vient après. */
+authRouter.post("/mot-de-passe-oublie", async (req, res) => {
+  const email = String(req.body?.email ?? "").trim().toLowerCase();
+  if (email.length > 254 || !EMAIL_VALIDE.test(email)) return res.status(400).json({ error: "Adresse email invalide." });
+  const adresse = adresseClient(req);
+  const attente = await oubliGuard.attente(adresse, email);
+  if (attente > 0) {
+    res.setHeader("Retry-After", String(attente));
+    return res.status(429).json({ error: "Trop de demandes. Réessayez plus tard." });
+  }
+  await oubliGuard.echec(adresse, email); // chaque demande compte, existante ou non
+  res.json({ ok: true, message: MESSAGE_OUBLI });
+  void traiterOubli(email).catch((err) => console.error("[auth] mot de passe oublié :", err.message));
+});
+
 /** Activation d'un compte ou réinitialisation du mot de passe par un lien à usage unique (jeton envoyé par le cabinet). */
 authRouter.post("/activate", async (req, res) => {
   const { token, motDePasse } = req.body ?? {};
@@ -234,7 +270,7 @@ authRouter.post("/activate", async (req, res) => {
   // Les vérifications se font avant la consommation : un mot de passe refusé ne brûle pas le lien.
   const attendu = await lireJeton(token);
   if (!attendu) return lienInvalide();
-  const { rows } = await query("select identifiant, statut from employes where id = $1", [attendu]);
+  const { rows } = await query("select identifiant, statut, nom, prenom, email, (coalesce(mdp_hash, '') <> '' or coalesce(mot_de_passe, '') <> '') as avait_mdp from employes where id = $1", [attendu]);
   if (!rows[0] || rows[0].statut !== "actif") return res.status(400).json({ error: "Ce compte n'est pas actif." });
   const refusCompte = motDePasseAcceptable(motDePasse, rows[0].identifiant);
   if (refusCompte) return res.status(400).json({ error: refusCompte });
@@ -249,6 +285,8 @@ authRouter.post("/activate", async (req, res) => {
   if (!employeId) return lienInvalide();
   // Un mot de passe réinitialisé lève le blocage de connexion de la personne (jamais celui de l'administrateur).
   await leverBlocage(rows[0].identifiant);
+  // Un mot de passe existant remplacé : la personne en est avertie par email (si ce n'est pas elle, elle prévient le cabinet).
+  if (rows[0].avait_mdp) void sendPasswordChangedEmail(rows[0]).catch((err) => console.error("[mailer] confirmation de changement échouée", err.message));
   const nouveau = await ouvrirJeton(req, { role: "employe", employeId }, { remplacer: true });
   const session = await sessionEmploye(employeId);
   logAction(session.nom, "modification", "compte", "Mot de passe défini par lien d'activation");

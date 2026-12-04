@@ -195,12 +195,15 @@ export async function sendAccessLinkEmail(employe, lien, but = "activation") {
     console.log(`[mailer] envoi sauté : « ${employe.prenom} ${employe.nom} » sans email`);
     return "sans_email";
   }
-  const reset = but === "reset";
+  const oubli = but === "oubli"; // demandé par la personne elle-même (« mot de passe oublié »), sans passer par le cabinet
+  const reset = but === "reset" || oubli;
   const duree = reset ? "24 heures" : "72 heures";
   const bodyHtml = `
     ${paragraph(`Bonjour ${escapeHtml(employe.prenom)},`)}
     ${paragraph(
-      reset
+      oubli
+        ? "Une demande de réinitialisation du mot de passe de votre compte a été faite sur l'espace du cabinet CAMCONSULT. Cliquez sur le bouton pour en choisir un nouveau."
+        : reset
         ? "Le cabinet CAMCONSULT a préparé la réinitialisation de votre mot de passe. Cliquez sur le bouton pour en choisir un nouveau."
         : "Votre compte a été créé sur l'espace du cabinet CAMCONSULT. Cliquez sur le bouton pour choisir votre mot de passe et accéder à votre espace.",
     )}
@@ -221,6 +224,25 @@ export async function sendAccessLinkEmail(employe, lien, but = "activation") {
     }),
   });
   console.log(`[mailer] lien d'accès (${but}) envoyé à ${employe.email}`);
+  return "envoye";
+}
+
+/** Avertit la personne que le mot de passe de son compte vient d'être remplacé (réinitialisation par lien) : si ce n'est pas elle, elle prévient le cabinet. */
+export async function sendPasswordChangedEmail(employe) {
+  if (!mailerAvailable() || !employe?.email) return "non_envoye";
+  const bodyHtml = `
+    ${paragraph(`Bonjour ${escapeHtml(employe.prenom)},`)}
+    ${paragraph("Le mot de passe de votre compte sur l'espace du cabinet CAMCONSULT vient d'être modifié.")}
+    ${infoCard([["Identifiant", escapeHtml(employe.identifiant)]])}
+    ${paragraph(`<span style="font-size:13px;color:${BRAND.muted};">Si vous n'êtes pas à l'origine de ce changement, contactez immédiatement le cabinet.</span>`)}
+  `;
+  await getTransport().sendMail({
+    from: process.env.SMTP_FROM || process.env.SMTP_USER,
+    to: employe.email,
+    subject: "CAMCONSULT — votre mot de passe a été modifié",
+    html: emailShell({ eyebrow: "Sécurité", title: `Bonjour ${escapeHtml(employe.prenom)}`, bodyHtml, accent: BRAND.warning }),
+  });
+  console.log(`[mailer] confirmation de changement de mot de passe envoyée à ${employe.email}`);
   return "envoye";
 }
 

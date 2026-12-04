@@ -120,7 +120,11 @@ export function createLoginGuardPg({ garde, maxParCompte = 8, maxParIdentifiant 
 export const loginGuard = createLoginGuardPg({ garde: "connexion" });
 /** Activations par lien : le jeton fait 256 bits (la force brute est hors de portée), la limite ne sert qu'à freiner l'abus ; seuil plus large pour ne pas gêner un réseau partagé. */
 export const activationGuard = createLoginGuardPg({ garde: "activation", maxParCompte: 40, maxParIdentifiant: 400, maxParAdresse: 400 });
+/** « Mot de passe oublié » : chaque demande compte (que l'adresse existe ou non), pour ne rien révéler et freiner l'abus :
+ * 3 par heure pour un même email depuis une même adresse, 5 par heure pour un email, 20 par heure pour une adresse. */
+export const oubliGuard = createLoginGuardPg({ garde: "oubli", maxParCompte: 3, maxParIdentifiant: 5, maxParAdresse: 20, fenetreMs: 60 * 60_000 });
 setInterval(() => {
+  void oubliGuard.nettoyer().catch(() => {});
   // Le nettoyage est un confort : une base momentanément indisponible ne doit jamais arrêter le serveur.
   void loginGuard.nettoyer().catch(() => {});
   void activationGuard.nettoyer().catch(() => {});

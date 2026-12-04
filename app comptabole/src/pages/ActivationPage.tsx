@@ -4,6 +4,7 @@ import { Eye, EyeOff, KeyRound, Lock, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AuthSolo, IconField } from "@/components/auth/LoginField";
 import { useAuth } from "@/store/auth";
+import { regleMotDePasse } from "../../shared/motDePasse.js";
 
 /** Page ouverte depuis le lien reçu du cabinet : la personne choisit son mot de passe (activation d'un compte ou nouveau mot de passe).
  * Le lien est à usage unique et expire ; une fois le mot de passe enregistré, elle est connectée. */
@@ -26,7 +27,8 @@ export function ActivationPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (motDePasse.length < 8) return setError("Mot de passe : 8 caractères minimum.");
+    const refus = regleMotDePasse(motDePasse);
+    if (refus) return setError(refus);
     if (motDePasse !== confirmation) return setError("Les deux mots de passe ne correspondent pas.");
     setBusy(true);
     const res = await activer(jeton, motDePasse);
@@ -56,7 +58,7 @@ export function ActivationPage() {
             value={motDePasse}
             onChange={(e) => setMotDePasse(e.target.value)}
             className="lx-input"
-            placeholder="8 caractères minimum"
+            placeholder="10 caractères minimum"
           />
         </IconField>
         <IconField label="Confirmer le mot de passe" htmlFor="activation-confirmation" icon={Lock}>

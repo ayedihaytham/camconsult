@@ -206,6 +206,9 @@ interface DataState {
 /** Messages en cours d'envoi (clé : conversation + contenu + pièce jointe), pour ne jamais en envoyer deux identiques en même temps. */
 const envoisEnCours = new Set<string>();
 
+/** Identifiant propre à un envoi : le serveur n'enregistre jamais deux fois le même (nouvel essai réseau). */
+const idEnvoi = () => (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`);
+
 export const useData = create<DataState>((set, get) => ({
   hydrated: false,
   enLigneIds: [],
@@ -523,7 +526,7 @@ export const useData = create<DataState>((set, get) => ({
     if (envoisEnCours.has(cle)) return;
     envoisEnCours.add(cle);
     try {
-      const m = await api.post<Message>("/messages", msg);
+      const m = await api.post<Message>("/messages", { ...msg, clientId: idEnvoi() });
       set((st) => ({ messages: [...st.messages, m] }));
     } catch (e) {
       fail(e);

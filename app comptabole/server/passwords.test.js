@@ -62,9 +62,18 @@ describe("empreinte des mots de passe", () => {
   });
 
   it("refuse un mot de passe trop court ou contenant l'identifiant", () => {
-    expect(motDePasseAcceptable("court")).toMatch(/8 caractères/);
-    expect(motDePasseAcceptable("motdepasse-ok")).toBeNull();
-    expect(motDePasseAcceptable("xx-h.ayedi-xx", "h.ayedi")).toMatch(/identifiant/);
+    expect(motDePasseAcceptable("court")).toMatch(/10 caractères/);
+    expect(motDePasseAcceptable("Motdepasse-ok1")).toBeNull();
+    expect(motDePasseAcceptable("xx-H.ayedi-9xx", "h.ayedi")).toMatch(/identifiant/);
+  });
+
+  it("exige trois types de caractères et refuse les mots de passe courants", () => {
+    expect(motDePasseAcceptable("tropsimplement")).toMatch(/trois types/);
+    expect(motDePasseAcceptable("12345678901234")).toMatch(/trois types/);
+    expect(motDePasseAcceptable("Abcdefghij1")).toBeNull();
+    expect(motDePasseAcceptable("Password!!1")).toMatch(/trop courant/i);
+    expect(motDePasseAcceptable("Azerty-2026-Xy")).toBeNull();
+    expect(motDePasseAcceptable("x".repeat(201) + "A1!")).toMatch(/trop long/);
   });
 });
 

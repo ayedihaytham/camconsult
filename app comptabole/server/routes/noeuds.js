@@ -13,6 +13,7 @@ import {
 import { noeudDto, noeudDtoLeger, NOEUD_COLONNES_LEGERES } from "../mappers.js";
 import { pushToUser } from "../sse.js";
 import { safeRouter } from "../asyncRoutes.js";
+import { EXTENSIONS_REFUSEES, nomDeFichier, refusDataUrl } from "../fichiersRefuses.js";
 
 /** Prévient les personnes concernées par la société (sauf l'auteur). */
 async function notifyStructure(req, societeId, titre, corps) {
@@ -110,6 +111,13 @@ noeudsRouter.post("/", requireCreate, async (req, res) => {
   const deposeParSociete = estCompteSociete(req.session) && req.session.role !== "admin" && !can(req.session, "deposerFichiers");
   if (deposeParSociete && (v.type !== "fichier" || !v.parentId || !v.societeId))
     return res.status(403).json({ error: "Vous pouvez seulement ajouter des fichiers dans un dossier de votre société" });
+  // Un compte société ne dépose ni page web, ni script, ni exécutable, ni contenu illisible (mêmes règles que Collectes et Messagerie).
+  if (deposeParSociete && v.type === "fichier") {
+    const refus = v.dataUrl ? refusDataUrl(v.dataUrl, v.libelle) : EXTENSIONS_REFUSEES.test(v.libelle) ? "Ce type de fichier n'est pas accepté" : null;
+    if (refus) return res.status(400).json({ error: refus });
+    v.libelle = nomDeFichier(v.libelle);
+    if (!v.libelle) return res.status(400).json({ error: "Nom de fichier invalide" });
+  }
   const parent = v.parentId ? (await query("select * from noeuds where id=$1", [v.parentId])).rows[0] : null;
   if (v.parentId && (!parent || parent.type !== "dossier" || parent.societe_id !== v.societeId || !canReadNoeud(req.session, parent)))
     return res.status(403).json({ error: "Dossier parent inaccessible dans cette société" });
@@ -149,9 +157,23 @@ noeudsRouter.patch("/:id", requireStructEdit, async (req, res) => {
   // renommage/déplacement, qui n'envoie pas de dataUrl, ne l'efface jamais.
   const v = { ...noeudDto(existing), ...wants.data };
   if (v.dataUrl === undefined) v.dataUrl = existing.data_url ?? undefined;
+  if (!canSeeSociete(req.session, v.societeId ?? null))
+    return res.status(403).json({ error: "Société hors périmètre" });
   const targetParent = v.parentId ? (await query("select * from noeuds where id=$1", [v.parentId])).rows[0] : null;
   if (v.parentId && (!targetParent || targetParent.type !== "dossier" || targetParent.societe_id !== v.societeId || !canReadNoeud(req.session, targetParent)))
     return res.status(403).json({ error: "Dossier parent inaccessible dans cette société" });
+  // Un dossier ne se déplace ni dans lui-même ni dans l'un de ses descendants (la branche disparaîtrait de l'arborescence).
+  if (v.parentId && v.parentId !== existing.parent_id) {
+    const cycle = (await query(
+      `with recursive descendants as (
+         select id from noeuds where parent_id = $1
+         union select n.id from noeuds n join descendants d on n.parent_id = d.id
+       ) select 1 from descendants where id = $2`,
+      [existing.id, v.parentId],
+    )).rows.length > 0;
+    if (cycle || v.parentId === existing.id)
+      return res.status(400).json({ error: "Un dossier ne peut pas être déplacé dans lui-même ni dans l'un de ses sous-dossiers" });
+  }
   const cabinetOnly = Boolean(existing.cabinet_only || targetParent?.cabinet_only);
   const { rows } = await query(
     `update noeuds set libelle=$1, description=$2, societe_id=$3, parent_id=$4,

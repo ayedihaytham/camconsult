@@ -1481,6 +1481,10 @@ create table if not exists cours_change_usd (
 -- Messagerie : réactions aux messages ({ "👍": ["admin:<id>", "<employé>"] }) ; une personne ne peut mettre qu'une fois la même réaction.
 alter table messages add column if not exists reactions jsonb not null default '{}'::jsonb;
 
+-- Identifiant d'envoi choisi par l'écran : un même envoi rejoué (réseau, nouvel essai) ne crée jamais deux messages.
+alter table messages add column if not exists client_id text;
+create unique index if not exists messages_client_id_idx on messages (conversation_id, auteur_id, client_id) where client_id is not null;
+
 -- Encaissement en devise converti en dinars : quelle part de l'encaissement (crédit d'un compte en devise) a été vendue par quel change (sortie du même compte).
 -- Le cours réel de chaque change vient de ses deux jambes ; rien n'est recalculé avec, c'est une information de suivi.
 create table if not exists encaissement_changes (

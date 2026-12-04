@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { query } from "./db.js";
+import { regleMotDePasse } from "../shared/motDePasse.js";
 
 const scrypt = promisify(scryptCb);
 
@@ -91,13 +92,9 @@ export function lienAcces(jeton) {
   return `${base}/activation?token=${encodeURIComponent(jeton)}`;
 }
 
-/** Règle de choix d'un mot de passe : longueur minimale, pas l'identifiant. */
+/** Règle de choix d'un mot de passe (commune au serveur et aux écrans : shared/motDePasse.js). */
 export function motDePasseAcceptable(motDePasse, identifiant = "") {
-  const mdp = String(motDePasse ?? "");
-  if (mdp.length < 8) return "Mot de passe : 8 caractères minimum.";
-  if (mdp.length > 200) return "Mot de passe trop long.";
-  if (identifiant && mdp.toLowerCase().includes(String(identifiant).toLowerCase())) return "Le mot de passe ne doit pas contenir l'identifiant.";
-  return null;
+  return regleMotDePasse(motDePasse, identifiant);
 }
 
 /** Vérifie le mot de passe d'un administrateur : le compte historique garde son empreinte bcrypt, les comptes créés ensuite utilisent scrypt. */

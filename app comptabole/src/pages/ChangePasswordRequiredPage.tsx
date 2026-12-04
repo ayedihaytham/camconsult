@@ -3,6 +3,7 @@ import { Eye, EyeOff, KeyRound, Lock, LogOut, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AuthSolo, IconField } from "@/components/auth/LoginField";
 import { useAuth } from "@/store/auth";
+import { regleMotDePasse } from "../../shared/motDePasse.js";
 
 /** Écran bloquant — 1ère connexion ou après une réinitialisation par
  * l'admin/le responsable des collaborateurs : impossible d'accéder au
@@ -24,8 +25,9 @@ export function ChangePasswordRequiredPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (motDePasse.length < 8) {
-      setError("8 caractères minimum.");
+    const refus = regleMotDePasse(motDePasse);
+    if (refus) {
+      setError(refus);
       return;
     }
     if (motDePasse !== confirmation) {
@@ -70,7 +72,7 @@ export function ChangePasswordRequiredPage() {
             value={motDePasse}
             onChange={(e) => setMotDePasse(e.target.value)}
             className="lx-input"
-            placeholder="8 caractères minimum"
+            placeholder="10 caractères minimum"
           />
         </IconField>
         <IconField label="Confirmer le mot de passe" htmlFor="confirm-password" icon={Lock}>

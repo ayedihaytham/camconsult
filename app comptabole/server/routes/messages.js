@@ -26,6 +26,7 @@ const schema = z.object({
   auteurId: z.string().min(1),
   contenu: z.string().max(20_000, "Message trop long").default(""),
   envoyeLe: z.string().datetime({ offset: true }).optional(),
+  clientId: z.string().min(8).max(64).optional(),
   pieceJointe: z
     .object({
       libelle: z.string(),
@@ -169,8 +170,10 @@ messagesRouter.post("/", requireMessagerie, async (req, res) => {
     if (ok.length === 0) return refuse();
   }
   const { rows } = await query(
-    `insert into messages (conversation_id, auteur_id, contenu, envoye_le, statut, piece_jointe, admin_id)
-     values ($1,$2,$3, coalesce($4::timestamptz, now()), $5, $6::jsonb, $7) returning *`,
+    `insert into messages (conversation_id, auteur_id, contenu, envoye_le, statut, piece_jointe, admin_id, client_id)
+     values ($1,$2,$3, coalesce($4::timestamptz, now()), $5, $6::jsonb, $7, $8)
+     on conflict (conversation_id, auteur_id, client_id) where client_id is not null do nothing
+     returning *`,
     [
       v.conversationId,
       v.auteurId,
@@ -180,8 +183,14 @@ messagesRouter.post("/", requireMessagerie, async (req, res) => {
       v.pieceJointe ? JSON.stringify(v.pieceJointe) : null,
       // Un message du cabinet porte l'administrateur qui l'écrit ; l'état « lu » du message envoyé est celui de l'employé.
       req.session.role === "admin" && v.auteurId === "me" ? req.session.adminId : null,
+      v.clientId ?? null,
     ],
   );
+  // Envoi déjà enregistré (même identifiant d'envoi) : on renvoie le message existant, sans le notifier une seconde fois.
+  if (rows.length === 0) {
+    const existant = (await query("select * from messages where conversation_id = $1 and auteur_id = $2 and client_id = $3", [v.conversationId, v.auteurId, v.clientId])).rows[0];
+    return res.status(200).json(messageDtoLeger({ ...existant, auteur_nom: existant.admin_id ? req.session.nom : null }));
+  }
   logAction(
     req.session.nom,
     "creation",

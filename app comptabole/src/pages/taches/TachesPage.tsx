@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { OperationalFab } from "@/components/ledger/OperationalFab";
 import { TasksKanban } from "@/components/uitripled/kanban-board-shadcnui";
 import { summarizeTasks } from "@/components/tasks/taskTypes";
 import { Button } from "@/components/ui/button";
@@ -189,7 +188,7 @@ export function TachesPage() {
   }
 
   return (
-    <div className={cn("min-w-0", isManager && !formOpen && "ledger-fab-clearance lg:pb-0")}>
+    <div className={cn("min-w-0")}>
       <TasksKanban
         tasks={filteredTasks}
         hasAnyTasks={taches.length > 0}
@@ -283,10 +282,6 @@ export function TachesPage() {
           lockedSocieteId={ownSocieteId}
           onSubmit={handleSubmit}
         />
-      )}
-
-      {isManager && !formOpen && (
-        <OperationalFab label="Créer une tâche" onClick={openCreate} />
       )}
 
       <Dialog

@@ -152,6 +152,20 @@ describe.skipIf(!actif)("intégration PostgreSQL : Stock et Messagerie par rôle
       expect(m.statut).toBe("envoye");
     });
 
+    it("un même envoi rejoué (même identifiant d'envoi) ne crée qu'un message et ne notifie pas deux fois", async () => {
+      const corps = msg(`conv-${ids.clientA}`, ids.clientA, { contenu: "REJOUE", clientId: "envoi-rejoue-0001" });
+      const un = await clientA("POST", "/api/messages", corps);
+      const deux = await clientA("POST", "/api/messages", corps);
+      expect(un.status).toBe(201);
+      expect(deux.status).toBe(200);
+      expect(deux.json.id).toBe(un.json.id);
+      const lu = (await admin("GET", "/api/messages")).json.filter((x) => x.contenu === "REJOUE");
+      expect(lu).toHaveLength(1);
+      // un identifiant d'envoi différent est un nouveau message
+      const autre = await clientA("POST", "/api/messages", { ...corps, clientId: "envoi-rejoue-0002" });
+      expect(autre.status).toBe(201);
+    });
+
     it("envois simultanés : tous enregistrés (pas d'erreur)", async () => {
       const rs = await Promise.all(Array.from({ length: 5 }, () => clientA("POST", "/api/messages", msg(`conv-${ids.clientA}`, ids.clientA, { contenu: "DOUBLE" }))));
       expect(rs.map((r) => r.status)).toEqual([201, 201, 201, 201, 201]);

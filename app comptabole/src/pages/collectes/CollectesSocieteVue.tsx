@@ -65,7 +65,7 @@ function joursDeRetard(echeance: string, now: Date): number {
   return Math.max(1, Math.round((jour - limite) / 86400000));
 }
 
-function CarteCollecte({ collecte, rang, now, onDelete }: { collecte: Collecte; rang?: number; now: Date; onDelete?: (c: Collecte) => void }) {
+function CarteCollecte({ collecte, rang, now, onDelete, mobile = false }: { collecte: Collecte; rang?: number; now: Date; onDelete?: (c: Collecte) => void; mobile?: boolean }) {
   const navigate = useNavigate();
   const { canManageCollaborateurs } = usePermissions();
   const relanceNow = useCollectes((s) => s.relanceNow);
@@ -99,6 +99,80 @@ function CarteCollecte({ collecte, rang, now, onDelete }: { collecte: Collecte; 
     } finally {
       setRelance(false);
     }
+  }
+
+  if (mobile) {
+    // Petit écran : l'état n'est donné que s'il vaut pour tous les tableaux (la liste ne connaît que des totaux).
+    const etatMobile = n > 0 && valides >= n ? "valide" : n > 0 && recus >= n ? "recu" : recus === 0 ? "a_remplir" : null;
+    const ETAT_TABLEAU = { valide: "Validé", recu: "Reçu", a_remplir: "À remplir" } as const;
+    return (
+      <article className={cn("col-cc", retard && "is-retard")} aria-label={`Collecte ${titreCollecte(collecte)}`}>
+        <header className="col-cc__tete">
+          <div className="min-w-0 flex-1">
+            <div className="col-cc__titre-ligne">
+              <h3 className="col-cc__titre">
+                <button type="button" onClick={ouvrir}>{titreCollecte(collecte)}</button>
+              </h3>
+              <span className={cn("col-cc__statut", pastille.classe)}>
+                <span aria-hidden="true" className={cn("col-cc__point", pastille.point)} />
+                {pastille.label}
+              </span>
+            </div>
+            {(retard || rang) && (
+              <div className="col-cc__sous">
+                {retard && <span className="col-cc__retard">Retard de {jours} j</span>}
+                {rang ? <span className="col-cc__rang">collecte {rang}</span> : null}
+              </div>
+            )}
+          </div>
+          <span className="col-cc__maj" title={`Dernière activité : ${formatDate(collecte.majLe)}`}>{formatRelative(collecte.majLe)}</span>
+          {onDelete && (
+            <button type="button" className="col-cc__suppr" aria-label={`Supprimer la collecte ${titreCollecte(collecte)}`} onClick={() => onDelete(collecte)}>
+              <Trash2 aria-hidden="true" />
+            </button>
+          )}
+        </header>
+
+        <div className="col-cc__corps">
+          <div className="col-cc__circuit">
+            <ol aria-label="Circuit de la collecte">
+              {ETAPES.map((nom, i) => {
+                const fait = i < etape || (i === etape && etape === 2);
+                const courant = i === etape && etape < 2;
+                return (
+                  <li key={nom} aria-current={courant ? "step" : undefined} className={cn(fait ? "is-fait" : courant ? "is-courant" : "")}>
+                    {courant && collecte.statut === "a_corriger" && i === 0 ? "À corriger" : nom}
+                    {i < ETAPES.length - 1 && <span aria-hidden="true">→</span>}
+                  </li>
+                );
+              })}
+            </ol>
+            <span className="col-cc__compte">{recus}/{n} tableaux · <b>{pourcent}%</b></span>
+          </div>
+          <span className="col-cc__barre" role="progressbar" aria-label="Avancement des tableaux" aria-valuenow={pourcent} aria-valuemin={0} aria-valuemax={100}>
+            <span className={cn(retard && pourcent < 100 && "is-rouge")} style={{ width: `${retard ? Math.max(pourcent, 6) : pourcent}%` }} />
+          </span>
+          {visibles.length > 0 && (
+            <ul className="col-cc__tableaux" aria-label="Tableaux demandés">
+              {visibles.map((nom) => (
+                <li key={nom} className={cn(etatMobile && `is-${etatMobile}`)}>
+                  <span className="col-cc__case" aria-hidden="true">{(etatMobile === "valide" || etatMobile === "recu") && <Check strokeWidth={3} />}</span>
+                  <span className="col-cc__nom-tableau" title={nom}>{nom}</span>
+                  {etatMobile && <span className="col-cc__etat-tableau">{ETAT_TABLEAU[etatMobile]}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {caches > 0 && (
+            <button type="button" className="col-cc__plus" onClick={() => setToutVoir((v) => !v)} aria-expanded={toutVoir}>
+              {toutVoir ? "Masquer" : `Voir les ${caches} autre${caches > 1 ? "s" : ""} tableau${caches > 1 ? "x" : ""}`}
+              <ChevronDown className={cn(toutVoir && "rotate-180")} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+      </article>
+    );
   }
 
   return (
@@ -248,10 +322,17 @@ function CarteCollecte({ collecte, rang, now, onDelete }: { collecte: Collecte; 
 }
 
 /** Collectes d'une société (maquette) : une carte par collecte, deux par rangée sur grand écran. */
-export function CollectesSocieteVue({ collectes, onDelete }: { collectes: Collecte[]; onDelete?: (collecte: Collecte) => void }) {
+export function CollectesSocieteVue({ collectes, onDelete, mobile = false }: { collectes: Collecte[]; onDelete?: (collecte: Collecte) => void; /** Petit écran : cartes mobiles (maquette). */ mobile?: boolean }) {
   const now = useMemo(() => new Date(), []);
   const triees = useMemo(() => [...collectes].sort((a, b) => b.majLe.localeCompare(a.majLe)), [collectes]);
   const rangs = useMemo(() => rangsHomonymes(collectes), [collectes]);
+  if (mobile) {
+    return (
+      <div className="col-cc-liste" data-testid="collectes-societe">
+        {triees.map((c) => <CarteCollecte key={c.id} collecte={c} rang={rangs.get(c.id)} now={now} onDelete={onDelete} mobile />)}
+      </div>
+    );
+  }
   return (
     <div className="grid gap-4 bg-[#F8FAFC] px-5 pb-6 pt-5 xl:grid-cols-2" data-testid="collectes-societe">
       {triees.map((c) => (

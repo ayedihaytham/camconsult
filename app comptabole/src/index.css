@@ -2025,3 +2025,34 @@
 
 /* Cloche des notifications ronde, comme l'avatar du compte. */
 .topbar-cloche .topbar-ctrl--icone { border-radius: 999px; }
+
+/* ===================== Barre du haut — PETIT ÉCRAN UNIQUEMENT (< 1024 px) =====================
+   Tout est dans la media query : ces règles, chargées après Tailwind, écraseraient sinon « lg:hidden » sur grand écran. */
+@media (max-width: 1023px) {
+  header .topbar-rangee { height: 76px; gap: 10px; padding-left: 14px; padding-right: 14px; }
+  .topbar-mobile__menu { display: grid; width: 40px; height: 40px; flex: none; place-items: center; border-radius: 10px; color: #fff; }
+  .topbar-mobile__menu svg { width: 26px; height: 26px; }
+  .topbar-mobile__menu:active { background: rgba(255, 255, 255, .1); }
+  .topbar-mobile { display: flex; align-items: center; gap: 12px; }
+  .topbar-mobile__logo { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
+  .topbar-mobile__logo img { width: 30px; height: 30px; }
+  .topbar-mobile__cabinet { display: block; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255, 255, 255, .8); line-height: 1.2; }
+  .topbar-mobile__titre { display: flex; min-width: 0; align-items: center; gap: 8px; font-size: 19px; font-weight: 800; color: #fff; line-height: 1.25; }
+  .topbar-mobile__mois { flex: none; border-radius: 6px; background: rgba(232, 172, 78, .18); padding: 2px 8px; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #E8AC4E; }
+  .topbar-droite > .topbar-societe { display: none; }
+  .topbar-cloche .topbar-ctrl--icone { width: 42px; height: 42px; border-radius: 999px; background: transparent; border-color: transparent; }
+  .topbar-cloche .topbar-ctrl--icone svg { width: 22px; height: 22px; }
+  /* Le compteur devient un point or, comme sur la maquette. */
+  .topbar-cloche .topbar-ctrl--icone > span.absolute { top: 7px; right: 8px; width: 10px; min-width: 10px; height: 10px; padding: 0; overflow: hidden; border-width: 2px; background: #E8AC4E; font-size: 0; color: transparent; }
+  .topbar-avatar { width: 48px !important; height: 48px !important; }
+  .topbar-avatar > span:first-child { font-size: 15px; }
+}
+@media (max-width: 379px) {
+  header .topbar-rangee { gap: 6px; padding-left: 8px; padding-right: 8px; }
+  .topbar-mobile { gap: 9px; }
+  .topbar-mobile__cabinet { display: none; }
+  .topbar-mobile__logo { width: 38px; height: 38px; }
+  .topbar-mobile__logo img { width: 26px; height: 26px; }
+  .topbar-mobile__titre { font-size: 17px; }
+  .topbar-avatar { width: 42px !important; height: 42px !important; }
+}

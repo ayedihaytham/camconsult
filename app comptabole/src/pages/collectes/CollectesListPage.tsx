@@ -1,9 +1,9 @@
 import { virementDepuisLigne } from "@/lib/collecte/grandLivre";
 import { virementDejaPresent } from "@/lib/swiftDoublons";
 import { useEtatSwift } from "@/store/etatSwift";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { AlertCircle, ArrowLeft, Building2, CalendarDays, CircleAlert, Clock3, ClipboardList, Columns3, FileSpreadsheet, FileText, LayoutList, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, TriangleAlert, Building2, CalendarDays, CircleAlert, Clock3, ClipboardList, Columns3, FileSpreadsheet, FileText, LayoutList, X } from "lucide-react";
 import { MOIS_LONGS, moisDeCollecte } from "@/lib/collecte/moisExercice";
 import { toast } from "sonner";
 import { PageHeaderBar } from "@/components/ledger/PageHeaderBar";
@@ -23,6 +23,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { useSocietes } from "@/store/data";
 import { useCollectes } from "@/store/collectes";
+import { useUi } from "@/store/ui";
 import { cn, initials } from "@/lib/utils";
 import { isOverdueCollection } from "@/lib/dashboard/dashboardData";
 import { COLLECTE_STATUT_LABELS } from "@/lib/collecte/tabs";
@@ -41,6 +42,17 @@ import { CollectesPipeline } from "./CollectesPipeline";
 import { CollectesSocietes, tableauxRecus } from "./CollectesSocietes";
 import { CollectesSocieteVue, FiltreCarte } from "./CollectesSocieteVue";
 import { SocieteViewSheet } from "@/pages/societes/SocieteViewSheet";
+import {
+  BoutonNouvelleCollecte,
+  CollectesSocietesMobile,
+  CompteMobile,
+  FiltresMobile,
+  PuceActive,
+  PucesFiltre,
+  RechercheMobile,
+  TuilesMobile,
+  usePetitEcran,
+} from "./CollectesMobile";
 
 export function CollectesListPage() {
   const navigate = useNavigate();
@@ -100,6 +112,15 @@ export function CollectesListPage() {
   // Page d'une société : filtre « Type de pièce » (tableau demandé dans la collecte).
   const [typePiece, setTypePiece] = useState("all");
   const [ficheOuverte, setFicheOuverte] = useState(false);
+  // Sous 1024 px : présentation mobile (même principe que Sociétés) ; au-dessus, la page grand écran reste inchangée.
+  const petitEcran = usePetitEcran();
+  // Petit écran : pas de bande d’exercice (mois et compteurs) au-dessus de la page, comme sur la maquette mobile.
+  const ajusterBandeau = useUi((s) => s.ajusterBandeauIntegre);
+  useLayoutEffect(() => {
+    if (!petitEcran || isSocieteEmploye) return;
+    ajusterBandeau(1);
+    return () => ajusterBandeau(-1);
+  }, [petitEcran, isSocieteEmploye, ajusterBandeau]);
 
   useEffect(() => {
     fetchList();
@@ -358,8 +379,137 @@ export function CollectesListPage() {
     </button>
   );
 
+  const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+  const libelleSociete = societeId !== "all" ? visibleSocietes.find((x) => x.id === societeId)?.name ?? "Société" : null;
+  const libelleStatut = statut !== "all" ? statutsFiltre.find((x) => x.value === statut)?.label ?? statut : null;
+  const libelleEcheance = echeance !== "all" && echeance !== "late" ? echeancesFiltre.find((x) => x.value === echeance)?.label ?? null : null;
+  const selectMobile = (label: string, value: string, onChange: (v: string) => void, options: { value: string; label: string }[]) => (
+    <section className="col-m-groupe" aria-label={label}>
+      <h3>{label}</h3>
+      <select className="col-m-select" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </section>
+  );
+  const listeMobile = (contenu: React.ReactNode) =>
+    loading ? <p className="col-m-vide px-5 py-6 text-[14px] text-muted-foreground">Chargement…</p>
+      : filtered.length === 0 ? <div className="col-m-vide">{etatVide}</div>
+        : contenu;
+
+  // Registre (toutes les sociétés) sur petit écran
+  const vueOngletMobile = !enRetardActif && vue !== "toutes" && !(isCabinet && vue === "a_examiner") ? onglets.find((o) => o.value === vue)?.label : null;
+  const registreMobile = (
+    <div className="col-m">
+      <RechercheMobile
+        value={query}
+        onChange={setQuery}
+        placeholder="Rechercher une société ou une période…"
+        label="Rechercher une société ou une période"
+        filtres={
+          <FiltresMobile
+            titre="Filtrer les collectes"
+            actifs={activeFilterCount + Number(Boolean(vueOngletMobile))}
+            resultat={pluriel(filtered.length, "collecte")}
+            onReinitialiser={() => { resetFilters(); vueChoisie.current = true; setVue("toutes"); }}
+          >
+            <PucesFiltre titre="Vue" value={vue} onChange={choisirVue} options={onglets.map((o) => ({ value: o.value, label: o.label, count: o.count, point: o.point }))} />
+            <PucesFiltre titre="Échéance" value={echeance} onChange={(v) => { vueChoisie.current = true; if (v === "late") setVue("toutes"); setEcheance(v); }} options={echeancesFiltre.map((e) => ({ value: e.value, label: e.label }))} />
+            <PucesFiltre titre="Statut" value={statut} onChange={setStatut} options={statutsFiltre.map((x) => ({ value: x.value, label: x.label, point: x.point }))} />
+            {selectMobile("Société", societeId, setSocieteId, [{ value: "all", label: `Toutes les sociétés (${visibleSocietes.length})` }, ...visibleSocietes.map((x) => ({ value: x.id, label: x.name }))])}
+            {selectMobile("Période", periode, setPeriode, [{ value: "all", label: "Toutes les périodes" }, ...periodes.map((p) => ({ value: p, label: p }))])}
+            <PucesFiltre titre="Affichage" value={affichage} onChange={changerAffichage} options={[{ value: "volet", label: "Liste" }, { value: "pipeline", label: "Pipeline" }]} />
+          </FiltresMobile>
+        }
+      />
+      <TuilesMobile
+        tuiles={[
+          isCabinet
+            ? { label: "À examiner", value: loading ? "…" : counts.aExaminer, icone: Clock3, ton: "bleu", actif: vue === "a_examiner" && !enRetardActif, onClick: () => choisirVue(vue === "a_examiner" && !enRetardActif ? "toutes" : "a_examiner") }
+            : { label: "Chez le client", value: loading ? "…" : counts.chezClient, icone: Clock3, ton: "bleu", actif: vue === "chez_client" && !enRetardActif, onClick: () => choisirVue(vue === "chez_client" && !enRetardActif ? "toutes" : "chez_client") },
+          { label: "En retard", value: loading ? "…" : collectionSummary.enRetard, icone: TriangleAlert, ton: "rouge", actif: enRetardActif, onClick: basculerRetard },
+        ]}
+      />
+      <CompteMobile vue={enRetardActif ? "En retard" : vue === "toutes" ? "Toutes étapes" : onglets.find((o) => o.value === vue)?.label ?? "Toutes étapes"}>
+        {pluriel(nbSocietesFiltrees, "société")} · {pluriel(filtered.length, "collecte")}
+      </CompteMobile>
+      <div className="col-m-actifs">
+        {puceMois}
+        {vueOngletMobile && <PuceActive label={vueOngletMobile} onRetirer={() => choisirVue("toutes")} />}
+        {libelleSociete && <PuceActive label={libelleSociete} onRetirer={() => setSocieteId("all")} />}
+        {periode !== "all" && <PuceActive label={periode} onRetirer={() => setPeriode("all")} />}
+        {libelleStatut && <PuceActive label={libelleStatut} onRetirer={() => setStatut("all")} />}
+        {libelleEcheance && <PuceActive label={libelleEcheance} onRetirer={() => setEcheance("all")} />}
+      </div>
+      {listeMobile(
+        affichage === "pipeline"
+          ? <CollectesPipeline collectes={filtered} socNom={socNom} />
+          : <CollectesSocietesMobile collectes={filtered} socNom={socNom} societes={societesParId} isCabinet={isCabinet} onOuvrirSociete={ouvrirSociete} />,
+      )}
+    </div>
+  );
+
+  // Page d'une société sur petit écran
+  const actifsSociete = Number(periode !== "all") + Number(statut !== "all") + Number(echeance !== "all") + Number(typePiece !== "all");
+  const libelleType = typePiece !== "all" ? typesPiece.find((t) => t.key === typePiece)?.label ?? typePiece : null;
+  const tableauxFiltres = tableauxRecus(filtered);
+  const nomVue = societeVueId ? societeVue?.raisonSociale ?? socNom(societeVueId) : "";
+  const societeMobile = (
+    <div className="col-m">
+      <div className="col-m-societe">
+        {societeParam && (
+          <button type="button" onClick={retourSocietes} className="col-m-retour" aria-label="Retour aux collectes">
+            <ArrowLeft aria-hidden="true" />
+          </button>
+        )}
+        {societeVue ? (
+          <button type="button" className="col-m-societe__nom" onClick={() => setFicheOuverte(true)} aria-label={`${nomVue} — ouvrir la fiche société`}>
+            <h1>{nomVue}</h1>
+          </button>
+        ) : (
+          <h1 className="col-m-societe__nom">{nomVue}</h1>
+        )}
+      </div>
+      <RechercheMobile
+        value={query}
+        onChange={setQuery}
+        placeholder="Rechercher une période ou un tableau…"
+        label="Rechercher une période ou un tableau"
+        filtres={
+          <FiltresMobile titre="Filtrer les collectes" actifs={actifsSociete} resultat={pluriel(filtered.length, "collecte")} onReinitialiser={resetFilters}>
+            <PucesFiltre
+              titre="État"
+              value={statut}
+              onChange={setStatut}
+              options={[{ value: "all" as const, label: "Tous" }, ...(["brouillon", "transmis", "a_corriger", "valide", "archive"] as const).map((v) => ({ value: v, label: COLLECTE_STATUT_LABELS[v] }))]}
+            />
+            <PucesFiltre titre="Échéance" value={echeance} onChange={setEcheance} options={echeancesFiltre.map((e) => ({ value: e.value, label: e.value === "late" ? "Date dépassée" : e.label }))} />
+            {selectMobile("Période", periode, setPeriode, [{ value: "all", label: "Toutes les périodes" }, ...periodes.map((p) => ({ value: p, label: p }))])}
+            {selectMobile("Type de pièce", typePiece, setTypePiece, [{ value: "all", label: "Tous les types" }, ...typesPiece.map((t) => ({ value: t.key, label: t.label }))])}
+          </FiltresMobile>
+        }
+      />
+      <TuilesMobile
+        tuiles={[
+          { label: "À examiner", value: loading ? "…" : counts.aExaminer, icone: Clock3, ton: "bleu", actif: statut === "transmis", onClick: () => setStatut(statut === "transmis" ? "all" : "transmis") },
+          { label: "En retard", value: loading ? "…" : collectionSummary.enRetard, icone: TriangleAlert, ton: "rouge", actif: echeance === "late", onClick: () => setEcheance(echeance === "late" ? "all" : "late") },
+        ]}
+      />
+      <CompteMobile vue={periode === "all" ? "Toutes périodes" : periode}>
+        {pluriel(filtered.length, "collecte")} · {tableauxFiltres.recus}/{tableauxFiltres.total} tableaux ({tableauxFiltres.pourcent}%)
+      </CompteMobile>
+      <div className="col-m-actifs">
+        {puceMois}
+        {statut !== "all" && statut !== "transmis" && <PuceActive label={COLLECTE_STATUT_LABELS[statut]} onRetirer={() => setStatut("all")} />}
+        {libelleEcheance && <PuceActive label={libelleEcheance} onRetirer={() => setEcheance("all")} />}
+        {libelleType && <PuceActive label={libelleType} onRetirer={() => setTypePiece("all")} />}
+      </div>
+      {listeMobile(<CollectesSocieteVue mobile collectes={filtered} onDelete={isAdmin || canManageCollaborateurs ? setToDelete : undefined} />)}
+    </div>
+  );
+
   return (
     <div className={`collectes-page flex min-w-0 flex-1 flex-col ${canCreate ? "pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:pb-0" : ""}`}>
+      {petitEcran ? (societeVueId ? societeMobile : registreMobile) : (<>
       {societeVueId ? (
         <PageHeaderBar
           presentation="cartes"
@@ -532,6 +682,7 @@ export function CollectesListPage() {
           )}
         </section>
       )}
+      </>)}
       {societeVue && (
         <SocieteViewSheet
           open={ficheOuverte}
@@ -553,7 +704,7 @@ export function CollectesListPage() {
         />
       )}
 
-      {canCreate && <OperationalFab label="Nouvelle collecte" onClick={() => setCreateOpen(true)} />}
+      {canCreate && (petitEcran ? <BoutonNouvelleCollecte onClick={() => setCreateOpen(true)} /> : <OperationalFab label="Nouvelle collecte" onClick={() => setCreateOpen(true)} />)}
       {canCreate && <CollecteFormDrawer open={createOpen} onOpenChange={setCreateOpen} defaultSocieteId={societeNouvelle ?? societeVueId ?? undefined} onCreate={async (data, prerempli) => {
         const collecte = await create(data);
         // Grand-livre importé à la création : chaque tableau détecté est rempli et enregistré avant d'ouvrir la collecte.

@@ -95,11 +95,11 @@ export function ExistingDocumentPicker({
       }}
     >
       <DialogContent className="apurement-dialog flex max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-3xl flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="bg-primary px-6 py-5 pr-12 text-primary-foreground">
-          <DialogTitle className="text-primary-foreground">
+        <DialogHeader className="border-b border-border px-6 py-4 pr-12">
+          <DialogTitle>
             Associer une pièce existante
           </DialogTitle>
-          <DialogDescription className="text-primary-foreground/80">
+          <DialogDescription>
             Choisissez un document de cette société. Son original reste à sa
             place.
           </DialogDescription>

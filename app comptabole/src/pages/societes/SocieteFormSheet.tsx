@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { cloneElement, isValidElement, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -15,6 +15,7 @@ import {
   Phone,
   Plus,
   Save,
+  Loader2,
 } from "lucide-react";
 import {
   Dialog,
@@ -99,6 +100,16 @@ function Rubrique({ icone: Icone, titre, children }: { icone: typeof FileText; t
   );
 }
 
+/** Relie le contrôle rendu à son message d'erreur (annoncé par les lecteurs d'écran) et marque l'état invalide/obligatoire. */
+function lierControle(controle: React.ReactNode, idErreur: string | undefined, requis: boolean): React.ReactNode {
+  if (!isValidElement<{ "aria-describedby"?: string; "aria-invalid"?: boolean; "aria-required"?: boolean }>(controle)) return controle;
+  return cloneElement(controle, {
+    "aria-describedby": [controle.props["aria-describedby"], idErreur].filter(Boolean).join(" ") || undefined,
+    "aria-invalid": idErreur ? true : controle.props["aria-invalid"],
+    "aria-required": requis || controle.props["aria-required"] || undefined,
+  });
+}
+
 /** Champ avec libellé, icône dans la case et message d'erreur dessous. */
 function Champ({
   id,
@@ -128,7 +139,7 @@ function Champ({
       </div>
       <div className="relative">
         {Icone && <Icone className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden="true" />}
-        {children(cn("h-10 rounded-[10px] border-border bg-white text-[13.5px] text-primary shadow-none placeholder:text-faint focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:ring-offset-0", Icone && "pl-9", erreur && "border-destructive bg-destructive/5"))}
+        {lierControle(children(cn("text-[13.5px]", Icone && "pl-9")), erreur ? `${id}-error` : undefined, Boolean(requis))}
       </div>
       {erreur && (
         <p id={`${id}-error`} role="alert" className="flex items-center gap-1.5 text-[11.5px] text-destructive">
@@ -231,22 +242,22 @@ export function SocieteFormSheet({
         if (!isSubmitting) onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] max-w-[540px] flex-col gap-0 overflow-hidden rounded-2xl border-border p-0 shadow-[0_30px_70px_-24px_rgba(13,33,66,0.55)] [&>button:last-child]:right-5 [&>button:last-child]:top-[27px] [&>button:last-child]:text-white [&>button:last-child]:opacity-80">
-        <div className="flex shrink-0 items-center gap-3.5 bg-primary px-5 py-4 pr-14">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] max-w-[540px] flex-col gap-0 overflow-hidden p-0">
+        <div className="flex shrink-0 items-center gap-3 border-b border-border px-5 py-4 pr-14">
           <span
             aria-hidden="true"
             className={cn(
-              "grid size-11 shrink-0 place-items-center rounded-[11px] border text-[15px] font-extrabold",
-              raisonSociale.trim() ? "border-accent/50 bg-accent/15 text-accent" : "border-dashed border-white/25 bg-white/5 text-white/60",
+              "grid size-10 shrink-0 place-items-center rounded-[calc(var(--radius)+2px)] border font-display text-[15px] font-semibold",
+              raisonSociale.trim() ? "border-border bg-secondary text-primary" : "border-dashed border-input bg-card text-faint",
             )}
           >
             {previewInitials(raisonSociale)}
           </span>
           <div className="min-w-0 flex-1">
-            <DialogTitle className="text-[19px] font-bold leading-tight tracking-[-0.01em] text-white">
+            <DialogTitle>
               {isEdit ? "Modifier la société" : "Ajouter une société"}
             </DialogTitle>
-            <DialogDescription className="mt-0.5 truncate text-[13px] text-white/70">
+            <DialogDescription className="mt-0.5 truncate">
               {isEdit
                 ? (societe?.raisonSociale ?? "")
                 : "Renseignez les informations de la nouvelle société cliente."}
@@ -330,8 +341,8 @@ export function SocieteFormSheet({
                       className={cn(
                         "inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-[12.5px] font-semibold transition-colors disabled:opacity-50",
                         theme === t
-                          ? "border-primary bg-primary text-white"
-                          : "border-border bg-white text-foreground-soft hover:border-input hover:text-primary",
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-input bg-card text-foreground-soft hover:border-faint hover:text-foreground",
                       )}
                     >
                       {theme === t && <Building2 className="size-3.5 text-accent" aria-hidden="true" />}
@@ -354,7 +365,7 @@ export function SocieteFormSheet({
                         disabled={isSubmitting}
                         onClick={() => setValue("statut", valeur, { shouldDirty: true })}
                         className={cn(
-                          "inline-flex h-10 flex-1 items-center justify-center gap-1.5 border-r border-border bg-white text-[13px] font-semibold text-foreground-soft transition-colors last:border-r-0 hover:text-primary disabled:opacity-50",
+                          "inline-flex h-10 flex-1 items-center justify-center gap-1.5 border-r border-border bg-card text-[13px] font-semibold text-foreground-soft transition-colors last:border-r-0 hover:text-primary disabled:opacity-50",
                           statut === valeur && actif,
                         )}
                       >
@@ -444,20 +455,19 @@ export function SocieteFormSheet({
             </Rubrique>
 
             {errors.root?.message && (
-              <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
                 {errors.root.message}
               </p>
             )}
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-secondary bg-muted px-5 py-3">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-ivoire px-5 py-3.5">
             <span className={cn("mr-auto text-[12.5px]", (isEdit ? isDirty : false) ? "font-bold text-warning" : "text-muted-foreground")}>{aideBouton}</span>
             <Button
               type="button"
               variant="outline"
               disabled={isSubmitting}
               onClick={() => onOpenChange(false)}
-              className="h-10 rounded-[10px] border-input px-4 text-[13.5px] font-semibold text-primary"
             >
               Annuler
             </Button>
@@ -465,12 +475,12 @@ export function SocieteFormSheet({
               type="submit"
               variant="ledger"
               className={cn(
-                "h-10 gap-2 rounded-[10px] border-0 bg-gradient-to-b from-accent to-accent px-4 text-[13.5px] font-bold text-primary shadow-[0_10px_22px_-12px_rgba(229,166,62,0.9)] hover:brightness-105",
-                !isEdit && (!raisonSociale.trim() || !rne.trim() || !tva.trim()) && "opacity-45 shadow-none",
+                "gap-2",
+                !isEdit && (!raisonSociale.trim() || !rne.trim() || !tva.trim()) && "opacity-60",
               )}
               disabled={isSubmitting || (isEdit && !isDirty)}
             >
-              {isEdit ? <Save className="size-4" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
+              {isSubmitting ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : isEdit ? <Save className="size-4" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
               {isSubmitting
                 ? isEdit
                   ? "Enregistrement…"

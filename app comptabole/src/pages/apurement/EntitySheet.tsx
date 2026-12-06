@@ -262,12 +262,12 @@ export function EntitySheet({
         if (!open && !busy) onClose();
       }}
     >
-      <DialogContent className="apurement-dialog flex w-[calc(100vw-1.5rem)] max-w-5xl max-h-[calc(100dvh-1.5rem)] flex-col gap-0 overflow-hidden rounded-xl p-0">
-        <DialogHeader className="shrink-0 border-b border-primary-foreground/15 bg-primary px-5 py-5 pr-14 text-primary-foreground sm:px-8 sm:py-6">
-          <DialogTitle className="apurement-dialog-title text-2xl text-primary-foreground">
+      <DialogContent className="apurement-dialog flex w-[calc(100vw-1.5rem)] max-w-5xl max-h-[calc(100dvh-1.5rem)] flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 border-b border-border px-5 py-4 pr-14 sm:px-8 sm:py-5">
+          <DialogTitle className="apurement-dialog-title text-2xl">
             {record ? "Modifier" : "Ajouter"} {names[kind]}
           </DialogTitle>
-          <DialogDescription className="text-primary-foreground/80">
+          <DialogDescription>
             Achats en suspension de TVA · {annee} {trimestre}
           </DialogDescription>
         </DialogHeader>
@@ -279,7 +279,7 @@ export function EntitySheet({
             {error && (
               <p
                 role="alert"
-                className="rounded border border-destructive p-3 text-sm text-destructive"
+                className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
               >
                 {error}
               </p>

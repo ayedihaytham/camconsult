@@ -236,17 +236,17 @@ function Contenu({
 
   return (
     <>
-      <DialogHeader className="flex-row items-center gap-3 space-y-0 bg-primary px-5 py-3.5 pr-14 text-white">
-        <span className="grid size-11 shrink-0 place-items-center rounded-[10px] bg-gradient-to-b from-accent to-accent text-[15px] font-extrabold text-primary shadow-[0_8px_18px_-10px_rgba(229,166,62,0.9)]" aria-hidden="true">
+      <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-border px-5 py-4 pr-14">
+        <span className="grid size-10 shrink-0 place-items-center rounded-[calc(var(--radius)+2px)] border border-border bg-secondary font-display text-[15px] font-semibold text-primary" aria-hidden="true">
           {initiales(societe.raisonSociale)}
         </span>
         <div className="min-w-0 flex-1">
-          <DialogTitle className="truncate text-[18px] font-bold leading-tight tracking-[-0.01em] text-white">{societe.raisonSociale}</DialogTitle>
-          <DialogDescription className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-white/90">
-            <b className="font-bold">{societe.theme}</b>
-            <span className="text-white/40" aria-hidden="true">·</span>
+          <DialogTitle className="truncate">{societe.raisonSociale}</DialogTitle>
+          <DialogDescription className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px]">
+            <b className="font-semibold text-foreground">{societe.theme}</b>
+            <span className="text-faint" aria-hidden="true">·</span>
             <span className="font-mono">{societe.rne || "RNE non renseigné"}</span>
-            {societe.code && <><span className="text-white/40" aria-hidden="true">·</span><span className="font-mono text-accent">{societe.code}</span></>}
+            {societe.code && <><span className="text-faint" aria-hidden="true">·</span><span className="font-mono text-primary">{societe.code}</span></>}
           </DialogDescription>
         </div>
         <span className={cn("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-bold", classeStatut)}>
@@ -256,7 +256,7 @@ function Contenu({
         </span>
       </DialogHeader>
 
-      <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto bg-muted px-5 py-4">
+      <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto bg-ivoire px-5 py-4">
         {demarrage && <PourDemarrer etapes={etapes} />}
 
         <div className="grid gap-3.5 sm:grid-cols-2">

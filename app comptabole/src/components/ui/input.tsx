@@ -28,7 +28,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           onBlur?.(e);
         }}
         className={cn(
-          "flex h-10 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50",
+          // Erreur : bordure et halo rouges via aria-invalid (posé par <Field> ou par le formulaire), jamais la couleur seule (message lié).
+          "flex h-10 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm text-foreground transition-[border-color,box-shadow] duration-rapide file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-faint hover:border-faint focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70 aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:ring-destructive/20 read-only:bg-muted",
           className,
         )}
         ref={(el) => {

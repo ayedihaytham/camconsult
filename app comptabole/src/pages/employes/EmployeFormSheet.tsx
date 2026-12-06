@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, Plus, UserPlus } from "lucide-react";
+import { ArrowLeft, Plus, UserPlus, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -25,7 +25,7 @@ import { useSocietes } from "@/store/data";
 import type { Employe, EmployeType, Statut } from "@/types";
 
 /** Champ de la fenêtre : cadre arrondi blanc, liseré or au focus. */
-const CHAMP = "h-12 w-full rounded-[12px] border border-border bg-white px-4 text-[14.5px] text-primary outline-none transition-colors placeholder:text-faint focus:border-accent-ink focus:shadow-[0_0_0_3px_rgba(184,134,47,0.14)]";
+const CHAMP = "h-11 w-full rounded-lg border border-input bg-card px-3.5 text-[14px] text-foreground outline-none transition-[border-color,box-shadow] duration-rapide placeholder:text-faint hover:border-faint focus:border-ring focus:shadow-[0_0_0_3px_hsl(var(--ring)/0.2)] aria-[invalid=true]:border-destructive";
 const SELECT_TRIGGER = cn(CHAMP, "shadow-none focus:ring-0 focus:ring-offset-0 data-[state=open]:border-primary [&>svg]:size-4 [&>svg]:text-primary");
 
 const TYPES: EmployeType[] = [
@@ -69,7 +69,8 @@ interface Props {
   /** Seul l'admin peut promouvoir un compte responsable des collaborateurs
    * — masqué sinon (le rôle reste "collaborateur"). */
   canAssignRole?: boolean;
-  onSubmit: (values: EmployeFormValues) => void;
+  /** Enregistre ; la fenêtre ne se ferme qu'une fois l'enregistrement réussi (en cas d'échec, la saisie est conservée). */
+  onSubmit: (values: EmployeFormValues) => void | Promise<void>;
 }
 
 const emptyValues: EmployeFormValues = {
@@ -98,7 +99,7 @@ export function EmployeFormSheet({
     reset,
     setValue,
     watch,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<EmployeFormValues>({
     resolver: zodResolver(isEdit ? editSchema : schema),
     defaultValues: emptyValues,
@@ -144,6 +145,10 @@ export function EmployeFormSheet({
   }
 
   const requisManquants = !prenom?.trim() || !nom?.trim();
+  const [erreurEnvoi, setErreurEnvoi] = useState<string | null>(null);
+  useEffect(() => {
+    if (open) setErreurEnvoi(null);
+  }, [open]);
   const aide = requisManquants
     ? "Prénom et nom requis."
     : Object.keys(errors).length > 0
@@ -154,24 +159,28 @@ export function EmployeFormSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="equipe-fenetre flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] max-w-[720px] flex-col gap-0 overflow-hidden rounded-[22px] p-0 max-sm:bottom-0 max-sm:top-auto max-sm:max-h-[94dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none [&>button]:text-white [&>button]:opacity-80 [&>button:hover]:opacity-100">
-        <DialogHeader className="flex-row items-center gap-3.5 space-y-0 bg-[linear-gradient(135deg,#0D2142,#17325C)] px-6 py-[18px] pr-14 text-left">
+      <DialogContent
+        className="equipe-fenetre flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] max-w-[720px] flex-col gap-0 overflow-hidden p-0 max-sm:bottom-0 max-sm:top-auto max-sm:max-h-[94dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none"
+        onEscapeKeyDown={(e) => isSubmitting && e.preventDefault()}
+      >
+        <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-border px-6 py-4 pr-14 text-left">
           <button
             type="button"
             aria-label="Retour"
+            disabled={isSubmitting}
             onClick={() => onOpenChange(false)}
-            className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/[0.08] text-accent transition-colors hover:bg-white/[0.14]"
+            className="grid size-9 shrink-0 place-items-center rounded-md border border-input text-muted-foreground transition-colors duration-rapide hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
-            <ArrowLeft className="size-5" aria-hidden="true" />
+            <ArrowLeft className="size-4" aria-hidden="true" />
           </button>
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[linear-gradient(180deg,#F2BE5C,#E5A63E)] text-primary" aria-hidden="true">
-            <UserPlus className="size-[22px]" />
+          <span className="grid size-10 shrink-0 place-items-center rounded-[calc(var(--radius)+2px)] bg-secondary text-primary" aria-hidden="true">
+            <UserPlus className="size-5" />
           </span>
           <div className="min-w-0 space-y-0.5">
-            <DialogTitle className="text-[21px] font-bold leading-tight text-white">
+            <DialogTitle>
               {isEdit ? "Modifier le collaborateur" : "Nouveau collaborateur"}
             </DialogTitle>
-            <DialogDescription className="text-[13.5px] text-white/75">
+            <DialogDescription>
               {isEdit
                 ? "Mettre à jour la fiche et les accès du collaborateur."
                 : "Ajouter un membre à l'équipe du cabinet et configurer ses accès."}
@@ -181,15 +190,20 @@ export function EmployeFormSheet({
 
         <form
           className="flex min-h-0 flex-1 flex-col"
-          onSubmit={handleSubmit((v) => {
-            onSubmit(v);
-            onOpenChange(false);
+          onSubmit={handleSubmit(async (v) => {
+            setErreurEnvoi(null);
+            try {
+              await onSubmit(v);
+              onOpenChange(false);
+            } catch (err) {
+              setErreurEnvoi(err instanceof Error && err.message ? err.message : "Enregistrement impossible. Vérifiez la saisie puis réessayez.");
+            }
           })}
         >
-          <div className="min-h-0 flex-1 overflow-y-auto bg-muted px-6 py-6">
-            <div className="space-y-5 rounded-[18px] border border-border bg-white p-6 shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+            <div className="space-y-5">
               <div className="space-y-2">
-                <p className="text-[14px] font-bold text-primary">Type <span aria-hidden="true">*</span></p>
+                <p className="text-[13px] font-medium text-foreground-soft">Type <span aria-hidden="true">*</span></p>
                 <div role="group" aria-label="Type de collaborateur" className="flex flex-wrap gap-2">
                   {TYPES.map((t) => (
                     <button
@@ -198,10 +212,10 @@ export function EmployeFormSheet({
                       aria-pressed={type === t}
                       onClick={() => setValue("type", t, { shouldValidate: true })}
                       className={cn(
-                        "h-10 rounded-[11px] border px-4 text-[14px] font-semibold transition-colors",
+                        "h-9 rounded-full border px-3.5 text-[13.5px] font-medium transition-colors duration-rapide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         type === t
-                          ? "border-primary bg-primary text-white"
-                          : "border-border bg-white text-foreground-soft hover:border-accent-ink hover:text-primary",
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-input bg-card text-foreground-soft hover:border-faint hover:text-foreground",
                       )}
                     >
                       {t}
@@ -269,10 +283,10 @@ export function EmployeFormSheet({
               </div>
 
               <div className="space-y-2">
-                <p className="text-[14px] font-bold text-primary">
+                <p className="text-[13px] font-medium text-foreground-soft">
                   Sociétés accessibles ({assigned.length} / {societes.length})
                 </p>
-                <div className="max-h-52 overflow-y-auto rounded-[12px] border border-border bg-white">
+                <div className="max-h-52 overflow-y-auto rounded-lg border border-input bg-card">
                   {societes.length === 0 && (
                     <p className="px-4 py-3 text-sm text-muted-foreground">
                       Aucune société enregistrée. Ajoutez des sociétés pour pouvoir les assigner.
@@ -299,26 +313,19 @@ export function EmployeFormSheet({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-secondary bg-muted px-6 py-4">
-            <span className="mr-auto text-[13.5px] text-muted-foreground">{aide}</span>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 rounded-[12px] border-border bg-white px-5 text-[14px] font-bold text-primary"
-              onClick={() => onOpenChange(false)}
-            >
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-ivoire px-6 py-3.5">
+            {erreurEnvoi && (
+              <p role="alert" className="w-full rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                {erreurEnvoi}
+              </p>
+            )}
+            <span className="mr-auto text-[12.5px] text-muted-foreground">{aide}</span>
+            <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
               Annuler
             </Button>
-            <Button
-              type="submit"
-              variant="ledger"
-              className={cn(
-                "h-11 gap-2 rounded-[12px] bg-[linear-gradient(180deg,#F2BE5C,#E5A63E)] px-5 text-[14px] font-bold text-primary shadow-[0_10px_22px_-12px_rgba(229,166,62,0.9)] hover:brightness-105",
-                requisManquants && "opacity-55",
-              )}
-            >
-              {!isEdit && <Plus className="size-4" aria-hidden="true" />}
-              {isEdit ? "Enregistrer" : "Ajouter le collaborateur"}
+            <Button type="submit" variant="ledger" disabled={isSubmitting} aria-disabled={requisManquants || undefined} className={cn("gap-2", requisManquants && "opacity-60")}>
+              {isSubmitting ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : !isEdit && <Plus className="size-4" aria-hidden="true" />}
+              {isSubmitting ? "Enregistrement…" : isEdit ? "Enregistrer" : "Ajouter le collaborateur"}
             </Button>
           </div>
         </form>

@@ -411,7 +411,8 @@ export function EmployesListPage() {
   async function handleSubmit(values: EmployeFormValues) {
     const nom = `${values.prenom} ${values.nom}`;
     if (editing) {
-      updateEmploye(editing.id, values);
+      // Attendu : un échec garde la fenêtre ouverte (la saisie reste) et n'annonce pas de succès.
+      await updateEmploye(editing.id, values);
       logJournal("modification", "employe", nom);
       toast.success("Collaborateur modifié", { description: nom });
     } else {

@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Plus, Loader2 } from "lucide-react";
 import { useCollaborateurs, useSocietes } from "@/store/data";
 import { cn } from "@/lib/utils";
 import { TACHE_MODULE_LABELS } from "@/types";
@@ -30,9 +30,9 @@ import "@/components/tasks/taches-page.css";
 
 const NONE = "__none__";
 /** Case de champ : cadre arrondi, étiquette en capitales au-dessus de la valeur. */
-const CASE = "rounded-[14px] border border-border bg-white px-4 py-3 transition-colors focus-within:border-accent-ink focus-within:shadow-[0_0_0_3px_rgba(184,134,47,0.14)]";
-const ETIQUETTE = "block text-[11px] font-bold uppercase tracking-[0.1em] text-muted-foreground";
-const SANS_CADRE = "h-8 border-0 bg-transparent p-0 text-[15px] font-semibold text-primary shadow-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0";
+const CASE = "rounded-lg border border-input bg-card px-4 py-3 transition-[border-color,box-shadow] duration-rapide hover:border-faint focus-within:border-ring focus-within:shadow-[0_0_0_3px_hsl(var(--ring)/0.2)] has-[[aria-invalid=true]]:border-destructive";
+const ETIQUETTE = "block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground";
+const SANS_CADRE = "h-8 border-0 bg-transparent p-0 text-[15px] font-medium text-foreground shadow-none hover:border-0 focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0";
 const TITRE_MAX = 80;
 
 /** AAAA-MM-JJ en heure locale (le champ date du navigateur). */
@@ -165,22 +165,22 @@ export function TacheFormSheet({
       if (!next && isSubmitting) return;
       onOpenChange(next);
     }}>
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] taches-fenetre max-w-[640px] flex-col gap-0 overflow-hidden rounded-[22px] p-0 max-sm:bottom-0 max-sm:top-auto max-sm:max-h-[94dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none [&>button]:text-white [&>button]:opacity-80 [&>button:hover]:opacity-100">
-        <DialogHeader className="flex-row items-center gap-3.5 space-y-0 bg-[linear-gradient(135deg,#0D2142,#17325C)] px-6 py-[18px] pr-14 text-left">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] taches-fenetre max-w-[640px] flex-col gap-0 overflow-hidden p-0 max-sm:bottom-0 max-sm:top-auto max-sm:max-h-[94dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none">
+        <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-border px-6 py-4 pr-14 text-left">
           <button
             type="button"
             aria-label="Retour"
             disabled={isSubmitting}
             onClick={() => onOpenChange(false)}
-            className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/[0.08] text-accent transition-colors hover:bg-white/[0.14]"
+            className="grid size-9 shrink-0 place-items-center rounded-md border border-input text-muted-foreground transition-colors duration-rapide hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <ArrowLeft className="size-5" aria-hidden="true" />
+            <ArrowLeft className="size-4" aria-hidden="true" />
           </button>
           <div className="min-w-0 space-y-0.5">
-            <DialogTitle className="text-[21px] font-bold leading-tight text-white">
+            <DialogTitle>
               {isEdit ? "Modifier la tâche" : lockedSocieteId ? "Nouvelle tâche" : "Nouvelle tâche cabinet"}
             </DialogTitle>
-            <DialogDescription className="text-[13.5px] text-white/75">
+            <DialogDescription>
               {isEdit
                 ? "Mettez à jour le contenu, la société ou l'assignation."
                 : lockedSocieteId
@@ -210,7 +210,7 @@ export function TacheFormSheet({
             }
           })}
         >
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-muted px-6 pb-5 pt-6">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-5 pt-5">
             <div className="space-y-1">
               <div className={CASE}>
               <Label htmlFor="tache-titre" className={ETIQUETTE}>Titre de la tâche <span className="text-destructive" aria-hidden="true">*</span></Label>
@@ -301,7 +301,7 @@ export function TacheFormSheet({
                   {...register("description")}
                   disabled={isSubmitting}
                   rows={1}
-                  className="min-h-[96px] resize-y rounded-[14px] border-border bg-white px-4 py-3 text-[14.5px] placeholder:text-faint focus-visible:ring-accent-ink/30"
+                  className="min-h-[96px] resize-y px-3.5 py-3 text-[14px]"
                   placeholder="Décrivez le travail à réaliser…"
                 />
               </div>
@@ -317,10 +317,10 @@ export function TacheFormSheet({
                       aria-pressed={module === m}
                       onClick={() => setModule(m)}
                       className={cn(
-                        "h-10 rounded-full border px-4 text-[14px] font-semibold transition-colors disabled:opacity-50",
+                        "h-9 rounded-full border px-3.5 text-[13.5px] font-medium transition-colors duration-rapide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
                         module === m
-                          ? "border-primary bg-primary text-white"
-                          : "border-border bg-white text-foreground-soft hover:border-accent-ink hover:text-primary",
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-input bg-card text-foreground-soft hover:border-faint hover:text-foreground",
                       )}
                     >
                       {m === NONE ? "Aucun" : TACHE_MODULE_LABELS[m as TacheModule]}
@@ -329,14 +329,14 @@ export function TacheFormSheet({
                 </div>
               </div>
 
-              <div className="space-y-3 rounded-[16px] border border-border bg-secondary/70 p-4" role="group" aria-labelledby="tache-planning-title">
+              <div className="space-y-3 rounded-lg border border-border bg-ivoire p-4" role="group" aria-labelledby="tache-planning-title">
                 <div className="flex items-baseline justify-between">
                   <p id="tache-planning-title" className={cn(ETIQUETTE, "leading-none")}>Planification</p>
                   {(debutPrevu || finPrevue) && (
                     <button
                       type="button"
                       disabled={isSubmitting}
-                      className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+                      className="text-[12px] font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"
                       onClick={() => { setValue("debutPrevu", "", { shouldDirty: true }); setValue("finPrevue", "", { shouldDirty: true }); clearErrors(["debutPrevu", "finPrevue"]); }}
                     >
                       Effacer les dates
@@ -349,7 +349,7 @@ export function TacheFormSheet({
                       key={r.label}
                       type="button"
                       disabled={isSubmitting}
-                      className="h-9 rounded-full border border-border bg-white px-4 text-[13.5px] font-semibold text-primary transition-colors hover:border-accent-ink hover:bg-ivoire disabled:opacity-50"
+                      className="h-8 rounded-full border border-input bg-card px-3.5 text-[13px] font-medium text-foreground transition-colors duration-rapide hover:border-faint hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                       onClick={() => {
                         const debut = new Date();
                         const fin = new Date();
@@ -364,8 +364,8 @@ export function TacheFormSheet({
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <Input id="tache-debut" type="date" aria-label="Début prévu" className="h-12 rounded-[12px] border-border bg-white px-4 text-[14.5px]" {...register("debutPrevu")} disabled={isSubmitting} aria-invalid={Boolean(errors.debutPrevu)} aria-describedby={errors.debutPrevu || errors.finPrevue ? "tache-planning-error" : undefined} />
-                  <Input id="tache-fin" type="date" aria-label="Fin prévue" className="h-12 rounded-[12px] border-border bg-white px-4 text-[14.5px]" {...register("finPrevue")} disabled={isSubmitting} aria-invalid={Boolean(errors.finPrevue)} aria-describedby={errors.debutPrevu || errors.finPrevue ? "tache-planning-error" : undefined} />
+                  <Input id="tache-debut" type="date" aria-label="Début prévu" className="h-11 px-3.5 text-[14px]" {...register("debutPrevu")} disabled={isSubmitting} aria-invalid={Boolean(errors.debutPrevu)} aria-describedby={errors.debutPrevu || errors.finPrevue ? "tache-planning-error" : undefined} />
+                  <Input id="tache-fin" type="date" aria-label="Fin prévue" className="h-11 px-3.5 text-[14px]" {...register("finPrevue")} disabled={isSubmitting} aria-invalid={Boolean(errors.finPrevue)} aria-describedby={errors.debutPrevu || errors.finPrevue ? "tache-planning-error" : undefined} />
                 </div>
                 {debutPrevu && finPrevue && !planningError && (
                   <p className="text-xs text-muted-foreground">
@@ -377,20 +377,19 @@ export function TacheFormSheet({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-secondary bg-muted px-6 py-4">
-            {submitError && <p role="alert" className="w-full text-xs text-destructive">{submitError}</p>}
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-ivoire px-6 py-3.5">
+            {submitError && <p role="alert" className="w-full rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{submitError}</p>}
             <span className="mr-auto text-[11.5px] text-muted-foreground">{aideBouton}</span>
             <Button
               type="button"
               variant="outline"
-              className="h-11 rounded-[12px] border-border bg-white px-5 text-[14px] font-bold text-primary"
               disabled={isSubmitting}
               onClick={() => onOpenChange(false)}
             >
               Annuler
             </Button>
-            <Button type="submit" variant="ledger" className="h-11 gap-2 rounded-[12px] bg-[linear-gradient(180deg,#F2BE5C,#E5A63E)] px-5 text-[14px] font-bold text-primary shadow-[0_10px_22px_-12px_rgba(229,166,62,0.9)] hover:brightness-105 disabled:opacity-45" disabled={isSubmitting || !formulaireValide}>
-              {!isSubmitting && !isEdit && <Plus className="size-4" aria-hidden="true" />}
+            <Button type="submit" variant="ledger" className="gap-2" disabled={isSubmitting || !formulaireValide}>
+              {isSubmitting ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : !isEdit && <Plus className="size-4" aria-hidden="true" />}
               {isSubmitting ? "Enregistrement…" : isEdit ? "Enregistrer" : "Créer la tâche"}
             </Button>
           </div>

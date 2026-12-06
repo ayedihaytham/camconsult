@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { CircleHelp, Trash2 } from "lucide-react";
+import { CircleHelp, Loader2, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -73,47 +73,45 @@ export function ConfirmDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="max-w-[30rem] gap-0 overflow-hidden rounded-2xl border-border p-0 shadow-[0_30px_70px_-24px_rgba(13,33,66,0.55)] [&>button:last-child]:right-5 [&>button:last-child]:top-[30px] [&>button:last-child]:text-white [&>button:last-child]:opacity-80"
+        className="max-w-[30rem] gap-0 overflow-hidden p-0"
         aria-busy={pending}
         onEscapeKeyDown={(event) => pending && event.preventDefault()}
         onPointerDownOutside={(event) => pending && event.preventDefault()}
       >
-        <DialogHeader className="flex-row items-center gap-3.5 space-y-0 bg-primary px-6 py-5 pr-14">
+        <DialogHeader className="flex-row items-start gap-3.5 space-y-0 px-6 pb-2 pt-6 pr-14">
           <span
             aria-hidden="true"
             className={cn(
-              "grid size-11 shrink-0 place-items-center rounded-xl border",
-              destructive ? "border-[#9F1239]/60 bg-[#4C1D2E] text-[#FDA4AF]" : "border-accent/40 bg-accent/15 text-accent",
+              "grid size-10 shrink-0 place-items-center rounded-[calc(var(--radius)+2px)]",
+              destructive ? "bg-destructive/10 text-destructive" : "bg-secondary text-primary",
             )}
           >
             {destructive ? <Trash2 className="size-5" /> : <CircleHelp className="size-5" />}
           </span>
-          <div className="min-w-0 space-y-0.5">
-            <DialogTitle className="text-[17px] font-bold leading-snug text-white">{title}</DialogTitle>
-            <p className="text-[13px] text-white/70">{sousTitre ?? (destructive ? "Action irréversible" : "Confirmation requise")}</p>
+          <div className="min-w-0 space-y-1">
+            <DialogTitle>{title}</DialogTitle>
+            <p className={cn("text-[12.5px] font-semibold", destructive ? "text-destructive" : "text-muted-foreground")}>
+              {sousTitre ?? (destructive ? "Action irréversible" : "Confirmation requise")}
+            </p>
           </div>
         </DialogHeader>
 
-        <div className="space-y-4 px-6 py-5">
-          {description && (
-            <DialogDescription className="text-[15px] leading-relaxed text-foreground-soft">{description}</DialogDescription>
-          )}
-          {apercu && <div className="rounded-2xl border border-border bg-muted px-5 py-4">{apercu}</div>}
+        <div className="space-y-4 px-6 pb-5 pt-3">
+          {description && <DialogDescription className="text-[14.5px]">{description}</DialogDescription>}
+          {apercu && <div className="rounded-[calc(var(--radius)+4px)] border border-border bg-ivoire px-4 py-3.5">{apercu}</div>}
 
           {needsPhrase && (
             <div className="space-y-2">
               <Label htmlFor="confirm-phrase">
-                Saisissez{" "}
-                <span className="font-semibold text-foreground">
-                  {confirmPhrase}
-                </span>{" "}
-                pour confirmer
+                Saisissez <span className="font-mono font-semibold text-foreground">{confirmPhrase}</span> pour confirmer
               </Label>
               <Input
                 id="confirm-phrase"
                 value={typed}
                 disabled={pending}
                 autoComplete="off"
+                spellCheck={false}
+                aria-describedby={error ? "confirm-erreur" : undefined}
                 onChange={(e) => setTyped(e.target.value)}
                 placeholder={confirmPhrase}
               />
@@ -121,22 +119,17 @@ export function ConfirmDialog({
           )}
 
           {error && (
-            <p role="alert" className="text-sm text-destructive">
+            <p id="confirm-erreur" role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
               {detail ?? "L’opération a échoué. Vérifiez les données puis réessayez."}
             </p>
           )}
         </div>
-        <DialogFooter className="gap-3 border-t border-secondary px-6 py-4">
-          <Button variant="outline" disabled={pending} onClick={() => handleOpenChange(false)} className="h-11 rounded-xl border-input px-5 text-[15px] font-semibold text-primary">
+        <DialogFooter className="gap-2 border-t border-border bg-ivoire px-6 py-3.5">
+          <Button variant="outline" disabled={pending} onClick={() => handleOpenChange(false)}>
             {cancelLabel}
           </Button>
-          <Button
-            variant={destructive ? "destructive" : "default"}
-            disabled={!canConfirm || pending}
-            onClick={handleConfirm}
-            className={cn("h-11 gap-2 rounded-xl px-5 text-[15px] font-bold", destructive ? "bg-destructive text-white hover:bg-destructive" : "bg-primary text-white hover:bg-primary")}
-          >
-            {destructive && <Trash2 className="size-4" aria-hidden="true" />}
+          <Button variant={destructive ? "destructive" : "default"} disabled={!canConfirm || pending} onClick={handleConfirm} className="gap-2">
+            {pending ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : destructive && <Trash2 className="size-4" aria-hidden="true" />}
             {pending ? "En cours…" : confirmLabel}
           </Button>
         </DialogFooter>

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Download, Paperclip, Trash2, X } from "lucide-react";
+import { Download, Loader2, Paperclip, Trash2, X } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   Select,
@@ -55,8 +56,8 @@ const fmt = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 3,
 
 // Gabarit de la maquette : champs de 48 px, coins de 12 px, texte 16 px.
 const champ =
-  "h-12 w-full rounded-xl border border-border bg-white px-4 text-[16px] text-primary shadow-none outline-none transition-colors placeholder:text-faint focus-visible:border-accent focus-visible:ring-0 focus-visible:shadow-[0_0_0_3px_hsl(var(--accent)/0.18)]";
-const libelle = "mb-2 block text-[15px] font-semibold text-foreground-soft";
+  "h-10 w-full rounded-xl border border-border bg-card px-4 text-[14px] text-primary shadow-none outline-none transition-colors placeholder:text-faint focus-visible:border-accent focus-visible:ring-0 focus-visible:shadow-[0_0_0_3px_hsl(var(--accent)/0.18)]";
+const libelle = "mb-2 block text-[14px] font-semibold text-foreground-soft";
 
 function Section({
   numero,
@@ -77,15 +78,15 @@ function Section({
         "rounded-[14px] border px-5 pb-5 pt-[18px]",
         ton === "neutre" && "border-border bg-muted",
         ton === "or" && "border-accent bg-ivoire",
-        ton === "blanc" && "border-border bg-white",
+        ton === "blanc" && "border-border bg-card",
       )}
     >
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 className="flex items-center gap-3 text-[17px] font-bold text-primary">
+        <h3 className="flex items-center gap-3 text-[15px] font-bold text-primary">
           <span
             className={cn(
               "grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-bold",
-              ton === "neutre" && "bg-primary text-white",
+              ton === "neutre" && "bg-primary text-primary-foreground",
               ton === "or" && "bg-accent text-primary",
               ton === "blanc" && "bg-border text-primary",
             )}
@@ -207,25 +208,25 @@ export function HonoraireLigneFormSheet({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="honoraires-reduit honoraires-ligne flex max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-[600px] flex-col gap-0 overflow-hidden rounded-[18px] border-0 bg-white p-0 shadow-[0_30px_80px_-20px_rgba(10,26,51,0.55)] [&>button:last-child]:hidden"
+        className="flex max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-[560px] flex-col gap-0 overflow-hidden p-0 [&>button:last-child]:hidden"
+        onEscapeKeyDown={(e) => saving && e.preventDefault()}
       >
-        {/* En-tête marine */}
-        <div className="relative shrink-0 bg-primary px-8 pb-5 pt-6">
-          {entete && <p className="mb-1.5 text-[14px] font-bold text-accent">{entete}</p>}
-          <DialogTitle className="text-[26px] font-bold leading-tight tracking-[-0.01em] text-white">
+        <div className="relative shrink-0 border-b border-border px-6 pb-4 pt-5 pr-14">
+          {entete && <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{entete}</p>}
+          <DialogTitle>
             {isEdit ? "Modifier la ligne" : "Nouvelle ligne"}
           </DialogTitle>
-          <DialogDescription className="mt-1.5 text-[15px] text-input">
+          <DialogDescription className="mt-1">
             Remplissez simplement les étapes ci-dessous — le libellé et le solde se calculent automatiquement.
           </DialogDescription>
-          <DialogClose className="absolute right-6 top-6 grid size-9 place-items-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-            <X className="size-5" aria-hidden="true" />
+          <DialogClose disabled={saving} className="absolute right-3 top-3 grid size-8 place-items-center rounded-md text-muted-foreground transition-colors duration-rapide hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
+            <X className="size-4" aria-hidden="true" />
             <span className="sr-only">Fermer</span>
           </DialogClose>
         </div>
 
         {/* Étapes */}
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-8 py-7">
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-7">
           <Section numero={1} titre="Type & description de la déclaration" ton="neutre" aside={<span className="text-[14px] text-faint">Champs principaux</span>}>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -257,7 +258,7 @@ export function HonoraireLigneFormSheet({
 
             <div className="mt-4">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="honoraire-nature" className="text-[15px] font-semibold text-foreground-soft">
+                <label htmlFor="honoraire-nature" className="text-[14px] font-semibold text-foreground-soft">
                   Nature de l'impôt ou cotisation <span className="font-normal text-faint">(optionnel)</span>
                 </label>
                 <div className="flex gap-1.5" role="group" aria-label="Natures fréquentes">
@@ -271,7 +272,7 @@ export function HonoraireLigneFormSheet({
                         onClick={() => set("nature", n)}
                         className={cn(
                           "h-8 rounded-lg border px-2.5 text-[13px] font-bold transition-colors",
-                          actif ? "border-primary bg-primary text-white" : "border-border bg-white text-foreground-soft hover:border-primary/40",
+                          actif ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground-soft hover:border-primary/40",
                         )}
                       >
                         {n}
@@ -291,7 +292,7 @@ export function HonoraireLigneFormSheet({
 
             <div className="mt-4">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="honoraire-libelle" className="text-[15px] font-semibold text-foreground-soft">Libellé affiché dans le tableau</label>
+                <label htmlFor="honoraire-libelle" className="text-[14px] font-semibold text-foreground-soft">Libellé affiché dans le tableau</label>
                 <button type="button" onClick={reutiliserSuggestion} className="text-[14px] font-semibold text-accent-ink hover:underline">
                   Réutiliser la suggestion auto
                 </button>
@@ -330,23 +331,23 @@ export function HonoraireLigneFormSheet({
               <ChampMontant id="honoraire-reglement" label="Règlement reçu" value={v.reglement} onValueChange={(n) => set("reglement", n)} />
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-border bg-white px-5 py-4">
+            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-border bg-card px-5 py-4">
               <div className="pr-6 sm:border-r sm:border-border">
                 <p className="text-[14px] text-muted-foreground">Total ligne</p>
-                <p className="mt-0.5 text-[18px] font-bold tabular-nums text-primary">{fmt(total)} DT</p>
+                <p className="mt-0.5 text-[16px] font-bold tabular-nums text-primary">{fmt(total)} DT</p>
               </div>
               <div>
                 <p className={cn("text-[14px]", reste > 0 ? "text-accent-ink" : "text-muted-foreground")}>Reste à payer (Solde)</p>
-                <p className={cn("mt-0.5 text-[18px] font-bold tabular-nums", reste > 0 ? "text-accent" : "text-success")}>{fmt(reste)} DT</p>
+                <p className={cn("mt-0.5 text-[16px] font-bold tabular-nums", reste > 0 ? "text-accent" : "text-success")}>{fmt(reste)} DT</p>
               </div>
               <div className="ml-auto flex items-center gap-3">
-                <label htmlFor="honoraire-date-reglement" className="text-[15px] text-foreground-soft">Date du règlement :</label>
+                <label htmlFor="honoraire-date-reglement" className="text-[14px] text-foreground-soft">Date du règlement :</label>
                 <input
                   id="honoraire-date-reglement"
                   type="date"
                   value={v.dateReglement ?? ""}
                   onChange={(e) => set("dateReglement", e.target.value || null)}
-                  className="h-12 rounded-xl border border-border bg-white px-4 text-[16px] text-primary outline-none focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_hsl(var(--accent)/0.18)]"
+                  className="h-10 rounded-xl border border-border bg-card px-4 text-[14px] text-primary outline-none focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_hsl(var(--accent)/0.18)]"
                 />
               </div>
             </div>
@@ -365,25 +366,25 @@ export function HonoraireLigneFormSheet({
               <div>
                 <span className={libelle}>Pièce justificative</span>
                 {pieceNom ? (
-                  <div className="flex h-12 items-center gap-2 rounded-xl border border-accent bg-ivoire pl-3.5 pr-1.5">
+                  <div className="flex h-10 items-center gap-2 rounded-xl border border-accent bg-ivoire pl-3.5 pr-1.5">
                     <Paperclip className="size-4 shrink-0 text-accent-ink" aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-primary" title={pieceTaille ? `${pieceNom} · ${pieceTaille}` : pieceNom}>
                       {pieceNom}
                     </span>
-                    <button type="button" onClick={openPiece} aria-label="Ouvrir la pièce jointe" className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-white hover:text-primary">
+                    <button type="button" onClick={openPiece} aria-label="Ouvrir la pièce jointe" className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-card hover:text-primary">
                       <Download className="size-4" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       aria-label="Retirer la pièce jointe"
                       onClick={() => void demanderConfirmation({ titre: "Retirer la pièce jointe ?", message: "La pièce jointe sera retirée de cette ligne d'honoraires." }).then((ok) => { if (ok) setV((s) => ({ ...s, pieceDataUrl: null, pieceNom: "", pieceFormat: "", pieceTaille: "" })); })}
-                      className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-white hover:text-destructive"
+                      className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-card hover:text-destructive"
                     >
                       <Trash2 className="size-4" aria-hidden="true" />
                     </button>
                   </div>
                 ) : (
-                  <label className="flex h-12 cursor-pointer items-center gap-3 rounded-xl border border-accent bg-ivoire px-4 text-[15px] font-semibold text-primary transition-colors hover:bg-ivoire">
+                  <label className="flex h-10 cursor-pointer items-center gap-3 rounded-xl border border-accent bg-ivoire px-4 text-[14px] font-semibold text-primary transition-colors hover:bg-ivoire">
                     <Paperclip className="size-4 shrink-0 text-accent-ink" aria-hidden="true" />
                     Joindre un fichier
                     <input type="file" className="hidden" onChange={pickPiece} />
@@ -407,13 +408,13 @@ export function HonoraireLigneFormSheet({
         </div>
 
         {/* Pied */}
-        <div className="flex shrink-0 flex-nowrap items-center justify-between gap-4 border-t border-border bg-muted px-8 py-4 max-sm:flex-wrap">
-          <p className="min-w-0 flex-1 text-[14px] leading-snug text-muted-foreground">Les totaux du tableau seront recalculés immédiatement.</p>
+        <div className="flex shrink-0 flex-nowrap items-center justify-between gap-4 border-t border-border bg-ivoire px-6 py-3.5 max-sm:flex-wrap">
+          <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-muted-foreground">Les totaux du tableau seront recalculés immédiatement.</p>
           <div className="flex shrink-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="h-10 rounded-[10px] border border-border bg-white px-4 text-[15px] font-bold text-primary transition-colors hover:bg-muted"
+              className={buttonVariants({ variant: "outline" })}
             >
               Annuler
             </button>
@@ -431,8 +432,9 @@ export function HonoraireLigneFormSheet({
                   setSaving(false);
                 }
               }}
-              className="h-10 rounded-[10px] bg-[linear-gradient(180deg,#F2B95A_0%,hsl(var(--accent))_100%)] px-5 text-[15px] font-bold text-primary shadow-[0_10px_22px_-12px_hsl(var(--accent)/0.95),inset_0_1px_0_rgba(255,255,255,0.25)] transition-[filter] hover:brightness-105 disabled:opacity-60"
+              className={cn(buttonVariants({ variant: "ledger" }), "gap-2")}
             >
+              {saving && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
               {saving ? "Enregistrement…" : isEdit ? "Enregistrer" : "Ajouter la ligne"}
             </button>
           </div>

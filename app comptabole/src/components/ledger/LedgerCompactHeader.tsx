@@ -67,7 +67,7 @@ export function LedgerCompactHeader({ eyebrow, title, metrics, actions, descript
               <dt>{metric.label}</dt>
               <dd>
                 {metric.icon && <metric.icon className="module-banner__metric-icon" aria-hidden="true" />}
-                {metric.loading ? <><span className="sr-only">Chargement</span><Skeleton aria-hidden="true" className="h-5 w-8 bg-primary-foreground/20 motion-reduce:animate-none" /></> : metric.value}
+                {metric.loading ? <><span className="sr-only">Chargement</span><Skeleton aria-hidden="true" className="h-5 w-8 motion-reduce:animate-none" /></> : metric.value}
               </dd>
             </div>
           ))}

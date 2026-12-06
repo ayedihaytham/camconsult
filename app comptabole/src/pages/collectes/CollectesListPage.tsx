@@ -574,7 +574,7 @@ export function CollectesListPage() {
 
       {societeVueId ? (
         <section aria-label="Collectes de la société" className="mt-3 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
-          <div className="grid gap-2.5 border-b border-secondary bg-gradient-to-r from-muted via-accent/10 to-accent/10 px-5 py-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-2.5 border-b border-secondary bg-gradient-to-r from-muted via-ivoire to-ivoire px-5 py-4 sm:grid-cols-2 xl:grid-cols-4">
             <FiltreCarte label="État" icon={Clock3} couleur="text-info" value={statut} onValueChange={(v) => setStatut(v as CollecteStatut | "all")}>
               <SelectItem value="all">Tous les états</SelectItem>
               {(["brouillon", "transmis", "a_corriger", "valide", "archive"] as const).map((v) => <SelectItem key={v} value={v}>{COLLECTE_STATUT_LABELS[v]}</SelectItem>)}
@@ -606,7 +606,7 @@ export function CollectesListPage() {
         </section>
       ) : (
         <section aria-label="Registre des collectes" className="mt-3 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
-          <div className="flex flex-wrap items-center gap-2.5 bg-gradient-to-r from-muted via-accent/10 to-accent/10 px-5 py-3">
+          <div className="flex flex-wrap items-center gap-2.5 bg-gradient-to-r from-muted via-ivoire to-ivoire px-5 py-3">
             <div className="min-w-0 flex-1 basis-[20rem] xl:max-w-[44rem]">{search}</div>
             {puceMois}
             <span className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-card px-3 text-[13px] font-semibold tabular-nums text-primary" aria-live="polite">

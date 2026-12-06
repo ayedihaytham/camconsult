@@ -378,7 +378,7 @@ export function EmployeTableauDialog({
                       const s = nomsSocietes.get(sid);
                       return (
                         <li key={sid} className="flex items-center gap-3 rounded-xl border border-border bg-white px-3.5 py-2.5">
-                          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent/10 text-[11.5px] font-extrabold text-accent-ink" aria-hidden="true">{initials(s?.raisonSociale ?? "?")}</span>
+                          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-ivoire text-[11.5px] font-extrabold text-accent-ink" aria-hidden="true">{initials(s?.raisonSociale ?? "?")}</span>
                           <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-primary">{s?.raisonSociale ?? sid}</span>
                           {s?.code && <span className="font-mono text-[12px] text-faint">{s.code}</span>}
                         </li>
@@ -432,7 +432,7 @@ export function EmployeTableauDialog({
                 </div>
                 <div className="space-y-2.5">
                   {PERMISSIONS.map((k) => (
-                    <label key={k} className={cn("flex cursor-pointer items-center gap-3.5 rounded-xl border px-4 py-3 transition-colors", perms[k] ? "border-accent/40 bg-accent/10" : "border-border bg-white hover:border-input")}>
+                    <label key={k} className={cn("flex cursor-pointer items-center gap-3.5 rounded-xl border px-4 py-3 transition-colors", perms[k] ? "border-accent/40 bg-ivoire" : "border-border bg-white hover:border-input")}>
                       <Checkbox checked={perms[k]} onCheckedChange={(c) => setPerms((p) => ({ ...p, [k]: Boolean(c) }))} className="size-5 rounded-[6px] data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=checked]:text-primary" />
                       <span className="min-w-0 flex-1">
                         <span className="block text-[14.5px] font-bold text-primary">{PERMISSION_LABELS[k]}</span>
@@ -477,7 +477,7 @@ export function EmployeTableauDialog({
               icone={KeyRound}
               titre={lien?.but === "activation" ? `Lien d'activation pour ${nom}` : `Nouveau mot de passe pour ${nom}`}
               sousTitre="La personne ouvre ce lien et choisit elle-même son mot de passe."
-              pastilles={lien && <span className="rounded-[10px] border border-accent/40 bg-accent/10 px-3 py-1.5 text-[12.5px] font-bold text-warning">Usage unique · {lien.but === "activation" ? "72 h" : "24 h"}</span>}
+              pastilles={lien && <span className="rounded-[10px] border border-accent/40 bg-ivoire px-3 py-1.5 text-[12.5px] font-bold text-warning">Usage unique · {lien.but === "activation" ? "72 h" : "24 h"}</span>}
               pied={<>{retour}<span className="flex-1" /><button type="button" className={boutonClair} onClick={fermer}>Fermer</button></>}
             >
               <div className="rounded-xl border border-border bg-muted px-4 py-4">
@@ -492,7 +492,7 @@ export function EmployeTableauDialog({
                   <p className="text-[13px] text-muted-foreground">Création du lien…</p>
                 ) : lien ? (
                   <div className="flex gap-2.5">
-                    <input readOnly value={lien.lien} aria-label="Lien d'accès" onFocus={(ev) => ev.target.select()} className="h-12 min-w-0 flex-1 rounded-[11px] border border-accent/40 bg-accent/10 px-3.5 font-mono text-[13px] text-primary outline-none" />
+                    <input readOnly value={lien.lien} aria-label="Lien d'accès" onFocus={(ev) => ev.target.select()} className="h-12 min-w-0 flex-1 rounded-[11px] border border-accent/40 bg-ivoire px-3.5 font-mono text-[13px] text-primary outline-none" />
                     <button type="button" className={cn(boutonMarine, "h-12 px-5")} onClick={() => copier(lien.lien, "Lien")}>
                       <Copy className="size-4 text-accent" aria-hidden="true" />
                       Copier
@@ -513,7 +513,7 @@ export function EmployeTableauDialog({
                       </div>
                     </div>
                   )}
-                  <div className="flex gap-3 rounded-xl border border-accent/40 bg-accent/10 px-4 py-4">
+                  <div className="flex gap-3 rounded-xl border border-accent/40 bg-ivoire px-4 py-4">
                     <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-accent/40 bg-white text-primary" aria-hidden="true"><Info className="size-4" /></span>
                     <div>
                       <p className="text-[14px] font-bold text-primary">Confidentialité du lien</p>

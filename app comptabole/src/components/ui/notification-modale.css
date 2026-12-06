@@ -161,7 +161,7 @@
 .notif-modale.is-erreur .notif-modale__temps { background: #e53e3e; }
 
 /* Avertissement : croix sur pastille ambre. */
-.notif-modale.is-attention { background: linear-gradient(180deg, hsl(var(--accent) / 0.12) 0%, #f8f7f4 34%, #f8f7f4 100%); }
+.notif-modale.is-attention { background: linear-gradient(180deg, hsl(var(--ivoire)) 0%, #f8f7f4 34%, #f8f7f4 100%); }
 .notif-modale.is-attention .notif-modale__badge {
   background: linear-gradient(145deg, hsl(var(--accent)), hsl(var(--warning)));
   box-shadow: 0 0 0 7px #fff, 0 0 0 8px hsl(var(--accent)), 0 12px 26px -8px hsl(var(--warning) / 0.55);

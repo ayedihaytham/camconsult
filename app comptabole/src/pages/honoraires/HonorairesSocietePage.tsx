@@ -186,7 +186,7 @@ export function HonorairesSocietePage() {
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-4 border-y border-primary/[0.08] bg-accent/10 px-5 py-3">
+        <div className="flex items-center justify-between gap-4 border-y border-primary/[0.08] bg-ivoire px-5 py-3">
           <div className="flex min-w-0 items-center gap-3.5">
             <span className="h-4 w-1 shrink-0 rounded-full bg-accent" aria-hidden="true" />
             <h2 className="shrink-0 text-[11.5px] font-extrabold uppercase tracking-[0.1em] text-primary">Registre des déclarations</h2>
@@ -217,7 +217,7 @@ export function HonorairesSocietePage() {
           <div data-tour="honoraires-register" className="overflow-x-auto">
             <table className="w-full min-w-[64rem] border-collapse text-[13.5px]">
               <thead>
-                <tr className="border-b border-primary/[0.08] bg-accent/10">
+                <tr className="border-b border-primary/[0.08] bg-ivoire">
                   <th className={cn(thReg, "pl-5 text-left")}>Type</th>
                   <th className={cn(thReg, "text-left")}>Libellé</th>
                   <th className={cn(thReg, "text-left")}>CNSS</th>

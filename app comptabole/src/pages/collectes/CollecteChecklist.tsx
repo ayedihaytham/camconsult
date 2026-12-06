@@ -439,7 +439,7 @@ export function CollecteChecklist({ rows, devise, editable, onSelectTab, onSaveC
     <>
       {notice && (
         <div className="px-4 pt-4 lg:px-6 lg:pt-5">
-          <div role="note" className="flex flex-wrap items-center gap-3 rounded-xl border border-accent bg-accent/10 px-4 py-2.5 text-[13px] text-accent-ink">
+          <div role="note" className="flex flex-wrap items-center gap-3 rounded-xl border border-accent bg-ivoire px-4 py-2.5 text-[13px] text-accent-ink">
             <Lock className="size-[18px] shrink-0 text-warning" aria-hidden="true" />
             <p className="min-w-0 flex-1">{notice}</p>
             {noticeAction}

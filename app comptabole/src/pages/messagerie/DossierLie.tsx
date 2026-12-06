@@ -129,7 +129,7 @@ export function PanneauDossier({ societeNom, collecte, taches, route, onCreerTac
                     <span><b className="text-primary">{recus}</b> sur {demandes} tableaux transmis</span>
                   </div>
                 ) : (
-                  <p className="mt-3 flex items-start gap-2 rounded-[10px] border border-accent bg-accent/10 px-2.5 py-2 text-[11.5px] text-muted-foreground">
+                  <p className="mt-3 flex items-start gap-2 rounded-[10px] border border-accent bg-ivoire px-2.5 py-2 text-[11.5px] text-muted-foreground">
                     <Info className="mt-px size-3.5 shrink-0" aria-hidden="true" />Aucun tableau n'a encore été envoyé au client.
                   </p>
                 )}

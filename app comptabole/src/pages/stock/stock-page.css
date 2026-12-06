@@ -1,7 +1,7 @@
 /* Page Gestion de stock : le bandeau et les tableaux suivent le style commun des modules (page-head.css, module-banner.css). */
 
 /* ── Stock (maquettes validées) : bande de chiffres, sélecteurs en pastille, tableau de gestion. ── */
-.stock-bande { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: hsl(var(--accent) / 0.1); border-bottom: 1px solid hsl(var(--border)); }
+.stock-bande { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: hsl(var(--ivoire)); border-bottom: 1px solid hsl(var(--border)); }
 .stock-bande__case { display: flex; flex-direction: column; gap: 2px; padding: 13px 20px; border-right: 1px dotted hsl(var(--input)); }
 .stock-bande__case:last-child { border-right: 0; }
 .stock-bande__case span { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
@@ -15,7 +15,7 @@
 .stock-seg button:hover { color: hsl(var(--primary)); }
 .stock-seg button[aria-pressed="true"] { background: hsl(var(--primary)); color: #fff; }
 
-.stock-societes-table thead th { background: hsl(var(--accent) / 0.1); }
+.stock-societes-table thead th { background: hsl(var(--ivoire)); }
 .stock-societes-table tbody td .font-semibold, .stock-societes-table tbody td p.font-semibold { color: hsl(var(--primary)); }
 
 .stock-registre__entete th { border-bottom: 1px solid hsl(var(--input)); }
@@ -161,7 +161,7 @@
 .stock-carte__barre { margin: 0 10px; color: hsl(var(--input)); }
 .stock-carte__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .stock-reglement { display: inline-flex; height: 46px; align-items: center; border: 1px solid #A7F3D0; border-radius: 12px; background: hsl(var(--success) / 0.1); padding: 0 18px; font-size: 15px; font-weight: 700; color: hsl(var(--success)); }
-.stock-reglement.is-partiel { border-color: hsl(var(--warning) / 0.25); background: hsl(var(--accent) / 0.1); color: hsl(var(--warning)); }
+.stock-reglement.is-partiel { border-color: hsl(var(--warning) / 0.25); background: hsl(var(--ivoire)); color: hsl(var(--warning)); }
 .stock-reglement.is-du { border-color: hsl(var(--destructive) / 0.25); background: hsl(var(--destructive) / 0.06); color: hsl(var(--destructive)); }
 .stock-carte__infos { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.2fr; gap: 16px 24px; padding: 26px 28px; border-bottom: 1px solid hsl(var(--secondary)); }
 .stock-carte__infos dt, .stock-douane__infos dt, .stock-douane__tiers dt { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: hsl(var(--faint)); }
@@ -711,14 +711,14 @@
 .stock-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 900px) { .stock-cartes { grid-template-columns: 1fr; } }
 .stock-carte-kpi { position: relative; display: flex; min-height: 132px; flex-direction: column; align-items: flex-start; border: 1px solid hsl(var(--border)); border-radius: 16px; background: #fff; padding: 18px 20px; box-shadow: 0 1px 2px hsl(var(--primary) / 0.04); }
-.stock-carte-kpi.is-alerte { border-color: hsl(var(--warning) / 0.25); background: linear-gradient(180deg, hsl(var(--accent) / 0.12), hsl(var(--accent) / 0.1)); }
+.stock-carte-kpi.is-alerte { border-color: hsl(var(--warning) / 0.25); background: linear-gradient(180deg, hsl(var(--ivoire)), hsl(var(--ivoire))); }
 .stock-carte-kpi p { padding-right: 52px; font-size: 13.5px; color: hsl(var(--foreground-soft)); }
 .stock-carte-kpi b { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; font-size: 27px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stock-carte-kpi b small { font-size: 13.5px; font-weight: 500; color: hsl(var(--muted-foreground)); }
 .stock-carte-kpi__pied { margin-top: 8px; font-size: 13px; color: hsl(var(--faint)); }
 .stock-carte-kpi__icone { position: absolute; top: 16px; right: 16px; display: grid; width: 40px; height: 40px; place-items: center; border-radius: 11px; background: hsl(var(--muted)); color: hsl(var(--primary)); }
 .stock-carte-kpi__icone svg { width: 18px; height: 18px; }
-.stock-carte-kpi__icone.is-or { background: hsl(var(--accent) / 0.12); color: hsl(var(--accent-ink)); }
+.stock-carte-kpi__icone.is-or { background: hsl(var(--ivoire)); color: hsl(var(--accent-ink)); }
 .stock-carte-kpi__icone.is-alerte { background: hsl(var(--warning) / 0.25); color: hsl(var(--destructive)); }
 .stock-carte-kpi__icone.is-ok { background: hsl(var(--success) / 0.1); color: hsl(var(--success)); }
 .stock-carte-kpi__bouton { margin-top: 10px; height: 32px; border-radius: 9px; background: hsl(var(--primary)); padding: 0 13px; font-size: 13px; font-weight: 700; color: #fff; transition: background-color .15s; }

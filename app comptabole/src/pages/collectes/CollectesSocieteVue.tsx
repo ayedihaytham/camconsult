@@ -50,7 +50,7 @@ const ETAPES = ["À remplir", "Transmise", "Validée"] as const;
 const PASTILLE: Record<Collecte["statut"], { label: string; classe: string; point: string }> = {
   brouillon: { label: "Chez le client", classe: "border-border bg-info/10 text-info", point: "bg-info" },
   transmis: { label: "Transmise", classe: "border-border bg-muted text-info", point: "bg-info" },
-  a_corriger: { label: "À corriger", classe: "border-warning/25 bg-accent/10 text-warning", point: "bg-accent" },
+  a_corriger: { label: "À corriger", classe: "border-warning/25 bg-ivoire text-warning", point: "bg-accent" },
   valide: { label: "Validée", classe: "border-[#A7F3D0] bg-success/10 text-success", point: "bg-success" },
   archive: { label: "Archivée", classe: "border-border bg-muted text-muted-foreground", point: "bg-faint" },
 };

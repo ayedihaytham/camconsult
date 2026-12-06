@@ -76,7 +76,7 @@ function Section({
       className={cn(
         "rounded-[14px] border px-5 pb-5 pt-[18px]",
         ton === "neutre" && "border-border bg-muted",
-        ton === "or" && "border-accent bg-accent/10",
+        ton === "or" && "border-accent bg-ivoire",
         ton === "blanc" && "border-border bg-white",
       )}
     >
@@ -318,7 +318,7 @@ export function HonoraireLigneFormSheet({
                 type="button"
                 onClick={() => set("reglement", total)}
                 disabled={total <= 0}
-                className="h-9 rounded-lg border border-accent bg-accent/10 px-3.5 text-[14px] font-bold text-primary transition-colors hover:bg-accent/10 disabled:opacity-50"
+                className="h-9 rounded-lg border border-accent bg-ivoire px-3.5 text-[14px] font-bold text-primary transition-colors hover:bg-ivoire disabled:opacity-50"
               >
                 Tout marquer réglé ({fmt(total)} DT)
               </button>
@@ -365,7 +365,7 @@ export function HonoraireLigneFormSheet({
               <div>
                 <span className={libelle}>Pièce justificative</span>
                 {pieceNom ? (
-                  <div className="flex h-12 items-center gap-2 rounded-xl border border-accent bg-accent/10 pl-3.5 pr-1.5">
+                  <div className="flex h-12 items-center gap-2 rounded-xl border border-accent bg-ivoire pl-3.5 pr-1.5">
                     <Paperclip className="size-4 shrink-0 text-accent-ink" aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-primary" title={pieceTaille ? `${pieceNom} · ${pieceTaille}` : pieceNom}>
                       {pieceNom}
@@ -383,7 +383,7 @@ export function HonoraireLigneFormSheet({
                     </button>
                   </div>
                 ) : (
-                  <label className="flex h-12 cursor-pointer items-center gap-3 rounded-xl border border-accent bg-accent/10 px-4 text-[15px] font-semibold text-primary transition-colors hover:bg-accent/10">
+                  <label className="flex h-12 cursor-pointer items-center gap-3 rounded-xl border border-accent bg-ivoire px-4 text-[15px] font-semibold text-primary transition-colors hover:bg-ivoire">
                     <Paperclip className="size-4 shrink-0 text-accent-ink" aria-hidden="true" />
                     Joindre un fichier
                     <input type="file" className="hidden" onChange={pickPiece} />

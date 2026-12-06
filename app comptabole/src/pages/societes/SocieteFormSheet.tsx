@@ -82,7 +82,7 @@ function previewInitials(name: string) {
 
 const STATUTS: { valeur: Statut; libelle: string; icone: typeof CheckCircle2; actif: string }[] = [
   { valeur: "actif", libelle: "Actif", icone: CheckCircle2, actif: "bg-success/10 text-success shadow-[inset_0_0_0_1.5px_#34D399] hover:text-success" },
-  { valeur: "en_attente", libelle: "En attente", icone: Clock, actif: "bg-accent/10 text-warning shadow-[inset_0_0_0_1.5px_#FBBF24] hover:text-warning" },
+  { valeur: "en_attente", libelle: "En attente", icone: Clock, actif: "bg-ivoire text-warning shadow-[inset_0_0_0_1.5px_#FBBF24] hover:text-warning" },
   { valeur: "inactif", libelle: "Inactif", icone: PauseCircle, actif: "bg-muted text-primary shadow-[inset_0_0_0_1.5px_#94A3B8]" },
 ];
 

@@ -185,7 +185,7 @@ function LigneTache({
             <CalendarDays aria-hidden="true" />
           </span>
         ) : (
-          <span className="taches-ligne__date is-vide">Sans échéance</span>
+          <span className="taches-ligne__date is-vide"><span aria-hidden="true">—</span><span className="sr-only">Aucune fin prévue</span></span>
         )}
         <span className="taches-ligne__meta">
           {planning && <span className={cn("taches-ligne__delai", `is-${planning.tone}`)}>{planning.label}</span>}

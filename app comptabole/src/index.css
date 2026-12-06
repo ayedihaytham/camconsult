@@ -45,6 +45,8 @@
     --secondary: 120 12% 92%;
     --secondary-foreground: 155 18% 11%;
     --muted: 100 14% 96%;
+    /* Surface chaude neutre (ex-ivoire) : rangées de total, barres d'outils, encarts. */
+    --ivoire: 80 18% 95%;
     --muted-foreground: 153 8% 36%;
     --faint: 150 6% 58%;
     --accent: 70 78% 64%;
@@ -90,6 +92,7 @@
     --secondary: 220 13% 92%;
     --secondary-foreground: 215 22% 11%;
     --muted: 220 16% 96%;
+    --ivoire: 40 14% 96%;
     --muted-foreground: 216 9% 38%;
     --faint: 216 8% 60%;
     --accent: 229 76% 56%;
@@ -126,6 +129,7 @@
     --secondary: 20 12% 92%;
     --secondary-foreground: 345 20% 11%;
     --muted: 20 16% 96%;
+    --ivoire: 36 40% 95%;
     --muted-foreground: 345 7% 38%;
     --faint: 345 5% 60%;
     --accent: 38 72% 58%;
@@ -162,6 +166,7 @@
     --secondary: 210 13% 94%;
     --secondary-foreground: 0 0% 10%;
     --muted: 216 33% 96%;
+    --ivoire: 43 60% 96%;
     --muted-foreground: 217 11% 45%;
     --faint: 215 16% 65%;
     --accent: 38 79% 58%;
@@ -489,7 +494,7 @@
 }
 
 .ledger-work-surface .ledger-work-table tbody tr[class*="bg-accent"] {
-  background: hsl(var(--accent) / 0.1);
+  background: hsl(var(--ivoire));
 }
 
 .ledger-work-surface .ledger-work-table tbody tr[class*="bg-accent"]:hover {
@@ -1908,16 +1913,17 @@
 .bande-selecteur__fleche:hover { background: hsl(var(--sheet)); color: hsl(var(--primary)); }
 .bande-selecteur__valeur { min-width: 9.5rem; padding: 0 10px; font-family: var(--font-display); font-size: 13.5px; font-weight: 800; color: hsl(var(--primary)); white-space: nowrap; text-align: center; }
 .bande-selecteur button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; border-radius: 8px; }
-.bande-exercice__circuit { display: none; gap: 2px; overflow: hidden; border-radius: 9px; }
+.bande-exercice__circuit { display: none; gap: 6px; }
 @media (min-width: 1100px) { .bande-exercice__circuit { display: flex; } }
-.bande-statut { display: flex; height: 28px; align-items: center; gap: 6px; padding: 0 14px; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; transition: filter .2s; }
-.bande-statut b { font-weight: 800; font-variant-numeric: tabular-nums; }
-.bande-statut:hover { filter: brightness(1.12); }
+.bande-statut { display: flex; height: 28px; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--card)); color: hsl(var(--foreground-soft)); font-size: 12px; font-weight: 600; white-space: nowrap; transition: border-color var(--duree-rapide) var(--courbe); }
+.bande-statut::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--point, hsl(var(--faint))); }
+.bande-statut b { color: hsl(var(--foreground)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.bande-statut:hover { border-color: hsl(var(--faint)); }
 .bande-statut:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
-.bande-statut--client { background: hsl(var(--muted-foreground)); }
-.bande-statut--transmis { background: hsl(var(--info)); }
-.bande-statut--corriger { background: hsl(var(--accent-ink)); }
-.bande-statut--validees { background: hsl(var(--success)); }
+.bande-statut--client { --point: hsl(var(--faint)); }
+.bande-statut--transmis { --point: hsl(var(--info)); }
+.bande-statut--corriger { --point: hsl(var(--warning)); }
+.bande-statut--validees { --point: hsl(var(--success)); }
 
 /* ===== Onglets et cartes de la maquette ===== */
 .dashboard-workspace [role="tablist"] { gap: 26px; border-bottom: 1px solid hsl(var(--primary) / 0.1); background: transparent; }
@@ -1935,23 +1941,12 @@
 .bande-exercice__fil ol:has(> li:only-child) { display: none; }
 
 /* Variante intégrée au bandeau marine (page Sociétés) : mêmes éléments, teintes claires sur fond sombre, pas de ligne flottante. */
-.bande-exercice--integree { position: static; z-index: auto; min-height: 0; padding: 9px 20px; background: transparent; }
+.bande-exercice--integree { position: static; z-index: auto; min-height: 0; padding: 0; background: transparent; }
 .bande-exercice--integree .bande-exercice__mois { display: none; }
 @media (min-width: 1280px) { .bande-exercice--integree .bande-exercice__mois { display: flex; } }
-.bande-exercice--integree .bande-exercice__titre { color: hsl(var(--sidebar-muted)); }
-.bande-exercice--integree .bande-exercice__mois ol { background: rgba(255, 255, 255, .1); }
-.bande-exercice--integree .bande-exercice__mois li button { color: hsl(var(--sidebar-foreground)); }
-.bande-exercice--integree .bande-exercice__mois li[data-etat="avenir"] button { color: hsl(var(--sidebar-foreground) / 0.5); }
-.bande-exercice--integree .bande-exercice__mois li button:hover { background: rgba(255, 255, 255, .14); }
-.bande-exercice--integree .bande-exercice__mois li[data-etat="courant"] button,
-.bande-exercice--integree .bande-exercice__mois li[data-etat="courant"] button:hover { background: hsl(var(--accent)); color: hsl(var(--primary)); }
 .bande-exercice--integree .bande-exercice__circuit { margin-left: auto; }
-.bande-exercice--integree .bande-selecteur { border-color: hsl(var(--sidebar-muted) / 0.3); background: rgba(255, 255, 255, .08); }
-.bande-exercice--integree .bande-selecteur__valeur { color: #fff; }
-.bande-exercice--integree .bande-selecteur__fleche { color: hsl(var(--border)); }
-.bande-exercice--integree .bande-selecteur__fleche:hover { background: rgba(255, 255, 255, .14); color: #fff; }
 @media (max-width: 1023px) {
-  .bande-exercice--integree { padding: 9px 16px; flex-wrap: wrap; overflow-x: visible; gap: 8px 12px; }
+  .bande-exercice--integree { padding: 0; flex-wrap: wrap; overflow-x: visible; gap: 8px 12px; }
   .bande-exercice--integree .bande-exercice__fil { min-width: 0; flex: 1 1 100%; }
   .bande-exercice--integree .bande-exercice__selecteur { flex: 1 1 auto; min-width: 0; }
   .bande-exercice--integree .bande-exercice__circuit { flex: 1 1 100%; flex-wrap: wrap; margin-left: 0; }

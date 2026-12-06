@@ -27,6 +27,7 @@ export default {
           soft: "hsl(var(--foreground-soft))",
         },
         faint: "hsl(var(--faint))",
+        ivoire: "hsl(var(--ivoire))",
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",

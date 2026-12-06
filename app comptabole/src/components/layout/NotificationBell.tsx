@@ -12,11 +12,11 @@ import { demanderConfirmation } from "@/components/common/ConfirmationGlobale";
 
 /** Teinte de la tuile d'icône (maquette) : ambre = tâches et pièces à examiner, bleu = documents et messages, vert = sociétés et comptes. */
 const TUILE_PAR_TYPE: Record<string, string> = {
-  tache_assignee: "border-accent/40 bg-accent/10 text-accent-ink",
-  tache_statut: "border-accent/40 bg-accent/10 text-accent-ink",
-  tache_modifiee: "border-accent/40 bg-accent/10 text-accent-ink",
-  collecte: "border-accent/40 bg-accent/10 text-accent-ink",
-  apurement: "border-accent/40 bg-accent/10 text-accent-ink",
+  tache_assignee: "border-accent/40 bg-ivoire text-accent-ink",
+  tache_statut: "border-accent/40 bg-ivoire text-accent-ink",
+  tache_modifiee: "border-accent/40 bg-ivoire text-accent-ink",
+  collecte: "border-accent/40 bg-ivoire text-accent-ink",
+  apurement: "border-accent/40 bg-ivoire text-accent-ink",
   document: "border-info/25 bg-info/10 text-info",
   message: "border-info/25 bg-info/10 text-info",
   swift: "border-info/25 bg-info/10 text-info",

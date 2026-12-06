@@ -349,7 +349,7 @@ export function TacheFormSheet({
                       key={r.label}
                       type="button"
                       disabled={isSubmitting}
-                      className="h-9 rounded-full border border-border bg-white px-4 text-[13.5px] font-semibold text-primary transition-colors hover:border-accent-ink hover:bg-accent/10 disabled:opacity-50"
+                      className="h-9 rounded-full border border-border bg-white px-4 text-[13.5px] font-semibold text-primary transition-colors hover:border-accent-ink hover:bg-ivoire disabled:opacity-50"
                       onClick={() => {
                         const debut = new Date();
                         const fin = new Date();

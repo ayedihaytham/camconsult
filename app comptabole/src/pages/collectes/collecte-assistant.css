@@ -149,7 +149,7 @@
 .ca-recap__tableaux-tete h4 { font-size: 15.5px; font-weight: 600; color: hsl(var(--primary)); }
 .ca-recap__tableaux-tete button { font-size: 14.5px; font-weight: 600; color: hsl(var(--accent-ink)); }
 .ca-recap__tableaux-tete button:hover { color: hsl(var(--accent-ink)); }
-.ca-recap__vide { display: flex; flex-direction: column; align-items: center; margin-top: 12px; padding: 18px; border: 1.5px dashed hsl(var(--accent) / .55); border-radius: 14px; background: hsl(var(--accent) / 0.1); text-align: center; font-size: 14.5px; line-height: 1.5; color: hsl(var(--warning)); }
+.ca-recap__vide { display: flex; flex-direction: column; align-items: center; margin-top: 12px; padding: 18px; border: 1.5px dashed hsl(var(--accent) / .55); border-radius: 14px; background: hsl(var(--ivoire)); text-align: center; font-size: 14.5px; line-height: 1.5; color: hsl(var(--warning)); }
 .ca-recap__vide .ca-btn-contour { height: 38px; font-size: 14px; }
 .ca-recap__liste { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .ca-recap__liste li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; height: 42px; padding: 0 12px 0 14px; border: 1px solid hsl(var(--border)); border-radius: 10px; font-size: 14.5px; color: hsl(var(--primary)); }

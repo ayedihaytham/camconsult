@@ -20,7 +20,7 @@ Every token is an HSL triplet used as `hsl(var(--token))` in CSS, or as a Tailwi
 
 | Role | Tokens |
 |---|---|
-| Surfaces | `background`, `card`, `popover`, `muted`, `secondary`, `sheet` (page paper) |
+| Surfaces | `background`, `card`, `popover`, `muted`, `secondary`, `ivoire` (warm neutral: total rows, toolbars, insets), `sheet` (page paper) |
 | Text | `foreground`, `foreground-soft`, `muted-foreground`, `faint` (decorative only, not AA for text) |
 | Brand | `primary` (ink), `accent` (signal fill), `accent-foreground`, `accent-ink` (signal as readable text) |
 | Status | `success`, `warning`, `destructive`, `info` (+ `-foreground`) |

@@ -113,7 +113,7 @@ const TEINTE_TYPE: Record<string, string> = {
 };
 const PASTILLE_STATUT: Record<Statut, string> = {
   actif: "border-[#A7F3D0] bg-success/10 text-success",
-  en_attente: "border-warning/25 bg-accent/10 text-warning",
+  en_attente: "border-warning/25 bg-ivoire text-warning",
   inactif: "border-border bg-muted text-muted-foreground",
 };
 
@@ -267,7 +267,7 @@ function MobileCollaboratorRow({
   return (
     <article
       data-state={selected ? "selected" : undefined}
-      className="relative min-w-0 border-b border-border/80 px-3 py-3 sm:px-1 data-[state=selected]:bg-accent/10 data-[state=selected]:before:absolute data-[state=selected]:before:inset-y-1 data-[state=selected]:before:left-0 data-[state=selected]:before:w-0.5 data-[state=selected]:before:bg-accent"
+      className="relative min-w-0 border-b border-border/80 px-3 py-3 sm:px-1 data-[state=selected]:bg-ivoire data-[state=selected]:before:absolute data-[state=selected]:before:inset-y-1 data-[state=selected]:before:left-0 data-[state=selected]:before:w-0.5 data-[state=selected]:before:bg-accent"
     >
       <div className="flex min-w-0 items-start gap-2.5">
         {selecting && (

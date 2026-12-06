@@ -72,7 +72,7 @@ export function TaskListView({
         <section key={group.status} aria-labelledby={`task-list-${group.status}`}>
           <header
             className={cn(
-              "flex min-h-10 items-center gap-2 border-t-[3px] bg-accent/10 px-4 sm:px-5",
+              "flex min-h-10 items-center gap-2 border-t-[3px] bg-ivoire px-4 sm:px-5",
               index > 0 && "mt-3",
             )}
             style={{ borderTopColor: REPERE_GROUPE[group.status] }}

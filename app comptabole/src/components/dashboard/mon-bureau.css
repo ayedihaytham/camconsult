@@ -288,7 +288,7 @@
   height: 32px;
   padding: 5px;
   border-radius: 5px;
-  background: hsl(var(--accent) / 0.12);
+  background: hsl(var(--ivoire));
 }
 .dashboard-workspace .dashboard-bureau .dashboard-section-icon {
   flex-shrink: 0;

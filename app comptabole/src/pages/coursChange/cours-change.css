@@ -53,9 +53,9 @@
 @media (hover: none) { .cours-devise__suppr { opacity: 1; } }
 .cours-cellule { height: 64px !important; min-width: 4.5rem; border: 0 !important; border-radius: 0 !important; background: transparent !important; padding: 0 10px !important; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px !important; font-weight: 600; color: hsl(var(--primary)) !important; box-shadow: none !important; }
 .cours-cellule::placeholder { color: hsl(var(--input)); font-weight: 400; }
-.cours-cellule:hover { background: hsl(var(--accent) / 0.1) !important; }
-.cours-cellule:focus-visible { box-shadow: inset 0 0 0 2px hsl(var(--accent)) !important; background: hsl(var(--accent) / 0.1) !important; }
-.cours-cellule.is-modifie { background: hsl(var(--accent) / 0.12) !important; }
+.cours-cellule:hover { background: hsl(var(--ivoire)) !important; }
+.cours-cellule:focus-visible { box-shadow: inset 0 0 0 2px hsl(var(--accent)) !important; background: hsl(var(--ivoire)) !important; }
+.cours-cellule.is-modifie { background: hsl(var(--ivoire)) !important; }
 .cours-cellule.is-invalide { background: hsl(var(--destructive) / 0.06) !important; color: hsl(var(--destructive)) !important; }
 .cours-table td.cours-table__moy b { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; font-weight: 700; }
 .cours-evolution { display: inline-flex; align-items: center; gap: 3px; margin-top: 4px; font-size: 12.5px; font-weight: 700; color: hsl(var(--success)); }
@@ -65,7 +65,7 @@
 .cours-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; border-top: 1px solid hsl(var(--secondary)); }
 .cours-pied > p { display: flex; max-width: 62rem; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.6; color: hsl(var(--foreground-soft)); }
 .cours-pied > p svg { width: 17px; height: 17px; flex: none; margin-top: 3px; color: hsl(var(--accent)); }
-.cours-enregistrer { height: 44px !important; gap: 8px !important; border-color: hsl(var(--accent) / 0.4) !important; border-radius: 12px !important; background: hsl(var(--accent) / 0.1) !important; padding: 0 18px !important; font-size: 14.5px !important; font-weight: 700 !important; color: hsl(var(--accent-ink)) !important; }
+.cours-enregistrer { height: 44px !important; gap: 8px !important; border-color: hsl(var(--accent) / 0.4) !important; border-radius: 12px !important; background: hsl(var(--ivoire)) !important; padding: 0 18px !important; font-size: 14.5px !important; font-weight: 700 !important; color: hsl(var(--accent-ink)) !important; }
 .cours-enregistrer:not(:disabled):hover { background: hsl(var(--warning) / 0.25) !important; }
 
 @media (max-width: 639px) {

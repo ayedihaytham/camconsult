@@ -103,7 +103,7 @@
 
 /* Rangée d'exercice en pilules : [année ‹ mois ›] et [Tous · statuts du circuit]. */
 .bande-pilules { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-@media (min-width: 1024px) { .bande-pilules { flex-wrap: nowrap; } }
+@media (min-width: 1280px) { .bande-pilules { flex-wrap: nowrap; } }
 .bande-pilule { display: flex; min-width: 0; max-width: 100%; align-items: center; gap: 1px; padding: 3px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--card)); }
 .bande-pilule--mois { flex: 0 1 auto; overflow-x: auto; scrollbar-width: none; }
 .bande-pilule--mois::-webkit-scrollbar { display: none; }

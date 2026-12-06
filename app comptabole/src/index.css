@@ -920,13 +920,13 @@
   --lx-navy: hsl(var(--primary));
   --lx-navy-d: hsl(var(--primary));
   --lx-gold: hsl(var(--accent));
-  --lx-gold-l: #e6d3a6;
+  --lx-gold-l: hsl(var(--accent) / 0.45);
   --lx-ivory: hsl(var(--accent) / 0.1);
-  --lx-paper: #f4f3ef;
-  --lx-mute: #5b6f80;
+  --lx-paper: hsl(var(--sheet));
+  --lx-mute: hsl(var(--muted-foreground));
   --lx-ok: hsl(var(--success));
-  --lx-okl: #9bcdb1;
-  --lx-ac: #a8884a;
+  --lx-okl: hsl(var(--success) / 0.45);
+  --lx-ac: hsl(var(--accent-ink));
   --lx-err: hsl(var(--destructive));
 }
 

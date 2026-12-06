@@ -5,7 +5,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { ConfirmationGlobale } from "@/components/common/ConfirmationGlobale";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AppLayout } from "@/components/layout/AppLayout";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { RequireModule } from "@/components/auth/RequireModule";
 import { useConfig } from "@/store/config";
@@ -24,6 +23,10 @@ import { useCollectes } from "@/store/collectes";
 import { cheminAutoriseClient } from "@/components/layout/sidebar/navigation";
 import { Button } from "@/components/ui/button";
 
+// Coque authentifiée (Sommaire, en-tête, visite guidée) : chargée après la connexion, pas sur l'écran de connexion.
+const AppLayout = lazy(() =>
+  import("@/components/layout/AppLayout").then((m) => ({ default: m.AppLayout })),
+);
 const ActivationPage = lazy(() =>
   import("@/pages/ActivationPage").then((m) => ({ default: m.ActivationPage })),
 );
@@ -347,7 +350,9 @@ export default function App() {
             <Route
               element={
                 <DataBoundary>
-                  <AppLayout />
+                  <Suspense fallback={<FullScreenLoader label="Ouverture de l'espace…" />}>
+                    <AppLayout />
+                  </Suspense>
                 </DataBoundary>
               }
             >

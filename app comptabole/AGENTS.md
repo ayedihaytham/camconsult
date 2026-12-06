@@ -26,7 +26,9 @@ Backend: Node.js, Express 4, PostgreSQL (`pg`) and REST endpoints under `/api`.
 - Domain types: `src/types/index.ts`
 - API client: `src/lib/api.ts`
 - Layout: `src/components/layout/AppLayout.tsx`
-- Sidebar/navigation: `src/components/layout/sidebar/`
+- Navigation shell (Sommaire, in-page header, cartouche): `src/components/layout/shell/`
+- Navigation data/permissions/counters: `src/components/layout/sidebar/`
+- Theme tokens and palettes: `src/index.css`, `src/lib/theme.ts`
 - Shared table: `src/components/common/DataTable.tsx`
 - Collectes: `src/store/collectes.ts`
 - Balances/AFFECTAT: `src/store/balances.ts`
@@ -84,8 +86,10 @@ horizontal scrolling.
 
 ### Navigation
 
-Do not modify Sidebar or Topbar unless explicitly requested. Navigation data,
-permission filtering, active-route behavior and badges live in
+The sidebar and topbar were replaced (at the user's request, 2026-12) by the
+"Sommaire → plein écran" shell in `src/components/layout/shell/`. Do not
+redesign the shell unless explicitly requested. Navigation data, permission
+filtering, active-route behavior and badges still live in
 `src/components/layout/sidebar/`. Preserve the 1024 px mobile breakpoint.
 
 ### Performance
@@ -96,7 +100,7 @@ single-domain fetches.
 
 ## Dashboard
 
-The final Dashboard is documented in `../docs/dashboard.md`. Its derived view
+The final Dashboard is documented in `docs/dashboard.md`. Its derived view
 model is centralized in `src/lib/dashboard/dashboardData.ts`; keep derivation out
 of page JSX and test pure rule changes there.
 
@@ -104,15 +108,16 @@ of page JSX and test pure rule changes there.
 
 Use `usePermissions()` for client visibility and behavior. Respect `isAdmin`,
 `can()`, `societeIds`, `canSeeSociete()`, `poste`, `lectureSeule` and
-`isCollaborateur`. See `../docs/permissions.md` before changing scoped behavior.
+`isCollaborateur`. See `docs/permissions.md` before changing scoped behavior.
 
 ## UI
 
 - UI copy remains French unless the feature intentionally differs.
 - Reuse existing shadcn and CamConsult shared components.
-- Use semantic tokens rather than ad-hoc colors.
+- Use semantic tokens rather than ad-hoc colors; every palette in
+  `src/lib/theme.ts` must stay legible (see `docs/direction-artistique.md`).
 - Keep the compact spacing and full-width/min-width rules in
-  `../docs/design-system.md`.
+  `docs/design-system.md`.
 - Keep business derivation in hooks or pure library functions, not dense JSX.
 
 ## State and API

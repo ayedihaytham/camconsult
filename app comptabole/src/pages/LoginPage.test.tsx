@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { getToken } from "@/lib/api";
 import { useAuth } from "@/store/auth";
 import { LoginPage } from "./LoginPage";
+import { violationsAxe } from "@/test/axe";
 
 const reponse = (status: number, corps: unknown) => new Response(JSON.stringify(corps), { status, headers: { "Content-Type": "application/json" } });
 const SESSION = { role: "admin", poste: null, employeId: null, nom: "Admin", fonction: "", initiales: "A", cabinetNom: "C", permissions: {}, societeIds: null };
@@ -150,5 +151,12 @@ describe("page de connexion : validation automatique du code", () => {
     saisir("Code de vérification", "654321");
     expect(await screen.findByText("Tableau de bord")).toBeTruthy();
     expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ ticket: "t", code: "654321" });
+  });
+});
+
+describe("page de connexion : accessibilité", () => {
+  it("aucune violation axe-core (WCAG A/AA hors contraste)", async () => {
+    afficher();
+    expect(await violationsAxe()).toEqual([]);
   });
 });

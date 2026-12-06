@@ -59,9 +59,9 @@ function ZoneDepot({ tiroir, actif, onFichiers, onParcourir }: { tiroir: string;
       }}
       className={cn("struct-depot", actif && "is-actif")}
     >
-      <Upload className="size-4 shrink-0 text-[#B8862F]" aria-hidden="true" />
+      <Upload className="size-4 shrink-0 text-accent-ink" aria-hidden="true" />
       <span className="min-w-0" contentEditable={false}>
-        <b className="font-semibold text-[#0D2142]">Glissez des fichiers ici</b>, cliquez pour parcourir, ou collez avec <kbd>Ctrl</kbd> + <kbd>V</kbd>.
+        <b className="font-semibold text-primary">Glissez des fichiers ici</b>, cliquez pour parcourir, ou collez avec <kbd>Ctrl</kbd> + <kbd>V</kbd>.
       </span>
       <span className="struct-depot__parcourir" contentEditable={false} aria-hidden="true">Parcourir →</span>
     </div>
@@ -152,8 +152,8 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
     setSousId(null);
   }
 
-  const boutonClair = "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12.5px] font-semibold text-[#0D2142] transition-colors hover:border-[#CBD5E1] hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0";
-  const enTete = "px-4 py-2.5 text-left text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#64748B]";
+  const boutonClair = "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-white px-3 text-[12.5px] font-semibold text-primary transition-colors hover:border-input hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0";
+  const enTete = "px-4 py-2.5 text-left text-[10.5px] font-bold uppercase tracking-[0.08em] text-muted-foreground";
 
   return (
     <div
@@ -211,7 +211,7 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
           </div>
           {onAddFolder && armoireVisible && (
             <button type="button" onClick={() => onAddFolder(armoireVisible.annuel)} className={cn(boutonClair, "ml-auto")}>
-              <Plus className="text-[#B8862F]" aria-hidden="true" /> Nouveau tiroir
+              <Plus className="text-accent-ink" aria-hidden="true" /> Nouveau tiroir
             </button>
           )}
         </div>
@@ -228,25 +228,25 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
             <div className="struct-armoire__gauche">
               <div className="struct-armoire-carte">
                 <p className="flex items-center justify-between gap-2">
-                  <span className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#64748B]">Armoire active</span>
-                  {(anneeDuLibelle(annuel.libelle) ?? annee) !== null && <span className="text-[11.5px] font-semibold text-[#B8862F]">Exercice {anneeDuLibelle(annuel.libelle) ?? annee}</span>}
+                  <span className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Armoire active</span>
+                  {(anneeDuLibelle(annuel.libelle) ?? annee) !== null && <span className="text-[11.5px] font-semibold text-accent-ink">Exercice {anneeDuLibelle(annuel.libelle) ?? annee}</span>}
                 </p>
-                <h2 className="mt-1.5 flex min-w-0 items-center gap-2 text-[16px] font-bold leading-tight text-[#0D2142]" title={annuel.libelle}>
-                  <Folder className="size-4 shrink-0 text-[#B8862F]" aria-hidden="true" />
+                <h2 className="mt-1.5 flex min-w-0 items-center gap-2 text-[16px] font-bold leading-tight text-primary" title={annuel.libelle}>
+                  <Folder className="size-4 shrink-0 text-accent-ink" aria-hidden="true" />
                   <span className="truncate">{annuel.libelle}</span>
                 </h2>
                 <p className="mt-2 flex items-center justify-between gap-2 text-[12px]">
-                  <span className="text-[#64748B]">{remplis}/{tiroirs.length} tiroirs remplis</span>
-                  <b className="font-semibold text-[#0D2142]">{pluriel(total, "fichier")}</b>
+                  <span className="text-muted-foreground">{remplis}/{tiroirs.length} tiroirs remplis</span>
+                  <b className="font-semibold text-primary">{pluriel(total, "fichier")}</b>
                 </p>
                 <i className="struct-armoire-carte__jauge" aria-hidden="true"><b style={{ width: `${tiroirs.length ? Math.round((remplis / tiroirs.length) * 100) : 0}%` }} /></i>
               </div>
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
-                <Input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Filtrer un tiroir ou un document…" aria-label="Chercher un tiroir ou fichier" className="h-9 rounded-xl border-[#E2E8F0] bg-white pl-9 text-[12.5px] shadow-none" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-faint" aria-hidden="true" />
+                <Input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Filtrer un tiroir ou un document…" aria-label="Chercher un tiroir ou fichier" className="h-9 rounded-xl border-border bg-white pl-9 text-[12.5px] shadow-none" />
               </div>
-              <p className="flex items-center justify-between px-1 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#64748B]">
-                Tiroirs de classement <span className="font-semibold tabular-nums text-[#94A3B8]">{tiroirs.length}</span>
+              <p className="flex items-center justify-between px-1 text-[10.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
+                Tiroirs de classement <span className="font-semibold tabular-nums text-faint">{tiroirs.length}</span>
               </p>
               {tiroirs.length === 0 ? (
                 <p className="py-4 text-sm text-muted-foreground">Aucun tiroir : ajoutez des dossiers à ce dossier d'année.</p>
@@ -314,7 +314,7 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
                   const visibles = liste.slice(debut, debut + PAGE);
                   const triable = (cle: Tri["cle"], titre: string, classe = "") => (
                     <th aria-sort={tri.cle === cle ? (tri.sens === 1 ? "ascending" : "descending") : "none"} className={cn(enTete, classe)}>
-                      <button type="button" onClick={() => setTri((t) => (t.cle === cle ? { cle, sens: t.sens === 1 ? -1 : 1 } : { cle, sens: cle === "nom" ? 1 : -1 }))} className="inline-flex items-center gap-1 uppercase tracking-[0.08em] hover:text-[#0D2142] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <button type="button" onClick={() => setTri((t) => (t.cle === cle ? { cle, sens: t.sens === 1 ? -1 : 1 } : { cle, sens: cle === "nom" ? 1 : -1 }))} className="inline-flex items-center gap-1 uppercase tracking-[0.08em] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         {titre}
                         {tri.cle === cle && <span aria-hidden="true">{tri.sens === 1 ? "▴" : "▾"}</span>}
                       </button>
@@ -348,11 +348,11 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
                         <span className="struct-tiroir-tete__icone" aria-hidden="true"><FolderOpen /></span>
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <h3 className="min-w-0 truncate text-[18px] font-bold leading-tight tracking-[-0.01em] text-[#0D2142]">Tiroir {dossier.libelle}</h3>
+                            <h3 className="min-w-0 truncate text-[18px] font-bold leading-tight tracking-[-0.01em] text-primary">Tiroir {dossier.libelle}</h3>
                             <span className="struct-pastille struct-pastille--sigle" aria-hidden="true">{sigleTiroir(dossier.libelle)}</span>
                             <span className="struct-pastille">{pluriel(fichiers.length, "fichier")}</span>
                           </div>
-                          {dossier.description && <p className="mt-1 text-[12.5px] text-[#475569]">{dossier.description}</p>}
+                          {dossier.description && <p className="mt-1 text-[12.5px] text-foreground-soft">{dossier.description}</p>}
                           <p className="struct-tiroir-tete__meta">
                             <span>{annuel.libelle}</span>
                             {fichiers.length > 0 && <span>Dernier dépôt le {formatDate(fichiers[0].fichier.majLe)}</span>}
@@ -361,14 +361,14 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
                         </div>
                         <div className="struct-tiroir-tete__actions">
                           {onDeposer && (
-                            <button type="button" aria-label={`Déposer dans ${dossier.libelle}`} onClick={() => onDeposer(dossier)} className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0D2142] px-3 text-[12.5px] font-semibold text-white shadow-[0_6px_14px_-8px_rgba(13,33,66,0.6)] transition-colors hover:bg-[#16305A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5">
+                            <button type="button" aria-label={`Déposer dans ${dossier.libelle}`} onClick={() => onDeposer(dossier)} className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3 text-[12.5px] font-semibold text-white shadow-[0_6px_14px_-8px_rgba(13,33,66,0.6)] transition-colors hover:bg-[#16305A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5">
                               <Upload aria-hidden="true" /> Déposer un fichier
                             </button>
                           )}
                           <span className="struct-groupe-btn">
                             {onAddFolder && (
                               <button type="button" onClick={() => onAddFolder(dossier)} aria-label={`Nouveau sous-dossier dans ${dossier.libelle}`}>
-                                <FolderPlus className="text-[#B8862F]" aria-hidden="true" /> Sous-dossier
+                                <FolderPlus className="text-accent-ink" aria-hidden="true" /> Sous-dossier
                               </button>
                             )}
                             <button type="button" onClick={() => onOpenNode(dossier)}>
@@ -405,11 +405,11 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
                           {q !== "" ? "Aucun fichier ne correspond à la recherche." : `Ce tiroir est vide${sousActif ? " pour ce dossier" : ""}.${onDeposer ? " Déposez un fichier pour commencer le classement." : ""}`}
                         </p>
                       ) : (
-                        <div className="mt-3 overflow-hidden rounded-xl border border-[#E6EBF1]">
+                        <div className="mt-3 overflow-hidden rounded-xl border border-border">
                           <div className="overflow-x-auto">
                             <table className="w-full border-collapse text-[13px]">
                               <thead>
-                                <tr className="border-b border-[#EEF2F6] bg-[#F8FAFC]">
+                                <tr className="border-b border-secondary bg-muted">
                                   {triable("nom", "Nom du document")}
                                   <th className={cn(enTete, "hidden md:table-cell")}>Sous-dossier</th>
                                   <th className={cn(enTete, "hidden text-right sm:table-cell")}>Taille</th>
@@ -422,11 +422,11 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
                                   const nom = (
                                     <span className="flex min-w-0 items-center gap-2.5">
                                       <span aria-hidden="true" className="struct-format">{(fichier.format ?? "").slice(0, 4) || "—"}</span>
-                                      <span className="min-w-0 truncate font-semibold text-[#0D2142]" title={fichier.libelle}>{fichier.libelle}</span>
+                                      <span className="min-w-0 truncate font-semibold text-primary" title={fichier.libelle}>{fichier.libelle}</span>
                                     </span>
                                   );
                                   return (
-                                    <tr key={fichier.id} className="border-t border-[#EEF2F6] first:border-t-0 hover:bg-[#F8FAFC]">
+                                    <tr key={fichier.id} className="border-t border-secondary first:border-t-0 hover:bg-muted">
                                       <td className="max-w-0 px-4 py-2 sm:max-w-[28rem]">
                                         {onPreview ? (
                                           <button type="button" className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onPreview(fichier)} aria-label={`Aperçu de ${fichier.libelle}`}>{nom}</button>
@@ -434,27 +434,27 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
                                           nom
                                         )}
                                       </td>
-                                      <td className="hidden max-w-[14rem] truncate px-4 py-2 text-[#64748B] md:table-cell" title={sous?.libelle}>
+                                      <td className="hidden max-w-[14rem] truncate px-4 py-2 text-muted-foreground md:table-cell" title={sous?.libelle}>
                                         {sous ? (
-                                          <span className="inline-flex max-w-full items-center gap-1.5"><Folder className="size-3.5 shrink-0 text-[#94A3B8]" aria-hidden="true" /><span className="truncate">{sous.libelle}</span></span>
+                                          <span className="inline-flex max-w-full items-center gap-1.5"><Folder className="size-3.5 shrink-0 text-faint" aria-hidden="true" /><span className="truncate">{sous.libelle}</span></span>
                                         ) : (
-                                          <span className="text-[#94A3B8]">—</span>
+                                          <span className="text-faint">—</span>
                                         )}
                                       </td>
-                                      <td className="hidden whitespace-nowrap px-4 py-2 text-right tabular-nums text-[#334155] sm:table-cell">{fichier.taille ?? "—"}</td>
-                                      <td className="whitespace-nowrap px-4 py-2 tabular-nums text-[#334155]">{formatDate(fichier.majLe)}</td>
+                                      <td className="hidden whitespace-nowrap px-4 py-2 text-right tabular-nums text-foreground-soft sm:table-cell">{fichier.taille ?? "—"}</td>
+                                      <td className="whitespace-nowrap px-4 py-2 tabular-nums text-foreground-soft">{formatDate(fichier.majLe)}</td>
                                       <td className="whitespace-nowrap px-3 py-1.5">
                                         <span className="flex items-center justify-end gap-1">
                                           {onPreview && (
-                                            <button type="button" onClick={() => onPreview(fichier)} aria-label={`Ouvrir l'aperçu de ${fichier.libelle}`} className="mr-1 inline-flex h-7 items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-2.5 text-[12px] font-semibold text-[#0D2142] transition-colors hover:border-[#CBD5E1] hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                                              <Eye className="size-3.5 text-[#B8862F]" aria-hidden="true" /> Aperçu
+                                            <button type="button" onClick={() => onPreview(fichier)} aria-label={`Ouvrir l'aperçu de ${fichier.libelle}`} className="mr-1 inline-flex h-7 items-center gap-1 rounded-md border border-border bg-white px-2.5 text-[12px] font-semibold text-primary transition-colors hover:border-input hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                              <Eye className="size-3.5 text-accent-ink" aria-hidden="true" /> Aperçu
                                             </button>
                                           )}
-                                          <button type="button" onClick={() => telecharger(fichier)} aria-label={`Télécharger ${fichier.libelle}`} title="Télécharger" className="grid size-7 place-items-center rounded-md text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#0D2142] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                          <button type="button" onClick={() => telecharger(fichier)} aria-label={`Télécharger ${fichier.libelle}`} title="Télécharger" className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                             <Download className="size-3.5" aria-hidden="true" />
                                           </button>
                                           {onDelete && (
-                                            <button type="button" onClick={() => onDelete(fichier)} aria-label={`Supprimer ${fichier.libelle}`} title="Supprimer" className="grid size-7 place-items-center rounded-md text-[#94A3B8] transition-colors hover:bg-[#FEF2F2] hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                            <button type="button" onClick={() => onDelete(fichier)} aria-label={`Supprimer ${fichier.libelle}`} title="Supprimer" className="grid size-7 place-items-center rounded-md text-faint transition-colors hover:bg-destructive/5 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                               <Trash2 className="size-3.5" aria-hidden="true" />
                                             </button>
                                           )}
@@ -466,7 +466,7 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
                               </tbody>
                             </table>
                           </div>
-                          <div className="flex flex-wrap items-center gap-3 border-t border-[#EEF2F6] px-4 py-2 text-xs text-muted-foreground">
+                          <div className="flex flex-wrap items-center gap-3 border-t border-secondary px-4 py-2 text-xs text-muted-foreground">
                             <span aria-live="polite">{debut + 1}–{Math.min(debut + PAGE, liste.length)} sur {liste.length}</span>
                             {liste.length > PAGE && (
                               <span className="flex items-center gap-1.5">

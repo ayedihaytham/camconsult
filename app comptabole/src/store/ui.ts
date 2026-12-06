@@ -1,12 +1,16 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { safeLocalStorage } from "@/lib/safeStorage";
+import { enregistrerTheme, lireTheme, type ThemeId } from "@/lib/theme";
 
 interface UiState {
-  /** Rail replié en icônes seules (desktop) — état persisté. */
-  collapsed: boolean;
-  setCollapsed: (v: boolean) => void;
-  toggleCollapsed: () => void;
+  /** Sommaire plein écran (liste de tous les modules) ouvert : jamais persisté. */
+  sommaireOpen: boolean;
+  setSommaireOpen: (v: boolean) => void;
+
+  /** Palette de couleurs de l'interface (stockée à part, voir src/lib/theme.ts). */
+  theme: ThemeId;
+  setTheme: (id: ThemeId) => void;
 
   /** « Aller à… » (Ctrl K) ouvert : jamais persisté. */
   paletteOpen: boolean;
@@ -29,9 +33,14 @@ interface UiState {
 export const useUi = create<UiState>()(
   persist(
     (set, get) => ({
-      collapsed: false,
-      setCollapsed: (v) => set({ collapsed: v }),
-      toggleCollapsed: () => set({ collapsed: !get().collapsed }),
+      sommaireOpen: false,
+      setSommaireOpen: (v) => set({ sommaireOpen: v }),
+
+      theme: typeof window === "undefined" ? "registre" : lireTheme(),
+      setTheme: (id) => {
+        enregistrerTheme(id);
+        set({ theme: id });
+      },
 
       paletteOpen: false,
       setPaletteOpen: (v) => set({ paletteOpen: v }),
@@ -56,7 +65,8 @@ export const useUi = create<UiState>()(
     {
       name: "cabinet-ui",
       storage: createJSONStorage(() => safeLocalStorage),
-      partialize: (s) => ({ collapsed: s.collapsed }),
+      // Rien d'autre à garder entre deux visites (la palette a sa propre clé).
+      partialize: () => ({}),
     },
   ),
 );

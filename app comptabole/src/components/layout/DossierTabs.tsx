@@ -168,7 +168,7 @@ export function DossierTabs() {
                       title={s.raisonSociale}
                       className={cn("group gap-3 rounded-xl px-2.5 py-2 text-sm", actif && "bg-accent/15 font-semibold text-primary")}
                     >
-                      <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", actif ? "bg-accent" : "bg-[#7a8ca0]")} />
+                      <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", actif ? "bg-accent" : "bg-muted-foreground")} />
                       <span className="min-w-0 flex-1 truncate">{s.raisonSociale}</span>
                       {actif && <Check className="size-4 shrink-0 text-accent" aria-hidden="true" />}
                       <button

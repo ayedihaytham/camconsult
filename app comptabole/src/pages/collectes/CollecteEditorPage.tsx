@@ -587,7 +587,7 @@ export function CollecteEditorPage() {
               <button
                 type="button"
                 onClick={() => requestTab("__confirm_valide__")}
-                className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-[#34D399]/45 bg-[#10B981]/[0.14] px-3.5 text-[13.5px] font-bold text-white transition-colors hover:bg-[#10B981]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399]"
+                className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-[#34D399]/45 bg-success/[0.14] px-3.5 text-[13.5px] font-bold text-white transition-colors hover:bg-success/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399]"
               >
                 <CheckCheck className="size-4 text-[#6EE7B7]" aria-hidden="true" /> Valider la collecte
               </button>
@@ -709,7 +709,7 @@ export function CollecteEditorPage() {
 
       <ApercuExportDialog />
       <Tabs value={tab} onValueChange={requestTab}>
-        <div className="mt-4 min-w-0 overflow-clip rounded-2xl border border-[#E6EBF1] bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
+        <div className="mt-4 min-w-0 overflow-clip rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
           <CollecteWorkNavigation
             collecte={collecte}
             active={tab}
@@ -727,8 +727,8 @@ export function CollecteEditorPage() {
           <main data-tour="collecte-content" className="min-w-0">
             {isClient && collecte.consigne && (
               <div className="px-4 pt-5 lg:px-6">
-                <div role="note" aria-label="Consigne du cabinet" className="rounded-xl border border-[#E9C46A] bg-[#FFF8E6] px-4 py-3 text-[13.5px] text-[#5B4210]">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#B8862F]">Consigne du cabinet</p>
+                <div role="note" aria-label="Consigne du cabinet" className="rounded-xl border border-accent bg-accent/10 px-4 py-3 text-[13.5px] text-[#5B4210]">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-accent-ink">Consigne du cabinet</p>
                   <p className="mt-1 whitespace-pre-wrap">{collecte.consigne}</p>
                 </div>
               </div>
@@ -736,7 +736,7 @@ export function CollecteEditorPage() {
             {!isClient && enRetardCollecte && (
               <div className="px-4 pt-5 lg:px-6">
                 <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#FBCFD8] bg-[#FFF1F3] px-4 py-2.5 text-[13px] text-[#9F1239]">
-                  <AlertTriangle className="size-4 shrink-0 text-[#E11D48]" aria-hidden="true" />
+                  <AlertTriangle className="size-4 shrink-0 text-destructive" aria-hidden="true" />
                   <p className="min-w-0 flex-1">
                     <b className="font-bold">Collecte en retard (Retard de {joursRetard} j)</b>
                     {" — "}
@@ -752,7 +752,7 @@ export function CollecteEditorPage() {
                         setRelancing(true);
                         void relanceNow(id).then(() => toast.success("Relance envoyée au client")).catch(() => {}).finally(() => setRelancing(false));
                       }}
-                      className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#FBA4B4] bg-white px-3 text-[12.5px] font-bold text-[#BE123C] transition-colors hover:bg-[#FFF5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48] disabled:opacity-60"
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#FBA4B4] bg-white px-3 text-[12.5px] font-bold text-destructive transition-colors hover:bg-[#FFF5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive disabled:opacity-60"
                     >
                       <Send className="size-3.5" aria-hidden="true" /> {relancing ? "Envoi…" : "Relancer le client"}
                     </button>
@@ -780,7 +780,7 @@ export function CollecteEditorPage() {
                         setRelancing(true);
                         void relanceNow(id).then(() => toast.success("Relance envoyée au client")).catch(() => {}).finally(() => setRelancing(false));
                       }}
-                      className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E9C46A] bg-[#FFF8E6] px-3 text-[12.5px] font-semibold text-[#0D2142] transition-colors hover:bg-[#FFF1D0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 [&_svg]:size-4 [&_svg]:text-[#B8862F]"
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent bg-accent/10 px-3 text-[12.5px] font-semibold text-primary transition-colors hover:bg-[#FFF1D0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 [&_svg]:size-4 [&_svg]:text-accent-ink"
                     >
                       <Send aria-hidden="true" /> {relancing ? "Envoi…" : "Relancer le client"}
                     </button>
@@ -818,7 +818,7 @@ export function CollecteEditorPage() {
                     : undefined
                 }
                 noticeAction={archivee && canManageCollaborateurs ? (
-                  <button type="button" onClick={() => requestTab("__confirm_reopen__")} className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E9C46A] bg-white px-3 text-[12.5px] font-bold text-[#8A5A12] transition-colors hover:bg-[#FFF8E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <button type="button" onClick={() => requestTab("__confirm_reopen__")} className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent bg-white px-3 text-[12.5px] font-bold text-[#8A5A12] transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <ArchiveRestore className="size-4" aria-hidden="true" /> Désarchiver pour modifier
                   </button>
                 ) : undefined}
@@ -846,9 +846,9 @@ export function CollecteEditorPage() {
                     <button
                       type="button"
                       onClick={() => setFichiersOpen(true)}
-                      className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12.5px] font-semibold text-[#0D2142] shadow-[0_1px_2px_rgba(13,33,66,0.05)] transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-white px-3 text-[12.5px] font-semibold text-primary shadow-[0_1px_2px_rgba(13,33,66,0.05)] transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <UploadCloud className="size-3.5 text-[#B8862F]" aria-hidden="true" /> Ajouter des pièces
+                      <UploadCloud className="size-3.5 text-accent-ink" aria-hidden="true" /> Ajouter des pièces
                     </button>
                   )
                 }
@@ -900,11 +900,11 @@ export function CollecteEditorPage() {
                 <TabsContent key={key} value={key} className="m-0">
                   <div className="space-y-4 px-4 pb-5 pt-5 lg:px-6">
                     {archivee && !isClient && (
-                      <div role="note" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#F3D98B] bg-[#FFFBEB] px-4 py-2.5 text-[13px] text-[#7A4A0E]">
-                        <Lock className="size-[18px] shrink-0 text-[#D97706]" aria-hidden="true" />
+                      <div role="note" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#F3D98B] bg-accent/10 px-4 py-2.5 text-[13px] text-[#7A4A0E]">
+                        <Lock className="size-[18px] shrink-0 text-warning" aria-hidden="true" />
                         <p className="min-w-0 flex-1">Collecte archivée : les lignes sont en lecture seule jusqu'au désarchivage.</p>
                         {canManageCollaborateurs && (
-                          <button type="button" onClick={() => requestTab("__confirm_reopen__")} className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E9C46A] bg-white px-3 text-[12.5px] font-bold text-[#8A5A12] transition-colors hover:bg-[#FFF8E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                          <button type="button" onClick={() => requestTab("__confirm_reopen__")} className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent bg-white px-3 text-[12.5px] font-bold text-[#8A5A12] transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                             <ArchiveRestore className="size-4" aria-hidden="true" /> Désarchiver pour modifier
                           </button>
                         )}
@@ -921,7 +921,7 @@ export function CollecteEditorPage() {
                       devise={symboleDevise}
                       retour={isClient ? undefined : { libelle: `Checklist (${rows.length})`, onClick: () => requestTab("checklist") }}
                     />
-                    {isClient && def.aide && <p className="text-[12.5px] text-[#64748B]">{def.aide}</p>}
+                    {isClient && def.aide && <p className="text-[12.5px] text-muted-foreground">{def.aide}</p>}
 
                     {retainedDraft && tab === key && (
                       <p role="status" className="border-b border-warning/25 px-2 py-2 text-sm text-foreground">La demande a changé pendant votre saisie. Vos modifications restent affichées : enregistrez-les avant de quitter.</p>
@@ -1089,7 +1089,7 @@ export function CollecteEditorPage() {
                           onClick={() => setFiltreJournal(filtre.cle)}
                           className={cn(
                             "inline-flex h-8 items-center rounded-lg border px-3 text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                            filtreJournal === filtre.cle ? "border-[#0D2142] bg-[#0D2142] text-white" : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#CBD5E1]",
+                            filtreJournal === filtre.cle ? "border-primary bg-primary text-white" : "border-border bg-white text-foreground-soft hover:border-input",
                           )}
                         >
                           {filtre.libelle}
@@ -1132,16 +1132,16 @@ export function CollecteEditorPage() {
                   <div className="px-4 pb-5 pt-3 lg:px-6">
                     {groupeParJour(journal.filter((entry) => FILTRES_JOURNAL.find((x) => x.cle === filtreJournal)!.test(entry))).map((jour) => (
                       <section key={jour.cle} aria-label={jour.libelle} className="mb-5 last:mb-0">
-                        <h3 className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#94A3B8]">{jour.libelle}</h3>
+                        <h3 className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-faint">{jour.libelle}</h3>
                         <ol className="space-y-4">
                           {jour.entrees.map((entry) => {
                             const [titre, ...suite] = entry.label.split(" — ");
                             return (
                               <li key={entry.id} className="relative pl-6">
-                                <span aria-hidden="true" className={cn("absolute left-0 top-[4px] size-[11px] rounded-full border-2 bg-white", /valid/i.test(entry.label) ? "border-[#10B981]" : tonJournal(entry.label))} />
-                                <p className="text-[14px] font-semibold text-[#0D2142]">{titre}</p>
-                                {suite.length > 0 && <p className="mt-0.5 text-[13px] text-[#334155]">{suite.join(" — ")}</p>}
-                                <p className="mt-0.5 text-[12px] text-[#94A3B8]">
+                                <span aria-hidden="true" className={cn("absolute left-0 top-[4px] size-[11px] rounded-full border-2 bg-white", /valid/i.test(entry.label) ? "border-success" : tonJournal(entry.label))} />
+                                <p className="text-[14px] font-semibold text-primary">{titre}</p>
+                                {suite.length > 0 && <p className="mt-0.5 text-[13px] text-foreground-soft">{suite.join(" — ")}</p>}
+                                <p className="mt-0.5 text-[12px] text-faint">
                                   {entry.actor} · le {formatDate(entry.at)} à {new Date(entry.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
                                 </p>
                               </li>
@@ -1151,7 +1151,7 @@ export function CollecteEditorPage() {
                       </section>
                     ))}
                     {journal.filter((entry) => FILTRES_JOURNAL.find((x) => x.cle === filtreJournal)!.test(entry)).length === 0 && (
-                      <p className="text-[14px] text-[#64748B]">Aucune action de ce type pour cette collecte.</p>
+                      <p className="text-[14px] text-muted-foreground">Aucune action de ce type pour cette collecte.</p>
                     )}
                   </div>
                 )}
@@ -1317,7 +1317,7 @@ const FILTRES_JOURNAL = [
 ] as const;
 
 function tonJournal(label: string): string {
-  if (/renvoy/i.test(label)) return "border-[#A8402B]";
+  if (/renvoy/i.test(label)) return "border-destructive";
   if (/transmis/i.test(label)) return "border-accent";
   return "border-primary";
 }
@@ -1352,9 +1352,9 @@ function SectionHeader({
   return (
     <div className="flex flex-wrap items-start gap-3 bg-card px-4 pb-1 pt-5 lg:px-6">
       <div className="min-w-0 flex-1">
-        <h2 className="text-[19px] font-bold leading-tight tracking-[-0.02em] text-[#0D2142]">{title}</h2>
+        <h2 className="text-[19px] font-bold leading-tight tracking-[-0.02em] text-primary">{title}</h2>
         {description && (
-          <p className="mt-0.5 max-w-3xl text-[13px] leading-snug text-[#64748B]">{description}</p>
+          <p className="mt-0.5 max-w-3xl text-[13px] leading-snug text-muted-foreground">{description}</p>
         )}
       </div>
       {action}
@@ -1370,11 +1370,11 @@ function totalEntete(def: TabDef, lignes: CollecteFull["lignes"], total: number 
 }
 
 const PASTILLE_TABLEAU: Record<SectionStatut, { classe: string; point: string }> = {
-  brouillon: { classe: "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]", point: "bg-[#94A3B8]" },
-  transmis: { classe: "border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1]", point: "bg-[#0EA5E9]" },
-  a_corriger: { classe: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]", point: "bg-[#F59E0B]" },
-  valide: { classe: "border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]", point: "bg-[#10B981]" },
-  archive: { classe: "border-[#E2E8F0] bg-[#F1F5F9] text-[#64748B]", point: "bg-[#94A3B8]" },
+  brouillon: { classe: "border-border bg-muted text-foreground-soft", point: "bg-faint" },
+  transmis: { classe: "border-[#BAE6FD] bg-[#F0F9FF] text-info", point: "bg-info" },
+  a_corriger: { classe: "border-warning/25 bg-accent/10 text-warning", point: "bg-accent" },
+  valide: { classe: "border-[#A7F3D0] bg-success/10 text-success", point: "bg-success" },
+  archive: { classe: "border-border bg-muted text-muted-foreground", point: "bg-faint" },
 };
 
 /** En-tête d'un tableau (maquette) : sigle, retour à la checklist et famille, titre avec son état et sa mise à jour ; lignes et total à droite. */
@@ -1391,8 +1391,8 @@ function EnteteTableau({ sigle, famille, titre, statut, majLe, nbLignes, total, 
 }) {
   const pastille = PASTILLE_TABLEAU[statut];
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-[#E6EBF1] bg-card px-5 py-4 shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
-      <span aria-hidden="true" className="grid size-[52px] shrink-0 place-items-center rounded-xl bg-[#0D2142] text-[13px] font-bold tracking-wide text-accent">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-border bg-card px-5 py-4 shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
+      <span aria-hidden="true" className="grid size-[52px] shrink-0 place-items-center rounded-xl bg-primary text-[13px] font-bold tracking-wide text-accent">
         {sigle}
       </span>
       <div className="min-w-0 flex-1">
@@ -1402,34 +1402,34 @@ function EnteteTableau({ sigle, famille, titre, statut, majLe, nbLignes, total, 
               <button
                 type="button"
                 onClick={retour.onClick}
-                className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[13px] font-semibold text-[#0D2142] transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 text-[13px] font-semibold text-primary transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <ArrowLeft className="size-3.5" aria-hidden="true" /> {retour.libelle}
               </button>
-              <span className="text-[#CBD5E1]" aria-hidden="true">/</span>
+              <span className="text-input" aria-hidden="true">/</span>
             </>
           )}
-          <span className="font-bold uppercase tracking-[0.1em] text-[#94A3B8]">{famille}</span>
+          <span className="font-bold uppercase tracking-[0.1em] text-faint">{famille}</span>
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0D2142]">{titre}</h2>
+          <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-primary">{titre}</h2>
           <span className={cn("inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[13px] font-semibold", pastille.classe)}>
             <span aria-hidden="true" className={cn("size-1.5 rounded-full", pastille.point)} />
             {SECTION_STATUT_LABELS[statut]}
           </span>
-          <span className="text-[13px] text-[#94A3B8]">· Màj {formatDate(majLe)}</span>
+          <span className="text-[13px] text-faint">· Màj {formatDate(majLe)}</span>
         </div>
       </div>
-      <dl className="ml-auto flex shrink-0 divide-x divide-[#EEF2F6] rounded-xl border border-[#E6EBF1] bg-white">
+      <dl className="ml-auto flex shrink-0 divide-x divide-secondary rounded-xl border border-border bg-white">
         <div className="px-5 py-2.5 text-center">
-          <dt className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#94A3B8]">Lignes</dt>
-          <dd className="mt-1 text-[18px] font-bold tabular-nums text-[#0D2142]">{nbLignes}</dd>
+          <dt className="text-[11px] font-bold uppercase tracking-[0.1em] text-faint">Lignes</dt>
+          <dd className="mt-1 text-[18px] font-bold tabular-nums text-primary">{nbLignes}</dd>
         </div>
         <div className="px-5 py-2.5 text-right">
-          <dt className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#94A3B8]">Total tableau</dt>
-          <dd className="mt-1 whitespace-nowrap text-[18px] font-bold tabular-nums text-[#0D2142]">
+          <dt className="text-[11px] font-bold uppercase tracking-[0.1em] text-faint">Total tableau</dt>
+          <dd className="mt-1 whitespace-nowrap text-[18px] font-bold tabular-nums text-primary">
             {total == null ? "—" : total.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
-            <span className="ml-1 text-[11px] font-bold uppercase text-[#64748B]">{devise}</span>
+            <span className="ml-1 text-[11px] font-bold uppercase text-muted-foreground">{devise}</span>
           </dd>
         </div>
       </dl>
@@ -1454,13 +1454,13 @@ function DocumentsDuTableau({
   const champ = useRef<HTMLInputElement>(null);
   const [cible, setCible] = useState<CollecteFull["fichiers"][number] | null>(null);
   const [envoi, setEnvoi] = useState(false);
-  const bouton = "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent px-3 text-[13.5px] font-semibold text-[#334155] transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 [&_svg]:size-4 [&_svg]:text-[#64748B]";
+  const bouton = "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent px-3 text-[13.5px] font-semibold text-foreground-soft transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 [&_svg]:size-4 [&_svg]:text-muted-foreground";
   const choisir = (fichier: CollecteFull["fichiers"][number] | null) => {
     setCible(fichier);
     champ.current?.click();
   };
   return (
-    <section aria-label="Pièces liées au tableau" className="divide-y divide-[#EEF2F6] rounded-2xl border border-[#E6EBF1] bg-card">
+    <section aria-label="Pièces liées au tableau" className="divide-y divide-secondary rounded-2xl border border-border bg-card">
       <input
         ref={champ}
         type="file"
@@ -1478,15 +1478,15 @@ function DocumentsDuTableau({
       />
       {fichiers.length === 0 ? (
         <div className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B]">
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-white text-muted-foreground">
             <FileText className="size-[18px]" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#94A3B8]">Pièce justificative liée</p>
-            <p className="text-[14px] text-[#64748B]">Aucune pièce jointe à ce tableau.</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-faint">Pièce justificative liée</p>
+            <p className="text-[14px] text-muted-foreground">Aucune pièce jointe à ce tableau.</p>
           </div>
           {onJoindre && (
-            <button type="button" className={cn(bouton, "h-9 border-[#E2E8F0] bg-white")} disabled={envoi} onClick={() => choisir(null)}>
+            <button type="button" className={cn(bouton, "h-9 border-border bg-white")} disabled={envoi} onClick={() => choisir(null)}>
               <Paperclip aria-hidden="true" /> {envoi ? "Envoi…" : "Joindre un fichier"}
             </button>
           )}
@@ -1494,21 +1494,21 @@ function DocumentsDuTableau({
       ) : (
         fichiers.map((fichier) => (
           <div key={fichier.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B]">
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-white text-muted-foreground">
               <FileText className="size-[18px]" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#94A3B8]">
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-[#10B981]" />
+              <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-faint">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
                 {fichier.onglet ? "Pièce justificative liée" : "Pièce de la collecte"}
-                {fichier.format && <span className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-px font-mono text-[10.5px] tracking-normal text-[#475569]">{fichier.format.toUpperCase()}</span>}
+                {fichier.format && <span className="rounded-md border border-border bg-muted px-1.5 py-px font-mono text-[10.5px] tracking-normal text-foreground-soft">{fichier.format.toUpperCase()}</span>}
               </p>
-              <p className="truncate text-[15px] font-semibold text-[#0D2142]" title={fichier.nom}>{fichier.nom}</p>
+              <p className="truncate text-[15px] font-semibold text-primary" title={fichier.nom}>{fichier.nom}</p>
             </div>
-            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#E6EBF1] bg-[#F8FAFC] p-1">
+            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-muted p-1">
               {fichier.dataUrl && (
                 <>
-                  <button type="button" className={cn(bouton, "border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(13,33,66,0.06)] [&_svg]:text-[#B8862F]")} onClick={() => onPreview(fichier)}>
+                  <button type="button" className={cn(bouton, "border-border bg-white shadow-[0_1px_2px_rgba(13,33,66,0.06)] [&_svg]:text-accent-ink")} onClick={() => onPreview(fichier)}>
                     <Eye aria-hidden="true" /> Aperçu
                   </button>
                   <button type="button" className={bouton} onClick={() => downloadDataUrl(fichier.dataUrl!, fichier.nom)}>
@@ -1546,14 +1546,14 @@ function ListeDocuments({
   const champ = useRef<HTMLInputElement>(null);
   const [cible, setCible] = useState<CollecteFull["fichiers"][number] | null>(null);
   const [envoi, setEnvoi] = useState(false);
-  const icone = "grid size-8 shrink-0 place-items-center rounded-lg text-[#94A3B8] transition-colors hover:bg-[#F1F5F9] hover:text-[#0D2142] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const icone = "grid size-8 shrink-0 place-items-center rounded-lg text-faint transition-colors hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
   if (fichiers.length === 0) {
     return (
-      <div className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-[#E6EBF1] bg-white px-4 py-3 lg:mx-6">
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#F3E3BF] bg-[#FFF8E6] text-[#B8862F]"><Paperclip className="size-[18px]" aria-hidden="true" /></span>
+      <div className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-border bg-white px-4 py-3 lg:mx-6">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#F3E3BF] bg-accent/10 text-accent-ink"><Paperclip className="size-[18px]" aria-hidden="true" /></span>
         <div>
-          <p className="text-[15px] font-semibold text-[#0D2142]">Aucun document déposé</p>
-          <p className="mt-0.5 text-[13.5px] text-[#64748B]">Ajoutez un scan ou un PDF en complément des tableaux chiffrés.</p>
+          <p className="text-[15px] font-semibold text-primary">Aucun document déposé</p>
+          <p className="mt-0.5 text-[13.5px] text-muted-foreground">Ajoutez un scan ou un PDF en complément des tableaux chiffrés.</p>
         </div>
       </div>
     );
@@ -1574,15 +1574,15 @@ function ListeDocuments({
           void onRemplacer(cible, file).catch(() => {}).finally(() => setEnvoi(false));
         }}
       />
-      <ul className="divide-y divide-[#EEF2F6] overflow-hidden rounded-2xl border border-[#E6EBF1] bg-white">
+      <ul className="divide-y divide-secondary overflow-hidden rounded-2xl border border-border bg-white">
         {fichiers.map((f) => (
           <li key={f.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg border border-[#F3E3BF] bg-[#FFF8E6] text-[#B8862F]">
+            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg border border-[#F3E3BF] bg-accent/10 text-accent-ink">
               <FileText className="size-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13.5px] font-semibold text-[#0D2142]" title={f.nom}>{f.nom}</p>
-              <p className="truncate text-[12px] text-[#64748B]" title={`${f.taille || "—"} · déposé par ${f.deposePar || "?"}`}>
+              <p className="truncate text-[13.5px] font-semibold text-primary" title={f.nom}>{f.nom}</p>
+              <p className="truncate text-[12px] text-muted-foreground" title={`${f.taille || "—"} · déposé par ${f.deposePar || "?"}`}>
                 {f.onglet ? `Lié au tableau « ${libelleTableau(f.onglet)} »` : "Pièce générale de la collecte"} · {formatDate(f.creeLe)}
               </p>
             </div>
@@ -1606,7 +1606,7 @@ function ListeDocuments({
                     champ.current?.click();
                   }}
                   aria-label={`Remplacer ${f.nom}`}
-                  className="mx-1 inline-flex h-8 items-center rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12.5px] font-semibold text-[#0D2142] transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                  className="mx-1 inline-flex h-8 items-center rounded-lg border border-border bg-white px-3 text-[12.5px] font-semibold text-primary transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
                 >
                   {envoi && cible?.id === f.id ? "Envoi…" : "Remplacer"}
                 </button>
@@ -1713,8 +1713,8 @@ function SectionExport({
   if (nav || toolbar) {
     // Barre d'un tableau : boutons texte sans cadre (maquette) ; barre des sections : boutons encadrés.
     const bouton = toolbar
-      ? "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium text-[#475569] transition-colors hover:bg-[#F1F5F9] hover:text-[#0D2142] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-[#64748B]"
-      : "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-card px-3 text-[12.5px] font-semibold text-[#0D2142] transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-[#B8862F]";
+      ? "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium text-foreground-soft transition-colors hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
+      : "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-card px-3 text-[12.5px] font-semibold text-primary transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-accent-ink";
     return (
       <>
         <button type="button" className={bouton} onClick={exportExcel}><Download aria-hidden="true" /> Excel</button>

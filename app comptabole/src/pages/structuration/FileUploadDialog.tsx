@@ -229,7 +229,7 @@ export function FileUploadDialog({
           </div>
 
           {avancement && (
-            <div className="min-w-0 space-y-2.5 rounded-lg border border-primary/10 bg-[#F7F9FC] p-3" role="status" aria-live="polite">
+            <div className="min-w-0 space-y-2.5 rounded-lg border border-primary/10 bg-muted p-3" role="status" aria-live="polite">
               <div className="flex items-baseline justify-between gap-2 text-sm">
                 <span className="font-semibold text-primary">
                   {avancement.phase === "lecture" ? "Lecture des fichiers…" : "Envoi en cours…"}
@@ -239,7 +239,7 @@ export function FileUploadDialog({
                 </span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-primary/10" role="progressbar" aria-valuemin={0} aria-valuemax={avancement.aLire} aria-valuenow={avancement.lus}>
-                <div className="h-full rounded-full bg-[#E8A93F] transition-[width] duration-300" style={{ width: `${avancement.aLire === 0 ? 0 : Math.round((avancement.lus / avancement.aLire) * 100)}%` }} />
+                <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${avancement.aLire === 0 ? 0 : Math.round((avancement.lus / avancement.aLire) * 100)}%` }} />
               </div>
               {avancement.phase === "lecture" && avancement.courant && <p className="truncate text-xs text-muted-foreground">Suivant : {avancement.courant}</p>}
               {avancement.phase === "envoi" && (

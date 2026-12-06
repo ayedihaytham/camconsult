@@ -95,7 +95,7 @@ export function SimulationPaiePage() {
               onClick={() => setSens(s.value)}
               className={cn(
                 "rounded-full border px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                actif ? "border-primary bg-primary text-primary-foreground" : "border-primary/20 bg-card text-primary hover:bg-[#F5F8FD]",
+                actif ? "border-primary bg-primary text-primary-foreground" : "border-primary/20 bg-card text-primary hover:bg-muted",
               )}
             >
               {s.titre}

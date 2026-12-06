@@ -304,7 +304,7 @@ export function FileTree({
               </button>
             )}
             <button type="button" onClick={() => onNavigate(null)} className={cn("struct-ariane__pas", !courant && "is-courant")}>
-              <Home aria-hidden="true" className="text-[#B8862F]" />
+              <Home aria-hidden="true" className="text-accent-ink" />
               {nomRacine}
             </button>
             {breadcrumb.map((n) => (

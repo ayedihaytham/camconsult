@@ -85,7 +85,7 @@ export function HonorairesRecapPage() {
         ]}
       />
 
-      <div className="mt-4 overflow-hidden rounded-2xl border border-[#E6EBF1] bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]" data-tour="honoraires-summary">
+      <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]" data-tour="honoraires-summary">
         <div className="hon-barre">
           <div className="hon-recherche">
             <span className="hon-recherche__icone" aria-hidden="true"><Search /></span>
@@ -103,8 +103,8 @@ export function HonorairesRecapPage() {
                   <ChevronDown aria-hidden="true" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent align="end" sideOffset={10} className="w-64 rounded-xl border-[#E6EBF1] p-0 shadow-[0_18px_40px_-18px_rgba(13,33,66,0.32)]">
-                <p className="border-b border-[#EEF2F6] bg-[#F8FAFC] px-4 py-2.5 text-[13.5px] font-bold text-[#0D2142]">Filtrer par solde</p>
+              <PopoverContent align="end" sideOffset={10} className="w-64 rounded-xl border-border p-0 shadow-[0_18px_40px_-18px_rgba(13,33,66,0.32)]">
+                <p className="border-b border-secondary bg-muted px-4 py-2.5 text-[13.5px] font-bold text-primary">Filtrer par solde</p>
                 <div role="group" aria-label="Solde" className="grid gap-1 p-2">
                   {([
                     ["tous", "Tous les clients"],
@@ -116,7 +116,7 @@ export function HonorairesRecapPage() {
                       type="button"
                       aria-pressed={filtreSolde === valeur}
                       onClick={() => setFiltreSolde(valeur)}
-                      className={cn("rounded-lg px-3 py-2 text-left text-[13.5px] font-semibold transition-colors", filtreSolde === valeur ? "bg-[#0D2142] text-white" : "text-[#334155] hover:bg-[#F5F7FA]")}
+                      className={cn("rounded-lg px-3 py-2 text-left text-[13.5px] font-semibold transition-colors", filtreSolde === valeur ? "bg-primary text-white" : "text-foreground-soft hover:bg-muted")}
                     >
                       {libelle}
                     </button>
@@ -191,7 +191,7 @@ export function HonorairesRecapPage() {
                     key={r.societeId}
                     onClick={() => navigate(`/honoraires/${r.societeId}`)}
                     className={cn(
-                      "group cursor-pointer border-b border-primary/[0.07] transition-colors even:bg-[#FAFBFD] hover:bg-accent/[0.06]",
+                      "group cursor-pointer border-b border-primary/[0.07] transition-colors even:bg-muted hover:bg-accent/[0.06]",
                       r.statut !== "actif" && "text-muted-foreground",
                     )}
                   >

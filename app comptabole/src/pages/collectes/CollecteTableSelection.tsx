@@ -96,7 +96,7 @@ export function CollecteTableSelection({ selected, onChange, available, disabled
                 <button type="button" disabled={disabled} onClick={() => toggleGroup(groupKeys)} aria-label={`${all ? "Tout décocher" : "Tout cocher"} : ${group.label}`}
                   className={cn(
                     "min-h-9 rounded-sm px-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
-                    assistant ? "font-semibold text-[#B8862F] hover:text-[#8A6420]" : "text-muted-foreground hover:text-primary",
+                    assistant ? "font-semibold text-accent-ink hover:text-[#8A6420]" : "text-muted-foreground hover:text-primary",
                   )}>
                   {all ? "Tout décocher" : "Tout cocher"}
                 </button>
@@ -115,7 +115,7 @@ export function CollecteTableSelection({ selected, onChange, available, disabled
                       disabled && "cursor-default opacity-60",
                     )}>
                       {assistant ? <FileText className="ca-carte__icone" aria-hidden="true" /> : <Table2 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-                      <span className={cn("min-w-0 flex-1 leading-snug text-foreground", assistant ? "text-[14px] font-semibold text-[#0D2142]" : "text-sm font-medium")}>
+                      <span className={cn("min-w-0 flex-1 leading-snug text-foreground", assistant ? "text-[14px] font-semibold text-primary" : "text-sm font-medium")}>
                         {table.label}
                         {table.cabinetSeul && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">Tenu par le cabinet</span>}
                       </span>

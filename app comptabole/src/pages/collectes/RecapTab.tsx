@@ -186,10 +186,10 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
     </div>
   );
   const titre = (row: RecapRow) => (
-    <button type="button" className="group inline-flex min-h-11 max-w-full min-w-0 items-center gap-2 text-left text-[13.5px] font-semibold leading-snug text-[#0D2142] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
+    <button type="button" className="group inline-flex min-h-11 max-w-full min-w-0 items-center gap-2 text-left text-[13.5px] font-semibold leading-snug text-primary hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
       aria-label={`Ouvrir le tableau ${label(row.onglet)}`} onClick={() => onNavigate(row.onglet)}>
-      <span className="shrink-0 rounded-md bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#475569]">{sigleTableau(row.onglet)}</span>
-      <span className="min-w-0 break-words">{label(row.onglet)}</span><ArrowUpRight className="size-3.5 shrink-0 text-[#94A3B8] group-hover:text-[#0D2142]" aria-hidden="true" />
+      <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-foreground-soft">{sigleTableau(row.onglet)}</span>
+      <span className="min-w-0 break-words">{label(row.onglet)}</span><ArrowUpRight className="size-3.5 shrink-0 text-faint group-hover:text-primary" aria-hidden="true" />
     </button>
   );
   /** Contenu du tableau (lignes et total), puis ce qui reste à compléter. */
@@ -198,11 +198,11 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
     const nb = collecte.lignes.filter((l) => l.onglet === row.onglet).length;
     const total = ligne?.total;
     return (
-      <span className="text-[13px] tabular-nums text-[#0D2142]">
+      <span className="text-[13px] tabular-nums text-primary">
         {nb === 0 ? "Aucune ligne" : `${nb} ligne${nb > 1 ? "s" : ""}`}
         {total != null && ` · ${total.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} ${collecte.devise}`}
         {aCompleter(row) ? (
-          <span className="ml-1.5 rounded-md bg-[#FFF8E6] px-1.5 py-0.5 text-[11.5px] font-semibold text-[#8A5A12]">{contenu(row)}</span>
+          <span className="ml-1.5 rounded-md bg-accent/10 px-1.5 py-0.5 text-[11.5px] font-semibold text-[#8A5A12]">{contenu(row)}</span>
         ) : (
           <span className="sr-only">{contenu(row)}</span>
         )}
@@ -219,8 +219,8 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
   };
   const ouvrir = (row: RecapRow) => (
     <button type="button" onClick={() => onNavigate(row.onglet)} aria-label={`Ouvrir « ${label(row.onglet)} »`}
-      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[12.5px] font-semibold text-[#0D2142] transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      Ouvrir <ArrowRight className="size-3.5 text-[#64748B]" aria-hidden="true" />
+      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 text-[12.5px] font-semibold text-primary transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      Ouvrir <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
     </button>
   );
 
@@ -230,23 +230,23 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
     <div className="min-w-0 space-y-5 px-4 pb-6 pt-6 lg:px-6" data-tour="collecte-recap">
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0D2142]">Récap</h2>
-          <p className="mt-1 text-[14px] text-[#64748B]">{canMutate ? "Transmettez les tableaux à compléter en un clic, suivez les réponses et ajoutez vos consignes." : "Consultez les tableaux et les demandes de cette collecte archivée."}</p>
+          <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-primary">Récap</h2>
+          <p className="mt-1 text-[14px] text-muted-foreground">{canMutate ? "Transmettez les tableaux à compléter en un clic, suivez les réponses et ajoutez vos consignes." : "Consultez les tableaux et les demandes de cette collecte archivée."}</p>
         </div>
         {actionEntete}
       </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-[#E6EBF1] bg-white px-4 py-2.5 text-[13px] tabular-nums text-[#334155]" aria-label="Résumé des demandes">
-        <span className="flex items-center gap-2"><Send className="size-4 text-[#64748B]" aria-hidden="true" /><strong className="font-bold text-[#0D2142]">{aTransmettre}</strong> à transmettre</span>
-        <span className="flex items-center gap-2"><span className="size-2 rounded-full bg-[#F59E0B]" aria-hidden="true" /><strong className="font-bold text-[#0D2142]">{enAttente}</strong> en attente / à corriger</span>
-        <span className="flex items-center gap-2"><Check className="size-4 text-[#10B981]" aria-hidden="true" /><strong className="font-bold text-[#0D2142]">{reponses}</strong> réponse{reponses === 1 ? "" : "s"} reçue{reponses === 1 ? "" : "s"}</span>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-white px-4 py-2.5 text-[13px] tabular-nums text-foreground-soft" aria-label="Résumé des demandes">
+        <span className="flex items-center gap-2"><Send className="size-4 text-muted-foreground" aria-hidden="true" /><strong className="font-bold text-primary">{aTransmettre}</strong> à transmettre</span>
+        <span className="flex items-center gap-2"><span className="size-2 rounded-full bg-accent" aria-hidden="true" /><strong className="font-bold text-primary">{enAttente}</strong> en attente / à corriger</span>
+        <span className="flex items-center gap-2"><Check className="size-4 text-success" aria-hidden="true" /><strong className="font-bold text-primary">{reponses}</strong> réponse{reponses === 1 ? "" : "s"} reçue{reponses === 1 ? "" : "s"}</span>
       </div>
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucun tableau à transmettre : un tableau apparaît ici dès qu'il contient au moins une ligne.</p>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-[#E6EBF1] bg-white">
+        <div className="overflow-hidden rounded-xl border border-border bg-white">
           <div className="hidden lg:block">
             <table className="w-full table-fixed text-sm">
-              <thead className="border-b border-[#E6EBF1] bg-[#F8FAFC] text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
+              <thead className="border-b border-border bg-muted text-[10.5px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
                 <tr>
                   <th className="w-[30%] px-4 py-2.5 text-left font-bold">Tableau</th>
                   <th className="w-[25%] px-3 py-2.5 text-left font-bold">Contenu</th>
@@ -254,10 +254,10 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
                   <th className="w-[28%] px-4 py-2.5 text-right font-bold">Action rapide</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EEF2F6]">
+              <tbody className="divide-y divide-secondary">
                 {rows.map((row) => (
                   <Fragment key={row.onglet}>
-                    <tr className="hover:bg-[#FBFCFD]">
+                    <tr className="hover:bg-muted">
                       <td className="px-4 py-1.5">{titre(row)}<EcartsRepartition ecarts={row.ecarts} /></td>
                       <td className="px-3 py-1.5">{resume(row)}</td>
                       <td className="px-3 py-1.5"><StatusDot className="text-[13px]" {...etat(row)} /></td>
@@ -269,7 +269,7 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
               </tbody>
             </table>
           </div>
-          <div className="divide-y divide-[#EEF2F6] lg:hidden">
+          <div className="divide-y divide-secondary lg:hidden">
             {rows.map((row) => (
               <div key={row.onglet}>
                 <article className="min-w-0 space-y-3 px-4 py-3">
@@ -290,24 +290,24 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
         </div>
       )}
       <div className="grid items-start gap-5 xl:grid-cols-2">
-        <section className="rounded-xl border border-[#E6EBF1] bg-white p-5" aria-labelledby="recap-notes-title">
+        <section className="rounded-xl border border-border bg-white p-5" aria-labelledby="recap-notes-title">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 id="recap-notes-title" className="flex items-center gap-2 text-[17px] font-bold text-[#0D2142]"><MessageSquareText className="size-[18px] text-[#B8862F]" aria-hidden="true" />Notes générales ({notesLibres.length})</h3>
+            <h3 id="recap-notes-title" className="flex items-center gap-2 text-[17px] font-bold text-primary"><MessageSquareText className="size-[18px] text-accent-ink" aria-hidden="true" />Notes générales ({notesLibres.length})</h3>
           </div>
           <div className="space-y-3">
-            {notesLibres.length === 0 && <p className="py-1 text-[14px] text-[#64748B]">Aucune note.</p>}
+            {notesLibres.length === 0 && <p className="py-1 text-[14px] text-muted-foreground">Aucune note.</p>}
             {notesLibres.map((note) => (
-              <div key={note.id} className="space-y-1.5 border-b border-[#EEF2F6] pb-3 last:border-b-0">
+              <div key={note.id} className="space-y-1.5 border-b border-secondary pb-3 last:border-b-0">
                 <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground"><span className="font-semibold text-primary">{note.auteurNom ? `${note.auteurNom} (${note.auteur === "admin" ? "Cabinet" : "Client"})` : note.auteur === "admin" ? "Cabinet" : "Client"}</span><span>{formatRelative(note.creeLe)}</span></p>
                 <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">{note.texte}</p>
               </div>
             ))}
             {canMutate && (
               <form className="min-w-0 space-y-3" aria-label="Ajouter une note générale" onSubmit={(event) => { event.preventDefault(); void agir("note"); }}>
-                <Textarea value={newNote} disabled={busy !== null} className="min-h-24 resize-y rounded-xl border-[#E2E8F0] bg-white px-4 py-3 text-[13.5px] shadow-none" onChange={(event) => setNewNote(event.target.value)} placeholder="Ajouter une note générale interne…" aria-label="Nouvelle note générale" />
+                <Textarea value={newNote} disabled={busy !== null} className="min-h-24 resize-y rounded-xl border-border bg-white px-4 py-3 text-[13.5px] shadow-none" onChange={(event) => setNewNote(event.target.value)} placeholder="Ajouter une note générale interne…" aria-label="Nouvelle note générale" />
                 <div className="flex justify-end">
                   <button type="submit" disabled={busy !== null || !newNote.trim()} aria-busy={busy?.action === "note"}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-gradient-to-b from-[#F2B95A] to-accent px-5 text-[13.5px] font-bold text-[#0D2142] transition-[filter] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4">
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-gradient-to-b from-accent to-accent px-5 text-[13.5px] font-bold text-primary transition-[filter] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4">
                     {busy?.action === "note" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Plus aria-hidden="true" />}Ajouter
                   </button>
                 </div>
@@ -316,8 +316,8 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
           </div>
         </section>
 
-        <section className="space-y-3 rounded-xl border border-[#E6EBF1] bg-white p-5" aria-labelledby="recap-consigne-title">
-          <h3 id="recap-consigne-title" className="text-[17px] font-bold text-[#0D2142]">Instruction visible par le client</h3>
+        <section className="space-y-3 rounded-xl border border-border bg-white p-5" aria-labelledby="recap-consigne-title">
+          <h3 id="recap-consigne-title" className="text-[17px] font-bold text-primary">Instruction visible par le client</h3>
           {canMutate && onSaveConsigne ? (
             <form className="space-y-3" onSubmit={(event) => {
               event.preventDefault();
@@ -326,22 +326,22 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
             }}>
               <Textarea value={consigne} disabled={consigneEnvoi} onChange={(event) => setConsigne(event.target.value)} aria-label="Consigne visible par le client"
                 placeholder="Consigne affichée côté client (ex. Merci de joindre le relevé Attijari complet)…"
-                className="min-h-24 resize-y rounded-xl border-[#E2E8F0] bg-white px-4 py-3 text-[13.5px] shadow-none" />
+                className="min-h-24 resize-y rounded-xl border-border bg-white px-4 py-3 text-[13.5px] shadow-none" />
               <div className="flex justify-end">
                 <button type="submit" disabled={consigneEnvoi || consigne.trim() === (collecte.consigne ?? "")}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#0D2142] px-5 text-[13.5px] font-bold text-white transition-colors hover:bg-[#0D2142]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-5 text-[13.5px] font-bold text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
                   {consigneEnvoi && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Enregistrer la consigne
                 </button>
               </div>
             </form>
           ) : (
-            <p className="whitespace-pre-wrap text-[13.5px] text-[#334155]">{collecte.consigne || "Aucune consigne."}</p>
+            <p className="whitespace-pre-wrap text-[13.5px] text-foreground-soft">{collecte.consigne || "Aucune consigne."}</p>
           )}
           {societe && (
-            <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-2 border-t border-[#EEF2F6] pt-3 text-[13px]">
-              <dt className="text-[#64748B]">Société</dt><dd className="truncate font-semibold text-[#0D2142]">{societe.raisonSociale}</dd>
-              <dt className="text-[#64748B]">Email</dt><dd className="truncate font-semibold text-[#0D2142]">{societe.email || "—"}</dd>
-              <dt className="text-[#64748B]">Téléphone</dt><dd className="truncate font-semibold text-[#0D2142]">{societe.telephone || "—"}</dd>
+            <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-2 border-t border-secondary pt-3 text-[13px]">
+              <dt className="text-muted-foreground">Société</dt><dd className="truncate font-semibold text-primary">{societe.raisonSociale}</dd>
+              <dt className="text-muted-foreground">Email</dt><dd className="truncate font-semibold text-primary">{societe.email || "—"}</dd>
+              <dt className="text-muted-foreground">Téléphone</dt><dd className="truncate font-semibold text-primary">{societe.telephone || "—"}</dd>
             </dl>
           )}
         </section>

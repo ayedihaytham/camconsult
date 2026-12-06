@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0B2545" />
+    <meta name="theme-color" content="#0F2F28" />
     <meta
       name="description"
       content="Espace de gestion interne du cabinet comptable CAMCONSULT."
@@ -15,23 +15,8 @@
     <!-- Outil interne réservé aux collaborateurs du cabinet : jamais indexé. -->
     <meta name="robots" content="noindex, nofollow" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Chargement non bloquant : récupéré en priorité basse (media="print"
-         ne matche pas l'écran) puis appliqué au onload, sans retarder le
-         premier rendu. Le <noscript> couvre le cas JS désactivé. -->
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Playfair+Display:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap"
-      media="print"
-      onload="this.media='all'"
-    />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Playfair+Display:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap"
-      />
-    </noscript>
+    <!-- Palette choisie appliquée avant le premier rendu (fichier servi par l'application : compatible CSP, sans script en ligne). -->
+    <script src="/theme-init.js"></script>
 
     <title>CAMCONSULT — Espace de gestion</title>
   </head>

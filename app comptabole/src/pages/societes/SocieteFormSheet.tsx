@@ -81,17 +81,17 @@ function previewInitials(name: string) {
 }
 
 const STATUTS: { valeur: Statut; libelle: string; icone: typeof CheckCircle2; actif: string }[] = [
-  { valeur: "actif", libelle: "Actif", icone: CheckCircle2, actif: "bg-[#ECFDF5] text-[#047857] shadow-[inset_0_0_0_1.5px_#34D399] hover:text-[#047857]" },
-  { valeur: "en_attente", libelle: "En attente", icone: Clock, actif: "bg-[#FFFBEB] text-[#B45309] shadow-[inset_0_0_0_1.5px_#FBBF24] hover:text-[#B45309]" },
-  { valeur: "inactif", libelle: "Inactif", icone: PauseCircle, actif: "bg-[#F1F5F9] text-[#0D2142] shadow-[inset_0_0_0_1.5px_#94A3B8]" },
+  { valeur: "actif", libelle: "Actif", icone: CheckCircle2, actif: "bg-success/10 text-success shadow-[inset_0_0_0_1.5px_#34D399] hover:text-success" },
+  { valeur: "en_attente", libelle: "En attente", icone: Clock, actif: "bg-accent/10 text-warning shadow-[inset_0_0_0_1.5px_#FBBF24] hover:text-warning" },
+  { valeur: "inactif", libelle: "Inactif", icone: PauseCircle, actif: "bg-muted text-primary shadow-[inset_0_0_0_1.5px_#94A3B8]" },
 ];
 
 /** Section de la carte : titre en capitales avec son icône. */
 function Rubrique({ icone: Icone, titre, children }: { icone: typeof FileText; titre: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-3 border-t border-[#EEF2F6] pt-4 first:border-t-0 first:pt-0">
-      <h3 className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.1em] text-[#0D2142]">
-        <Icone className="size-4 text-[#0D2142]" aria-hidden="true" />
+    <section className="space-y-3 border-t border-secondary pt-4 first:border-t-0 first:pt-0">
+      <h3 className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.1em] text-primary">
+        <Icone className="size-4 text-primary" aria-hidden="true" />
         {titre}
       </h3>
       {children}
@@ -120,15 +120,15 @@ function Champ({
   return (
     <div className="min-w-0 space-y-1">
       <div className="flex items-baseline justify-between gap-2">
-        <Label htmlFor={id} className="text-[12.5px] font-semibold text-[#334155]">
+        <Label htmlFor={id} className="text-[12.5px] font-semibold text-foreground-soft">
           {label}
-          {requis && <span className="ml-1 text-[#E11D48]" aria-hidden="true">*</span>}
+          {requis && <span className="ml-1 text-destructive" aria-hidden="true">*</span>}
         </Label>
         {lien}
       </div>
       <div className="relative">
-        {Icone && <Icone className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />}
-        {children(cn("h-10 rounded-[10px] border-[#E2E8F0] bg-white text-[13.5px] text-[#0D2142] shadow-none placeholder:text-[#94A3B8] focus-visible:border-[#0D2142] focus-visible:ring-2 focus-visible:ring-[#0D2142]/10 focus-visible:ring-offset-0", Icone && "pl-9", erreur && "border-destructive bg-destructive/5"))}
+        {Icone && <Icone className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden="true" />}
+        {children(cn("h-10 rounded-[10px] border-border bg-white text-[13.5px] text-primary shadow-none placeholder:text-faint focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:ring-offset-0", Icone && "pl-9", erreur && "border-destructive bg-destructive/5"))}
       </div>
       {erreur && (
         <p id={`${id}-error`} role="alert" className="flex items-center gap-1.5 text-[11.5px] text-destructive">
@@ -231,13 +231,13 @@ export function SocieteFormSheet({
         if (!isSubmitting) onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] max-w-[540px] flex-col gap-0 overflow-hidden rounded-2xl border-[#E6EBF1] p-0 shadow-[0_30px_70px_-24px_rgba(13,33,66,0.55)] [&>button:last-child]:right-5 [&>button:last-child]:top-[27px] [&>button:last-child]:text-white [&>button:last-child]:opacity-80">
-        <div className="flex shrink-0 items-center gap-3.5 bg-[#0D2142] px-5 py-4 pr-14">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] max-w-[540px] flex-col gap-0 overflow-hidden rounded-2xl border-border p-0 shadow-[0_30px_70px_-24px_rgba(13,33,66,0.55)] [&>button:last-child]:right-5 [&>button:last-child]:top-[27px] [&>button:last-child]:text-white [&>button:last-child]:opacity-80">
+        <div className="flex shrink-0 items-center gap-3.5 bg-primary px-5 py-4 pr-14">
           <span
             aria-hidden="true"
             className={cn(
               "grid size-11 shrink-0 place-items-center rounded-[11px] border text-[15px] font-extrabold",
-              raisonSociale.trim() ? "border-[#E8AC4E]/50 bg-[#E8AC4E]/15 text-[#F2C36B]" : "border-dashed border-white/25 bg-white/5 text-white/60",
+              raisonSociale.trim() ? "border-accent/50 bg-accent/15 text-accent" : "border-dashed border-white/25 bg-white/5 text-white/60",
             )}
           >
             {previewInitials(raisonSociale)}
@@ -317,7 +317,7 @@ export function SocieteFormSheet({
 
             <Rubrique icone={Layers} titre="Classification">
               <div className="space-y-1">
-                <p id="societe-theme-label" className="text-[12.5px] font-semibold text-[#334155]">Type de structure</p>
+                <p id="societe-theme-label" className="text-[12.5px] font-semibold text-foreground-soft">Type de structure</p>
                 <div role="radiogroup" aria-labelledby="societe-theme-label" className="flex flex-wrap gap-2 pt-0.5">
                   {THEMES.map((t) => (
                     <button
@@ -330,11 +330,11 @@ export function SocieteFormSheet({
                       className={cn(
                         "inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-[12.5px] font-semibold transition-colors disabled:opacity-50",
                         theme === t
-                          ? "border-[#0D2142] bg-[#0D2142] text-white"
-                          : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:text-[#0D2142]",
+                          ? "border-primary bg-primary text-white"
+                          : "border-border bg-white text-foreground-soft hover:border-input hover:text-primary",
                       )}
                     >
-                      {theme === t && <Building2 className="size-3.5 text-[#E8AC4E]" aria-hidden="true" />}
+                      {theme === t && <Building2 className="size-3.5 text-accent" aria-hidden="true" />}
                       {t}
                     </button>
                   ))}
@@ -343,8 +343,8 @@ export function SocieteFormSheet({
               </div>
               <div className="grid grid-cols-1 gap-2.5">
                 <div className="space-y-1">
-                  <p id="societe-statut-label" className="text-[12.5px] font-semibold text-[#334155]">Statut</p>
-                  <div role="radiogroup" aria-labelledby="societe-statut-label" className="flex overflow-hidden rounded-[10px] border border-[#E2E8F0]">
+                  <p id="societe-statut-label" className="text-[12.5px] font-semibold text-foreground-soft">Statut</p>
+                  <div role="radiogroup" aria-labelledby="societe-statut-label" className="flex overflow-hidden rounded-[10px] border border-border">
                     {STATUTS.map(({ valeur, libelle, icone: Icone, actif }) => (
                       <button
                         key={valeur}
@@ -354,7 +354,7 @@ export function SocieteFormSheet({
                         disabled={isSubmitting}
                         onClick={() => setValue("statut", valeur, { shouldDirty: true })}
                         className={cn(
-                          "inline-flex h-10 flex-1 items-center justify-center gap-1.5 border-r border-[#E2E8F0] bg-white text-[13px] font-semibold text-[#475569] transition-colors last:border-r-0 hover:text-[#0D2142] disabled:opacity-50",
+                          "inline-flex h-10 flex-1 items-center justify-center gap-1.5 border-r border-border bg-white text-[13px] font-semibold text-foreground-soft transition-colors last:border-r-0 hover:text-primary disabled:opacity-50",
                           statut === valeur && actif,
                         )}
                       >
@@ -424,8 +424,8 @@ export function SocieteFormSheet({
                   />
                 )}
               </Champ>
-              <div className="space-y-3 rounded-xl border border-[#E6EBF1] bg-[#F8FAFC] p-3.5">
-              <p className="text-[12.5px] text-[#475569]">Pour la facture électronique (El Fatoora), détaillez aussi l'adresse :</p>
+              <div className="space-y-3 rounded-xl border border-border bg-muted p-3.5">
+              <p className="text-[12.5px] text-foreground-soft">Pour la facture électronique (El Fatoora), détaillez aussi l'adresse :</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Champ id="societe-rue" label="Rue" icone={MapPin} erreur={errors.adresseRue?.message}>
                   {(classe) => <Input id="societe-rue" {...register("adresseRue")} placeholder="Rue (35 caractères au plus)" className={classe} />}
@@ -450,14 +450,14 @@ export function SocieteFormSheet({
             )}
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[#EEF2F6] bg-[#F8FAFC] px-5 py-3">
-            <span className={cn("mr-auto text-[12.5px]", (isEdit ? isDirty : false) ? "font-bold text-warning" : "text-[#64748B]")}>{aideBouton}</span>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-secondary bg-muted px-5 py-3">
+            <span className={cn("mr-auto text-[12.5px]", (isEdit ? isDirty : false) ? "font-bold text-warning" : "text-muted-foreground")}>{aideBouton}</span>
             <Button
               type="button"
               variant="outline"
               disabled={isSubmitting}
               onClick={() => onOpenChange(false)}
-              className="h-10 rounded-[10px] border-[#CBD5E1] px-4 text-[13.5px] font-semibold text-[#0D2142]"
+              className="h-10 rounded-[10px] border-input px-4 text-[13.5px] font-semibold text-primary"
             >
               Annuler
             </Button>
@@ -465,7 +465,7 @@ export function SocieteFormSheet({
               type="submit"
               variant="ledger"
               className={cn(
-                "h-10 gap-2 rounded-[10px] border-0 bg-gradient-to-b from-[#F2BE5C] to-[#E5A63E] px-4 text-[13.5px] font-bold text-[#0D2142] shadow-[0_10px_22px_-12px_rgba(229,166,62,0.9)] hover:brightness-105",
+                "h-10 gap-2 rounded-[10px] border-0 bg-gradient-to-b from-accent to-accent px-4 text-[13.5px] font-bold text-primary shadow-[0_10px_22px_-12px_rgba(229,166,62,0.9)] hover:brightness-105",
                 !isEdit && (!raisonSociale.trim() || !rne.trim() || !tva.trim()) && "opacity-45 shadow-none",
               )}
               disabled={isSubmitting || (isEdit && !isDirty)}

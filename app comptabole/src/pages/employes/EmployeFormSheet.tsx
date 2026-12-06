@@ -25,8 +25,8 @@ import { useSocietes } from "@/store/data";
 import type { Employe, EmployeType, Statut } from "@/types";
 
 /** Champ de la fenêtre : cadre arrondi blanc, liseré or au focus. */
-const CHAMP = "h-12 w-full rounded-[12px] border border-[#E2E8F0] bg-white px-4 text-[14.5px] text-[#0D2142] outline-none transition-colors placeholder:text-[#94A3B8] focus:border-[#B8862F] focus:shadow-[0_0_0_3px_rgba(184,134,47,0.14)]";
-const SELECT_TRIGGER = cn(CHAMP, "shadow-none focus:ring-0 focus:ring-offset-0 data-[state=open]:border-[#0D2142] [&>svg]:size-4 [&>svg]:text-[#0D2142]");
+const CHAMP = "h-12 w-full rounded-[12px] border border-border bg-white px-4 text-[14.5px] text-primary outline-none transition-colors placeholder:text-faint focus:border-accent-ink focus:shadow-[0_0_0_3px_rgba(184,134,47,0.14)]";
+const SELECT_TRIGGER = cn(CHAMP, "shadow-none focus:ring-0 focus:ring-offset-0 data-[state=open]:border-primary [&>svg]:size-4 [&>svg]:text-primary");
 
 const TYPES: EmployeType[] = [
   "Comptable",
@@ -160,11 +160,11 @@ export function EmployeFormSheet({
             type="button"
             aria-label="Retour"
             onClick={() => onOpenChange(false)}
-            className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/[0.08] text-[#E8AC4E] transition-colors hover:bg-white/[0.14]"
+            className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/[0.08] text-accent transition-colors hover:bg-white/[0.14]"
           >
             <ArrowLeft className="size-5" aria-hidden="true" />
           </button>
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[linear-gradient(180deg,#F2BE5C,#E5A63E)] text-[#0D2142]" aria-hidden="true">
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[linear-gradient(180deg,#F2BE5C,#E5A63E)] text-primary" aria-hidden="true">
             <UserPlus className="size-[22px]" />
           </span>
           <div className="min-w-0 space-y-0.5">
@@ -186,10 +186,10 @@ export function EmployeFormSheet({
             onOpenChange(false);
           })}
         >
-          <div className="min-h-0 flex-1 overflow-y-auto bg-[#F8FAFC] px-6 py-6">
-            <div className="space-y-5 rounded-[18px] border border-[#E6EBF1] bg-white p-6 shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
+          <div className="min-h-0 flex-1 overflow-y-auto bg-muted px-6 py-6">
+            <div className="space-y-5 rounded-[18px] border border-border bg-white p-6 shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
               <div className="space-y-2">
-                <p className="text-[14px] font-bold text-[#0D2142]">Type <span aria-hidden="true">*</span></p>
+                <p className="text-[14px] font-bold text-primary">Type <span aria-hidden="true">*</span></p>
                 <div role="group" aria-label="Type de collaborateur" className="flex flex-wrap gap-2">
                   {TYPES.map((t) => (
                     <button
@@ -200,8 +200,8 @@ export function EmployeFormSheet({
                       className={cn(
                         "h-10 rounded-[11px] border px-4 text-[14px] font-semibold transition-colors",
                         type === t
-                          ? "border-[#0D2142] bg-[#0D2142] text-white"
-                          : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#B8862F] hover:text-[#0D2142]",
+                          ? "border-primary bg-primary text-white"
+                          : "border-border bg-white text-foreground-soft hover:border-accent-ink hover:text-primary",
                       )}
                     >
                       {t}
@@ -269,10 +269,10 @@ export function EmployeFormSheet({
               </div>
 
               <div className="space-y-2">
-                <p className="text-[14px] font-bold text-[#0D2142]">
+                <p className="text-[14px] font-bold text-primary">
                   Sociétés accessibles ({assigned.length} / {societes.length})
                 </p>
-                <div className="max-h-52 overflow-y-auto rounded-[12px] border border-[#E2E8F0] bg-white">
+                <div className="max-h-52 overflow-y-auto rounded-[12px] border border-border bg-white">
                   {societes.length === 0 && (
                     <p className="px-4 py-3 text-sm text-muted-foreground">
                       Aucune société enregistrée. Ajoutez des sociétés pour pouvoir les assigner.
@@ -281,10 +281,10 @@ export function EmployeFormSheet({
                   {societes.map((s) => (
                     <label
                       key={s.id}
-                      className="flex cursor-pointer items-center gap-3 border-b border-[#EEF2F6] px-4 py-2.5 last:border-b-0 hover:bg-[#F8FAFC]"
+                      className="flex cursor-pointer items-center gap-3 border-b border-secondary px-4 py-2.5 last:border-b-0 hover:bg-muted"
                     >
-                      <span className="min-w-0 flex-1 truncate text-[14.5px] text-[#0D2142]">{s.raisonSociale}</span>
-                      <span className="font-mono text-xs text-[#94A3B8]">{s.code}</span>
+                      <span className="min-w-0 flex-1 truncate text-[14.5px] text-primary">{s.raisonSociale}</span>
+                      <span className="font-mono text-xs text-faint">{s.code}</span>
                       <Checkbox checked={assigned.includes(s.id)} onCheckedChange={() => toggleSociete(s.id)} aria-label={s.raisonSociale} />
                     </label>
                   ))}
@@ -299,12 +299,12 @@ export function EmployeFormSheet({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#EEF2F6] bg-[#F8FAFC] px-6 py-4">
-            <span className="mr-auto text-[13.5px] text-[#64748B]">{aide}</span>
+          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-secondary bg-muted px-6 py-4">
+            <span className="mr-auto text-[13.5px] text-muted-foreground">{aide}</span>
             <Button
               type="button"
               variant="outline"
-              className="h-11 rounded-[12px] border-[#E2E8F0] bg-white px-5 text-[14px] font-bold text-[#0D2142]"
+              className="h-11 rounded-[12px] border-border bg-white px-5 text-[14px] font-bold text-primary"
               onClick={() => onOpenChange(false)}
             >
               Annuler
@@ -313,7 +313,7 @@ export function EmployeFormSheet({
               type="submit"
               variant="ledger"
               className={cn(
-                "h-11 gap-2 rounded-[12px] bg-[linear-gradient(180deg,#F2BE5C,#E5A63E)] px-5 text-[14px] font-bold text-[#0D2142] shadow-[0_10px_22px_-12px_rgba(229,166,62,0.9)] hover:brightness-105",
+                "h-11 gap-2 rounded-[12px] bg-[linear-gradient(180deg,#F2BE5C,#E5A63E)] px-5 text-[14px] font-bold text-primary shadow-[0_10px_22px_-12px_rgba(229,166,62,0.9)] hover:brightness-105",
                 requisManquants && "opacity-55",
               )}
             >
@@ -344,7 +344,7 @@ function Field({
   const id = useId();
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block text-[14px] font-bold text-[#0D2142]">
+      <label htmlFor={id} className="block text-[14px] font-bold text-primary">
         {label}
         {requis && <span aria-hidden="true"> *</span>}
       </label>

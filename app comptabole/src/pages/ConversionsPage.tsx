@@ -68,7 +68,7 @@ export function ConversionsPage() {
           </span>
           {CONVERSIONS_MOCK_ACTIF && (
             <button type="button" className="conv-bouton" onClick={() => setDemandeDemo((n) => n + 1)}>
-              <FlaskConical aria-hidden="true" className="text-[#B8862F]" />
+              <FlaskConical aria-hidden="true" className="text-accent-ink" />
               Démonstration
             </button>
           )}

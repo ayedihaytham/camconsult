@@ -37,10 +37,10 @@ interface Props {
 }
 
 const SITUATIONS: Record<SituationStock, { texte: (m: StockMouvement) => string; classe: string } | null> = {
-  solde: { texte: () => "Soldé", classe: "text-[#059669]" },
-  ecart: { texte: (m) => `Écart ${fmtQuantite(m.ecart)}`, classe: "text-[#DC2626]" },
-  "sans-achat": { texte: () => "Vendu sans achat", classe: "text-[#B45309]" },
-  "sans-vente": { texte: () => "Acheté, pas vendu", classe: "text-[#2563EB]" },
+  solde: { texte: () => "Soldé", classe: "text-success" },
+  ecart: { texte: (m) => `Écart ${fmtQuantite(m.ecart)}`, classe: "text-destructive" },
+  "sans-achat": { texte: () => "Vendu sans achat", classe: "text-warning" },
+  "sans-vente": { texte: () => "Acheté, pas vendu", classe: "text-info" },
   vide: null,
 };
 
@@ -325,7 +325,7 @@ function CarteFacture({ m, cote, classing, onPreview, onClasser, onEditer, onRet
         <Info label="Devise · cours"><span className="font-mono">{devise}{cours ? ` · ${cours.toLocaleString("fr-FR", { maximumFractionDigits: 5 })}` : ""}</span></Info>
         <Info label="Quantité"><span className="font-mono">{lignes.length > 0 ? fmtQuantiteUnite(t.quantite, uniteCommune(lignes) || "u.") : ""}</span></Info>
         <Info label="Total TND" droite>
-          {t.montantTnd ? <span className="stock-carte__total">{fmtMontant(t.montantTnd)} TND</span> : <span className="text-[#B45309]">Cours manquant</span>}
+          {t.montantTnd ? <span className="stock-carte__total">{fmtMontant(t.montantTnd)} TND</span> : <span className="text-warning">Cours manquant</span>}
           {t.montantDevise && devise !== "TND" ? <small className="stock-carte__devise">{fmtMontant(t.montantDevise)} {devise}</small> : null}
         </Info>
       </dl>
@@ -358,7 +358,7 @@ function Produits({ lignes, devise, change }: { lignes: StockLigne[]; devise: st
               <td>{fmtQuantiteUnite(l.quantite, l.unite ?? "")}</td>
               <td>{l.prixUnitaire ? l.prixUnitaire.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 5 }) : "—"}</td>
               <td>{l.montantDevise ? fmtMontant(l.montantDevise) : "—"}</td>
-              <td className="font-bold text-[#0D2142]">{tnd ? fmtMontant(tnd) : "—"}</td>
+              <td className="font-bold text-primary">{tnd ? fmtMontant(tnd) : "—"}</td>
             </tr>
           );
         })}

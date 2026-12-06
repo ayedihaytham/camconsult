@@ -72,7 +72,7 @@ export function TaskListView({
         <section key={group.status} aria-labelledby={`task-list-${group.status}`}>
           <header
             className={cn(
-              "flex min-h-10 items-center gap-2 border-t-[3px] bg-[#FBF9F3] px-4 sm:px-5",
+              "flex min-h-10 items-center gap-2 border-t-[3px] bg-accent/10 px-4 sm:px-5",
               index > 0 && "mt-3",
             )}
             style={{ borderTopColor: REPERE_GROUPE[group.status] }}
@@ -95,7 +95,7 @@ export function TaskListView({
                 <article
                   key={task.id}
                   className={cn(
-                    "task-ledger-row mx-3 mt-2 grid min-w-0 grid-cols-2 items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,.95fr)_auto_auto] rounded-xl border border-primary/10 bg-card px-4 py-3 shadow-[0_1px_2px_hsl(var(--primary)/0.05)] transition-colors hover:bg-[#F5F8FD]",
+                    "task-ledger-row mx-3 mt-2 grid min-w-0 grid-cols-2 items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,.95fr)_auto_auto] rounded-xl border border-primary/10 bg-card px-4 py-3 shadow-[0_1px_2px_hsl(var(--primary)/0.05)] transition-colors hover:bg-muted",
                     actions.pendingTaskIds.has(task.id) && "opacity-70",
                   )}
                 >

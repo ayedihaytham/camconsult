@@ -211,11 +211,11 @@ export function CollectesListPage() {
   // Statuts réels d'une collecte, dans l'ordre et les couleurs des onglets de la page.
   const statutsFiltre: { value: CollecteStatut | "all"; label: string; point: string }[] = [
     { value: "all", label: "Tous les statuts", point: "bg-accent" },
-    { value: "transmis", label: isCabinet ? "À examiner" : "Transmis", point: "bg-[#0EA5E9]" },
-    { value: "brouillon", label: "Chez le client", point: "bg-[#94A3B8]" },
-    { value: "a_corriger", label: "À corriger", point: "bg-[#F59E0B]" },
-    { value: "valide", label: "Validées", point: "bg-[#10B981]" },
-    { value: "archive", label: "Archivées", point: "bg-[#CBD5E1]" },
+    { value: "transmis", label: isCabinet ? "À examiner" : "Transmis", point: "bg-info" },
+    { value: "brouillon", label: "Chez le client", point: "bg-faint" },
+    { value: "a_corriger", label: "À corriger", point: "bg-accent" },
+    { value: "valide", label: "Validées", point: "bg-success" },
+    { value: "archive", label: "Archivées", point: "bg-input" },
   ];
   const echeancesFiltre: { value: CollecteDeadlineFilter; label: string }[] = [
     { value: "all", label: "Toutes" },
@@ -228,18 +228,18 @@ export function CollectesListPage() {
     <div className="grid min-w-0 gap-3.5">
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
       {!societeVueId && (
-        <FilterSelect label="Société" icone={<Building2 className="size-3.5 text-[#B8862F]" aria-hidden="true" />} value={societeId} onValueChange={setSocieteId}>
+        <FilterSelect label="Société" icone={<Building2 className="size-3.5 text-accent-ink" aria-hidden="true" />} value={societeId} onValueChange={setSocieteId}>
           <SelectItem value="all">Toutes les sociétés ({visibleSocietes.length})</SelectItem>
           {visibleSocietes.map((societe) => <SelectItem key={societe.id} value={societe.id}>{societe.name}</SelectItem>)}
         </FilterSelect>
       )}
-      <FilterSelect label="Période" icone={<CalendarDays className="size-3.5 text-[#0D2142]" aria-hidden="true" />} value={periode} onValueChange={setPeriode}>
+      <FilterSelect label="Période" icone={<CalendarDays className="size-3.5 text-primary" aria-hidden="true" />} value={periode} onValueChange={setPeriode}>
         <SelectItem value="all">Toutes les périodes</SelectItem>
         {periodes.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
       </FilterSelect>
       </div>
       <div className="min-w-0 space-y-1.5">
-        <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0D2142]"><Clock3 className="size-3.5 text-[#0EA5E9]" aria-hidden="true" /> Statut</p>
+        <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-primary"><Clock3 className="size-3.5 text-info" aria-hidden="true" /> Statut</p>
         <div role="group" aria-label="Statut" className="flex flex-wrap gap-1.5">
           {statutsFiltre.map((s) => (
             <button
@@ -249,7 +249,7 @@ export function CollectesListPage() {
               onClick={() => setStatut(s.value)}
               className={cn(
                 "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                statut === s.value ? "border-[#0D2142] bg-[#0D2142] text-white" : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#CBD5E1]",
+                statut === s.value ? "border-primary bg-primary text-white" : "border-border bg-white text-foreground-soft hover:border-input",
               )}
             >
               <span className={cn("size-1.5 rounded-full", s.point)} aria-hidden="true" />
@@ -259,8 +259,8 @@ export function CollectesListPage() {
         </div>
       </div>
       <div className="min-w-0 space-y-1.5">
-        <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0D2142]"><CircleAlert className="size-3.5 text-[#E11D48]" aria-hidden="true" /> Échéance</p>
-        <div role="group" aria-label="Échéance" className="flex gap-0.5 overflow-x-auto rounded-lg border border-[#E6EBF1] bg-[#F1F5F9] p-0.5">
+        <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-primary"><CircleAlert className="size-3.5 text-destructive" aria-hidden="true" /> Échéance</p>
+        <div role="group" aria-label="Échéance" className="flex gap-0.5 overflow-x-auto rounded-lg border border-border bg-muted p-0.5">
           {echeancesFiltre.map((e) => (
             <button
               key={e.value}
@@ -269,7 +269,7 @@ export function CollectesListPage() {
               onClick={() => setEcheance(e.value)}
               className={cn(
                 "h-7 flex-1 whitespace-nowrap rounded-md px-2 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                echeance === e.value ? "bg-white text-[#0D2142] shadow-[0_1px_2px_rgba(13,33,66,0.12)]" : "text-[#475569] hover:text-[#0D2142]",
+                echeance === e.value ? "bg-white text-primary shadow-[0_1px_2px_rgba(13,33,66,0.12)]" : "text-foreground-soft hover:text-primary",
               )}
             >
               {e.label}
@@ -294,7 +294,7 @@ export function CollectesListPage() {
       onReset={resetFilters}
       variante="cartes"
       info={`${nbSocietes} société${nbSocietes > 1 ? "s" : ""}`}
-      piedFiltres={<><b className="font-bold text-[#0D2142]">{filtered.length}</b> collecte{filtered.length > 1 ? "s" : ""} correspondante{filtered.length > 1 ? "s" : ""}</>}
+      piedFiltres={<><b className="font-bold text-primary">{filtered.length}</b> collecte{filtered.length > 1 ? "s" : ""} correspondante{filtered.length > 1 ? "s" : ""}</>}
     >
       {filters}
     </LedgerSearchFilter>
@@ -302,11 +302,11 @@ export function CollectesListPage() {
   // Ordre et couleurs de la maquette : Toutes, puis le circuit, puis « En retard » (filtre d'échéance dépassée).
   const onglets: { value: CollecteLens; label: string; count: number; point: string }[] = [
     { value: "toutes", label: "Toutes", count: counts.toutes, point: "bg-accent" },
-    ...(isCabinet ? [{ value: "a_examiner" as const, label: "À examiner", count: counts.aExaminer, point: "bg-[#0EA5E9]" }] : []),
-    { value: "chez_client", label: "Chez le client", count: counts.chezClient, point: "bg-[#94A3B8]" },
-    { value: "a_corriger", label: "À corriger", count: counts.aCorriger, point: "bg-[#F59E0B]" },
-    { value: "validees", label: "Validées", count: counts.validees, point: "bg-[#10B981]" },
-    { value: "archivees", label: "Archivées", count: counts.archivees, point: "bg-[#CBD5E1]" },
+    ...(isCabinet ? [{ value: "a_examiner" as const, label: "À examiner", count: counts.aExaminer, point: "bg-info" }] : []),
+    { value: "chez_client", label: "Chez le client", count: counts.chezClient, point: "bg-faint" },
+    { value: "a_corriger", label: "À corriger", count: counts.aCorriger, point: "bg-accent" },
+    { value: "validees", label: "Validées", count: counts.validees, point: "bg-success" },
+    { value: "archivees", label: "Archivées", count: counts.archivees, point: "bg-input" },
   ];
   const enRetardActif = echeance === "late";
   const choisirVue = (valeur: CollecteLens) => {
@@ -374,7 +374,7 @@ export function CollectesListPage() {
     </div>
   );
   const puceMois = moisAffiche && (
-    <button type="button" onClick={retirerMois} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#0D2142] px-3 text-[12.5px] font-bold capitalize text-white" aria-label={`Retirer le filtre du mois ${moisAffiche}`}>
+    <button type="button" onClick={retirerMois} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 text-[12.5px] font-bold capitalize text-white" aria-label={`Retirer le filtre du mois ${moisAffiche}`}>
       {moisAffiche} <X className="size-3.5" aria-hidden="true" />
     </button>
   );
@@ -573,21 +573,21 @@ export function CollectesListPage() {
       )}
 
       {societeVueId ? (
-        <section aria-label="Collectes de la société" className="mt-3 overflow-hidden rounded-2xl border border-[#E6EBF1] bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
-          <div className="grid gap-2.5 border-b border-[#EEF2F6] bg-gradient-to-r from-[#FBFCFD] via-[#FDFBF6] to-[#FBF5E8] px-5 py-4 sm:grid-cols-2 xl:grid-cols-4">
-            <FiltreCarte label="État" icon={Clock3} couleur="text-[#0EA5E9]" value={statut} onValueChange={(v) => setStatut(v as CollecteStatut | "all")}>
+        <section aria-label="Collectes de la société" className="mt-3 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
+          <div className="grid gap-2.5 border-b border-secondary bg-gradient-to-r from-muted via-[#FDFBF6] to-[#FBF5E8] px-5 py-4 sm:grid-cols-2 xl:grid-cols-4">
+            <FiltreCarte label="État" icon={Clock3} couleur="text-info" value={statut} onValueChange={(v) => setStatut(v as CollecteStatut | "all")}>
               <SelectItem value="all">Tous les états</SelectItem>
               {(["brouillon", "transmis", "a_corriger", "valide", "archive"] as const).map((v) => <SelectItem key={v} value={v}>{COLLECTE_STATUT_LABELS[v]}</SelectItem>)}
             </FiltreCarte>
-            <FiltreCarte label="Période" icon={CalendarDays} couleur="text-[#0D2142]" value={periode} onValueChange={setPeriode}>
+            <FiltreCarte label="Période" icon={CalendarDays} couleur="text-primary" value={periode} onValueChange={setPeriode}>
               <SelectItem value="all">Toutes les périodes</SelectItem>
               {periodes.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
             </FiltreCarte>
-            <FiltreCarte label="Type de pièce" icon={FileText} couleur="text-[#10B981]" value={typePiece} onValueChange={setTypePiece}>
+            <FiltreCarte label="Type de pièce" icon={FileText} couleur="text-success" value={typePiece} onValueChange={setTypePiece}>
               <SelectItem value="all">Tous les types</SelectItem>
               {typesPiece.map((t) => <SelectItem key={t.key} value={t.key}>{t.label}</SelectItem>)}
             </FiltreCarte>
-            <FiltreCarte label="Échéance" icon={AlertCircle} couleur="text-[#F43F5E]" value={echeance} onValueChange={(v) => setEcheance(v as CollecteDeadlineFilter)}>
+            <FiltreCarte label="Échéance" icon={AlertCircle} couleur="text-destructive" value={echeance} onValueChange={(v) => setEcheance(v as CollecteDeadlineFilter)}>
               <SelectItem value="all">Toutes les échéances</SelectItem>
               <SelectItem value="late">Date dépassée</SelectItem>
               <SelectItem value="today">Aujourd’hui</SelectItem>
@@ -605,15 +605,15 @@ export function CollectesListPage() {
           )}
         </section>
       ) : (
-        <section aria-label="Registre des collectes" className="mt-3 overflow-hidden rounded-2xl border border-[#E6EBF1] bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
-          <div className="flex flex-wrap items-center gap-2.5 bg-gradient-to-r from-[#FBFCFD] via-[#FDFBF6] to-[#FBF5E8] px-5 py-3">
+        <section aria-label="Registre des collectes" className="mt-3 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
+          <div className="flex flex-wrap items-center gap-2.5 bg-gradient-to-r from-muted via-[#FDFBF6] to-[#FBF5E8] px-5 py-3">
             <div className="min-w-0 flex-1 basis-[20rem] xl:max-w-[44rem]">{search}</div>
             {puceMois}
-            <span className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-card px-3 text-[13px] font-semibold tabular-nums text-[#0D2142]" aria-live="polite">
+            <span className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-card px-3 text-[13px] font-semibold tabular-nums text-primary" aria-live="polite">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
               {nbSocietesFiltrees} société{nbSocietesFiltrees > 1 ? "s" : ""} · {filtered.length} collecte{filtered.length > 1 ? "s" : ""}
             </span>
-            <div role="group" aria-label="Affichage des collectes" className="inline-flex shrink-0 gap-0.5 rounded-xl border border-[#E2E8F0] bg-card p-1 xl:ml-auto">
+            <div role="group" aria-label="Affichage des collectes" className="inline-flex shrink-0 gap-0.5 rounded-xl border border-border bg-card p-1 xl:ml-auto">
               {([["volet", "Liste", LayoutList], ["pipeline", "Pipeline", Columns3]] as const).map(([valeur, label, Icone]) => (
                 <button
                   key={valeur}
@@ -622,17 +622,17 @@ export function CollectesListPage() {
                   onClick={() => changerAffichage(valeur)}
                   className={cn(
                     "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    affichage === valeur ? "bg-[#0D2142] font-bold text-white shadow-sm" : "text-[#334155] hover:bg-[#F1F5F9] hover:text-[#0D2142]",
+                    affichage === valeur ? "bg-primary font-bold text-white shadow-sm" : "text-foreground-soft hover:bg-muted hover:text-primary",
                   )}
                 >
-                  <Icone className={cn("size-[15px]", affichage === valeur ? "text-accent" : "text-[#64748B]")} aria-hidden="true" />
+                  <Icone className={cn("size-[15px]", affichage === valeur ? "text-accent" : "text-muted-foreground")} aria-hidden="true" />
                   {label}
                 </button>
               ))}
             </div>
           </div>
           <div className="px-5 pb-1">
-            <div data-tour="collecte-lenses" role="tablist" aria-label="Vue des collectes" className="flex items-stretch gap-0.5 overflow-x-auto rounded-xl border border-[#E6EBF1] bg-card p-1 [scrollbar-width:none]">
+            <div data-tour="collecte-lenses" role="tablist" aria-label="Vue des collectes" className="flex items-stretch gap-0.5 overflow-x-auto rounded-xl border border-border bg-card p-1 [scrollbar-width:none]">
               {onglets.map((onglet) => {
                 const actif = vue === onglet.value && !enRetardActif;
                 return (
@@ -644,16 +644,16 @@ export function CollectesListPage() {
                     onClick={() => choisirVue(onglet.value)}
                     className={cn(
                       "flex h-8 min-w-fit flex-1 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                      actif ? "bg-[#0D2142] font-bold text-white" : "text-[#334155] hover:bg-[#F8FAFC]",
+                      actif ? "bg-primary font-bold text-white" : "text-foreground-soft hover:bg-muted",
                     )}
                   >
                     <span aria-hidden="true" className={cn("size-[7px] rounded-full", onglet.point)} />
                     {onglet.label}
-                    <b className={cn("min-w-[20px] rounded px-1.5 py-px text-center text-[11.5px] font-bold tabular-nums", actif ? "bg-white/15 text-accent" : "bg-[#F1F5F9] text-[#0D2142]")}>{onglet.count}</b>
+                    <b className={cn("min-w-[20px] rounded px-1.5 py-px text-center text-[11.5px] font-bold tabular-nums", actif ? "bg-white/15 text-accent" : "bg-muted text-primary")}>{onglet.count}</b>
                   </button>
                 );
               })}
-              <span aria-hidden="true" className="mx-1 my-1 w-px shrink-0 bg-[#E2E8F0]" />
+              <span aria-hidden="true" className="mx-1 my-1 w-px shrink-0 bg-border" />
               <button
                 type="button"
                 role="tab"
@@ -661,12 +661,12 @@ export function CollectesListPage() {
                 onClick={basculerRetard}
                 className={cn(
                   "flex h-8 min-w-fit shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                  enRetardActif ? "border-[#E11D48] bg-[#E11D48] text-white" : "border-[#FECDD3] bg-[#FFF1F2] text-[#E11D48] hover:bg-[#FFE4E6]",
+                  enRetardActif ? "border-destructive bg-destructive text-white" : "border-destructive/25 bg-destructive/5 text-destructive hover:bg-[#FFE4E6]",
                 )}
               >
-                <span aria-hidden="true" className={cn("size-[7px] rounded-full", enRetardActif ? "bg-white" : "bg-[#F43F5E]")} />
+                <span aria-hidden="true" className={cn("size-[7px] rounded-full", enRetardActif ? "bg-white" : "bg-destructive")} />
                 En retard
-                <b className={cn("min-w-[20px] rounded px-1.5 py-px text-center text-[11.5px] font-bold tabular-nums", enRetardActif ? "bg-white/20 text-white" : "bg-white text-[#E11D48]")}>{loading ? "…" : collectionSummary.enRetard}</b>
+                <b className={cn("min-w-[20px] rounded px-1.5 py-px text-center text-[11.5px] font-bold tabular-nums", enRetardActif ? "bg-white/20 text-white" : "bg-white text-destructive")}>{loading ? "…" : collectionSummary.enRetard}</b>
               </button>
             </div>
           </div>
@@ -757,9 +757,9 @@ function FilterSelect({ label, icone, value, onValueChange, children }: {
   const id = `collectes-filter-${label.toLocaleLowerCase("fr").replace(/\s+/g, "-")}`;
   return (
     <div className="min-w-0 space-y-1.5">
-      <Label htmlFor={id} className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0D2142]">{icone}{label}</Label>
+      <Label htmlFor={id} className="flex items-center gap-1.5 text-[12.5px] font-semibold text-primary">{icone}{label}</Label>
       <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger id={id} className="h-9 rounded-lg border-[#E2E8F0] bg-white text-[13px] data-[state=open]:border-accent"><SelectValue /></SelectTrigger>
+        <SelectTrigger id={id} className="h-9 rounded-lg border-border bg-white text-[13px] data-[state=open]:border-accent"><SelectValue /></SelectTrigger>
         <SelectContent>{children}</SelectContent>
       </Select>
     </div>

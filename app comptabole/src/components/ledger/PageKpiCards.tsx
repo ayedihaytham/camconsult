@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { SqueletteOr } from "./Chargement";
 import type { LedgerCompactMetric } from "./LedgerCompactHeader";
 
-const TON = { default: "text-primary", success: "text-[#246549]", warning: "text-[#8a5a0b]", destructive: "text-destructive" } as const;
+const TON = { default: "text-primary", success: "text-success", warning: "text-accent-ink", destructive: "text-destructive" } as const;
 
 /** Cartes de chiffres sous l'en-tête de page (maquette : Facturé, Encaissé, Impayé, À signer) ; cliquables quand elles filtrent. */
 export function PageKpiCards({ metrics, className }: { metrics: LedgerCompactMetric[]; className?: string }) {
@@ -30,8 +30,8 @@ export function PageKpiCards({ metrics, className }: { metrics: LedgerCompactMet
               : {})}
             className={cn(
               "flex flex-col gap-1.5 rounded-[14px] border border-primary/10 bg-card px-3 py-2.5 sm:px-4 sm:py-3.5 shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)]",
-              interactif && "cursor-pointer transition-colors hover:bg-[#F5F8FD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              m.active && "ring-2 ring-[#E8A93F]",
+              interactif && "cursor-pointer transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              m.active && "ring-2 ring-accent",
             )}
           >
             <dt className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{m.label}</dt>

@@ -454,8 +454,8 @@ export function StockSocietePage() {
             </>
           }
           menu={
-            <button type="button" onClick={() => setLotOpen(true)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-[15px] font-semibold text-[#0D2142] hover:bg-[#F5F7FA]">
-              <Layers className="size-4 text-[#B8862F]" aria-hidden="true" />
+            <button type="button" onClick={() => setLotOpen(true)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-[15px] font-semibold text-primary hover:bg-muted">
+              <Layers className="size-4 text-accent-ink" aria-hidden="true" />
               Importer un lot
             </button>
           }
@@ -692,15 +692,15 @@ function ApercuLot({ m }: { m: StockMouvement }) {
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">
         {numeros.length > 0 && (
-          <p className="flex flex-wrap items-center gap-x-2 font-mono text-[13px] text-[#64748B]">
+          <p className="flex flex-wrap items-center gap-x-2 font-mono text-[13px] text-muted-foreground">
             {numeros.map((n, i) => (
-              <span key={i} className="inline-flex items-center gap-2">{i > 0 && <span aria-hidden="true" className="text-[#CBD5E1]">·</span>}{n}</span>
+              <span key={i} className="inline-flex items-center gap-2">{i > 0 && <span aria-hidden="true" className="text-input">·</span>}{n}</span>
             ))}
           </p>
         )}
-        <p className="mt-1 break-words text-[15px] font-bold text-[#0D2142]">{m.natureMarchandise || "Lot sans nature"}</p>
+        <p className="mt-1 break-words text-[15px] font-bold text-primary">{m.natureMarchandise || "Lot sans nature"}</p>
       </div>
-      {lignes.length > 0 && <span className="shrink-0 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 font-mono text-[13px] font-semibold text-[#0D2142]">{fmtQuantiteUnite(quantite, unite || "u.")}</span>}
+      {lignes.length > 0 && <span className="shrink-0 rounded-lg border border-border bg-white px-2.5 py-1 font-mono text-[13px] font-semibold text-primary">{fmtQuantiteUnite(quantite, unite || "u.")}</span>}
     </div>
   );
 }

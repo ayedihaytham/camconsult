@@ -467,7 +467,7 @@ export function CollecteFormDrawer({
 
                   {echeance && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <label htmlFor="collecte-relance" className="text-[13px] font-semibold text-[#0D2142]">Relances automatiques tous les</label>
+                      <label htmlFor="collecte-relance" className="text-[13px] font-semibold text-primary">Relances automatiques tous les</label>
                       <Input
                         type="number"
                         id="collecte-relance"
@@ -492,8 +492,8 @@ export function CollecteFormDrawer({
                       onCheckedChange={(v) => setEnvoiParLignes(v === true)}
                     />
                     <div className="min-w-0">
-                      <label htmlFor="collecte-envoi-lignes" className="cursor-pointer text-sm font-semibold text-[#0D2142]">Envoi par lignes</label>
-                      <p className="mt-1 text-[13px] leading-relaxed text-[#475569]">
+                      <label htmlFor="collecte-envoi-lignes" className="cursor-pointer text-sm font-semibold text-primary">Envoi par lignes</label>
+                      <p className="mt-1 text-[13px] leading-relaxed text-foreground-soft">
                         Chaque ligne complétée par la société part au cabinet dès l'enregistrement (en vert pour vous) et disparaît de son tableau ;
                         elle peut la reprendre en cas d'erreur.
                       </p>
@@ -521,8 +521,8 @@ export function CollecteFormDrawer({
                 <div className="flex items-center gap-3">
                   <span className="ca-mono ca-mono--grand" aria-hidden="true">{societe ? initiales(societe.raisonSociale) : "—"}</span>
                   <span className="min-w-0">
-                    <b className="block truncate text-[15px] text-[#0D2142]">{societe?.raisonSociale ?? "Aucune société"}</b>
-                    <small className="block truncate text-[13px] text-[#64748B]">{societe ? detailSociete(societe) || "—" : "Sélectionnez une société"}</small>
+                    <b className="block truncate text-[15px] text-primary">{societe?.raisonSociale ?? "Aucune société"}</b>
+                    <small className="block truncate text-[13px] text-muted-foreground">{societe ? detailSociete(societe) || "—" : "Sélectionnez une société"}</small>
                   </span>
                 </div>
                 <dl className="ca-recap__grille">

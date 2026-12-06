@@ -159,34 +159,34 @@ export function StockFiltres({ criteres, onCriteres, clients, fournisseurs, comp
                 <MoreHorizontal aria-hidden="true" />
               </button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-[19rem] rounded-2xl border-[#E6EBF1] p-3 shadow-[0_18px_40px_-18px_rgba(13,33,66,0.32)]">
-              <p className="px-2 pb-1.5 pt-1 text-[11.5px] font-bold uppercase tracking-[0.1em] text-[#94A3B8]">Colonnes</p>
+            <PopoverContent align="end" className="w-[19rem] rounded-2xl border-border p-3 shadow-[0_18px_40px_-18px_rgba(13,33,66,0.32)]">
+              <p className="px-2 pb-1.5 pt-1 text-[11.5px] font-bold uppercase tracking-[0.1em] text-faint">Colonnes</p>
               <ul aria-label="Colonnes affichées">
                 {COLONNES_MASQUABLES.map((c) => (
                   <li key={c.cle}>
-                    <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-[15px] text-[#0D2142] hover:bg-[#F5F7FA]">
-                      <Checkbox checked={prefs.colonnes[c.cle]} onCheckedChange={(v) => changerColonne(c.cle, v === true)} aria-label={c.nom} className="size-5 rounded-[5px] border-[#CBD5E1] data-[state=checked]:border-[#0D2142] data-[state=checked]:bg-[#0D2142]" />
+                    <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-[15px] text-primary hover:bg-muted">
+                      <Checkbox checked={prefs.colonnes[c.cle]} onCheckedChange={(v) => changerColonne(c.cle, v === true)} aria-label={c.nom} className="size-5 rounded-[5px] border-input data-[state=checked]:border-primary data-[state=checked]:bg-primary" />
                       {c.nom}
                     </label>
                   </li>
                 ))}
               </ul>
-              <div className="mx-2 my-2.5 border-t border-[#EEF2F6]" />
-              <p className="px-2 pb-1.5 text-[11.5px] font-bold uppercase tracking-[0.1em] text-[#94A3B8]">Densité</p>
-              <span role="group" aria-label="Densité du tableau" className="mx-2 mb-1 grid grid-cols-2 gap-1 rounded-xl border border-[#E6EBF1] bg-[#F5F7FA] p-1">
+              <div className="mx-2 my-2.5 border-t border-secondary" />
+              <p className="px-2 pb-1.5 text-[11.5px] font-bold uppercase tracking-[0.1em] text-faint">Densité</p>
+              <span role="group" aria-label="Densité du tableau" className="mx-2 mb-1 grid grid-cols-2 gap-1 rounded-xl border border-border bg-muted p-1">
                 {([["compact", "Compact"], ["aere", "Aéré"]] as const).map(([valeur, nom]) => (
                   <button
                     key={valeur}
                     type="button"
                     aria-pressed={prefs.densite === valeur}
                     onClick={() => changerDensite(valeur)}
-                    className={cn("h-10 rounded-[10px] text-[14.5px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", prefs.densite === valeur ? "bg-[#0D2142] text-white" : "text-[#475569] hover:text-[#0D2142]")}
+                    className={cn("h-10 rounded-[10px] text-[14.5px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", prefs.densite === valeur ? "bg-primary text-white" : "text-foreground-soft hover:text-primary")}
                   >
                     {nom}
                   </button>
                 ))}
               </span>
-              {menu && <div className="mx-2 mt-2 border-t border-[#EEF2F6] pt-2">{menu}</div>}
+              {menu && <div className="mx-2 mt-2 border-t border-secondary pt-2">{menu}</div>}
             </PopoverContent>
           </Popover>
           {apres}

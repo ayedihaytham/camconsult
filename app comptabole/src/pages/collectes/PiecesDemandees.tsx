@@ -90,13 +90,13 @@ export function PiecesDemandees({ collecte, isClient, peutDemander, lectureSeule
         if (isClient && liste.length === 0) return null;
         const Icone = cat.icone;
         return (
-          <section key={cat.key} aria-label={cat.titre} className="overflow-hidden rounded-2xl border border-[#E6EBF1] bg-white">
+          <section key={cat.key} aria-label={cat.titre} className="overflow-hidden rounded-2xl border border-border bg-white">
             <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-              <Icone className="size-4 text-[#B8862F]" aria-hidden="true" />
-              <h3 className="text-[14.5px] font-bold text-[#0D2142]">{cat.titre}</h3>
+              <Icone className="size-4 text-accent-ink" aria-hidden="true" />
+              <h3 className="text-[14.5px] font-bold text-primary">{cat.titre}</h3>
               {enAttente > 0 && <span className="rounded-full bg-warning/15 px-2 text-[11px] font-semibold text-warning">{enAttente} en attente</span>}
               {peutDemander && !lectureSeule && (
-                <button type="button" className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E9C46A] bg-[#FFF8E6] px-3 text-[12.5px] font-semibold text-[#0D2142] transition-colors hover:bg-[#FFF1D0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 [&_svg]:size-3.5 [&_svg]:text-[#B8862F] ml-auto" onClick={() => setCategorieOuverte(cat.key)}>
+                <button type="button" className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent bg-accent/10 px-3 text-[12.5px] font-semibold text-primary transition-colors hover:bg-[#FFF1D0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 [&_svg]:size-3.5 [&_svg]:text-accent-ink ml-auto" onClick={() => setCategorieOuverte(cat.key)}>
                   <Plus aria-hidden="true" />
                   {cat.bouton}
                 </button>
@@ -104,11 +104,11 @@ export function PiecesDemandees({ collecte, isClient, peutDemander, lectureSeule
             </div>
 
             {liste.length === 0 ? (
-              <p className="px-4 pb-4 text-[13px] text-[#475569]">
+              <p className="px-4 pb-4 text-[13px] text-foreground-soft">
                 Aucune pièce {cat.key} demandée : la société reçoit une notification avec votre note et répond en ajoutant le document.
               </p>
             ) : (
-              <ul className="divide-y divide-[#EEF2F6] border-t border-[#EEF2F6]">
+              <ul className="divide-y divide-secondary border-t border-secondary">
                 {liste.map((d) => {
                   const fournie = d.statut === "fournie";
                   const fichiers = (collecte.fichiers ?? []).filter((f) => f.demandeId === d.id);

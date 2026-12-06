@@ -538,7 +538,7 @@ export function StockMouvementFormSheet({
         </div>
 
         {/* ── Nature de la marchandise + import du document complet ──────── */}
-        <div className="shrink-0 border-b border-border bg-[#FBF8F1] px-6 py-3 sm:px-8">
+        <div className="shrink-0 border-b border-border bg-accent/10 px-6 py-3 sm:px-8">
           <input
             ref={batchInputRef}
             type="file"
@@ -830,7 +830,7 @@ export function StockMouvementFormSheet({
           </aside>
         </div>
 
-        <div className="flex shrink-0 flex-col gap-3 border-t-2 border-primary bg-[#FBF8F1] px-6 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div className="flex shrink-0 flex-col gap-3 border-t-2 border-primary bg-accent/10 px-6 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
             {ecartConnu && (
               <>
@@ -838,7 +838,7 @@ export function StockMouvementFormSheet({
                 <span>Vendu <b className="tabular-nums text-primary">{quantiteVente.toLocaleString("fr-FR", { maximumFractionDigits: 3 })}</b></span>
               </>
             )}
-            <span className={cn("flex items-center gap-2", ecartConnu && "rounded-full px-3 py-0.5 font-semibold", ecartConnu && (ecart !== 0 ? "bg-destructive/10" : "bg-[#DDF0E5]"))}>
+            <span className={cn("flex items-center gap-2", ecartConnu && "rounded-full px-3 py-0.5 font-semibold", ecartConnu && (ecart !== 0 ? "bg-destructive/10" : "bg-success/10"))}>
               <span
                 className={cn("size-2 shrink-0 rounded-[2px]", ecartConnu && ecart !== 0 ? "bg-destructive" : "bg-muted-foreground/50")}
                 aria-hidden="true"
@@ -935,7 +935,7 @@ export function StockMouvementFormSheet({
 function Bloc({ titre, children }: { titre: string; children: React.ReactNode }) {
   return (
     <section className="rounded-xl border border-border bg-card p-4">
-      <h4 className="mb-3 font-['Playfair_Display',Georgia,serif] text-[15px] font-bold text-primary">{titre}</h4>
+      <h4 className="mb-3 font-display text-[15px] font-bold text-primary">{titre}</h4>
       {children}
     </section>
   );

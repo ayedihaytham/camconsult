@@ -9,10 +9,10 @@ import { cn, formatDate } from "@/lib/utils";
 import type { Collecte, Tache } from "@/types";
 
 const TON_STATUT: Record<string, string> = {
-  brouillon: "bg-[#E2EAF0] text-[#285378]",
+  brouillon: "bg-border text-primary",
   transmis: "bg-[#DBE8F8] text-[#1F5AA6]",
-  a_corriger: "bg-[#FBEBC4] text-[#8A5A0B]",
-  valide: "bg-[#DDF0E5] text-[#1D5D41]",
+  a_corriger: "bg-accent/40 text-accent-ink",
+  valide: "bg-success/10 text-success",
   archive: "bg-[#ECEDF0] text-[#5C6670]",
 };
 
@@ -41,9 +41,9 @@ export function BandeDossier({ societeNom, collecte, route, onDetails }: { socie
         <p className="truncate text-sm font-bold text-primary">{societeNom}{collecte ? ` · Collecte ${collecte.periode}` : ""}</p>
       </div>
       {collecte && <span className={cn("rounded-full px-3 py-0.5 text-xs font-bold", TON_STATUT[collecte.statut])}>{COLLECTE_STATUT_LABELS[collecte.statut]}</span>}
-      {onDetails && <button type="button" onClick={onDetails} className="inline-flex h-8 items-center rounded-lg border border-primary/25 bg-card px-3 text-xs font-bold text-primary transition-colors hover:bg-[#F5F8FD] xl:hidden">Voir le dossier</button>}
+      {onDetails && <button type="button" onClick={onDetails} className="inline-flex h-8 items-center rounded-lg border border-primary/25 bg-card px-3 text-xs font-bold text-primary transition-colors hover:bg-muted xl:hidden">Voir le dossier</button>}
       {collecte && route && (
-        <Link to={route} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-primary/25 bg-card px-3 text-xs font-bold text-primary transition-colors hover:bg-[#F5F8FD]">
+        <Link to={route} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-primary/25 bg-card px-3 text-xs font-bold text-primary transition-colors hover:bg-muted">
           Ouvrir la collecte <ArrowRight className="size-3.5" aria-hidden="true" />
         </Link>
       )}
@@ -89,7 +89,7 @@ export function PanneauDossier({ societeNom, collecte, taches, route, onCreerTac
     <div className="-m-5 flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <header className="border-b-[3px] border-double border-border px-5 pb-3.5 pt-[18px]">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#a98a4a]">Dossier lié</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-accent-ink">Dossier lié</p>
           <h2 className="mt-0.5 font-serif text-[22px] font-semibold leading-tight text-primary">{societeNom}</h2>
           {collecte && <p className="text-[12.5px] text-muted-foreground">Collecte {collecte.periode ? `de ${collecte.periode.charAt(0).toLowerCase()}${collecte.periode.slice(1)}` : "en cours"}</p>}
           {collecte && (
@@ -97,7 +97,7 @@ export function PanneauDossier({ societeNom, collecte, taches, route, onCreerTac
               {[
                 ["État", <span key="e" className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-accent" aria-hidden="true" />{COLLECTE_STATUT_LABELS[collecte.statut]}</span>],
                 ["Échéance", collecte.echeance ? formatDate(collecte.echeance) : "—"],
-                ["Délai", <span key="d" className={cn(j !== null && j < 0 && "font-bold text-[#A8402B]")}>{delaiTexte}</span>],
+                ["Délai", <span key="d" className={cn(j !== null && j < 0 && "font-bold text-destructive")}>{delaiTexte}</span>],
                 ["Tableaux", demandes > 0 ? `${recus} / ${demandes} transmis` : "Aucun demandé"],
               ].map(([libelle, valeur]) => (
                 <div key={String(libelle)} className="bg-card px-2.5 py-2">
@@ -129,7 +129,7 @@ export function PanneauDossier({ societeNom, collecte, taches, route, onCreerTac
                     <span><b className="text-primary">{recus}</b> sur {demandes} tableaux transmis</span>
                   </div>
                 ) : (
-                  <p className="mt-3 flex items-start gap-2 rounded-[10px] border border-[#efe6d0] bg-[#FBF8F1] px-2.5 py-2 text-[11.5px] text-muted-foreground">
+                  <p className="mt-3 flex items-start gap-2 rounded-[10px] border border-[#efe6d0] bg-accent/10 px-2.5 py-2 text-[11.5px] text-muted-foreground">
                     <Info className="mt-px size-3.5 shrink-0" aria-hidden="true" />Aucun tableau n'a encore été envoyé au client.
                   </p>
                 )}
@@ -164,7 +164,7 @@ export function PanneauDossier({ societeNom, collecte, taches, route, onCreerTac
               <ul className="space-y-2">
                 {taches.slice(0, 4).map((t) => (
                   <li key={t.id} className="flex items-start gap-2">
-                    <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", t.statut === "en_cours" ? "bg-primary" : "bg-[#7284a1]")} aria-hidden="true" />
+                    <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", t.statut === "en_cours" ? "bg-primary" : "bg-muted-foreground")} aria-hidden="true" />
                     <span className="min-w-0">
                       <span className="block truncate text-[12.5px] font-bold text-primary" title={t.titre}>{t.titre}</span>
                       <span className="block text-[11.5px] text-muted-foreground">{t.statut === "en_cours" ? "En cours" : "À faire"}{t.finPrevue ? ` · ${formatDate(t.finPrevue)}` : ""}</span>

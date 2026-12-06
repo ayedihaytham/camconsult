@@ -39,21 +39,21 @@ export function CollectesSocietes({
           <li key={g.societeId}>
             <article
               aria-label={g.nom}
-              className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2.5 rounded-xl border border-[#DCE3EC] bg-card px-5 py-3 shadow-[0_1px_2px_rgba(13,33,66,0.04)] transition-shadow hover:shadow-[0_10px_24px_-18px_rgba(13,33,66,0.45)] lg:grid-cols-[2.75rem_minmax(0,1fr)_minmax(14rem,19rem)_11rem]"
+              className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2.5 rounded-xl border border-border bg-card px-5 py-3 shadow-[0_1px_2px_rgba(13,33,66,0.04)] transition-shadow hover:shadow-[0_10px_24px_-18px_rgba(13,33,66,0.45)] lg:grid-cols-[2.75rem_minmax(0,1fr)_minmax(14rem,19rem)_11rem]"
             >
-              <span aria-hidden="true" className="relative grid size-11 place-items-center rounded-xl bg-[#0D2142] text-[14px] font-bold text-white">
+              <span aria-hidden="true" className="relative grid size-11 place-items-center rounded-xl bg-primary text-[14px] font-bold text-white">
                 {initials(g.nom)}
                 {(g.enRetard > 0 || g.aExaminer > 0) && (
-                  <i className={cn("absolute -right-1 -top-1 size-3 rounded-full border-2 border-card", g.enRetard > 0 ? "bg-[#EF4444]" : "bg-[#0EA5E9]")} />
+                  <i className={cn("absolute -right-1 -top-1 size-3 rounded-full border-2 border-card", g.enRetard > 0 ? "bg-destructive" : "bg-info")} />
                 )}
               </span>
               <div className="min-w-0">
-                <h3 className="truncate text-[16px] font-bold leading-tight text-[#0D2142]">{g.nom}</h3>
-                <p className="mt-0.5 truncate text-[12.5px] text-[#64748B]">
-                  {societe?.code && <span className="font-mono text-[#94A3B8]">{societe.code}</span>}
+                <h3 className="truncate text-[16px] font-bold leading-tight text-primary">{g.nom}</h3>
+                <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground">
+                  {societe?.code && <span className="font-mono text-faint">{societe.code}</span>}
                   {details.map((d, i) => (
                     <span key={d}>
-                      {(societe?.code || i > 0) && <span className="mx-1.5 text-[#94A3B8]" aria-hidden="true">·</span>}
+                      {(societe?.code || i > 0) && <span className="mx-1.5 text-faint" aria-hidden="true">·</span>}
                       {d}
                     </span>
                   ))}
@@ -61,24 +61,24 @@ export function CollectesSocietes({
               </div>
               <div className="col-span-2 min-w-0 lg:col-span-1">
                 <div className="flex items-baseline justify-between gap-3 text-[13px]">
-                  <span className="min-w-0 truncate text-[#64748B]">
-                    <b className="font-bold text-[#0D2142]">{g.collectes.length} collecte{g.collectes.length > 1 ? "s" : ""}</b>
+                  <span className="min-w-0 truncate text-muted-foreground">
+                    <b className="font-bold text-primary">{g.collectes.length} collecte{g.collectes.length > 1 ? "s" : ""}</b>
                     <span className="mx-1" aria-hidden="true">·</span>
                     {titreCollecte(g.collectes[0])}
                   </span>
-                  <b className="shrink-0 font-bold tabular-nums text-[#0D2142]">
+                  <b className="shrink-0 font-bold tabular-nums text-primary">
                     {recus}/{total} ({pourcent}%)
                   </b>
                 </div>
                 <span
-                  className="mt-1.5 block h-1.5 overflow-hidden rounded-full border border-[#E2E8F0] bg-[#F8FAFC]"
+                  className="mt-1.5 block h-1.5 overflow-hidden rounded-full border border-border bg-muted"
                   role="progressbar"
                   aria-label={`Tableaux reçus pour ${g.nom}`}
                   aria-valuenow={pourcent}
                   aria-valuemin={0}
                   aria-valuemax={100}
                 >
-                  <span className={cn("block h-full rounded-full", pourcent >= 100 ? "bg-[#10B981]" : "bg-accent")} style={{ width: `${pourcent}%` }} />
+                  <span className={cn("block h-full rounded-full", pourcent >= 100 ? "bg-success" : "bg-accent")} style={{ width: `${pourcent}%` }} />
                 </span>
               </div>
               <div className="col-span-2 flex items-center justify-end gap-2 lg:col-span-1">
@@ -96,7 +96,7 @@ export function CollectesSocietes({
                   type="button"
                   onClick={() => onOuvrirSociete(g.societeId)}
                   aria-label={`Ouvrir les collectes de ${g.nom}`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-card px-3 text-[13px] font-bold text-[#0D2142] transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[13px] font-bold text-primary transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   Ouvrir
                   <ArrowRight className="size-3.5 text-accent" aria-hidden="true" />

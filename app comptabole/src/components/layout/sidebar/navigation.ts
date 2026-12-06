@@ -39,6 +39,8 @@ export interface NavChild {
 
 export interface NavItem {
   label: string;
+  /** Une ligne de contexte sous le titre du module dans le Sommaire. */
+  description?: string;
   to?: string;
   icon: LucideIcon;
   children?: NavChild[];
@@ -66,10 +68,11 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Aujourd'hui",
     items: [
-      { label: "Tableau de bord", to: "/", icon: LayoutDashboard },
-      { label: "Mes tâches", to: "/taches", icon: ListChecks, badgeKey: "taches" },
+      { label: "Tableau de bord", description: "Priorités du jour, retards et activité", to: "/", icon: LayoutDashboard },
+      { label: "Mes tâches", description: "À faire, en cours, terminées", to: "/taches", icon: ListChecks, badgeKey: "taches" },
       {
         label: "Messagerie",
+        description: "Échanges avec l'équipe et les clients",
         to: "/messagerie",
         icon: MessageSquare,
         badgeKey: "unread",
@@ -80,11 +83,12 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Clients",
     items: [
-      { label: "Sociétés", to: "/societes", icon: Building2, hideForSocieteEmploye: true },
-      { label: "Collectes de pièces", to: "/collectes", icon: ClipboardList, badgeKey: "collectes" },
-      { label: "Structuration", to: "/structuration", icon: FolderTree },
+      { label: "Sociétés", description: "Dossiers clients, contacts et accès", to: "/societes", icon: Building2, hideForSocieteEmploye: true },
+      { label: "Collectes de pièces", description: "Pièces demandées, transmises, validées", to: "/collectes", icon: ClipboardList, badgeKey: "collectes" },
+      { label: "Structuration", description: "Classement des dossiers et fichiers", to: "/structuration", icon: FolderTree },
       {
         label: "Honoraires",
+        description: "Honoraires convenus par société",
         to: "/honoraires",
         icon: CircleDollarSign,
         adminOnly: true,
@@ -92,6 +96,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         label: "Facturation",
+        description: "Factures et règlements du cabinet",
         to: "/facturation",
         icon: FileText,
         adminOnly: true,
@@ -101,33 +106,33 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Comptabilité",
     items: [
-      { label: "Apurement TVA", to: "/apurement", icon: Percent, hideForSocieteEmploye: true },
-      { label: "Fournisseurs", to: "/fournisseurs", icon: Truck, hideForDelegue: true },
-      { label: "Stock", to: "/stock", icon: Boxes, hideForSocieteEmploye: true },
-      { label: "Journal", to: "/journal", icon: ScrollText, adminOnly: true },
-      { label: "États financiers", to: "/etats-financiers", icon: BarChart3, hideForSocieteEmploye: true },
-      { label: "Paramétrage AFFECTAT", to: "/grille-affectat", icon: Calculator, adminOnly: true },
+      { label: "Apurement TVA", description: "Bons de commande, factures, déclarations", to: "/apurement", icon: Percent, hideForSocieteEmploye: true },
+      { label: "Fournisseurs", description: "Suivi des fournisseurs par société", to: "/fournisseurs", icon: Truck, hideForDelegue: true },
+      { label: "Stock", description: "Mouvements et inventaire par société", to: "/stock", icon: Boxes, hideForSocieteEmploye: true },
+      { label: "Journal", description: "Historique des actions dans l'application", to: "/journal", icon: ScrollText, adminOnly: true },
+      { label: "États financiers", description: "Balances, AFFECTAT et classeurs", to: "/etats-financiers", icon: BarChart3, hideForSocieteEmploye: true },
+      { label: "Paramétrage AFFECTAT", description: "Grille d'affectation des comptes", to: "/grille-affectat", icon: Calculator, adminOnly: true },
     ],
   },
   {
     label: "Banque & devises",
     items: [
-      { label: "Suivi bancaire", to: "/banque", icon: Landmark, hideForDelegue: true },
-      { label: "Souche de chèques", to: "/souche-cheques", icon: BookText, adminOnly: true },
-      { label: "Ma souche", to: "/ma-souche", icon: BookText, societeOnly: true },
-      { label: "Bordereaux", to: "/bordereaux", icon: ListChecks, adminOnly: true },
-      { label: "Cours de change", to: "/cours-change", icon: ArrowLeftRight, hideForSocieteEmploye: true },
-      { label: "Suivi client devise", to: "/suivi-devise", icon: Coins, hideForSocieteEmploye: true },
-      { label: "État SWIFT", to: "/etat-swift", icon: CircleDollarSign },
+      { label: "Suivi bancaire", description: "Relevés, rapprochements et écarts", to: "/banque", icon: Landmark, hideForDelegue: true },
+      { label: "Souche de chèques", description: "Chèques émis par société", to: "/souche-cheques", icon: BookText, adminOnly: true },
+      { label: "Ma souche", description: "Vos chèques émis", to: "/ma-souche", icon: BookText, societeOnly: true },
+      { label: "Bordereaux", description: "Bordereaux de remise", to: "/bordereaux", icon: ListChecks, adminOnly: true },
+      { label: "Cours de change", description: "Cours du jour et historique", to: "/cours-change", icon: ArrowLeftRight, hideForSocieteEmploye: true },
+      { label: "Suivi client devise", description: "Opérations en devises par client", to: "/suivi-devise", icon: Coins, hideForSocieteEmploye: true },
+      { label: "État SWIFT", description: "Transferts SWIFT par société", to: "/etat-swift", icon: CircleDollarSign },
     ],
   },
   {
     label: "Cabinet",
     items: [
-      { label: "Équipe", to: "/employes", icon: Users, adminOnly: true, equipeManagerOk: true },
-      { label: "Conversions", to: "/conversions", icon: ArrowLeftRight, hideForSocieteEmploye: true },
-      { label: "Simulation de paie", to: "/simulation-paie", icon: Calculator, hideForSocieteEmploye: true },
-      { label: "Paramètres", to: "/parametres", icon: SlidersHorizontal, adminOnly: true },
+      { label: "Équipe", description: "Collaborateurs, rôles et affectations", to: "/employes", icon: Users, adminOnly: true, equipeManagerOk: true },
+      { label: "Conversions", description: "Conversion de relevés et fichiers", to: "/conversions", icon: ArrowLeftRight, hideForSocieteEmploye: true },
+      { label: "Simulation de paie", description: "Brut, net et charges", to: "/simulation-paie", icon: Calculator, hideForSocieteEmploye: true },
+      { label: "Paramètres", description: "Cabinet, sécurité et préférences", to: "/parametres", icon: SlidersHorizontal, adminOnly: true },
     ],
   },
 ];

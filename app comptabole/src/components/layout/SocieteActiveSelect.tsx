@@ -55,7 +55,7 @@ export function SocieteActiveSelect() {
           className={cn(
             "topbar-ctrl topbar-societe min-w-0 max-w-[9.5rem] gap-2 px-3 text-[13px] sm:max-w-[16rem]",
             open && "topbar-ctrl--ouvert",
-            active ? "font-semibold text-accent" : "font-semibold text-[#e6edf4]",
+            active ? "font-semibold text-accent" : "font-semibold text-border",
           )}
         >
           {active ? (

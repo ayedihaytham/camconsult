@@ -263,7 +263,7 @@ export function StockRecapTable({ mouvements, nouveauId, classing, onEdit, onDel
                     data-nouveau={surbrillance || undefined}
                     data-selectionne={choisi || undefined}
                     onClick={activer}
-                    className={cn(ligneClasse, "border-t border-[#c3cbd9]")}
+                    className={cn(ligneClasse, "border-t border-input")}
                   >
                     <td rowSpan={hauteur} className={cn(td, "text-muted-foreground tabular-nums")}>{index + 1}</td>
                     <td rowSpan={hauteur} className={td}>
@@ -315,7 +315,7 @@ export function StockRecapTable({ mouvements, nouveauId, classing, onEdit, onDel
             })}
           </tbody>
         </table>
-        <div data-pied-stock className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t-2 border-primary bg-[#FBF8F1] px-4 py-3 text-[0.8125rem] font-semibold text-primary">
+        <div data-pied-stock className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t-2 border-primary bg-accent/10 px-4 py-3 text-[0.8125rem] font-semibold text-primary">
           <span title={`${total.mouvements} mouvement${total.mouvements > 1 ? "s" : ""}`}>Total ({total.mouvements})</span>
           {sommeCote ? (
             <>
@@ -369,9 +369,9 @@ export function StockRecapTable({ mouvements, nouveauId, classing, onEdit, onDel
 /** Une pièce d'un mouvement sur une carte de téléphone : côté, n° de pièce, tiers et date, quantité et montant en dinars. */
 function PieceCarteMobile({ cote, numero, tiers, date, quantite, unite, montantTnd, vide, statut }: { cote: Categorie; numero: string; tiers: string; date: string | null; quantite?: number; unite?: string; montantTnd: number; vide: boolean; statut?: StatutFacture }) {
   const nom = cote === "vente" ? "Vente" : cote === "achat" ? "Achat" : "Douane";
-  const pastille = cote === "vente" ? "bg-[#E1ECF8] text-[#255A96]" : cote === "achat" ? "bg-[#F4ECDA] text-[#7A5A1B]" : "bg-[#DDF0E5] text-[#1D5D41]";
+  const pastille = cote === "vente" ? "bg-[#E1ECF8] text-[#255A96]" : cote === "achat" ? "bg-[#F4ECDA] text-[#7A5A1B]" : "bg-success/10 text-success";
   return (
-    <div className="grid grid-cols-[3.6rem_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-[10px] bg-[#FBF8F1] px-2.5 py-2 text-xs">
+    <div className="grid grid-cols-[3.6rem_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-[10px] bg-accent/10 px-2.5 py-2 text-xs">
       <span className={cn("rounded-md px-1.5 py-0.5 text-center text-[0.68rem] font-bold", pastille)}>{nom}</span>
       {vide ? (
         <span className="col-span-2 italic text-muted-foreground">{cote === "vente" ? "Aucune vente enregistrée" : "Aucun achat enregistré"}</span>

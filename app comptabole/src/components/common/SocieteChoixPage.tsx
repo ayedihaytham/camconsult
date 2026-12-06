@@ -41,7 +41,7 @@ export function SocieteChoixPage({ icon, eyebrow, title, description, basePath, 
           />
         ) : (
           <>
-            <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_2.5rem] items-center bg-[#F7F9FC] px-5 py-3 text-[0.66rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">
+            <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_2.5rem] items-center bg-muted px-5 py-3 text-[0.66rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">
               <span>Société</span>
               <span>Situation</span>
               <span />
@@ -53,7 +53,7 @@ export function SocieteChoixPage({ icon, eyebrow, title, description, basePath, 
                     type="button"
                     onClick={() => navigate(`${basePath}/${s.id}`)}
                     aria-label={`Ouvrir ${title.toLowerCase()} de ${s.raisonSociale}`}
-                    className="grid w-full grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_2.5rem] items-center px-5 py-3 text-left transition-colors hover:bg-[#F5F8FD] focus-visible:bg-[#F5F8FD] focus-visible:outline-none"
+                    className="grid w-full grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_2.5rem] items-center px-5 py-3 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-bold text-primary">{s.raisonSociale}</span>

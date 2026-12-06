@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { LayoutDashboard, Building2, Boxes } from "lucide-react";
-import { PagesRecentes } from "./MenuFluide";
+import { PagesRecentes } from "./PagesRecentes";
 import type { NavGroup } from "./navigation";
 
 const groupes: NavGroup[] = [

@@ -217,7 +217,7 @@ export function EtatSwiftSociete({ societeId, integre = false, lectureSeule = fa
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] border-collapse text-sm">
               <thead>
-                <tr className="bg-[#F7F9FC] text-left text-[0.66rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">
+                <tr className="bg-muted text-left text-[0.66rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">
                   <th className="px-3 py-2.5"><span className="inline-flex items-center gap-1.5">Date</span></th>
                   <th className="px-3 py-2.5"><span className="inline-flex items-center gap-1.5">Libellé</span></th>
                   <th className="px-3 py-2.5"><span className="inline-flex items-center gap-1.5">Banque</span></th>

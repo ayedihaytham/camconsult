@@ -23,7 +23,7 @@
 /* Semaine en billets : chaque jour est un billet (talon avec la date, ligne perforée, puis les collectes écrites). */
 .dashboard-admin .bureau-week { padding: 16px; }
 .dashboard-admin .bureau-week > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.dashboard-admin .bureau-week-range { margin: 0; font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; font-size: 21px; font-weight: 600; color: hsl(var(--primary)); }
+.dashboard-admin .bureau-week-range { margin: 0; font-family: var(--font-display); font-size: 21px; font-weight: 600; color: hsl(var(--primary)); }
 .dashboard-admin .bureau-week-nav { display: inline-flex; }
 .dashboard-admin .bureau-week-nav button { display: inline-flex; min-height: 38px; min-width: 38px; align-items: center; justify-content: center; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); padding-inline: 13px; font-size: 13px; font-weight: 600; color: hsl(var(--primary)); transition: background-color .2s; }
 .dashboard-admin .bureau-week-nav button + button { margin-left: -1px; }
@@ -42,7 +42,7 @@
 .dashboard-admin .bureau-day.is-weekend { background: color-mix(in srgb, hsl(var(--muted)) 65%, hsl(var(--card))); }
 .dashboard-admin .bureau-day-head { display: flex; height: var(--talon); flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 0; border-bottom: 2px dashed hsl(var(--primary) / .18); background: transparent; padding: 0 4px; color: hsl(var(--muted-foreground)); }
 .dashboard-admin .bureau-day-head span { font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-.dashboard-admin .bureau-day-head strong { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; font-size: 36px; font-weight: 600; line-height: 1.05; color: hsl(var(--primary)); font-variant-numeric: tabular-nums; }
+.dashboard-admin .bureau-day-head strong { font-family: var(--font-display); font-size: 36px; font-weight: 600; line-height: 1.05; color: hsl(var(--primary)); font-variant-numeric: tabular-nums; }
 .dashboard-admin .bureau-day-head em { font-size: 10.5px; font-style: normal; color: hsl(var(--muted-foreground)); }
 .dashboard-admin .bureau-day-head:hover strong { color: hsl(var(--accent)); }
 .dashboard-admin .bureau-day-head:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -3px; border-radius: 10px 10px 0 0; }
@@ -164,7 +164,7 @@
 .dashboard-admin .bureau-retard.is-weekend { background: color-mix(in srgb, hsl(var(--muted)) 65%, hsl(var(--card))); }
 .dashboard-admin .bureau-retard-head { display: flex; height: var(--talon); flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 0; border-bottom: 2px dashed hsl(var(--primary) / .18); background: transparent; padding: 0 4px; color: hsl(var(--muted-foreground)); }
 .dashboard-admin .bureau-retard-head span { font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-.dashboard-admin .bureau-retard-head strong { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; font-size: 36px; font-weight: 600; line-height: 1.05; color: hsl(var(--primary)); font-variant-numeric: tabular-nums; }
+.dashboard-admin .bureau-retard-head strong { font-family: var(--font-display); font-size: 36px; font-weight: 600; line-height: 1.05; color: hsl(var(--primary)); font-variant-numeric: tabular-nums; }
 .dashboard-admin .bureau-retard-head em { font-size: 10.5px; font-style: normal; color: hsl(var(--muted-foreground)); }
 .dashboard-admin .bureau-retard-head:hover strong { color: hsl(var(--accent)); }
 .dashboard-admin .bureau-retard-head:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -3px; border-radius: 10px 10px 0 0; }

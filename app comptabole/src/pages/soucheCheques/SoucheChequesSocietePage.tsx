@@ -469,7 +469,7 @@ export function SoucheChequesSocietePage() {
                     <TableCell className="text-muted-foreground">{t.devise}</TableCell>
                     <TableCell className="souche-num whitespace-nowrap text-right text-muted-foreground">{fmtMontant(t.emis)}</TableCell>
                     <TableCell className="souche-num whitespace-nowrap text-right text-muted-foreground">{fmtMontant(t.debite)}</TableCell>
-                    <TableCell className={cn("souche-num whitespace-nowrap text-right font-bold", t.restant > 0.0005 ? "text-[#B8862F]" : "text-[#0D2142]")}>
+                    <TableCell className={cn("souche-num whitespace-nowrap text-right font-bold", t.restant > 0.0005 ? "text-accent-ink" : "text-primary")}>
                       {fmtMontant(t.restant)}
                     </TableCell>
                   </TableRow>
@@ -567,16 +567,16 @@ export function SoucheChequesSocietePage() {
                   ) : (
                     <TableRow key={l.id} className={cn(isEditing && "opacity-60")}>
                       <TableCell>{l.banque ? <span className="souche-banque">{l.banque}</span> : "—"}</TableCell>
-                      <TableCell className="souche-num font-semibold text-[#0D2142]">{l.numCheque || "—"}</TableCell>
+                      <TableCell className="souche-num font-semibold text-primary">{l.numCheque || "—"}</TableCell>
                       <TableCell className="whitespace-nowrap text-muted-foreground">
                         {fmtDate(l.dateEmission) || "—"}
                         {!l.debite && jours !== null && (
                           <span className={cn("souche-jours", attente && "is-attente")}>{jours} j</span>
                         )}
                       </TableCell>
-                      <TableCell className="font-semibold text-[#0D2142]">{l.beneficiaire || "—"}</TableCell>
+                      <TableCell className="font-semibold text-primary">{l.beneficiaire || "—"}</TableCell>
                       <TableCell className="text-muted-foreground">{l.motif || "—"}</TableCell>
-                      <TableCell className="souche-num whitespace-nowrap text-right font-bold text-[#0D2142]">
+                      <TableCell className="souche-num whitespace-nowrap text-right font-bold text-primary">
                         {fmtMontant(l.montant)} <span className="text-xs font-medium text-muted-foreground">{l.devise}</span>
                       </TableCell>
                       <TableCell>

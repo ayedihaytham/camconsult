@@ -96,13 +96,13 @@ export function LedgerSearchFilter({
     <div
       className={cn(
         cartes
-          ? "flex h-11 min-w-0 w-full items-center gap-1 rounded-xl border border-[#DCE3EC] bg-card py-1 pl-1 pr-1 shadow-[0_1px_2px_rgba(13,33,66,0.05)] transition-colors focus-within:border-accent focus-within:shadow-[0_0_0_3px_hsl(var(--accent)/0.18)]"
+          ? "flex h-11 min-w-0 w-full items-center gap-1 rounded-xl border border-border bg-card py-1 pl-1 pr-1 shadow-[0_1px_2px_rgba(13,33,66,0.05)] transition-colors focus-within:border-accent focus-within:shadow-[0_0_0_3px_hsl(var(--accent)/0.18)]"
           : "flex h-11 min-w-0 w-full items-center rounded-md border border-input bg-card transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 lg:h-9",
         className,
       )}
     >
       {cartes ? (
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#0D2142] text-accent" aria-hidden="true">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-accent" aria-hidden="true">
           <Search className="size-[15px]" strokeWidth={2.4} />
         </span>
       ) : (
@@ -113,7 +113,7 @@ export function LedgerSearchFilter({
         onChange={(event) => onValueChange(event.target.value)}
         placeholder={isMobile ? mobilePlaceholder ?? placeholder : placeholder}
         aria-label={searchLabel}
-        className={cn("h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-2 shadow-none focus-visible:border-transparent focus-visible:ring-0", cartes && "px-2 text-[14px] placeholder:text-[#94A3B8]")}
+        className={cn("h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-2 shadow-none focus-visible:border-transparent focus-visible:ring-0", cartes && "px-2 text-[14px] placeholder:text-faint")}
       />
       {value && onClearSearch && (
         <button
@@ -126,9 +126,9 @@ export function LedgerSearchFilter({
         </button>
       )}
       {cartes && info && (
-        <span className="mr-2 hidden shrink-0 whitespace-nowrap rounded-md bg-[#F1F5F9] px-2.5 py-1 text-[12.5px] font-medium tabular-nums text-[#64748B] sm:inline">{info}</span>
+        <span className="mr-2 hidden shrink-0 whitespace-nowrap rounded-md bg-muted px-2.5 py-1 text-[12.5px] font-medium tabular-nums text-muted-foreground sm:inline">{info}</span>
       )}
-      {cartes && <span className="h-5 w-px shrink-0 bg-[#E2E8F0]" aria-hidden="true" />}
+      {cartes && <span className="h-5 w-px shrink-0 bg-border" aria-hidden="true" />}
       <Button
         ref={filterButtonRef}
         type="button"
@@ -139,7 +139,7 @@ export function LedgerSearchFilter({
           filterButtonText && "lg:w-auto lg:gap-2 lg:px-3",
           open && "bg-muted text-foreground",
           activeFilterCount > 0 && "text-primary",
-          cartes && "h-8 w-auto gap-1.5 rounded-lg border-l-0 px-3 text-[14px] font-bold text-[#0D2142] hover:bg-[#F1F5F9] hover:text-[#0D2142] lg:w-auto [&_svg]:size-[15px]",
+          cartes && "h-8 w-auto gap-1.5 rounded-lg border-l-0 px-3 text-[14px] font-bold text-primary hover:bg-muted hover:text-primary lg:w-auto [&_svg]:size-[15px]",
         )}
         aria-label={`${filterLabel}${activeFilterCount > 0 ? ` (${activeFilterCount} critères actifs)` : ""}`}
         aria-expanded={open}
@@ -208,29 +208,29 @@ export function LedgerSearchFilter({
           event.preventDefault();
           filterButtonRef.current?.focus();
         }}
-        className={cartes ? "w-[min(30rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border-[#E2E8F0] p-0 shadow-[0_20px_44px_-18px_rgba(13,33,66,0.35)]" : "w-[min(22rem,calc(100vw-2rem))] p-3.5"}
+        className={cartes ? "w-[min(30rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border-border p-0 shadow-[0_20px_44px_-18px_rgba(13,33,66,0.35)]" : "w-[min(22rem,calc(100vw-2rem))] p-3.5"}
       >
         {cartes ? (
           <>
-            <div className="flex items-center justify-between border-b border-[#EEF2F6] bg-[#F8FAFC] px-4 py-2.5">
-              <h2 id={`${panelId}-title`} className="flex items-center gap-2 text-[14px] font-bold text-[#0D2142]">
-                <Filter className="size-4 text-[#B8862F]" aria-hidden="true" />
+            <div className="flex items-center justify-between border-b border-secondary bg-muted px-4 py-2.5">
+              <h2 id={`${panelId}-title`} className="flex items-center gap-2 text-[14px] font-bold text-primary">
+                <Filter className="size-4 text-accent-ink" aria-hidden="true" />
                 Filtres avancés
               </h2>
-              <button type="button" aria-label="Fermer les filtres" onClick={() => setOpen(false)} className="grid size-7 place-items-center rounded-md text-[#64748B] hover:bg-[#EEF2F6] hover:text-[#0D2142] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <button type="button" aria-label="Fermer les filtres" onClick={() => setOpen(false)} className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <X className="size-4" aria-hidden="true" />
               </button>
             </div>
             <div className="px-4 py-3.5">{children}</div>
-            <div className="flex items-center justify-between gap-2 border-t border-[#EEF2F6] bg-[#F8FAFC] px-4 py-2.5">
-              <span className="min-w-0 truncate text-[12.5px] text-[#64748B]">{piedFiltres}</span>
+            <div className="flex items-center justify-between gap-2 border-t border-secondary bg-muted px-4 py-2.5">
+              <span className="min-w-0 truncate text-[12.5px] text-muted-foreground">{piedFiltres}</span>
               <div className="flex shrink-0 items-center gap-1.5">
                 {activeFilterCount > 0 && (
-                  <button type="button" onClick={onReset} className="h-8 rounded-lg px-2.5 text-[12.5px] font-semibold text-[#64748B] hover:text-[#0D2142] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <button type="button" onClick={onReset} className="h-8 rounded-lg px-2.5 text-[12.5px] font-semibold text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     Réinitialiser
                   </button>
                 )}
-                <button type="button" onClick={() => setOpen(false)} className="h-8 rounded-lg bg-[#0D2142] px-4 text-[13px] font-bold text-white hover:bg-[#17325C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                <button type="button" onClick={() => setOpen(false)} className="h-8 rounded-lg bg-primary px-4 text-[13px] font-bold text-white hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                   Appliquer
                 </button>
               </div>

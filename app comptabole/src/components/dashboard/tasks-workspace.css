@@ -13,7 +13,7 @@
   gap: 12px;
   min-width: 0;
   color: hsl(var(--primary));
-  font-family: Inter, sans-serif;
+  font-family: var(--font-sans);
 }
 .dashboard-tasks-workspace :is(button, input, select, a):focus-visible {
   outline: 2px solid hsl(var(--accent));

@@ -149,10 +149,10 @@ export function AjoutTableauRapide({ demandes, onAjouter }: Props) {
                 else void ajouter();
               } else if (e.key === "Escape") setOuvert(false);
             }}
-            className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-4 text-[14px] text-[#0D2142] placeholder:text-[#94A3B8] focus-visible:border-[#CBD5E1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            className="h-11 w-full rounded-xl border border-border bg-white px-4 text-[14px] text-primary placeholder:text-faint focus-visible:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
           />
           {ouvert && proposes.length > 0 && (
-            <ul id={listeId} role="listbox" aria-label="Tableaux disponibles" className="absolute inset-x-0 bottom-full z-40 mb-1.5 max-h-72 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white p-1 shadow-[0_12px_30px_-12px_rgba(13,33,66,0.35)]">
+            <ul id={listeId} role="listbox" aria-label="Tableaux disponibles" className="absolute inset-x-0 bottom-full z-40 mb-1.5 max-h-72 overflow-y-auto rounded-xl border border-border bg-white p-1 shadow-[0_12px_30px_-12px_rgba(13,33,66,0.35)]">
               {proposes.map((table, i) => (
                 <li
                   key={table.key}
@@ -163,7 +163,7 @@ export function AjoutTableauRapide({ demandes, onAjouter }: Props) {
                     choisir(table.key);
                   }}
                   onMouseEnter={() => setActif(i)}
-                  className={cn("cursor-pointer rounded-lg px-3 py-2 text-[13.5px] text-[#0D2142]", i === actif && "bg-[#F1F5F9]")}
+                  className={cn("cursor-pointer rounded-lg px-3 py-2 text-[13.5px] text-primary", i === actif && "bg-muted")}
                 >
                   {table.label}
                 </li>
@@ -176,7 +176,7 @@ export function AjoutTableauRapide({ demandes, onAjouter }: Props) {
           disabled={!choisi || saving}
           aria-busy={saving}
           onClick={() => void ajouter()}
-          className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-[#0D2142] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#0D2142]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-[#F1F5F9] disabled:text-[#94A3B8]"
+          className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-primary px-5 text-[14px] font-bold text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-faint"
         >
           {saving ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
           {saving ? "Ajout…" : "Ajouter au dossier"}

@@ -52,7 +52,7 @@ export function ZoneDepot({ accept, extensions, occupe, libelleOccupe, types, on
         if (!occupe) recevoir(Array.from(e.dataTransfer.files));
       }}
       className={cn(
-        compact ? "flex cursor-pointer items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-input bg-[#FBF8F1] px-3 py-3 text-center transition-colors" : "flex cursor-pointer flex-col items-center gap-2 rounded-[14px] border-2 border-dashed border-[#E8C27A] bg-[#FFF9EC] px-4 py-7 text-center transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-accent hover:bg-accent/10",
+        compact ? "flex cursor-pointer items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-input bg-accent/10 px-3 py-3 text-center transition-colors" : "flex cursor-pointer flex-col items-center gap-2 rounded-[14px] border-2 border-dashed border-[#E8C27A] bg-[#FFF9EC] px-4 py-7 text-center transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-accent hover:bg-accent/10",
         tuile && "h-full min-h-[150px] justify-center py-5",
         survol && "border-accent bg-accent/10",
         occupe && "cursor-wait opacity-70",

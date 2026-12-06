@@ -185,19 +185,19 @@ export function StockPage() {
             <div className="stock-carte-kpi">
               <span className="stock-carte-kpi__icone" aria-hidden="true"><Building2 /></span>
               <p>Sociétés avec stock actif</p>
-              <b className="text-[#0D2142]">{nbAvec}<small>sur {societes.length}</small></b>
+              <b className="text-primary">{nbAvec}<small>sur {societes.length}</small></b>
               <span className="stock-carte-kpi__pied">{total} lot{total > 1 ? "s" : ""} suivi{total > 1 ? "s" : ""}</span>
             </div>
             <div className="stock-carte-kpi">
               <span className="stock-carte-kpi__icone is-or" aria-hidden="true"><Package /></span>
               <p>Lots encore à solder</p>
-              <b className="text-[#B8862F]">{nonSoldes}<small>lot{nonSoldes > 1 ? "s" : ""}</small></b>
+              <b className="text-accent-ink">{nonSoldes}<small>lot{nonSoldes > 1 ? "s" : ""}</small></b>
               <span className="stock-carte-kpi__pied">lot{nonSoldes > 1 ? "s" : ""} non soldé{nonSoldes > 1 ? "s" : ""}</span>
             </div>
             <div className={cn("stock-carte-kpi", coursManquants > 0 && "is-alerte")}>
               <span className={cn("stock-carte-kpi__icone", coursManquants > 0 ? "is-alerte" : "is-ok")} aria-hidden="true">{coursManquants > 0 ? <CircleAlert /> : <CircleCheck />}</span>
               <p>Cours de change à saisir</p>
-              <b className={coursManquants > 0 ? "text-[#C2410C]" : "text-[#047857]"}>{coursManquants > 0 ? `${coursManquants} manquant${coursManquants > 1 ? "s" : ""}` : "Tout est saisi"}</b>
+              <b className={coursManquants > 0 ? "text-destructive" : "text-success"}>{coursManquants > 0 ? `${coursManquants} manquant${coursManquants > 1 ? "s" : ""}` : "Tout est saisi"}</b>
               {premiereACompleter && (
                 <button type="button" className="stock-carte-kpi__bouton" onClick={() => ouvrir(premiereACompleter.id)} title={`Ouvrir le stock de ${premiereACompleter.raisonSociale}`}>
                   Compléter →

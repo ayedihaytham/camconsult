@@ -106,15 +106,15 @@ const PERMISSION_TOTAL = Object.keys(PERMISSION_LABELS).length;
 const TRIS: [string, string][] = [["nom", "Collaborateur"], ["perimetre", "Périmètre"], ["taches", "Tâches ouvertes"], ["acces", "Accès"], ["statut", "Statut"]];
 
 const TEINTE_TYPE: Record<string, string> = {
-  Comptable: "bg-[#F1F5F9] text-[#0D2142]",
-  Assistant: "bg-[#E0F2FE] text-[#0369A1]",
-  Stagiaire: "bg-[#ECFDF5] text-[#047857]",
+  Comptable: "bg-muted text-primary",
+  Assistant: "bg-[#E0F2FE] text-info",
+  Stagiaire: "bg-success/10 text-success",
   "Gestionnaire de paie": "bg-[#F3E8FF] text-[#7E22CE]",
 };
 const PASTILLE_STATUT: Record<Statut, string> = {
-  actif: "border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]",
-  en_attente: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]",
-  inactif: "border-[#E2E8F0] bg-[#F1F5F9] text-[#64748B]",
+  actif: "border-[#A7F3D0] bg-success/10 text-success",
+  en_attente: "border-warning/25 bg-accent/10 text-warning",
+  inactif: "border-border bg-muted text-muted-foreground",
 };
 
 /** « Mardi 1 Décembre 2026 » : la date du jour, en tête du bandeau. */
@@ -154,7 +154,7 @@ function CarteCollaborateur({ employe: e, societes, taches, choisi, onChoisir, o
       <dl className="equipe-carte__infos">
         <div>
           <dt>Rôle</dt>
-          <dd><span className={cn("equipe-carte__role", TEINTE_TYPE[e.type] ?? "bg-[#F1F5F9] text-[#0D2142]")} title={e.type}>{e.type}</span></dd>
+          <dd><span className={cn("equipe-carte__role", TEINTE_TYPE[e.type] ?? "bg-muted text-primary")} title={e.type}>{e.type}</span></dd>
         </div>
         <div>
           <dt>Dossiers</dt>
@@ -162,7 +162,7 @@ function CarteCollaborateur({ employe: e, societes, taches, choisi, onChoisir, o
         </div>
         <div>
           <dt>Tâches</dt>
-          <dd className={taches > 0 ? "text-[#C2410C]" : "text-[#94A3B8]"}>{taches > 0 ? `${taches} ouverte${taches > 1 ? "s" : ""}` : "Aucune"}</dd>
+          <dd className={taches > 0 ? "text-destructive" : "text-faint"}>{taches > 0 ? `${taches} ouverte${taches > 1 ? "s" : ""}` : "Aucune"}</dd>
         </div>
       </dl>
       {e.doitChangerMotDePasse && <p className="equipe-carte__alerte">Doit changer son mot de passe</p>}
@@ -267,7 +267,7 @@ function MobileCollaboratorRow({
   return (
     <article
       data-state={selected ? "selected" : undefined}
-      className="relative min-w-0 border-b border-border/80 px-3 py-3 sm:px-1 data-[state=selected]:bg-[#E8A93F]/10 data-[state=selected]:before:absolute data-[state=selected]:before:inset-y-1 data-[state=selected]:before:left-0 data-[state=selected]:before:w-0.5 data-[state=selected]:before:bg-[#E8A93F]"
+      className="relative min-w-0 border-b border-border/80 px-3 py-3 sm:px-1 data-[state=selected]:bg-accent/10 data-[state=selected]:before:absolute data-[state=selected]:before:inset-y-1 data-[state=selected]:before:left-0 data-[state=selected]:before:w-0.5 data-[state=selected]:before:bg-accent"
     >
       <div className="flex min-w-0 items-start gap-2.5">
         {selecting && (

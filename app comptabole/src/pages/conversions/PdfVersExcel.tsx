@@ -309,7 +309,7 @@ export function PdfVersExcel({ onStats, demandeDemo = 0, demandeVider = 0 }: { o
                   {item.status === "ok" ? <CheckCircle2 className="conv-fichier__etat is-ok" aria-hidden="true" /> : item.status === "erreur" ? <TriangleAlert className="conv-fichier__etat is-erreur" aria-hidden="true" /> : <LoaderCircle className="conv-fichier__etat animate-spin" aria-hidden="true" />}
                   <div className="min-w-0 flex-1">
                     <p className="conv-fichier__nom" title={item.name}>{item.name}</p>
-                    <p className={cn("conv-fichier__detail", item.ocr && "font-semibold text-[#B45309]")}>{item.detail}</p>
+                    <p className={cn("conv-fichier__detail", item.ocr && "font-semibold text-warning")}>{item.detail}</p>
                   </div>
                   <button type="button" className="conv-fichier__retirer" aria-label={`Retirer ${item.name}`} onClick={(e) => { e.stopPropagation(); retirer(item.id); }}>
                     <X aria-hidden="true" />
@@ -429,10 +429,10 @@ export function PdfVersExcel({ onStats, demandeDemo = 0, demandeVider = 0 }: { o
               </div>
               <div className="conv-telecharger" role="group" aria-label="Télécharger le fichier affiché">
                 <button type="button" aria-label="Télécharger le PDF affiché" onClick={() => void telechargerPdf(active)}>
-                  <Download aria-hidden="true" className="text-[#B8862F]" /> PDF
+                  <Download aria-hidden="true" className="text-accent-ink" /> PDF
                 </button>
                 <button type="button" aria-label="Télécharger l'Excel affiché" onClick={() => void telecharger(active)}>
-                  <FileSpreadsheet aria-hidden="true" className="text-[#059669]" /> Excel
+                  <FileSpreadsheet aria-hidden="true" className="text-success" /> Excel
                 </button>
                 <button type="button" aria-label="Télécharger le texte brut affiché" onClick={() => telechargerTexte(active)}>
                   <FileText aria-hidden="true" /> Texte (.txt)

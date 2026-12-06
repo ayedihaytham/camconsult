@@ -11,7 +11,7 @@ const th = "whitespace-nowrap px-4 py-3 text-[11px] font-bold uppercase leading-
 const td = "px-4 py-3 tabular-nums first:pl-5 last:pr-5";
 
 /** Couleur d'un solde : vert s'il est soldé (ou en avoir), ambre s'il reste dû. */
-const couleurSolde = (solde: number) => (solde > 0 ? "text-[#B7791F]" : "text-[#15803D]");
+const couleurSolde = (solde: number) => (solde > 0 ? "text-accent-ink" : "text-success");
 
 function Chiffre({
   label,
@@ -28,8 +28,8 @@ function Chiffre({
 }) {
   return (
     <div className={cn("min-w-0 border-primary/[0.08] px-5 py-3.5", surligne && "bg-[#FBF6EC]")}>
-      <dt className={cn(etiquette, surligne ? "text-[#B7791F]" : "text-muted-foreground")}>{label}</dt>
-      <dd className={cn("mt-1.5 truncate text-[1.3rem] font-bold leading-none tabular-nums tracking-[-0.01em]", tone === "succes" ? "text-[#15803D]" : tone === "du" ? "text-[#B7791F]" : "text-primary")}>
+      <dt className={cn(etiquette, surligne ? "text-accent-ink" : "text-muted-foreground")}>{label}</dt>
+      <dd className={cn("mt-1.5 truncate text-[1.3rem] font-bold leading-none tabular-nums tracking-[-0.01em]", tone === "succes" ? "text-success" : tone === "du" ? "text-accent-ink" : "text-primary")}>
         {children}
         {unite && <span className="ml-1 text-[11.5px] font-semibold tracking-normal text-muted-foreground/80">{unite}</span>}
       </dd>
@@ -82,8 +82,8 @@ export function HonoraireRecapCard({ list }: { list: HonoraireLigne[] }) {
           <span>
             Recouvrement <b className="font-bold text-primary">{recouvrement}%</b>
           </span>
-          <span className="h-1.5 w-[6.5rem] overflow-hidden rounded-full bg-[#EEF2F6]" role="progressbar" aria-label="Taux de recouvrement" aria-valuenow={recouvrement} aria-valuemin={0} aria-valuemax={100}>
-            <span className="block h-full rounded-full bg-[#10B981]" style={{ width: `${recouvrement}%` }} />
+          <span className="h-1.5 w-[6.5rem] overflow-hidden rounded-full bg-secondary" role="progressbar" aria-label="Taux de recouvrement" aria-valuenow={recouvrement} aria-valuemin={0} aria-valuemax={100}>
+            <span className="block h-full rounded-full bg-success" style={{ width: `${recouvrement}%` }} />
           </span>
         </div>
       </div>

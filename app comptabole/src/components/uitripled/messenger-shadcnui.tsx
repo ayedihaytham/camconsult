@@ -376,7 +376,7 @@ export function Messenger({
               <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                 {conversations.length} conversation{conversations.length === 1 ? "" : "s"}
               </p>
-              <h2 className="font-['Playfair_Display',Georgia,serif] text-[22px] font-semibold leading-tight text-primary">Messages</h2>
+              <h2 className="font-display text-[22px] font-semibold leading-tight text-primary">Messages</h2>
             </div>
             {canCreateGroup && (
               <Button
@@ -982,7 +982,7 @@ export function Messenger({
                   </span>
                   <Button
                     type="submit"
-                    className={cn("h-9 shrink-0 gap-2 rounded-[11px] px-4 font-bold shadow-none max-sm:w-10 max-sm:px-0", !draft.trim() && !attachment ? "bg-[#e6eaf1] text-[#7284a1] opacity-100 disabled:opacity-100" : "bg-primary text-primary-foreground hover:bg-primary/90")}
+                    className={cn("h-9 shrink-0 gap-2 rounded-[11px] px-4 font-bold shadow-none max-sm:w-10 max-sm:px-0", !draft.trim() && !attachment ? "bg-border text-muted-foreground opacity-100 disabled:opacity-100" : "bg-primary text-primary-foreground hover:bg-primary/90")}
                     disabled={!draft.trim() && !attachment}
                     aria-label="Envoyer"
                   >

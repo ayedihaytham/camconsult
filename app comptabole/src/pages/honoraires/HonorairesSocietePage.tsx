@@ -186,7 +186,7 @@ export function HonorairesSocietePage() {
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-4 border-y border-primary/[0.08] bg-[#FBF8F1] px-5 py-3">
+        <div className="flex items-center justify-between gap-4 border-y border-primary/[0.08] bg-accent/10 px-5 py-3">
           <div className="flex min-w-0 items-center gap-3.5">
             <span className="h-4 w-1 shrink-0 rounded-full bg-accent" aria-hidden="true" />
             <h2 className="shrink-0 text-[11.5px] font-extrabold uppercase tracking-[0.1em] text-primary">Registre des déclarations</h2>
@@ -233,7 +233,7 @@ export function HonorairesSocietePage() {
               </thead>
               <tbody>
                 {visibles.map((l) => (
-                  <tr key={l.id} className="border-b border-primary/[0.07] transition-colors last:border-b-0 hover:bg-[#FAFBFD]">
+                  <tr key={l.id} className="border-b border-primary/[0.07] transition-colors last:border-b-0 hover:bg-muted">
                     <td className={cn(tdReg, "pl-5 text-muted-foreground")}>{HONORAIRE_TYPE_LABELS[l.type]}</td>
                     <td className={cn(tdReg, "max-w-[20rem] font-semibold text-primary")}>
                       <span className="line-clamp-2">{l.libelle || "—"}</span>
@@ -244,7 +244,7 @@ export function HonorairesSocietePage() {
                     <td className={cn(tdReg, "text-right")}>{fmt(l.honoraire)}</td>
                     <td className={cn(tdReg, "text-right")}>{fmt(l.total)}</td>
                     <td className={cn(tdReg, "text-right")}>{l.reglement ? fmt(l.reglement) : "—"}</td>
-                    <td className={cn(tdReg, "text-right font-bold", l.solde > 0.0005 ? "text-[#DC2626]" : "text-[#15803D]")}>{fmt(l.solde)}</td>
+                    <td className={cn(tdReg, "text-right font-bold", l.solde > 0.0005 ? "text-destructive" : "text-success")}>{fmt(l.solde)}</td>
                     <td className={tdReg}>
                       {l.aPiece ? (
                         <button

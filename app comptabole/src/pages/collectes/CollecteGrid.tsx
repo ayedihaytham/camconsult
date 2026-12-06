@@ -694,18 +694,18 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
   const derniereColonne = [...def.columns].reverse().find((c) => !c.computed)?.key;
   const symbol = devise === "EUR" ? "€" : devise === "USD" ? "$" : devise;
   // Boutons de la barre (maquette) : blancs encadrés, libellé visible sur grand écran.
-  const commandButtonClass = "size-10 shrink-0 gap-1.5 rounded-lg border-transparent bg-transparent font-medium text-[#475569] shadow-none hover:bg-[#F1F5F9] hover:text-[#0D2142] sm:size-8 lg:w-auto lg:px-2.5 lg:text-[13px] [&_svg]:size-3.5 [&_svg]:text-[#64748B]";
+  const commandButtonClass = "size-10 shrink-0 gap-1.5 rounded-lg border-transparent bg-transparent font-medium text-foreground-soft shadow-none hover:bg-muted hover:text-primary sm:size-8 lg:w-auto lg:px-2.5 lg:text-[13px] [&_svg]:size-3.5 [&_svg]:text-muted-foreground";
 
   /** Dans les tableaux groupés, l'action générale sert uniquement au premier bordereau ;
    * les chèques/traites suivants sont ajoutés dans le groupe concerné depuis la barre de suivi. */
   function ajoutLigne() {
     return (
       <>
-        <Button type="button" size="icon" aria-label="Ajouter une ligne" title="Ajouter une ligne" className="size-10 shrink-0 gap-1.5 rounded-lg bg-[#0D2142] font-bold text-white hover:bg-[#0D2142]/90 sm:size-8 lg:w-auto lg:px-3.5 lg:text-[13px] [&_svg]:size-3.5 [&_svg]:text-accent" onClick={() => addRow()}>
+        <Button type="button" size="icon" aria-label="Ajouter une ligne" title="Ajouter une ligne" className="size-10 shrink-0 gap-1.5 rounded-lg bg-primary font-bold text-white hover:bg-primary/90 sm:size-8 lg:w-auto lg:px-3.5 lg:text-[13px] [&_svg]:size-3.5 [&_svg]:text-accent" onClick={() => addRow()}>
           <Plus className="size-4" aria-hidden="true" />
           <span className="hidden lg:inline">Ajouter une ligne</span>
         </Button>
-        <span aria-hidden="true" className="mx-1 hidden h-5 w-px shrink-0 bg-[#E2E8F0] lg:block" />
+        <span aria-hidden="true" className="mx-1 hidden h-5 w-px shrink-0 bg-border lg:block" />
       </>
     );
   }
@@ -786,7 +786,7 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
                     aria-label={saving ? "Enregistrement…" : saveAndContinue ? continueLabel : "Enregistrer"}
                     title={saveError ? "Enregistrement impossible : réessayez" : saving ? "Enregistrement…" : saveAndContinue ? continueLabel : "Enregistrer"}
                     className={cn(
-                      "size-10 shrink-0 gap-1.5 rounded-lg border border-[#CBD5E1] bg-white font-bold text-[#0D2142] shadow-[0_1px_2px_rgba(13,33,66,0.06)] hover:bg-[#F8FAFC] sm:size-8 lg:ml-auto lg:w-auto lg:px-3.5 lg:text-[13px] [&_svg]:size-3.5",
+                      "size-10 shrink-0 gap-1.5 rounded-lg border border-input bg-white font-bold text-primary shadow-[0_1px_2px_rgba(13,33,66,0.06)] hover:bg-muted sm:size-8 lg:ml-auto lg:w-auto lg:px-3.5 lg:text-[13px] [&_svg]:size-3.5",
                       saveError && "border border-destructive bg-none bg-destructive/10 text-destructive hover:bg-destructive/15",
                       !dirty && !saveAndContinue && "disabled:border disabled:border-success/30 disabled:bg-none disabled:bg-success/10 disabled:text-success disabled:opacity-100",
                     )}
@@ -805,7 +805,7 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
                   disabled
                   aria-label={continueLabel}
                   title="Collecte archivée : lecture seule jusqu'au désarchivage"
-                  className="size-10 shrink-0 gap-1.5 rounded-lg border border-[#CBD5E1] bg-white font-bold text-[#0D2142] shadow-[0_1px_2px_rgba(13,33,66,0.06)] disabled:cursor-not-allowed disabled:opacity-100 sm:size-8 lg:ml-auto lg:w-auto lg:px-3.5 lg:text-[13px] [&_svg]:size-3.5"
+                  className="size-10 shrink-0 gap-1.5 rounded-lg border border-input bg-white font-bold text-primary shadow-[0_1px_2px_rgba(13,33,66,0.06)] disabled:cursor-not-allowed disabled:opacity-100 sm:size-8 lg:ml-auto lg:w-auto lg:px-3.5 lg:text-[13px] [&_svg]:size-3.5"
                 >
                   <Save className="size-4" aria-hidden="true" />
                   <span className="hidden lg:inline">{continueLabel}</span>
@@ -847,7 +847,7 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
         <section
           data-tour="collecte-sticky-tools"
           aria-label="Suivi et actions du tableau"
-          className="sticky top-0 z-30 overflow-hidden rounded-2xl border border-[#E6EBF1] bg-white [&_button.bg-background]:border-[#E2E8F0] [&_button.bg-background]:bg-white [&_button.bg-background]:font-semibold [&_button.bg-background]:text-[#0D2142]"
+          className="sticky top-0 z-30 overflow-hidden rounded-2xl border border-border bg-white [&_button.bg-background]:border-border [&_button.bg-background]:bg-white [&_button.bg-background]:font-semibold [&_button.bg-background]:text-primary"
         >
           {groupes.length > 0 && (
             <div className="flex min-w-0 items-center gap-3 bg-muted/30 px-3 py-2 md:px-4">
@@ -987,10 +987,10 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
         </p>
       )}
       {((canAdd && !bordereauSeul) || calculAuto) && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[12.5px] text-[#64748B]">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[12.5px] text-muted-foreground">
           {canAdd && !bordereauSeul ? (
             <p>
-              Saisissez directement dans les cellules · <kbd className="mx-0.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-1 py-px font-mono text-[11.5px] text-[#0D2142]">Entrée</kbd> en fin de ligne ajoute la ligne suivante.
+              Saisissez directement dans les cellules · <kbd className="mx-0.5 rounded-md border border-border bg-muted px-1 py-px font-mono text-[11.5px] text-primary">Entrée</kbd> en fin de ligne ajoute la ligne suivante.
             </p>
           ) : <span />}
           {calculAuto && <p>{calculAuto}</p>}
@@ -1027,7 +1027,7 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
 
       {/* Sur grand écran le tableau occupe exactement la largeur disponible, sans défilement horizontal : les colonnes
           se répartissent selon leur largeur de modèle. Sous 1024 px, il garde un défilement de secours. */}
-      <div className="mt-1 overflow-hidden rounded-2xl border border-[#E6EBF1] bg-card">
+      <div className="mt-1 overflow-hidden rounded-2xl border border-border bg-card">
       <div className="collecte-grille collecte-grille--cadre overflow-x-auto lg:overflow-x-visible">
         <table className="w-full text-sm lg:table-fixed">
           <colgroup className="hidden lg:table-column-group">
@@ -1038,7 +1038,7 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
             {colPiece && <col style={{ width: 56 }} />}
             {!readOnly && <col style={{ width: 40 }} />}
           </colgroup>
-          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10.5px] uppercase tracking-[0.08em] text-[#64748B]">
+          <thead className="border-b border-border bg-muted text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground">
             <tr>
               <th className="w-10 px-3 py-2.5 text-left font-bold">#</th>
               {def.columns.map((c) => (
@@ -1102,7 +1102,7 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
               <tr
                 data-row={i}
                 data-envoyee={row.__envoyeeLe ? "" : undefined}
-                className={cn("focus-within:bg-[#F8FAFC] hover:bg-[#F8FAFC]", Boolean(row.__envoyeeLe) && "bg-success/10 hover:bg-success/15")}
+                className={cn("focus-within:bg-muted hover:bg-muted", Boolean(row.__envoyeeLe) && "bg-success/10 hover:bg-success/15")}
               >
                 <td className="px-2 py-1.5 text-xs text-muted-foreground">
                   {numeroLigne(i)}
@@ -1264,7 +1264,7 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
               <tr>
                 <td
                   colSpan={nbCols}
-                  className="px-3 py-9 text-center text-[13px] text-[#64748B]"
+                  className="px-3 py-9 text-center text-[13px] text-muted-foreground"
                 >
                   <p>
                     {readOnly
@@ -1278,7 +1278,7 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
                       type="button"
                       aria-label="Ajouter la première ligne"
                       onClick={() => addRow()}
-                      className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#0D2142] px-4 text-[12.5px] font-bold text-white transition-colors hover:bg-[#0D2142]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-4 text-[12.5px] font-bold text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
                       <Plus className="size-4 text-accent" aria-hidden="true" /> Ajouter une ligne
                     </button>
@@ -1290,31 +1290,31 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
         </table>
       </div>
       {(total !== null || rows.length > 0) && (
-        <div className="flex flex-wrap items-baseline justify-end gap-x-6 gap-y-1 border-t border-[#E6EBF1] bg-[#F8FAFC] px-4 py-3">
+        <div className="flex flex-wrap items-baseline justify-end gap-x-6 gap-y-1 border-t border-border bg-muted px-4 py-3">
           <span className="mr-auto flex flex-wrap items-baseline gap-x-5 gap-y-1">
             {canAdd && !def.plageNumeros && groupes.length === 0 && rows.length > 0 && (
               <button
                 type="button"
                 aria-label="Ajouter une ligne en bas du tableau"
                 onClick={() => addRow()}
-                className="inline-flex items-center gap-1.5 rounded-sm text-[13px] font-semibold text-[#0D2142] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex items-center gap-1.5 rounded-sm text-[13px] font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Plus className="size-3.5" aria-hidden="true" /> Ajouter une ligne
               </button>
             )}
-            <span className="text-[13px] text-[#64748B]">{rows.length} ligne{rows.length > 1 ? "s" : ""}</span>
+            <span className="text-[13px] text-muted-foreground">{rows.length} ligne{rows.length > 1 ? "s" : ""}</span>
           </span>
           {total !== null && (
-            <span className={cn("whitespace-nowrap tabular-nums", totalTtc !== null ? "text-[14px] text-[#64748B]" : "text-[15.5px] font-bold text-[#0D2142]")}>
+            <span className={cn("whitespace-nowrap tabular-nums", totalTtc !== null ? "text-[14px] text-muted-foreground" : "text-[15.5px] font-bold text-primary")}>
               {totalTtc !== null ? `${totalLabel} HT` : totalLabel} :{" "}
-              <b className={cn("font-bold", totalTtc !== null ? "text-[14.5px] text-[#0D2142]" : "")}>{total.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</b>{" "}
-              <span className="text-[11px] font-bold uppercase text-[#64748B]">{symbol}</span>
+              <b className={cn("font-bold", totalTtc !== null ? "text-[14.5px] text-primary" : "")}>{total.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</b>{" "}
+              <span className="text-[11px] font-bold uppercase text-muted-foreground">{symbol}</span>
             </span>
           )}
           {totalTtc !== null && (
-            <span className="whitespace-nowrap text-[15.5px] font-bold tabular-nums text-[#0D2142]">
+            <span className="whitespace-nowrap text-[15.5px] font-bold tabular-nums text-primary">
               Total TTC : {totalTtc.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}{" "}
-              <span className="text-[11px] font-bold uppercase text-[#64748B]">{symbol}</span>
+              <span className="text-[11px] font-bold uppercase text-muted-foreground">{symbol}</span>
             </span>
           )}
         </div>

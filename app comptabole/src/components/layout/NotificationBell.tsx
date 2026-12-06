@@ -12,19 +12,19 @@ import { demanderConfirmation } from "@/components/common/ConfirmationGlobale";
 
 /** Teinte de la tuile d'icône (maquette) : ambre = tâches et pièces à examiner, bleu = documents et messages, vert = sociétés et comptes. */
 const TUILE_PAR_TYPE: Record<string, string> = {
-  tache_assignee: "border-[#F5D9A8] bg-[#FFF6E6] text-[#B7791F]",
-  tache_statut: "border-[#F5D9A8] bg-[#FFF6E6] text-[#B7791F]",
-  tache_modifiee: "border-[#F5D9A8] bg-[#FFF6E6] text-[#B7791F]",
-  collecte: "border-[#F5D9A8] bg-[#FFF6E6] text-[#B7791F]",
-  apurement: "border-[#F5D9A8] bg-[#FFF6E6] text-[#B7791F]",
-  document: "border-[#C9DCF8] bg-[#EEF4FE] text-[#2563EB]",
-  message: "border-[#C9DCF8] bg-[#EEF4FE] text-[#2563EB]",
-  swift: "border-[#C9DCF8] bg-[#EEF4FE] text-[#2563EB]",
-  societe: "border-[#BFE6D2] bg-[#ECF9F2] text-[#15803D]",
-  compte: "border-[#BFE6D2] bg-[#ECF9F2] text-[#15803D]",
-  acces: "border-[#BFE6D2] bg-[#ECF9F2] text-[#15803D]",
+  tache_assignee: "border-accent/40 bg-accent/10 text-accent-ink",
+  tache_statut: "border-accent/40 bg-accent/10 text-accent-ink",
+  tache_modifiee: "border-accent/40 bg-accent/10 text-accent-ink",
+  collecte: "border-accent/40 bg-accent/10 text-accent-ink",
+  apurement: "border-accent/40 bg-accent/10 text-accent-ink",
+  document: "border-info/25 bg-info/10 text-info",
+  message: "border-info/25 bg-info/10 text-info",
+  swift: "border-info/25 bg-info/10 text-info",
+  societe: "border-success/10 bg-success/10 text-success",
+  compte: "border-success/10 bg-success/10 text-success",
+  acces: "border-success/10 bg-success/10 text-success",
 };
-const TUILE_NEUTRE = "border-[#DCE3EC] bg-[#F4F7FB] text-[#334155]";
+const TUILE_NEUTRE = "border-border bg-[#F4F7FB] text-foreground-soft";
 
 const memeJour = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
@@ -125,7 +125,7 @@ export function NotificationBell() {
     navigate(n.lien || "/taches");
   }
 
-  const bouton = "grid size-8 shrink-0 place-items-center rounded-lg border border-[#DCE3EC] bg-card text-muted-foreground transition-colors hover:border-[#2563EB] hover:text-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40";
+  const bouton = "grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-info hover:text-info focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info/40";
 
   return (
     <DropdownMenu
@@ -160,7 +160,7 @@ export function NotificationBell() {
                 const active = c.types.every((t) => !typesMasques.includes(t));
                 const idLibelle = `pref-alerte-${c.cle}`;
                 return (
-                  <li key={c.cle} className="flex items-center gap-4 rounded-xl border border-[#E6EBF2] bg-[#F7F9FC] px-4 py-3.5">
+                  <li key={c.cle} className="flex items-center gap-4 rounded-xl border border-border bg-muted px-4 py-3.5">
                     <div className="min-w-0 flex-1">
                       <p id={idLibelle} className="text-[15px] font-semibold text-primary">{c.libelle}</p>
                       <p className="mt-0.5 text-[13px] text-muted-foreground">{c.description}</p>
@@ -172,8 +172,8 @@ export function NotificationBell() {
                       aria-labelledby={idLibelle}
                       onClick={() => basculerCategorie(c.cle, !active)}
                       className={cn(
-                        "relative h-[26px] w-[46px] shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 focus-visible:ring-offset-2",
-                        active ? "bg-primary" : "bg-[#CBD5E1]",
+                        "relative h-[26px] w-[46px] shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info/40 focus-visible:ring-offset-2",
+                        active ? "bg-primary" : "bg-input",
                       )}
                     >
                       <span
@@ -211,7 +211,7 @@ export function NotificationBell() {
                   type="button"
                   onClick={() => markRead(affichees.filter((n) => !n.lu).map((n) => n.id))}
                   disabled={unread === 0}
-                  className="flex h-9 items-center gap-2 rounded-lg px-2.5 text-[14px] font-semibold text-primary hover:bg-[#F5F8FD] disabled:opacity-45"
+                  className="flex h-9 items-center gap-2 rounded-lg px-2.5 text-[14px] font-semibold text-primary hover:bg-muted disabled:opacity-45"
                 >
                   <CheckCheck className="size-4" aria-hidden="true" />
                   Tout lire
@@ -219,7 +219,7 @@ export function NotificationBell() {
                 <button
                   type="button"
                   onClick={() => setVue("preferences")}
-                  className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-[#F5F8FD] hover:text-primary"
+                  className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary"
                   aria-label="Préférences d'alerte"
                   title="Préférences d'alerte"
                 >
@@ -242,7 +242,7 @@ export function NotificationBell() {
                     )}
                   >
                     {libelle}
-                    <span className={cn("text-[12.5px] font-semibold", valeur === "non_lues" ? "text-[#2563EB]" : "text-muted-foreground")}>{nombre}</span>
+                    <span className={cn("text-[12.5px] font-semibold", valeur === "non_lues" ? "text-info" : "text-muted-foreground")}>{nombre}</span>
                   </button>
                 ))}
               </div>
@@ -259,7 +259,7 @@ export function NotificationBell() {
               )}
               {groupes.map((g) => (
                 <section key={g.titre} aria-label={g.titre}>
-                  <h3 className="sticky top-0 z-10 border-b border-primary/[0.06] bg-[#F6F8FB] px-6 py-2 text-[13px] font-semibold text-muted-foreground">{g.titre}</h3>
+                  <h3 className="sticky top-0 z-10 border-b border-primary/[0.06] bg-muted px-6 py-2 text-[13px] font-semibold text-muted-foreground">{g.titre}</h3>
                   {g.items.map((n) => {
                     const { icone: Icone } = visuelNotification(n.type, n.lien);
                     const meta = contexte(n);
@@ -268,7 +268,7 @@ export function NotificationBell() {
                         key={n.id}
                         className={cn(
                           "group relative flex gap-3.5 border-b border-primary/[0.06] px-6 py-4 transition-colors",
-                          n.lu ? "bg-card hover:bg-[#FAFBFD]" : "bg-[#F3F7FE]",
+                          n.lu ? "bg-card hover:bg-muted" : "bg-[#F3F7FE]",
                         )}
                       >
                         <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl border", TUILE_PAR_TYPE[n.type] ?? TUILE_NEUTRE)} aria-hidden="true">
@@ -278,7 +278,7 @@ export function NotificationBell() {
                           <div className="flex min-h-8 items-start gap-2">
                             <p className="flex min-w-0 flex-1 items-center gap-2 pt-1 text-[15px] font-bold leading-snug text-primary">
                               <span className="truncate">{n.titre}</span>
-                              {!n.lu && <span className="size-2 shrink-0 rounded-full bg-[#2563EB]" aria-label="Non lue" />}
+                              {!n.lu && <span className="size-2 shrink-0 rounded-full bg-info" aria-label="Non lue" />}
                             </p>
                             <span className="shrink-0 pt-1 text-[12.5px] text-muted-foreground group-focus-within:hidden group-hover:hidden">{heureNotification(n.creeLe)}</span>
                             <div className="hidden shrink-0 items-center gap-1.5 group-focus-within:flex group-hover:flex">
@@ -303,7 +303,7 @@ export function NotificationBell() {
                               <button
                                 type="button"
                                 onClick={() => ouvrir(n)}
-                                className="hidden shrink-0 items-center gap-1 text-[13.5px] font-semibold text-[#2563EB] hover:underline group-focus-within:inline-flex group-hover:inline-flex"
+                                className="hidden shrink-0 items-center gap-1 text-[13.5px] font-semibold text-info hover:underline group-focus-within:inline-flex group-hover:inline-flex"
                               >
                                 Ouvrir
                                 <ArrowRight className="size-3.5" aria-hidden="true" />

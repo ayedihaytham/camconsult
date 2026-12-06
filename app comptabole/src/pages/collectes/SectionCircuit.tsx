@@ -110,8 +110,8 @@ export function SectionCircuit({
 
       {!(statut === "a_corriger" && !isClient) && <div data-tour="collecte-circuit" className={cn("flex flex-wrap items-center gap-x-3 gap-y-2", compact ? "px-3 pb-2.5 pt-0.5" : "rounded-lg border border-primary/20 bg-primary/[0.03] px-3 py-2")}>
         {statut !== "a_corriger" && (compact ? (
-          <p className="min-w-0 flex-1 text-[12.5px] text-[#475569]">
-            <b className="font-bold text-[#0D2142]">{SECTION_STATUT_LABELS[statut]}</b>
+          <p className="min-w-0 flex-1 text-[12.5px] text-foreground-soft">
+            <b className="font-bold text-primary">{SECTION_STATUT_LABELS[statut]}</b>
             <span className="hidden sm:inline"> · {aide}</span>
           </p>
         ) : (

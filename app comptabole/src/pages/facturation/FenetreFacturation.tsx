@@ -44,7 +44,7 @@ export function Puce({ ton, children, className }: { ton: TonPuce; children: Rea
     <span
       className={cn(
         "inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
-        ton === "ok" && "bg-success/12 text-success",
+        ton === "ok" && "bg-success/10 text-success",
         ton === "alerte" && "bg-warning/15 text-warning",
         ton === "erreur" && "bg-destructive/10 text-destructive",
         ton === "neutre" && "bg-muted text-muted-foreground",

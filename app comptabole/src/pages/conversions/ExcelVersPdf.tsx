@@ -367,10 +367,10 @@ export function ExcelVersPdf({ onStats, demandeDemo = 0, demandeVider = 0 }: { o
               </div>
               <div className="conv-telecharger" role="group" aria-label="Télécharger le fichier affiché">
                 <button type="button" aria-label="Télécharger le PDF affiché" onClick={() => void telecharger([active])}>
-                  <Download aria-hidden="true" className="text-[#B8862F]" /> PDF
+                  <Download aria-hidden="true" className="text-accent-ink" /> PDF
                 </button>
                 <button type="button" aria-label="Télécharger l'Excel affiché" onClick={() => void telechargerExcel(active)}>
-                  <FileSpreadsheet aria-hidden="true" className="text-[#059669]" /> Excel
+                  <FileSpreadsheet aria-hidden="true" className="text-success" /> Excel
                 </button>
                 <button type="button" aria-label="Télécharger le texte affiché" onClick={() => telechargerTexte(active)}>
                   <FileText aria-hidden="true" /> Texte (.txt)

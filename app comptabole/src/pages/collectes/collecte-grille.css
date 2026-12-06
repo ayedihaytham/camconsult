@@ -8,7 +8,7 @@
 .collecte-grille tbody input:hover:not(:disabled):not([readonly]),
 .collecte-grille tbody button[role="combobox"]:hover:not(:disabled) { border-color: hsl(var(--border)); }
 .collecte-grille tbody input:focus-visible,
-.collecte-grille tbody button[role="combobox"]:focus-visible { border-color: hsl(var(--accent)); background-color: #fffdf8; box-shadow: 0 0 0 3px hsl(var(--accent) / .2); outline: none; }
+.collecte-grille tbody button[role="combobox"]:focus-visible { border-color: hsl(var(--accent)); background-color: hsl(var(--accent) / 0.12); box-shadow: 0 0 0 3px hsl(var(--accent) / .2); outline: none; }
 .collecte-grille tbody input { font-weight: 500; }
 .collecte-grille tbody input[type="number"],
 .collecte-grille tbody input[inputmode="decimal"] { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }

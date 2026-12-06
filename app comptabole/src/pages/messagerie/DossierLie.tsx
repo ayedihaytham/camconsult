@@ -10,7 +10,7 @@ import type { Collecte, Tache } from "@/types";
 
 const TON_STATUT: Record<string, string> = {
   brouillon: "bg-border text-primary",
-  transmis: "bg-[#DBE8F8] text-[#1F5AA6]",
+  transmis: "bg-border text-foreground-soft",
   a_corriger: "bg-accent/40 text-accent-ink",
   valide: "bg-success/10 text-success",
   archive: "bg-[#ECEDF0] text-[#5C6670]",
@@ -129,7 +129,7 @@ export function PanneauDossier({ societeNom, collecte, taches, route, onCreerTac
                     <span><b className="text-primary">{recus}</b> sur {demandes} tableaux transmis</span>
                   </div>
                 ) : (
-                  <p className="mt-3 flex items-start gap-2 rounded-[10px] border border-[#efe6d0] bg-accent/10 px-2.5 py-2 text-[11.5px] text-muted-foreground">
+                  <p className="mt-3 flex items-start gap-2 rounded-[10px] border border-accent bg-accent/10 px-2.5 py-2 text-[11.5px] text-muted-foreground">
                     <Info className="mt-px size-3.5 shrink-0" aria-hidden="true" />Aucun tableau n'a encore été envoyé au client.
                   </p>
                 )}

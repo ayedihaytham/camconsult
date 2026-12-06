@@ -25,9 +25,9 @@
 .module-banner__metric { display: flex; min-width: 0; max-width: 100%; flex-direction: column; gap: 4px; padding: 2px 26px 4px 0; margin-right: 26px; border-right: 1px solid hsl(var(--sidebar-muted) / 0.22); }
 .module-banner__metric:last-child { margin-right: 0; padding-right: 0; border-right: 0; }
 .module-banner__metric dt { order: 2; display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: hsl(var(--border)); overflow-wrap: anywhere; }
-.module-banner__metric dt::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 50%; background: #6ea2e0; }
+.module-banner__metric dt::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 50%; background: hsl(var(--muted-foreground)); }
 .module-banner__metric--success dt::before { background: #5fbf8e; }
-.module-banner__metric--warning dt::before { background: #e5a93d; }
+.module-banner__metric--warning dt::before { background: hsl(var(--accent)); }
 .module-banner__metric--destructive dt::before { background: #ef7a6c; }
 .module-banner__metric dd { order: 1; margin: 0; max-width: 100%; color: #fff; font-family: var(--font-display); font-size: clamp(1.6rem, 2.4vw, 2.2rem); font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; overflow-wrap: anywhere; }
 .module-banner__metric--interactive { cursor: pointer; border-radius: 10px; transition: background-color .15s; }

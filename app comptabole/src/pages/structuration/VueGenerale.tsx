@@ -361,7 +361,7 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
                         </div>
                         <div className="struct-tiroir-tete__actions">
                           {onDeposer && (
-                            <button type="button" aria-label={`Déposer dans ${dossier.libelle}`} onClick={() => onDeposer(dossier)} className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3 text-[12.5px] font-semibold text-white shadow-[0_6px_14px_-8px_rgba(13,33,66,0.6)] transition-colors hover:bg-[#16305A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5">
+                            <button type="button" aria-label={`Déposer dans ${dossier.libelle}`} onClick={() => onDeposer(dossier)} className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3 text-[12.5px] font-semibold text-white shadow-[0_6px_14px_-8px_rgba(13,33,66,0.6)] transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5">
                               <Upload aria-hidden="true" /> Déposer un fichier
                             </button>
                           )}

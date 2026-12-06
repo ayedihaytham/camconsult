@@ -27,7 +27,7 @@ function Chiffre({
   surligne?: boolean;
 }) {
   return (
-    <div className={cn("min-w-0 border-primary/[0.08] px-5 py-3.5", surligne && "bg-[#FBF6EC]")}>
+    <div className={cn("min-w-0 border-primary/[0.08] px-5 py-3.5", surligne && "bg-accent/10")}>
       <dt className={cn(etiquette, surligne ? "text-accent-ink" : "text-muted-foreground")}>{label}</dt>
       <dd className={cn("mt-1.5 truncate text-[1.3rem] font-bold leading-none tabular-nums tracking-[-0.01em]", tone === "succes" ? "text-success" : tone === "du" ? "text-accent-ink" : "text-primary")}>
         {children}
@@ -103,7 +103,7 @@ export function HonoraireRecapCard({ list }: { list: HonoraireLigne[] }) {
               <col style={{ width: "14%" }} />
             </colgroup>
             <thead>
-              <tr className="border-y border-primary/[0.08] bg-[#FAF6EC]">
+              <tr className="border-y border-primary/[0.08] bg-accent/10">
                 <th className={`${th} text-left`}>{vue === "type" ? "Type" : "Année"}</th>
                 <th className={`${th} text-right`}>Lignes</th>
                 <th className={`${th} text-right`}>Déclaré</th>
@@ -127,7 +127,7 @@ export function HonoraireRecapCard({ list }: { list: HonoraireLigne[] }) {
               ))}
             </tbody>
             <tfoot>
-              <tr className="bg-[#FAF6EC] font-bold text-primary">
+              <tr className="bg-accent/10 font-bold text-primary">
                 <td className={td}>Total</td>
                 <td className={cn(td, "text-right")}>{recap.nbLignes}</td>
                 <td className={cn(td, "text-right")}>{fmtMontant(recap.declare)}</td>

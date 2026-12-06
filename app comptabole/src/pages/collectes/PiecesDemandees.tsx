@@ -96,7 +96,7 @@ export function PiecesDemandees({ collecte, isClient, peutDemander, lectureSeule
               <h3 className="text-[14.5px] font-bold text-primary">{cat.titre}</h3>
               {enAttente > 0 && <span className="rounded-full bg-warning/15 px-2 text-[11px] font-semibold text-warning">{enAttente} en attente</span>}
               {peutDemander && !lectureSeule && (
-                <button type="button" className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent bg-accent/10 px-3 text-[12.5px] font-semibold text-primary transition-colors hover:bg-[#FFF1D0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 [&_svg]:size-3.5 [&_svg]:text-accent-ink ml-auto" onClick={() => setCategorieOuverte(cat.key)}>
+                <button type="button" className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent bg-accent/10 px-3 text-[12.5px] font-semibold text-primary transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 [&_svg]:size-3.5 [&_svg]:text-accent-ink ml-auto" onClick={() => setCategorieOuverte(cat.key)}>
                   <Plus aria-hidden="true" />
                   {cat.bouton}
                 </button>

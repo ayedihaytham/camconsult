@@ -87,7 +87,7 @@ export function CollectesSocietes({
                     type="button"
                     onClick={() => navigate(`/collectes/${aVerifier.id}`)}
                     aria-label={`Vérifier la collecte ${g.nom} — ${titreCollecte(aVerifier)}`}
-                    className="inline-flex h-8 items-center rounded-lg bg-[#0B84D9] px-3 text-[13px] font-bold text-white transition-[filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="inline-flex h-8 items-center rounded-lg bg-foreground-soft px-3 text-[13px] font-bold text-white transition-[filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     Vérifier
                   </button>

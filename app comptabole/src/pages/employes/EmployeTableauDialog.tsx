@@ -26,7 +26,7 @@ const POINT: Record<Statut, string> = { actif: "bg-success", en_attente: "bg-acc
 const ROLES: Record<string, string> = { admin: "Administrateur", collaborateur: "Collaborateur", societe_employe: "Compte société" };
 const TEINTE_TYPE: Record<string, string> = {
   Comptable: "bg-muted text-primary",
-  Assistant: "bg-[#E0F2FE] text-info",
+  Assistant: "bg-border text-info",
   Stagiaire: "bg-success/10 text-success",
   "Gestionnaire de paie": "bg-[#F3E8FF] text-[#7E22CE]",
 };
@@ -378,7 +378,7 @@ export function EmployeTableauDialog({
                       const s = nomsSocietes.get(sid);
                       return (
                         <li key={sid} className="flex items-center gap-3 rounded-xl border border-border bg-white px-3.5 py-2.5">
-                          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#FEF7E8] text-[11.5px] font-extrabold text-accent-ink" aria-hidden="true">{initials(s?.raisonSociale ?? "?")}</span>
+                          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent/10 text-[11.5px] font-extrabold text-accent-ink" aria-hidden="true">{initials(s?.raisonSociale ?? "?")}</span>
                           <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-primary">{s?.raisonSociale ?? sid}</span>
                           {s?.code && <span className="font-mono text-[12px] text-faint">{s.code}</span>}
                         </li>
@@ -433,7 +433,7 @@ export function EmployeTableauDialog({
                 <div className="space-y-2.5">
                   {PERMISSIONS.map((k) => (
                     <label key={k} className={cn("flex cursor-pointer items-center gap-3.5 rounded-xl border px-4 py-3 transition-colors", perms[k] ? "border-accent/40 bg-accent/10" : "border-border bg-white hover:border-input")}>
-                      <Checkbox checked={perms[k]} onCheckedChange={(c) => setPerms((p) => ({ ...p, [k]: Boolean(c) }))} className="size-5 rounded-[6px] data-[state=checked]:border-[#D99A35] data-[state=checked]:bg-accent data-[state=checked]:text-primary" />
+                      <Checkbox checked={perms[k]} onCheckedChange={(c) => setPerms((p) => ({ ...p, [k]: Boolean(c) }))} className="size-5 rounded-[6px] data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=checked]:text-primary" />
                       <span className="min-w-0 flex-1">
                         <span className="block text-[14.5px] font-bold text-primary">{PERMISSION_LABELS[k]}</span>
                         <span className="block text-[12.5px] text-muted-foreground">{PERMISSION_HINTS[k]}</span>
@@ -477,7 +477,7 @@ export function EmployeTableauDialog({
               icone={KeyRound}
               titre={lien?.but === "activation" ? `Lien d'activation pour ${nom}` : `Nouveau mot de passe pour ${nom}`}
               sousTitre="La personne ouvre ce lien et choisit elle-même son mot de passe."
-              pastilles={lien && <span className="rounded-[10px] border border-accent/40 bg-[#FFF7E6] px-3 py-1.5 text-[12.5px] font-bold text-warning">Usage unique · {lien.but === "activation" ? "72 h" : "24 h"}</span>}
+              pastilles={lien && <span className="rounded-[10px] border border-accent/40 bg-accent/10 px-3 py-1.5 text-[12.5px] font-bold text-warning">Usage unique · {lien.but === "activation" ? "72 h" : "24 h"}</span>}
               pied={<>{retour}<span className="flex-1" /><button type="button" className={boutonClair} onClick={fermer}>Fermer</button></>}
             >
               <div className="rounded-xl border border-border bg-muted px-4 py-4">

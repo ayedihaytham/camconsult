@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "camconsult-dev",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set PORT=&& set API_PORT=5181&& npm run dev"],
       "port": 5180
     }
   ]

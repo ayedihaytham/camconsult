@@ -24,7 +24,7 @@ const TUILE_PAR_TYPE: Record<string, string> = {
   compte: "border-success/10 bg-success/10 text-success",
   acces: "border-success/10 bg-success/10 text-success",
 };
-const TUILE_NEUTRE = "border-border bg-[#F4F7FB] text-foreground-soft";
+const TUILE_NEUTRE = "border-border bg-muted text-foreground-soft";
 
 const memeJour = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
@@ -188,7 +188,7 @@ export function NotificationBell() {
                 );
               })}
             </ul>
-            <div className="flex items-center justify-between border-t border-primary/[0.08] bg-[#FBFCFE] px-6 py-3.5 text-[14px] font-semibold">
+            <div className="flex items-center justify-between border-t border-primary/[0.08] bg-muted px-6 py-3.5 text-[14px] font-semibold">
               <button type="button" onClick={toutActiver} disabled={typesMasques.length === 0} className="text-muted-foreground hover:text-primary disabled:opacity-50">
                 Tout cocher
               </button>
@@ -229,7 +229,7 @@ export function NotificationBell() {
               </div>
             </div>
             <div className="flex items-center justify-between gap-3 px-6 pb-4">
-              <div className="inline-flex rounded-xl border border-primary/[0.08] bg-[#F4F7FB] p-1" role="group" aria-label="Filtrer les notifications">
+              <div className="inline-flex rounded-xl border border-primary/[0.08] bg-muted p-1" role="group" aria-label="Filtrer les notifications">
                 {([["toutes", "Toutes", affichees.length], ["non_lues", "Non lues", unread]] as const).map(([valeur, libelle, nombre]) => (
                   <button
                     key={valeur}
@@ -268,7 +268,7 @@ export function NotificationBell() {
                         key={n.id}
                         className={cn(
                           "group relative flex gap-3.5 border-b border-primary/[0.06] px-6 py-4 transition-colors",
-                          n.lu ? "bg-card hover:bg-muted" : "bg-[#F3F7FE]",
+                          n.lu ? "bg-card hover:bg-muted" : "bg-muted",
                         )}
                       >
                         <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl border", TUILE_PAR_TYPE[n.type] ?? TUILE_NEUTRE)} aria-hidden="true">
@@ -296,7 +296,7 @@ export function NotificationBell() {
                               </button>
                             </div>
                           </div>
-                          {n.corps && <p className="mt-0.5 line-clamp-2 text-[14px] leading-snug text-[#3B4A5E]">{n.corps}</p>}
+                          {n.corps && <p className="mt-0.5 line-clamp-2 text-[14px] leading-snug text-foreground-soft">{n.corps}</p>}
                           <div className="mt-1.5 flex items-center justify-between gap-3">
                             <p className="min-w-0 truncate text-[13px] text-muted-foreground/90">{meta}</p>
                             {n.lien && (
@@ -318,7 +318,7 @@ export function NotificationBell() {
               ))}
             </div>
 
-            <div className="flex items-center justify-between border-t border-primary/[0.08] bg-[#FBFCFE] px-6 py-3.5 text-[14.5px] font-semibold">
+            <div className="flex items-center justify-between border-t border-primary/[0.08] bg-muted px-6 py-3.5 text-[14.5px] font-semibold">
               <p className="text-[13.5px] font-medium text-muted-foreground" aria-live="polite">
                 {affichees.length} alerte{affichees.length > 1 ? "s" : ""} affichée{affichees.length > 1 ? "s" : ""}
               </p>

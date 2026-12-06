@@ -133,7 +133,7 @@ export function OrganigrammeView({
       })()}
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="min-h-0 overflow-x-auto bg-[#F6F7FA] px-4 py-5 lg:px-7 lg:py-7">
+        <div className="min-h-0 overflow-x-auto bg-muted px-4 py-5 lg:px-7 lg:py-7">
           {sansArborescence && <p className="py-3 text-sm text-muted-foreground">La société active n'a pas encore d'arborescence : choisissez une autre société ou créez-en une.</p>}
           {armoires.map(({ root, annuel, tiroirs }) => {
             const societe = getSocieteById(root.societeId);

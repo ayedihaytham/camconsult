@@ -31,7 +31,7 @@
 .cours-table thead th { border-bottom: 1px solid hsl(var(--secondary)); background: hsl(var(--muted)); padding: 14px 10px; text-align: right; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: hsl(var(--foreground-soft)); }
 .cours-table th.cours-table__devise { min-width: 15rem; border-right: 1px solid hsl(var(--secondary)); padding-left: 22px; text-align: left; }
 .cours-table th.cours-table__moy, .cours-table td.cours-table__moy { border-left: 1px solid hsl(var(--secondary)); padding-right: 22px; text-align: right; color: hsl(var(--primary)); }
-.cours-table .is-courant { background: #EEF2F8 !important; color: hsl(var(--primary)); }
+.cours-table .is-courant { background: hsl(var(--muted)) !important; color: hsl(var(--primary)); }
 .cours-table tbody tr { border-bottom: 1px solid hsl(var(--secondary)); }
 .cours-table tbody tr:last-child { border-bottom: 0; }
 .cours-table tbody tr:hover { background: hsl(var(--muted)); }
@@ -55,7 +55,7 @@
 .cours-cellule::placeholder { color: hsl(var(--input)); font-weight: 400; }
 .cours-cellule:hover { background: hsl(var(--accent) / 0.1) !important; }
 .cours-cellule:focus-visible { box-shadow: inset 0 0 0 2px hsl(var(--accent)) !important; background: hsl(var(--accent) / 0.1) !important; }
-.cours-cellule.is-modifie { background: #FFF7E6 !important; }
+.cours-cellule.is-modifie { background: hsl(var(--accent) / 0.12) !important; }
 .cours-cellule.is-invalide { background: hsl(var(--destructive) / 0.06) !important; color: hsl(var(--destructive)) !important; }
 .cours-table td.cours-table__moy b { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; font-weight: 700; }
 .cours-evolution { display: inline-flex; align-items: center; gap: 3px; margin-top: 4px; font-size: 12.5px; font-weight: 700; color: hsl(var(--success)); }

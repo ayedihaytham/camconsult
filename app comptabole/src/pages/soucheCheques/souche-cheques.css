@@ -52,7 +52,7 @@
 .souche-statut.is-debite { background: hsl(var(--success) / 0.1); color: hsl(var(--success)); }
 .souche-statut.is-bouton { border: 1px solid hsl(var(--border)); background: #fff; color: hsl(var(--muted-foreground)); transition: border-color .15s, color .15s, background-color .15s; }
 .souche-statut.is-bouton:hover { border-color: hsl(var(--success)); background: hsl(var(--success) / 0.1); color: hsl(var(--success)); }
-.souche-statut.is-bouton.is-attente { border-color: #FCD34D; background: hsl(var(--accent) / 0.1); color: hsl(var(--warning)); }
+.souche-statut.is-bouton.is-attente { border-color: hsl(var(--accent)); background: hsl(var(--accent) / 0.1); color: hsl(var(--warning)); }
 .souche-statut.is-bouton:disabled { pointer-events: none; }
 .souche-actions { display: flex; gap: 2px; }
 .souche-actions button { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 8px; color: hsl(var(--faint)); transition: background-color .15s, color .15s; }
@@ -63,7 +63,7 @@
 
 /* État vide et pied */
 .souche-vide { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 16px; text-align: center; }
-.souche-vide > span { display: grid; width: 46px; height: 46px; place-items: center; border-radius: 13px; background: #FEF7E8; color: hsl(var(--accent-ink)); }
+.souche-vide > span { display: grid; width: 46px; height: 46px; place-items: center; border-radius: 13px; background: hsl(var(--accent) / 0.12); color: hsl(var(--accent-ink)); }
 .souche-vide > span svg { width: 20px; height: 20px; }
 .souche-vide p { font-size: 14px; color: hsl(var(--muted-foreground)); }
 .souche-ajout-ligne { display: inline-flex; height: 38px; align-items: center; gap: 7px; border: 1px dashed hsl(var(--input)); border-radius: 11px; background: #fff; padding: 0 14px; font-size: 13.5px; font-weight: 700; color: hsl(var(--primary)); transition: border-color .15s, background-color .15s; }

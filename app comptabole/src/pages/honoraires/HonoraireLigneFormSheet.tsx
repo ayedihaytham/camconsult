@@ -75,8 +75,8 @@ function Section({
     <section
       className={cn(
         "rounded-[14px] border px-5 pb-5 pt-[18px]",
-        ton === "neutre" && "border-border bg-[#F9FAFC]",
-        ton === "or" && "border-[#F1E2C4] bg-[#FFFAF1]",
+        ton === "neutre" && "border-border bg-muted",
+        ton === "or" && "border-accent bg-accent/10",
         ton === "blanc" && "border-border bg-white",
       )}
     >
@@ -87,7 +87,7 @@ function Section({
               "grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-bold",
               ton === "neutre" && "bg-primary text-white",
               ton === "or" && "bg-accent text-primary",
-              ton === "blanc" && "bg-[#E8EDF4] text-primary",
+              ton === "blanc" && "bg-border text-primary",
             )}
             aria-hidden="true"
           >
@@ -318,7 +318,7 @@ export function HonoraireLigneFormSheet({
                 type="button"
                 onClick={() => set("reglement", total)}
                 disabled={total <= 0}
-                className="h-9 rounded-lg border border-[#E8C98F] bg-[#FFF4DD] px-3.5 text-[14px] font-bold text-primary transition-colors hover:bg-[#FDEBC6] disabled:opacity-50"
+                className="h-9 rounded-lg border border-accent bg-accent/10 px-3.5 text-[14px] font-bold text-primary transition-colors hover:bg-accent/10 disabled:opacity-50"
               >
                 Tout marquer réglé ({fmt(total)} DT)
               </button>
@@ -337,7 +337,7 @@ export function HonoraireLigneFormSheet({
               </div>
               <div>
                 <p className={cn("text-[14px]", reste > 0 ? "text-accent-ink" : "text-muted-foreground")}>Reste à payer (Solde)</p>
-                <p className={cn("mt-0.5 text-[18px] font-bold tabular-nums", reste > 0 ? "text-[#D98A12]" : "text-success")}>{fmt(reste)} DT</p>
+                <p className={cn("mt-0.5 text-[18px] font-bold tabular-nums", reste > 0 ? "text-accent" : "text-success")}>{fmt(reste)} DT</p>
               </div>
               <div className="ml-auto flex items-center gap-3">
                 <label htmlFor="honoraire-date-reglement" className="text-[15px] text-foreground-soft">Date du règlement :</label>
@@ -365,7 +365,7 @@ export function HonoraireLigneFormSheet({
               <div>
                 <span className={libelle}>Pièce justificative</span>
                 {pieceNom ? (
-                  <div className="flex h-12 items-center gap-2 rounded-xl border border-[#E8C98F] bg-[#FFF8EA] pl-3.5 pr-1.5">
+                  <div className="flex h-12 items-center gap-2 rounded-xl border border-accent bg-accent/10 pl-3.5 pr-1.5">
                     <Paperclip className="size-4 shrink-0 text-accent-ink" aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-primary" title={pieceTaille ? `${pieceNom} · ${pieceTaille}` : pieceNom}>
                       {pieceNom}
@@ -383,7 +383,7 @@ export function HonoraireLigneFormSheet({
                     </button>
                   </div>
                 ) : (
-                  <label className="flex h-12 cursor-pointer items-center gap-3 rounded-xl border border-[#E8C98F] bg-[#FFF8EA] px-4 text-[15px] font-semibold text-primary transition-colors hover:bg-[#FDEFD2]">
+                  <label className="flex h-12 cursor-pointer items-center gap-3 rounded-xl border border-accent bg-accent/10 px-4 text-[15px] font-semibold text-primary transition-colors hover:bg-accent/10">
                     <Paperclip className="size-4 shrink-0 text-accent-ink" aria-hidden="true" />
                     Joindre un fichier
                     <input type="file" className="hidden" onChange={pickPiece} />

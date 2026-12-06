@@ -217,7 +217,7 @@ export function HonorairesSocietePage() {
           <div data-tour="honoraires-register" className="overflow-x-auto">
             <table className="w-full min-w-[64rem] border-collapse text-[13.5px]">
               <thead>
-                <tr className="border-b border-primary/[0.08] bg-[#FAF6EC]">
+                <tr className="border-b border-primary/[0.08] bg-accent/10">
                   <th className={cn(thReg, "pl-5 text-left")}>Type</th>
                   <th className={cn(thReg, "text-left")}>Libellé</th>
                   <th className={cn(thReg, "text-left")}>CNSS</th>

@@ -48,8 +48,8 @@ export function FiltreCarte({
 const ETAPES = ["À remplir", "Transmise", "Validée"] as const;
 
 const PASTILLE: Record<Collecte["statut"], { label: string; classe: string; point: string }> = {
-  brouillon: { label: "Chez le client", classe: "border-[#BFDBFE] bg-info/10 text-info", point: "bg-info" },
-  transmis: { label: "Transmise", classe: "border-[#BAE6FD] bg-[#F0F9FF] text-info", point: "bg-info" },
+  brouillon: { label: "Chez le client", classe: "border-border bg-info/10 text-info", point: "bg-info" },
+  transmis: { label: "Transmise", classe: "border-border bg-muted text-info", point: "bg-info" },
   a_corriger: { label: "À corriger", classe: "border-warning/25 bg-accent/10 text-warning", point: "bg-accent" },
   valide: { label: "Validée", classe: "border-[#A7F3D0] bg-success/10 text-success", point: "bg-success" },
   archive: { label: "Archivée", classe: "border-border bg-muted text-muted-foreground", point: "bg-faint" },
@@ -176,7 +176,7 @@ function CarteCollecte({ collecte, rang, now, onDelete, mobile = false }: { coll
   }
 
   return (
-    <article className="flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-[#CFD8E3] bg-card shadow-[0_1px_3px_rgba(13,33,66,0.06)]" aria-label={`Collecte ${titreCollecte(collecte)}`}>
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-input bg-card shadow-[0_1px_3px_rgba(13,33,66,0.06)]" aria-label={`Collecte ${titreCollecte(collecte)}`}>
       <header className={cn("flex items-center gap-2.5 border-b px-4 py-3", retard ? "border-[#FBD5DC] bg-gradient-to-r from-[#FFF1F3] to-[#FFF7F8]" : "border-border bg-card")}>
         <h3 className="min-w-0 truncate text-[16px] font-bold leading-tight tracking-[-0.01em] text-primary">
           <button type="button" onClick={ouvrir} className="rounded-sm text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -220,7 +220,7 @@ function CarteCollecte({ collecte, rang, now, onDelete, mobile = false }: { coll
                   <span className={cn("flex items-center gap-2 whitespace-nowrap text-[12.5px] font-semibold", fait ? "text-primary" : courant ? "text-accent-ink" : "font-medium text-faint")}>
                     <span
                       aria-hidden="true"
-                      className={cn("rounded-full", fait ? "size-[8px] bg-primary" : courant ? "size-[9px] border-2 border-[#C9932F] bg-card" : "size-[8px] border-[1.5px] border-input bg-card")}
+                      className={cn("rounded-full", fait ? "size-[8px] bg-primary" : courant ? "size-[9px] border-2 border-accent bg-card" : "size-[8px] border-[1.5px] border-input bg-card")}
                     />
                     {courant && collecte.statut === "a_corriger" && i === 0 ? "À corriger" : nom}
                   </span>

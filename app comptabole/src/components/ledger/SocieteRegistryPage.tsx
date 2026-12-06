@@ -73,7 +73,7 @@ const SOCIETY_COLUMNS: ColumnDef<Societe, unknown>[] = [
   },
   {
     id: "access",
-    meta: { label: "Accès", headerClassName: "w-10", cellClassName: "text-right text-muted-foreground" },
+    meta: { label: "Accès", headerClassName: "w-24 text-right", cellClassName: "text-right text-muted-foreground" },
     cell: () => <ChevronRight className="ml-auto size-4" aria-label="Ouvrir" />,
   },
 ];

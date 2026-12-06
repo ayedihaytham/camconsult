@@ -513,11 +513,11 @@ export function CollecteEditorPage() {
   const peutRelancer = !isClient && canManageCollaborateurs && enAttente;
   const restantes = rows.length - recusChecklist;
   const ETAT_ENTETE: Record<CollecteStatut, { libelle: string; point: string }> = {
-    brouillon: { libelle: "Chez le client", point: "bg-[#9fb0c6]" },
-    transmis: { libelle: "À examiner", point: "bg-[#38bdf8]" },
+    brouillon: { libelle: "Chez le client", point: "bg-input" },
+    transmis: { libelle: "À examiner", point: "bg-muted-foreground" },
     a_corriger: { libelle: "À corriger", point: "bg-warning" },
     valide: { libelle: "Validée", point: "bg-[#4ade9a]" },
-    archive: { libelle: "Archivée", point: "bg-[#9fb0c6]" },
+    archive: { libelle: "Archivée", point: "bg-input" },
   };
   const boutonSombre = "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-white/15 bg-white/[0.06] px-3.5 text-[13.5px] font-bold text-white transition-colors hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-accent";
   const boutonOr = "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg bg-accent px-4 text-[13.5px] font-bold text-primary shadow-[0_8px_18px_-10px_hsl(var(--accent))] transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary [&_svg]:size-4 [&_svg]:shrink-0";
@@ -546,7 +546,7 @@ export function CollecteEditorPage() {
             </span>
             <span className="collecte-entete__sep" aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1.5">
-              <Clock3 className="size-4 text-[#9fb0c6]" aria-hidden="true" />
+              <Clock3 className="size-4 text-input" aria-hidden="true" />
               Activité : {formatRelative(collecte.majLe)}
             </span>
             {collecte.envoiParLignes && (
@@ -727,7 +727,7 @@ export function CollecteEditorPage() {
           <main data-tour="collecte-content" className="min-w-0">
             {isClient && collecte.consigne && (
               <div className="px-4 pt-5 lg:px-6">
-                <div role="note" aria-label="Consigne du cabinet" className="rounded-xl border border-accent bg-accent/10 px-4 py-3 text-[13.5px] text-[#5B4210]">
+                <div role="note" aria-label="Consigne du cabinet" className="rounded-xl border border-accent bg-accent/10 px-4 py-3 text-[13.5px] text-accent-ink">
                   <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-accent-ink">Consigne du cabinet</p>
                   <p className="mt-1 whitespace-pre-wrap">{collecte.consigne}</p>
                 </div>
@@ -780,7 +780,7 @@ export function CollecteEditorPage() {
                         setRelancing(true);
                         void relanceNow(id).then(() => toast.success("Relance envoyée au client")).catch(() => {}).finally(() => setRelancing(false));
                       }}
-                      className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent bg-accent/10 px-3 text-[12.5px] font-semibold text-primary transition-colors hover:bg-[#FFF1D0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 [&_svg]:size-4 [&_svg]:text-accent-ink"
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent bg-accent/10 px-3 text-[12.5px] font-semibold text-primary transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 [&_svg]:size-4 [&_svg]:text-accent-ink"
                     >
                       <Send aria-hidden="true" /> {relancing ? "Envoi…" : "Relancer le client"}
                     </button>
@@ -818,7 +818,7 @@ export function CollecteEditorPage() {
                     : undefined
                 }
                 noticeAction={archivee && canManageCollaborateurs ? (
-                  <button type="button" onClick={() => requestTab("__confirm_reopen__")} className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent bg-white px-3 text-[12.5px] font-bold text-[#8A5A12] transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <button type="button" onClick={() => requestTab("__confirm_reopen__")} className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent bg-white px-3 text-[12.5px] font-bold text-accent-ink transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <ArchiveRestore className="size-4" aria-hidden="true" /> Désarchiver pour modifier
                   </button>
                 ) : undefined}
@@ -900,11 +900,11 @@ export function CollecteEditorPage() {
                 <TabsContent key={key} value={key} className="m-0">
                   <div className="space-y-4 px-4 pb-5 pt-5 lg:px-6">
                     {archivee && !isClient && (
-                      <div role="note" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#F3D98B] bg-accent/10 px-4 py-2.5 text-[13px] text-[#7A4A0E]">
+                      <div role="note" className="flex flex-wrap items-center gap-3 rounded-xl border border-accent bg-accent/10 px-4 py-2.5 text-[13px] text-accent-ink">
                         <Lock className="size-[18px] shrink-0 text-warning" aria-hidden="true" />
                         <p className="min-w-0 flex-1">Collecte archivée : les lignes sont en lecture seule jusqu'au désarchivage.</p>
                         {canManageCollaborateurs && (
-                          <button type="button" onClick={() => requestTab("__confirm_reopen__")} className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent bg-white px-3 text-[12.5px] font-bold text-[#8A5A12] transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                          <button type="button" onClick={() => requestTab("__confirm_reopen__")} className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent bg-white px-3 text-[12.5px] font-bold text-accent-ink transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                             <ArchiveRestore className="size-4" aria-hidden="true" /> Désarchiver pour modifier
                           </button>
                         )}
@@ -1371,7 +1371,7 @@ function totalEntete(def: TabDef, lignes: CollecteFull["lignes"], total: number 
 
 const PASTILLE_TABLEAU: Record<SectionStatut, { classe: string; point: string }> = {
   brouillon: { classe: "border-border bg-muted text-foreground-soft", point: "bg-faint" },
-  transmis: { classe: "border-[#BAE6FD] bg-[#F0F9FF] text-info", point: "bg-info" },
+  transmis: { classe: "border-border bg-muted text-info", point: "bg-info" },
   a_corriger: { classe: "border-warning/25 bg-accent/10 text-warning", point: "bg-accent" },
   valide: { classe: "border-[#A7F3D0] bg-success/10 text-success", point: "bg-success" },
   archive: { classe: "border-border bg-muted text-muted-foreground", point: "bg-faint" },
@@ -1550,7 +1550,7 @@ function ListeDocuments({
   if (fichiers.length === 0) {
     return (
       <div className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-border bg-white px-4 py-3 lg:mx-6">
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#F3E3BF] bg-accent/10 text-accent-ink"><Paperclip className="size-[18px]" aria-hidden="true" /></span>
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-accent bg-accent/10 text-accent-ink"><Paperclip className="size-[18px]" aria-hidden="true" /></span>
         <div>
           <p className="text-[15px] font-semibold text-primary">Aucun document déposé</p>
           <p className="mt-0.5 text-[13.5px] text-muted-foreground">Ajoutez un scan ou un PDF en complément des tableaux chiffrés.</p>
@@ -1577,7 +1577,7 @@ function ListeDocuments({
       <ul className="divide-y divide-secondary overflow-hidden rounded-2xl border border-border bg-white">
         {fichiers.map((f) => (
           <li key={f.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg border border-[#F3E3BF] bg-accent/10 text-accent-ink">
+            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg border border-accent bg-accent/10 text-accent-ink">
               <FileText className="size-4" />
             </span>
             <div className="min-w-0 flex-1">

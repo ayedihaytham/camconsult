@@ -202,7 +202,7 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
         {nb === 0 ? "Aucune ligne" : `${nb} ligne${nb > 1 ? "s" : ""}`}
         {total != null && ` · ${total.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} ${collecte.devise}`}
         {aCompleter(row) ? (
-          <span className="ml-1.5 rounded-md bg-accent/10 px-1.5 py-0.5 text-[11.5px] font-semibold text-[#8A5A12]">{contenu(row)}</span>
+          <span className="ml-1.5 rounded-md bg-accent/10 px-1.5 py-0.5 text-[11.5px] font-semibold text-accent-ink">{contenu(row)}</span>
         ) : (
           <span className="sr-only">{contenu(row)}</span>
         )}

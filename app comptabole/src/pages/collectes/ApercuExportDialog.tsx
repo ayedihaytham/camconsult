@@ -112,7 +112,7 @@ export function ApercuExportDialog() {
                       ) : rapport.rows.map((ligne, r) => {
                         const total = rapport.totalRow && r === rapport.rows.length - 1;
                         return (
-                          <tr key={r} className={cn(total ? "bg-[#E8EEF5] font-bold" : r % 2 === 1 && "bg-[#F7F8FA]")}>
+                          <tr key={r} className={cn(total ? "bg-border font-bold" : r % 2 === 1 && "bg-muted")}>
                             {ligne.map((cellule, i) => (
                               <td key={i} className={cn("border border-border px-2 py-1.5", rapport.align[i] === "right" ? "text-right" : "text-left")}>{cellule}</td>
                             ))}

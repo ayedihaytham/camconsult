@@ -107,7 +107,7 @@ const TRIS: [string, string][] = [["nom", "Collaborateur"], ["perimetre", "Péri
 
 const TEINTE_TYPE: Record<string, string> = {
   Comptable: "bg-muted text-primary",
-  Assistant: "bg-[#E0F2FE] text-info",
+  Assistant: "bg-border text-info",
   Stagiaire: "bg-success/10 text-success",
   "Gestionnaire de paie": "bg-[#F3E8FF] text-[#7E22CE]",
 };

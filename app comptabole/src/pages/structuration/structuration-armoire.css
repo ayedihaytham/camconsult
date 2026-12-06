@@ -41,13 +41,13 @@
 .struct-sigle-fort { display: inline-grid; place-items: center; height: 24px; padding: 0 7px; border-radius: 6px; background: hsl(var(--primary)); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 700; color: hsl(var(--accent)); flex: none; }
 .struct-filtre { display: inline-flex; max-width: 18rem; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 1px solid transparent; border-radius: 8px; background: hsl(var(--muted)); font-size: 12.5px; font-weight: 600; color: hsl(var(--foreground-soft)); transition: background-color .12s, color .12s; }
 .struct-filtre svg { color: hsl(var(--muted-foreground)); }
-.struct-filtre:hover { background: #E8EDF3; color: hsl(var(--primary)); }
+.struct-filtre:hover { background: hsl(var(--border)); color: hsl(var(--primary)); }
 .struct-filtre:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
 .struct-filtre.is-actif { background: hsl(var(--primary)); color: #fff; }
 .struct-filtre.is-actif svg { color: hsl(var(--accent)); }
 
-.struct-depot { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 14px; border: 1.5px dashed #D6DEE8; border-radius: 12px; background: #FCFDFE; font-size: 12.5px; color: hsl(var(--foreground-soft)); cursor: pointer; caret-color: transparent; outline: none; user-select: none; transition: border-color .12s, background-color .12s; }
-.struct-depot:hover { border-color: hsl(var(--accent)); background: #FFFCF5; }
+.struct-depot { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 14px; border: 1.5px dashed hsl(var(--border)); border-radius: 12px; background: hsl(var(--muted)); font-size: 12.5px; color: hsl(var(--foreground-soft)); cursor: pointer; caret-color: transparent; outline: none; user-select: none; transition: border-color .12s, background-color .12s; }
+.struct-depot:hover { border-color: hsl(var(--accent)); background: hsl(var(--accent) / 0.12); }
 .struct-depot:focus-visible { border-color: hsl(var(--accent)); box-shadow: 0 0 0 3px hsl(var(--accent) / 0.2); }
 .struct-depot.is-actif { border-color: hsl(var(--accent)); background: hsl(var(--accent) / 0.1); }
 .struct-depot kbd { display: inline-block; padding: 1px 6px; border: 1px solid hsl(var(--border)); border-radius: 5px; background: hsl(var(--muted)); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: hsl(var(--primary)); }
@@ -154,7 +154,7 @@
 .struct-entete.page-head .page-head-carte dd { color: #fff; }
 .struct-entete.page-head .page-head-carte[data-tone="warning"] { border-color: hsl(var(--accent) / .45); }
 .struct-entete.page-head .page-head-carte[data-tone="warning"] dd { color: hsl(var(--accent)); }
-.struct-entete .page-head-carte:nth-child(1) .page-head-carte__icone { color: #60A5FA; }
+.struct-entete .page-head-carte:nth-child(1) .page-head-carte__icone { color: hsl(var(--input)); }
 .struct-entete .page-head-carte:nth-child(2) .page-head-carte__icone { color: hsl(var(--accent)); }
 .struct-entete .page-head-carte:nth-child(3) .page-head-carte__icone { color: #34D399; }
 @media (max-width: 1279px) { .struct-entete .page-head-cartes { grid-template-columns: repeat(var(--nb-cartes, 3), minmax(0, 1fr)); } }
@@ -279,7 +279,7 @@
 .struct-branche.is-actif .struct-branche__nom { font-weight: 700; color: #fff; }
 .struct-branche.is-actif .struct-branche__chevron, .struct-branche.is-actif .struct-arbre__nb { color: #fff; }
 .struct-branche.is-actif .struct-branche__sigle { background: hsl(var(--accent-ink)); color: #fff; }
-.struct-branche.is-actif .struct-branche__icone { color: hsl(var(--accent) / 0.4); }
+.struct-branche.is-actif .struct-branche__icone { color: hsl(var(--accent)); }
 
 /* Contenu */
 .struct-contenu { padding: 22px 24px 24px; }
@@ -305,17 +305,17 @@
 .struct-btn:disabled { cursor: not-allowed; color: hsl(var(--faint)); opacity: .75; }
 .struct-btn:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 .struct-btn--nuit { border-color: hsl(var(--primary)); background: hsl(var(--primary)); color: #fff; }
-.struct-btn--nuit svg { color: hsl(var(--accent) / 0.4); }
+.struct-btn--nuit svg { color: hsl(var(--accent)); }
 .struct-btn--nuit:hover:not(:disabled) { background: hsl(var(--primary)); border-color: hsl(var(--primary)); }
 .struct-btn--nuit:disabled { background: hsl(var(--primary)); color: #fff; opacity: .45; }
-.struct-btn--or { border-color: #D9A441; background: linear-gradient(180deg, #F0BE5A, #E1A63D); color: hsl(var(--primary)); }
-.struct-btn--or:hover:not(:disabled) { background: linear-gradient(180deg, #EDB54A, #D89A30); border-color: #D89A30; }
+.struct-btn--or { border-color: hsl(var(--accent)); background: linear-gradient(180deg, hsl(var(--accent)), hsl(var(--accent))); color: hsl(var(--primary)); }
+.struct-btn--or:hover:not(:disabled) { background: linear-gradient(180deg, hsl(var(--accent)), hsl(var(--accent))); border-color: hsl(var(--accent)); }
 .struct-btn.is-pret { border-color: hsl(var(--faint)); background: hsl(var(--muted)); }
 .struct-btn--danger { border-color: hsl(var(--destructive) / 0.25); color: hsl(var(--destructive)); }
 .struct-btn--danger:hover:not(:disabled) { background: hsl(var(--destructive) / 0.06); border-color: #FCA5A5; }
 
 .struct-tiroir { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; margin-bottom: 14px; padding: 18px 20px; border: 1px solid hsl(var(--border)); border-radius: 16px; background: #fff; }
-.struct-tiroir__sigle { display: grid; width: 46px; height: 46px; flex: none; place-items: center; border-radius: 10px; background: hsl(var(--primary)); font-size: 13px; font-weight: 800; color: hsl(var(--accent) / 0.4); }
+.struct-tiroir__sigle { display: grid; width: 46px; height: 46px; flex: none; place-items: center; border-radius: 10px; background: hsl(var(--primary)); font-size: 13px; font-weight: 800; color: hsl(var(--accent)); }
 .struct-tiroir__titre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
 .struct-tiroir__titre b { font-size: 17px; font-weight: 800; color: hsl(var(--primary)); }
 .struct-tiroir__titre span { font-size: 13.5px; color: hsl(var(--muted-foreground)); }
@@ -326,7 +326,7 @@
 .struct-tiroir__filtres button:hover { color: hsl(var(--primary)); }
 .struct-tiroir__filtres button[aria-pressed="true"] { background: hsl(var(--primary)); color: #fff; }
 
-.struct-depot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; padding: 12px 18px; border: 1.5px dashed #D5DCE6; border-radius: 14px; background: hsl(var(--muted)); font-size: 14px; color: hsl(var(--foreground-soft)); transition: border-color .15s, background-color .15s; }
+.struct-depot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; padding: 12px 18px; border: 1.5px dashed hsl(var(--border)); border-radius: 14px; background: hsl(var(--muted)); font-size: 14px; color: hsl(var(--foreground-soft)); transition: border-color .15s, background-color .15s; }
 .struct-depot > svg { width: 17px; height: 17px; color: hsl(var(--accent-ink)); }
 .struct-depot p { min-width: 0; flex: 1; }
 .struct-depot b { color: hsl(var(--primary)); }
@@ -358,8 +358,8 @@
 .struct-ligne:last-child { border-bottom: 0; }
 .struct-ligne:hover { background: hsl(var(--muted)); }
 .struct-ligne.is-choisi { background: hsl(var(--muted)); }
-.struct-ligne__dossier { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border: 1px solid #F3DFB2; border-radius: 10px; background: #FFF8E8; }
-.struct-ligne__dossier svg { width: 20px; height: 20px; color: #E1A63D; }
+.struct-ligne__dossier { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border: 1px solid hsl(var(--accent)); border-radius: 10px; background: hsl(var(--accent) / 0.12); }
+.struct-ligne__dossier svg { width: 20px; height: 20px; color: hsl(var(--accent)); }
 .struct-ligne__format { display: grid; min-width: 40px; height: 30px; flex: none; place-items: center; border: 1px solid hsl(var(--border)); border-radius: 7px; background: #fff; padding: 0 6px; font-size: 11.5px; font-weight: 800; color: hsl(var(--primary)); }
 .struct-ligne__nom { display: block; overflow-wrap: anywhere; font-size: 15.5px; font-weight: 700; line-height: 1.35; color: hsl(var(--primary)); }
 .struct-ligne__sous { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; font-size: 13.5px; color: hsl(var(--muted-foreground)); }

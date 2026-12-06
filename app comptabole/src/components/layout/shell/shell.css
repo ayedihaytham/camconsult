@@ -43,7 +43,7 @@
   color: hsl(var(--sidebar-foreground));
   box-shadow: 0 6px 18px -10px hsl(var(--sidebar-deep) / 0.55);
 }
-.cartouche { margin-left: auto; min-width: 0; flex: 0 1 auto; }
+.cartouche { margin-left: auto; }
 
 .shell-sommaire {
   display: inline-flex;
@@ -103,6 +103,12 @@
 .cartouche .topbar-ctrl { border-color: transparent; background: transparent; }
 .cartouche .topbar-ctrl:hover,
 .cartouche .topbar-ctrl--ouvert { background: hsl(var(--sidebar-accent)); border-color: transparent; }
+/* Téléphone étroit : commandes un peu plus compactes, c'est le titre du module qui se coupe. */
+@media (max-width: 419px) {
+  .shell-entete { gap: 6px; padding-inline: 8px; }
+  .shell-pastille, .cartouche { gap: 2px; padding: 3px; }
+  .cartouche .topbar-ctrl, .cartouche__avatar, .shell-sommaire { width: 34px; min-width: 34px; height: 34px; }
+}
 /* Petit écran : la société active devient une icône (le nom reste lu par les lecteurs d'écran). */
 @media (max-width: 639px) {
   .cartouche .topbar-societe { width: 38px; padding: 0; justify-content: center; }

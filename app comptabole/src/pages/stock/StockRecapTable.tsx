@@ -129,7 +129,7 @@ function CoteDebut({ m, cote, doublon, statut }: { m: StockMouvement; cote: "ven
   return (
     <>
       <td className={cn(td, fond, "")}>
-        <span className={cn("inline-block min-w-[3.6rem] whitespace-nowrap rounded-md px-2 py-0.5 text-center text-xs font-bold", v ? "bg-[#E1ECF8] text-[#255A96]" : "bg-[#F4ECDA] text-[#7A5A1B]")}>{v ? "Vente" : "Achat"}</span>
+        <span className={cn("inline-block min-w-[3.6rem] whitespace-nowrap rounded-md px-2 py-0.5 text-center text-xs font-bold", v ? "bg-border text-foreground-soft" : "bg-accent/10 text-accent-ink")}>{v ? "Vente" : "Achat"}</span>
       </td>
       <td className={cn(td, fond, "whitespace-nowrap tabular-nums")}>{jour(v ? m.venteDate : m.achatDate)}</td>
       <td className={cn(td, fond, "whitespace-nowrap tabular-nums text-[0.78rem] text-foreground/80")} title={doublon ? `${numero} : ce numéro de facture est déjà utilisé par un autre mouvement` : undefined}>
@@ -369,7 +369,7 @@ export function StockRecapTable({ mouvements, nouveauId, classing, onEdit, onDel
 /** Une pièce d'un mouvement sur une carte de téléphone : côté, n° de pièce, tiers et date, quantité et montant en dinars. */
 function PieceCarteMobile({ cote, numero, tiers, date, quantite, unite, montantTnd, vide, statut }: { cote: Categorie; numero: string; tiers: string; date: string | null; quantite?: number; unite?: string; montantTnd: number; vide: boolean; statut?: StatutFacture }) {
   const nom = cote === "vente" ? "Vente" : cote === "achat" ? "Achat" : "Douane";
-  const pastille = cote === "vente" ? "bg-[#E1ECF8] text-[#255A96]" : cote === "achat" ? "bg-[#F4ECDA] text-[#7A5A1B]" : "bg-success/10 text-success";
+  const pastille = cote === "vente" ? "bg-border text-foreground-soft" : cote === "achat" ? "bg-accent/10 text-accent-ink" : "bg-success/10 text-success";
   return (
     <div className="grid grid-cols-[3.6rem_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-[10px] bg-accent/10 px-2.5 py-2 text-xs">
       <span className={cn("rounded-md px-1.5 py-0.5 text-center text-[0.68rem] font-bold", pastille)}>{nom}</span>

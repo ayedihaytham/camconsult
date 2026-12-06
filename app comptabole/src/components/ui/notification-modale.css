@@ -17,7 +17,7 @@
   transform: translate(-50%, -50%);
   overflow: hidden;
   border-radius: 22px;
-  background: linear-gradient(180deg, #eef2fb 0%, hsl(var(--muted)) 34%, hsl(var(--muted)) 100%);
+  background: linear-gradient(180deg, hsl(var(--muted)) 0%, hsl(var(--muted)) 34%, hsl(var(--muted)) 100%);
   padding: 30px 26px 28px;
   text-align: center;
   box-shadow: 0 30px 70px -24px hsl(var(--primary) / 0.55);
@@ -38,7 +38,7 @@
   transition: background-color 0.15s, color 0.15s;
 }
 .notif-modale__fermer svg { width: 17px; height: 17px; }
-.notif-modale__fermer:hover { background: #e7ecf4; color: hsl(var(--primary)); }
+.notif-modale__fermer:hover { background: hsl(var(--border)); color: hsl(var(--primary)); }
 .notif-modale__fermer:focus-visible { outline: 2px solid hsl(var(--info)); outline-offset: 2px; }
 
 /* Pastille bleue + halo, puis la coche se dessine. */
@@ -49,7 +49,7 @@
   height: 72px;
   border-radius: 999px;
   background: linear-gradient(145deg, hsl(var(--info)), hsl(var(--info)));
-  box-shadow: 0 0 0 7px #fff, 0 0 0 8px #dbe5fb, 0 12px 26px -8px hsl(var(--info) / 0.6);
+  box-shadow: 0 0 0 7px #fff, 0 0 0 8px hsl(var(--border)), 0 12px 26px -8px hsl(var(--info) / 0.6);
   animation: notif-modale-pastille 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.35) 0.08s both;
 }
 .notif-modale__badge::after {
@@ -90,7 +90,7 @@
   height: 44px;
   min-width: 130px;
   border-radius: 12px;
-  background: linear-gradient(180deg, #2f6df6, hsl(var(--info)));
+  background: linear-gradient(180deg, hsl(var(--muted-foreground)), hsl(var(--info)));
   padding: 0 26px;
   font-size: 14.5px;
   font-weight: 700;
@@ -138,7 +138,7 @@
 .notif-modale__secondaire {
   height: 44px;
   border-radius: 12px;
-  border: 1px solid #d6deea;
+  border: 1px solid hsl(var(--border));
   background: #fff;
   padding: 0 20px;
   font-size: 14px;
@@ -146,7 +146,7 @@
   color: hsl(var(--primary));
   transition: background-color 0.15s, border-color 0.15s;
 }
-.notif-modale__secondaire:hover { background: #eef2f8; border-color: #c3cfe0; }
+.notif-modale__secondaire:hover { background: hsl(var(--muted)); border-color: hsl(var(--input)); }
 .notif-modale__secondaire:focus-visible { outline: 2px solid hsl(var(--info)); outline-offset: 3px; }
 
 /* Erreur / annulation : même fenêtre, pastille rouge et croix. */
@@ -161,14 +161,14 @@
 .notif-modale.is-erreur .notif-modale__temps { background: #e53e3e; }
 
 /* Avertissement : croix sur pastille ambre. */
-.notif-modale.is-attention { background: linear-gradient(180deg, #fdf4e3 0%, #f8f7f4 34%, #f8f7f4 100%); }
+.notif-modale.is-attention { background: linear-gradient(180deg, hsl(var(--accent) / 0.12) 0%, #f8f7f4 34%, #f8f7f4 100%); }
 .notif-modale.is-attention .notif-modale__badge {
-  background: linear-gradient(145deg, #f5a524, hsl(var(--warning)));
-  box-shadow: 0 0 0 7px #fff, 0 0 0 8px #f5e3bd, 0 12px 26px -8px hsl(var(--warning) / 0.55);
+  background: linear-gradient(145deg, hsl(var(--accent)), hsl(var(--warning)));
+  box-shadow: 0 0 0 7px #fff, 0 0 0 8px hsl(var(--accent)), 0 12px 26px -8px hsl(var(--warning) / 0.55);
 }
-.notif-modale.is-attention .notif-modale__badge::after { border-color: #f5a524; }
-.notif-modale.is-attention .notif-modale__bouton { background: linear-gradient(180deg, #e8960f, hsl(var(--warning))); box-shadow: 0 10px 22px -10px hsl(var(--warning) / 0.7); }
-.notif-modale.is-attention .notif-modale__temps { background: #e8960f; }
+.notif-modale.is-attention .notif-modale__badge::after { border-color: hsl(var(--accent)); }
+.notif-modale.is-attention .notif-modale__bouton { background: linear-gradient(180deg, hsl(var(--accent)), hsl(var(--warning))); box-shadow: 0 10px 22px -10px hsl(var(--warning) / 0.7); }
+.notif-modale.is-attention .notif-modale__temps { background: hsl(var(--accent)); }
 
 /* Traitement en cours : roue qui tourne dans la pastille, pas de fermeture automatique. */
 .notif-modale.is-chargement .notif-modale__badge::after { display: none; }

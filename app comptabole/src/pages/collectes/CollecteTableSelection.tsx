@@ -96,7 +96,7 @@ export function CollecteTableSelection({ selected, onChange, available, disabled
                 <button type="button" disabled={disabled} onClick={() => toggleGroup(groupKeys)} aria-label={`${all ? "Tout décocher" : "Tout cocher"} : ${group.label}`}
                   className={cn(
                     "min-h-9 rounded-sm px-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
-                    assistant ? "font-semibold text-accent-ink hover:text-[#8A6420]" : "text-muted-foreground hover:text-primary",
+                    assistant ? "font-semibold text-accent-ink hover:text-accent-ink" : "text-muted-foreground hover:text-primary",
                   )}>
                   {all ? "Tout décocher" : "Tout cocher"}
                 </button>

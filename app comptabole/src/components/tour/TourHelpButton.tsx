@@ -2,12 +2,15 @@ import { CircleHelp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { usePageTour } from "./TourProvider";
+import { useUi } from "@/store/ui";
 
 /** Aide du cartouche : une icône, et — tant que la visite de la page n'a pas été vue — une bulle ancrée dessous (rien ne se pose sur le contenu). */
 export function TourHelpButton() {
   const { tour, contextTour, invitation, dismissInvitation, start, startContext } = usePageTour();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [bubble, setBubble] = useState(invitation);
+  // Sommaire ouvert : la bulle d'invitation attend que l'on revienne dans le module.
+  const sommaireOpen = useUi((s) => s.sommaireOpen);
   useEffect(() => setBubble(invitation), [invitation]);
   if (!tour) return null;
 
@@ -18,7 +21,7 @@ export function TourHelpButton() {
   }
 
   const contenu = (
-    <Popover open={bubble && invitation} onOpenChange={setBubble}>
+    <Popover open={bubble && invitation && !sommaireOpen} onOpenChange={setBubble}>
       <PopoverAnchor asChild>
         <button
           ref={triggerRef}

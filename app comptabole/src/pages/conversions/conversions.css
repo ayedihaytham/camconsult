@@ -16,7 +16,7 @@
   .conv-stats dt { letter-spacing: .06em; font-size: 9px; }
 }
 .conv-etape { display: flex; align-items: center; gap: 12px; padding: 13px 18px; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--accent) / 0.1); }
-.conv-etape__num { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: hsl(var(--primary)); color: #c9a96a; font-size: 12px; font-weight: 800; }
+.conv-etape__num { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: hsl(var(--primary)); color: hsl(var(--accent)); font-size: 12px; font-weight: 800; }
 .conv-etape__titre { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 700; line-height: 1.25; color: hsl(var(--primary)); }
 .conv-etape__aide { margin: 1px 0 0; font-size: 12px; color: hsl(var(--muted-foreground)); line-height: 1.4; }
 .conv-file ul > li > div { flex-wrap: wrap; row-gap: 8px; }
@@ -33,8 +33,8 @@
 
 /* Cases à cocher de la page : carré marine avec coche or. */
 .conv-page [role="checkbox"] { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid hsl(var(--input)); background: hsl(var(--card)); box-shadow: none; }
-.conv-page [role="checkbox"][data-state="checked"], .conv-page [role="checkbox"][aria-checked="true"] { background: hsl(var(--primary)); border-color: hsl(var(--primary)); color: #c9a96a; }
-.conv-page [role="checkbox"] svg { color: #c9a96a; }
+.conv-page [role="checkbox"][data-state="checked"], .conv-page [role="checkbox"][aria-checked="true"] { background: hsl(var(--primary)); border-color: hsl(var(--primary)); color: hsl(var(--accent)); }
+.conv-page [role="checkbox"] svg { color: hsl(var(--accent)); }
 
 /* Liste des tableaux et file : lignes pointillées sur fond ivoire. */
 .conv-page .conv-file ul > li { border-color: hsl(var(--input)); }
@@ -90,8 +90,8 @@
 .conv-fichiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; padding: 20px; }
 .conv-fichier { display: flex; height: 100%; flex-direction: column; gap: 14px; border: 1px solid hsl(var(--border)); border-radius: 14px; background: #fff; padding: 16px 18px; transition: border-color .15s, background-color .15s; }
 .conv-fichier.is-pret { cursor: pointer; }
-.conv-fichier.is-pret:hover { border-color: #E8C27A; }
-.conv-fichier.is-actif { border-color: hsl(var(--accent)); background: #FFF9EC; }
+.conv-fichier.is-pret:hover { border-color: hsl(var(--accent)); }
+.conv-fichier.is-actif { border-color: hsl(var(--accent)); background: hsl(var(--accent) / 0.12); }
 .conv-fichier.is-erreur { border-color: hsl(var(--destructive) / 0.25); background: #FFFBFB; }
 .conv-fichier__tete { display: flex; align-items: flex-start; gap: 10px; }
 .conv-fichier__etat { width: 20px; height: 20px; flex: none; margin-top: 2px; color: hsl(var(--faint)); }
@@ -104,7 +104,7 @@
 .conv-fichier__retirer:hover { background: hsl(var(--muted)); color: hsl(var(--primary)); }
 .conv-fichier__retirer svg { width: 16px; height: 16px; }
 .conv-fichier__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid hsl(var(--secondary)); }
-.conv-fichier.is-actif .conv-fichier__actions { border-top-color: #F3D9A4; }
+.conv-fichier.is-actif .conv-fichier__actions { border-top-color: hsl(var(--accent)); }
 .conv-fichier__actions button { display: inline-flex; height: 36px; align-items: center; gap: 7px; border: 1px solid hsl(var(--border)); border-radius: 10px; background: #fff; padding: 0 13px; font-size: 14px; font-weight: 600; color: hsl(var(--primary)); transition: border-color .15s, background-color .15s; }
 .conv-fichier__actions button svg { width: 15px; height: 15px; color: hsl(var(--foreground-soft)); }
 .conv-fichier__actions button:nth-child(2) svg { color: hsl(var(--success)); }
@@ -134,7 +134,7 @@
 .conv-onglet { display: inline-flex; height: 40px; align-items: center; gap: 8px; border: 1px solid transparent; border-radius: 10px; padding: 0 14px; }
 .conv-onglet button { font-size: 14.5px; font-weight: 600; color: hsl(var(--foreground-soft)); white-space: nowrap; }
 .conv-onglet:hover button { color: hsl(var(--primary)); }
-.conv-onglet.is-actif { border-color: #E8C27A; background: #FFF4DC; }
+.conv-onglet.is-actif { border-color: hsl(var(--accent)); background: hsl(var(--accent) / 0.12); }
 .conv-onglet.is-actif button { color: hsl(var(--primary)); font-weight: 700; }
 .conv-onglet.is-exclu button { color: hsl(var(--faint)); text-decoration: line-through; }
 .conv-onglets__info { margin-left: auto; font-size: 13.5px; color: hsl(var(--muted-foreground)); }

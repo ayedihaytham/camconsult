@@ -43,9 +43,28 @@ function Prochaine({ d }: { d: ResumeDossier }) {
  * Portefeuille des dossiers clients : une ligne par client, la plus urgente d'abord. Filtre par état et recherche ; tableau dense
  * dès 1024 px, cartes en dessous. `limite` : nombre de lignes affichées (tableau de bord), avec un lien vers la liste complète.
  */
-export function PortefeuilleDossiers({ dossiers, chargement, limite, titre = "Dossiers clients", sousTitre }: { dossiers: ResumeDossier[]; chargement: boolean; limite?: number; titre?: string; sousTitre?: string }) {
+export function PortefeuilleDossiers({
+  dossiers,
+  chargement,
+  limite,
+  titre = "Dossiers clients",
+  sousTitre,
+  niveau: niveauControle,
+  onNiveauChange,
+}: {
+  dossiers: ResumeDossier[];
+  chargement: boolean;
+  limite?: number;
+  titre?: string;
+  sousTitre?: string;
+  /** Filtre d'état piloté par la page (barre de répartition de l'accueil). */
+  niveau?: NiveauDossier | "tous";
+  onNiveauChange?: (n: NiveauDossier | "tous") => void;
+}) {
   const navigate = useNavigate();
-  const [niveau, setNiveau] = useState<NiveauDossier | "tous">("tous");
+  const [niveauLocal, setNiveauLocal] = useState<NiveauDossier | "tous">("tous");
+  const niveau = niveauControle ?? niveauLocal;
+  const setNiveau = onNiveauChange ?? setNiveauLocal;
   const [recherche, setRecherche] = useState("");
 
   const filtres = useMemo(() => {
@@ -80,7 +99,7 @@ export function PortefeuilleDossiers({ dossiers, chargement, limite, titre = "Do
   ];
 
   return (
-    <section className="bloc" aria-labelledby="portefeuille-titre" data-tour="accueil-portefeuille">
+    <section id="portefeuille" className="bloc scroll-mt-20" aria-labelledby="portefeuille-titre" data-tour="accueil-portefeuille">
       <div className="bloc__tete">
         <div>
           <h2 id="portefeuille-titre" className="bloc__titre">

@@ -14,6 +14,7 @@ import { hasPendingNotification, isChildRouteActive, isRouteActive, type NavGrou
 import { useCompteursMenu } from "../sidebar/useCompteursMenu";
 import { useNavigationGroups } from "../sidebar/useNavigationGroups";
 import { ChoixPalette } from "./ChoixPalette";
+import { RegistreClients } from "./RegistreClients";
 import { indexSuivant } from "./raccourcis";
 import "./shell.css";
 
@@ -31,7 +32,8 @@ const libelleModule = (pathname: string, groups: NavGroup[]) =>
   groups.flatMap((g) => g.items).find((i) => (i.to && isRouteActive(pathname, i.to)) || isChildRouteActive(pathname, i.children))?.label;
 
 /**
- * Sommaire plein écran : tous les modules du compte d'un coup d'œil, regroupés par domaine, avec leurs compteurs vivants.
+ * Sommaire plein écran. Pour le cabinet, il s'ouvre sur le registre des dossiers clients (à gauche) : on entre par le client ;
+ * les modules du compte, regroupés par domaine avec leurs compteurs vivants, sont rangés à droite.
  * S'ouvre par le bouton « Sommaire », par Échap depuis un module ou à l'arrivée ; se referme sur le module choisi (ou celui d'avant).
  * C'est une couche au-dessus du module affiché : rien n'est perdu quand on l'ouvre puis la referme.
  */
@@ -53,7 +55,6 @@ export function Sommaire() {
   const nom = toTitleCase(session?.nom ?? "");
   const colonnes = groups.map((g) => g.items.length);
   const fermer = () => setOpen(false);
-  let numero = 0;
 
   function surTouche(e: React.KeyboardEvent<HTMLElement>) {
     const liens = [...(grille.current?.querySelectorAll<HTMLAnchorElement>("[data-sommaire-lien]") ?? [])];
@@ -125,13 +126,14 @@ export function Sommaire() {
             <PagesRecentes groups={groups} onChoisir={fermer} />
           </div>
 
-          <nav ref={grille} aria-label="Modules" className="sommaire__grille" onKeyDown={surTouche} style={{ "--colonnes": groups.length } as React.CSSProperties}>
+          <div className={cn("sommaire__plan", poste === "societe_employe" && "sommaire__plan--seul")}>
+          {poste !== "societe_employe" && <RegistreClients onChoisir={fermer} />}
+          <nav ref={grille} aria-label="Modules" className="sommaire__grille" onKeyDown={surTouche}>
             {groups.map((g) => (
               <section key={g.label ?? "modules"} className="sommaire__groupe" aria-labelledby={`sommaire-${g.label}`}>
-                <h2 id={`sommaire-${g.label}`}>{g.label}</h2>
+                <h2 id={`sommaire-${g.label}`} className="sommaire__rubrique">{g.label}</h2>
                 <ol>
                   {g.items.map((item) => {
-                    numero += 1;
                     const to = item.to ?? item.children?.[0]?.to;
                     if (!to) return null;
                     const actif = (item.to && isRouteActive(pathname, item.to)) || isChildRouteActive(pathname, item.children);
@@ -148,12 +150,8 @@ export function Sommaire() {
                           className="sommaire__module"
                           onClick={fermer}
                         >
-                          <span className="sommaire__numero" aria-hidden="true">{String(numero).padStart(2, "0")}</span>
                           <Icone className="sommaire__icone" aria-hidden="true" />
-                          <span className="sommaire__corps">
-                            <span className="sommaire__nom">{item.label}</span>
-                            {item.description && <span className="sommaire__description">{item.description}</span>}
-                          </span>
+                          <span className="sommaire__nom">{item.label}</span>
                           {decompte && (
                             <span className="sommaire__compteur">
                               {decompte.n}
@@ -184,6 +182,7 @@ export function Sommaire() {
               </section>
             ))}
           </nav>
+          </div>
 
           <footer className="sommaire__pied">
             {nom && (

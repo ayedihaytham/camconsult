@@ -650,7 +650,7 @@ export function getPageTour(
     return {
       id: "accueil-cabinet", version: 1, title: "Accueil du cabinet",
       steps: [
-        { target: "accueil-chiffres", title: "L'état du cabinet", body: "Dossiers en retard, collectes à valider, à corriger et en cours chez les clients, pour toutes les sociétés de votre périmètre." },
+        { target: "accueil-chiffres", title: "L'état du cabinet", body: "La barre répartit vos dossiers par état : en retard, action requise, en cours, à jour. Choisir un état filtre le portefeuille plus bas." },
         { target: "accueil-file", title: "Ce qui attend le cabinet", body: "Les collectes en retard, transmises ou à corriger, tous dossiers confondus, la plus urgente d'abord. Chaque ligne ouvre la collecte dans le dossier du client." },
         { target: "accueil-taches", title: "Les tâches", body: "Les tâches ouvertes qui vous sont assignées. Les tâches n'ont pas de date limite." },
         { target: "accueil-portefeuille", title: "Le portefeuille", body: "Une ligne par client avec son état et sa prochaine échéance. Ouvrez un dossier pour retrouver ses collectes, sa banque, ses états financiers et ses autres modules." },

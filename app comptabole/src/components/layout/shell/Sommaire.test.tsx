@@ -38,6 +38,7 @@ vi.mock("@/store/data", () => ({ useNotifications: () => etat.notifications }));
 vi.mock("@/store/auth", () => ({ useAuth: () => ({ session: { nom: "nadia ben ali", fonction: "Comptable" } }) }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ poste: etat.poste }) }));
 vi.mock("@/hooks/useSocieteActive", () => ({ useSocieteActive: () => etat.societe }));
+vi.mock("./RegistreClients", () => ({ RegistreClients: () => <section aria-label="Registre des clients" /> }));
 vi.mock("@/store/societeActive", () => ({ useSocieteActiveStore: (sel: (s: { setSocieteId: typeof quitterDossier }) => unknown) => sel({ setSocieteId: quitterDossier }) }));
 
 function Chemin() {
@@ -63,14 +64,20 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Sommaire : contenu", () => {
-  it("regroupe les modules par domaine, numérotés, avec leur ligne de contexte", () => {
+  it("regroupe les modules par domaine, en index compact (ni numéro ni description)", () => {
     monter();
     expect(screen.getByRole("heading", { name: "Aujourd'hui" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Comptabilité" })).toBeTruthy();
-    const lien = within(modules()).getByRole("link", { name: /Tableau de bord/ });
-    expect(lien.textContent).toContain("01");
-    expect(lien.textContent).toContain("Priorités du jour");
-    expect(within(modules()).getByRole("link", { name: /Apurement TVA/ }).textContent).toContain("04");
+    expect(within(modules()).getByRole("link", { name: /Tableau de bord/ }).textContent).toBe("Tableau de bord");
+  });
+
+  it("le cabinet entre par le registre des clients ; un compte de société n'a que ses modules", () => {
+    monter();
+    expect(screen.getByRole("region", { name: "Registre des clients" })).toBeTruthy();
+    cleanup();
+    etat.poste = "societe_employe";
+    monter();
+    expect(screen.queryByRole("region", { name: "Registre des clients" })).toBeNull();
   });
 
   it("affiche les compteurs vivants avec ce qu'ils comptent (pas la couleur seule)", () => {

@@ -24,7 +24,7 @@ export function useSectionsDossier(): SectionDossier[] {
  * Portefeuille des dossiers visibles, à partir des sociétés et tâches du bootstrap et de la liste des collectes (une seule requête pour
  * tout le cabinet, chargée ici si elle ne l'est pas encore).
  */
-export function usePortefeuille(): { dossiers: ResumeDossier[]; chargement: boolean; erreur: boolean; recharger: () => void } {
+export function usePortefeuille({ siVide = false }: { siVide?: boolean } = {}): { dossiers: ResumeDossier[]; chargement: boolean; erreur: boolean; recharger: () => void } {
   const societes = useSocietes();
   const taches = useTaches();
   const { canSeeSociete } = usePermissions();
@@ -35,6 +35,11 @@ export function usePortefeuille(): { dossiers: ResumeDossier[]; chargement: bool
 
   useEffect(() => {
     let actif = true;
+    // `siVide` (Sommaire) : la liste déjà chargée suffit, pas de nouvelle requête à chaque ouverture.
+    if (siVide && essai === 0 && useCollectes.getState().list.length > 0) {
+      setEtat("pret");
+      return;
+    }
     setEtat("chargement");
     fetchList()
       .then(() => actif && setEtat("pret"))
@@ -42,7 +47,7 @@ export function usePortefeuille(): { dossiers: ResumeDossier[]; chargement: bool
     return () => {
       actif = false;
     };
-  }, [fetchList, essai]);
+  }, [fetchList, essai, siVide]);
 
   const visibles = useMemo(() => societes.filter((s) => canSeeSociete(s.id)), [societes, canSeeSociete]);
   const now = useMemo(() => new Date(), []);

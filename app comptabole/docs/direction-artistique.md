@@ -32,7 +32,8 @@ All three are self-hosted (`@fontsource`), with no third-party requests. Familie
 
 ## Layout and navigation
 
-- The **Sommaire** is home: every permitted module at once, grouped by domain, numbered, with one line of context and live counters. Modules then take the whole window.
+- The **Sommaire** opens on the cabinet's **client register** (left): a large search field ("Ouvrir le dossier d'un client…", Enter opens the first match), then the files that need action, with their reason written out, then the other clients. A file in arrears gets the **highlighter**: a lime band drawn behind its name when the Sommaire opens (the one orchestrated motion). A file needing an action gets a lime underline. The state is always written too. Modules sit on the right as a compact index grouped by domain, with live counters but no numbers or descriptions; "Aller à…" keeps the descriptions. A company account sees only its modules.
+- The **cabinet home** leads with one portfolio bar split by file state (no grid of identical figure tiles). Its legend filters the portfolio below it.
 - No sidebar and no full-width top bar. The module header is part of the page: an ink pill on the left (Sommaire, back), open-company tabs in the middle, and an ink **cartouche** on the right (active company, help, notifications, account).
 - `Escape` opens the Sommaire (unless a dialog, a menu or an input needs it). `Ctrl/⌘ K` opens « Aller à… ».
 

@@ -1,8 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, ListChecks, RotateCcw } from "lucide-react";
 import { cn, formatRelative, toTitleCase } from "@/lib/utils";
-import { fileCabinet, type ActionDossier } from "@/lib/dossier/portefeuille";
+import { fileCabinet, type ActionDossier, type NiveauDossier } from "@/lib/dossier/portefeuille";
 import { isOpenTask } from "@/lib/dashboard/dashboardData";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/store/auth";
@@ -10,6 +10,7 @@ import { useSocietes, useTaches } from "@/store/data";
 import { useCollectes } from "@/store/collectes";
 import { PortefeuilleDossiers } from "../dossiers/PortefeuilleDossiers";
 import { usePortefeuille } from "../dossiers/useDossier";
+import { RepartitionDossiers } from "./RepartitionDossiers";
 import "../dossiers/dossier.css";
 
 const ICONE: Record<ActionDossier["type"], { icone: typeof AlertTriangle; classe: string }> = {
@@ -37,6 +38,7 @@ export function AccueilCabinet() {
   const collectes = useCollectes((s) => s.list);
   const taches = useTaches();
   const now = useMemo(() => new Date(), []);
+  const [niveau, setNiveau] = useState<NiveauDossier | "tous">("tous");
 
   const visibles = useMemo(() => societes.filter((s) => canSeeSociete(s.id)), [societes, canSeeSociete]);
   const file = useMemo(() => fileCabinet(visibles, collectes, now), [visibles, collectes, now]);
@@ -47,7 +49,6 @@ export function AccueilCabinet() {
     [taches, employeId, nomSociete],
   );
 
-  const enRetard = dossiers.filter((d) => d.niveau === "retard").length;
   const aValider = dossiers.reduce((n, d) => n + d.aValider, 0);
   const aCorriger = dossiers.reduce((n, d) => n + d.aCorriger, 0);
   const chezClient = dossiers.reduce((n, d) => n + d.chezClient, 0);
@@ -84,28 +85,15 @@ export function AccueilCabinet() {
         </p>
       )}
 
-      <dl className="chiffres" data-tour="accueil-chiffres">
-        <div className="chiffre">
-          <dt className="chiffre__libelle">Dossiers en retard</dt>
-          <dd className={cn("chiffre__valeur", enRetard > 0 && "chiffre__valeur--retard")}>{enRetard}</dd>
-          <dd className="chiffre__note">Une échéance de collecte dépassée</dd>
-        </div>
-        <div className="chiffre">
-          <dt className="chiffre__libelle">À valider</dt>
-          <dd className={cn("chiffre__valeur", aValider > 0 && "chiffre__valeur--action")}>{aValider}</dd>
-          <dd className="chiffre__note">Collectes transmises par les clients</dd>
-        </div>
-        <div className="chiffre">
-          <dt className="chiffre__libelle">À corriger</dt>
-          <dd className="chiffre__valeur">{aCorriger}</dd>
-          <dd className="chiffre__note">Renvoyées aux clients</dd>
-        </div>
-        <div className="chiffre">
-          <dt className="chiffre__libelle">Chez les clients</dt>
-          <dd className="chiffre__valeur">{chezClient}</dd>
-          <dd className="chiffre__note">Collectes en cours de saisie</dd>
-        </div>
-      </dl>
+      <RepartitionDossiers
+        dossiers={dossiers}
+        niveau={niveau}
+        onChoisir={(n) => {
+          setNiveau(n);
+          document.getElementById("portefeuille")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        }}
+        resume={{ aValider, aCorriger, chezClient }}
+      />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section className="bloc" aria-labelledby="accueil-file" data-tour="accueil-file">
@@ -179,7 +167,7 @@ export function AccueilCabinet() {
         </section>
       </div>
 
-      <PortefeuilleDossiers dossiers={dossiers} chargement={chargement} limite={10} titre="Portefeuille" />
+      <PortefeuilleDossiers dossiers={dossiers} chargement={chargement} limite={10} titre="Portefeuille" niveau={niveau} onNiveauChange={setNiveau} />
     </div>
   );
 }

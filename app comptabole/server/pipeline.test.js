@@ -1,11 +1,16 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CSP_RAPPORT_SEUL, securityHeaders } from "./securityHeaders.js";
 import { calculerTotaux } from "../shared/factureTotaux.js";
 
-const workflow = readFileSync(new URL("../../.github/workflows/app-comptable.yml", import.meta.url), "utf-8");
+// Les workflows et la configuration de déploiement sont à la racine du dépôt parent. Quand ce dossier est extrait seul (copie de
+// travail sans ../../.github), ces vérifications sont sautées au lieu de faire échouer tout le fichier — et avec lui les tests
+// d'en-têtes et de totaux plus bas. Dans le dépôt complet, un fichier manquant fait toujours échouer le test.
+const horsDepot = !existsSync(new URL("../../.github", import.meta.url));
+const lireDepot = (chemin) => (horsDepot ? "" : readFileSync(new URL(`../../${chemin}`, import.meta.url), "utf-8"));
+const workflow = lireDepot(".github/workflows/app-comptable.yml");
 
-describe("chaîne de déploiement", () => {
+describe.skipIf(horsDepot)("chaîne de déploiement", () => {
   const indexDocker = workflow.indexOf("\n  docker:");
 
   it("l'image n'est publiée qu'après les contrôles (types, tests, construction, intégration PostgreSQL), qui sont obligatoires", () => {
@@ -52,8 +57,8 @@ describe("chaîne de déploiement", () => {
   });
 });
 
-describe("autres chemins de publication", () => {
-  const site = readFileSync(new URL("../../.github/workflows/camconsult-site.yml", import.meta.url), "utf-8");
+describe.skipIf(horsDepot)("autres chemins de publication", () => {
+  const site = lireDepot(".github/workflows/camconsult-site.yml");
 
   it("le workflow du site vitrine (même Watchtower) ne publie plus depuis une autre branche que main", () => {
     expect(site).toMatch(/docker:\s*\n\s*if:\s*github\.ref == 'refs\/heads\/main'/);
@@ -79,8 +84,8 @@ describe("autres chemins de publication", () => {
   });
 });
 
-describe("configuration nginx du dépôt (revue statique ; nginx n'a pas pu être lancé ici)", () => {
-  const nginx = readFileSync(new URL("../../deploy/nginx-camconsult.conf", import.meta.url), "utf-8");
+describe.skipIf(horsDepot)("configuration nginx du dépôt (revue statique ; nginx n'a pas pu être lancé ici)", () => {
+  const nginx = lireDepot("deploy/nginx-camconsult.conf");
   const bloc = nginx.slice(nginx.indexOf("server_name cabinet.camconsult.com.tn"), nginx.indexOf("# ENVIRONNEMENT DE TEST"));
   const blocTest = nginx.slice(nginx.indexOf("server_name test.camconsult.com.tn"), nginx.indexOf("server_name monitor.camconsult.com.tn"));
 
@@ -110,14 +115,14 @@ describe("configuration nginx du dépôt (revue statique ; nginx n'a pas pu êtr
   });
 
   it("le compose de production ne publie l'application que sur l'interface locale", () => {
-    const compose = readFileSync(new URL("../../deploy/docker-compose.yml", import.meta.url), "utf-8");
+    const compose = lireDepot("deploy/docker-compose.yml");
     expect(compose).toContain('"127.0.0.1:5181:8080"');
     expect(compose).not.toMatch(/-\s*"(0\.0\.0\.0:)?5181:/);
   });
 
   it("le compose de test a sa propre base et son propre port, et n'ouvre que l'interface locale", () => {
-    const test = readFileSync(new URL("../../deploy/docker-compose.test.yml", import.meta.url), "utf-8");
-    const prod = readFileSync(new URL("../../deploy/docker-compose.yml", import.meta.url), "utf-8");
+    const test = lireDepot("deploy/docker-compose.test.yml");
+    const prod = lireDepot("deploy/docker-compose.yml");
     expect(test).toContain('"127.0.0.1:5182:8080"');
     expect(test).toContain("camconsult_test_pgdata");
     expect(test).not.toContain("camconsult_pgdata:");

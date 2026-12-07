@@ -23,10 +23,16 @@ Every token is an HSL triplet used as `hsl(var(--token))` in CSS, or as a Tailwi
 | Surfaces | `background`, `card`, `popover`, `muted`, `secondary`, `ivoire` (warm neutral: total rows, toolbars, insets), `sheet` (page paper) |
 | Text | `foreground`, `foreground-soft`, `muted-foreground`, `faint` (lightest text, still AA ≥ 4.5:1 on card and muted) |
 | Brand | `primary` (ink), `accent` (signal fill), `accent-foreground`, `accent-ink` (signal as readable text) |
-| Status | `success`, `warning`, `destructive`, `info` (+ `-foreground`) |
+| Status | `success`, `warning`, `destructive`, `info` (+ `-foreground`). All four are AA as text on `card`, `muted` and `sheet` (warning sits at 30 % lightness for that reason) |
 | Lines | `border`, `input`, `rule-strong` (every 5th ledger row), `ring` (focus) |
 | Ink surfaces (Sommaire, cartouche) | `sidebar-background`, `sidebar-foreground`, `sidebar-muted`, `sidebar-primary`, `sidebar-accent`, `sidebar-border`, `sidebar-ring` |
 | Charts | `chart-1` … `chart-5` |
+
+Text contrast rules:
+
+- Lighter text uses `text-faint`, never an opacity variant such as `text-muted-foreground/50`: opacity drops below 4.5:1 on paper.
+- `accent` (the signal lime) is a fill only. As text or an icon on a light surface use `accent-ink` or `primary`.
+- Ink (`primary` fill with `primary-foreground`) is reserved for the Sommaire, the cartouche, the main action and selected states. Panel and dialog headers are paper: `bg-muted` or `bg-card`, a bottom rule, a serif title in `foreground`.
 
 Rule: no hex/rgb literal in components or stylesheets. A remaining literal is debt. List them with
 `grep -rnoE "#[0-9A-Fa-f]{6}\b" src --include=*.tsx --include=*.css`. Exports (PDF/Excel in `src/lib`) keep literal hex on purpose, because those files never see CSS.
@@ -43,7 +49,7 @@ Rule: no hex/rgb literal in components or stylesheets. A remaining literal is de
 ## Spacing, radius, elevation
 
 - 4 px spacing scale (Tailwind default). Dense tables: 8–12 px cell padding.
-- Radius: `--radius` = 6 px (`rounded-lg`), `rounded-md` = 4 px, `rounded-sm` = 2 px. Pills use `rounded-full`.
+- Radius, all derived from `--radius` (6 px): `rounded-sm` 2 px, `rounded-md` 4 px, `rounded-lg` 6 px (inputs, buttons), `rounded-xl` 10 px (cards, tables), `rounded-2xl` 12 px (dialogs, sheets), `rounded-3xl` 14 px. Pills use `rounded-full`. In CSS write `calc(var(--radius) + 4px)` rather than a pixel value.
 - Elevation: `shadow-card` (resting), `shadow-card-hover`, `shadow-pop` (menus, dialogs). All of them are tinted by the ink.
 
 ## Motion
@@ -56,6 +62,14 @@ Rule: no hex/rgb literal in components or stylesheets. A remaining literal is de
 - `ShellEntete` is the in-page header (no full-width bar). Below 1024 px it shows the module name instead of the company tabs.
 - `CompteMenu` holds account, security, the palette choice and logout.
 - Escape opens the Sommaire only through `echapOuvreSommaire()`, which yields to dialogs, menus, listboxes and inputs.
+
+## Forms
+
+- Every field goes through `Field` (`src/components/ui/field.tsx`): visible label, short `hint`, `error` under the field, `required` / `optional`. It sets `id`, `aria-describedby`, `aria-invalid` and `aria-required` on the control, so never write a bare `<Label>` without `htmlFor`.
+- The child is one control that forwards those attributes: `Input`, `Textarea`, or a Radix `Select` (the attributes go to its `SelectTrigger`). Keep companions such as a `<datalist>` outside the `Field`.
+- A title over a list of checkboxes or rows is not a label: use a heading (`<p id>` styled like the label) and `aria-labelledby` / `role="group"` on the list.
+- A message that must be announced while the user types (amount over a limit, for example) keeps `role="alert"` next to the field instead of going through `error`.
+- Save flows await the server, keep the dialog open on failure with the error inline, and disable the submit button while sending.
 
 ## Component checklist
 

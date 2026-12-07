@@ -107,9 +107,9 @@ export function StockSocietesVolet({ societes, synthese, selectionId, onSelectio
             <dl className="grid grid-cols-2 gap-2.5">
               {([
                 ["Mouvements", String(ligne?.mouvements ?? 0), "text-primary"],
-                ["Valeur du stock", ligne && ligne.valeur > 0 ? montant(ligne.valeur) : "—", ligne && ligne.valeur > 0 ? "text-primary" : "text-muted-foreground/60"],
+                ["Valeur du stock", ligne && ligne.valeur > 0 ? montant(ligne.valeur) : "—", ligne && ligne.valeur > 0 ? "text-primary" : "text-faint"],
                 ["Alertes", String(ligne?.alertes ?? 0), (ligne?.alertes ?? 0) > 0 ? "text-destructive" : "text-primary"],
-                ["Dernier mouvement", ligne?.dernierLe ? jourMois(ligne.dernierLe) : "—", ligne?.dernierLe ? "text-primary" : "text-muted-foreground/60"],
+                ["Dernier mouvement", ligne?.dernierLe ? jourMois(ligne.dernierLe) : "—", ligne?.dernierLe ? "text-primary" : "text-faint"],
               ] as const).map(([libelle, valeur, ton]) => (
                 <div key={libelle} className="rounded-xl border border-border bg-card px-3.5 py-3">
                   <dt className="text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{libelle}</dt>

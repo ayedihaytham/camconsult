@@ -31,7 +31,7 @@ function Chiffre({
       <dt className={cn(etiquette, surligne ? "text-accent-ink" : "text-muted-foreground")}>{label}</dt>
       <dd className={cn("mt-1.5 truncate text-[1.3rem] font-bold leading-none tabular-nums tracking-[-0.01em]", tone === "succes" ? "text-success" : tone === "du" ? "text-accent-ink" : "text-primary")}>
         {children}
-        {unite && <span className="ml-1 text-[11.5px] font-semibold tracking-normal text-muted-foreground/80">{unite}</span>}
+        {unite && <span className="ml-1 text-[11.5px] font-semibold tracking-normal text-muted-foreground">{unite}</span>}
       </dd>
     </div>
   );

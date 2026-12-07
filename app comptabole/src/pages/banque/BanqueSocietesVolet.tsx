@@ -32,7 +32,7 @@ export function BandeMois({ synthese, compact = false }: { synthese: SyntheseBan
         <li
           key={i}
           title={`${NOMS_MOIS[i]} ${synthese.annee} : ${statut ? STATUT_MOIS[statut].texte : "rien"}`}
-          className={cn("grid place-items-center rounded-md font-bold", compact ? "h-3 text-[0]" : "h-8 text-[0.65rem]", statut ? STATUT_MOIS[statut].classe : "bg-muted text-muted-foreground/60")}
+          className={cn("grid place-items-center rounded-md font-bold", compact ? "h-3 text-[0]" : "h-8 text-[0.65rem]", statut ? STATUT_MOIS[statut].classe : "bg-muted text-faint")}
         >
           {compact ? "" : LETTRES[i]}
           <span className="sr-only">{NOMS_MOIS[i]} : {statut ? STATUT_MOIS[statut].texte : "rien"}</span>

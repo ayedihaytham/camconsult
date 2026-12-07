@@ -888,7 +888,7 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
                       )}>
                         <span className={cn("min-w-0 text-xs tabular-nums text-muted-foreground", groupes.length === 1 && "col-span-2 sm:col-span-1 lg:col-span-2 xl:col-span-1")}>
                           {montantFr(g.reparti)} / {montantFr(g.total)} {symboleGroupe}
-                          <span className="ml-2 text-muted-foreground/70"> · {g.nbLignes} ligne{g.nbLignes > 1 ? "s" : ""}</span>
+                          <span className="ml-2 text-faint"> · {g.nbLignes} ligne{g.nbLignes > 1 ? "s" : ""}</span>
                         </span>
                         <div
                           role="progressbar"

@@ -157,7 +157,8 @@ export function HonorairesRecapPage() {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          // relative : les textes masqués (sr-only, en position absolue) restent dans la zone qui défile au lieu d'élargir la page.
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[60rem] table-fixed border-collapse text-sm">
               <colgroup>
                 <col style={{ width: "22%" }} />

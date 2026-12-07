@@ -735,7 +735,7 @@ export function EmployesListPage() {
       cell: ({ row }) => {
         const count = openTaskCounts.get(row.original.id) ?? 0;
         return (
-          <span className={cn("text-[13px] font-bold tabular-nums", count === 0 ? "font-normal text-muted-foreground/50" : "text-primary")}>
+          <span className={cn("text-[13px] font-bold tabular-nums", count === 0 ? "font-normal text-faint" : "text-primary")}>
             {count}
           </span>
         );

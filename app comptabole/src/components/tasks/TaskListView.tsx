@@ -26,7 +26,8 @@ const STATUS_RULE: Record<TacheStatut, string> = {
 };
 
 /** Liseré et compteur de chaque groupe : mêmes tons que les colonnes du Kanban. */
-const REPERE_GROUPE: Record<TacheStatut, string> = { a_faire: "#7284a1", en_cours: "hsl(var(--accent))", termine: "#2f7a55" };
+// Mêmes couleurs que les pastilles de statut des tâches ; lisibles en texte (le compteur du groupe) sur toutes les palettes.
+const REPERE_GROUPE: Record<TacheStatut, string> = { a_faire: "hsl(var(--muted-foreground))", en_cours: "hsl(var(--warning))", termine: "hsl(var(--success))" };
 
 export interface TaskListGroup {
   status: TacheStatut;

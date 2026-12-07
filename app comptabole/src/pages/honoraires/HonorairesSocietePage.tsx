@@ -149,7 +149,7 @@ export function HonorairesSocietePage() {
               onChange={(e) => setRecherche(e.target.value)}
               placeholder="Rechercher (type, libellé, CNSS, quittance)…"
               aria-label="Rechercher dans l'état client"
-              className="h-11 w-full rounded-xl border border-accent/40 bg-card pl-10 pr-3.5 text-[14.5px] outline-none placeholder:text-muted-foreground/70 focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_hsl(var(--accent)/0.2)]"
+              className="h-11 w-full rounded-xl border border-accent/40 bg-card pl-10 pr-3.5 text-[14.5px] outline-none placeholder:text-faint focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_hsl(var(--accent)/0.2)]"
             />
           </div>
           <label className={cn("flex h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-accent/40 px-4 text-[14.5px] text-primary transition-colors hover:bg-accent/[0.05]", soldeSeul && "border-accent bg-accent/[0.06]")}>
@@ -159,7 +159,7 @@ export function HonorairesSocietePage() {
           {!readOnly && (
             <div className="ml-auto flex items-center gap-2.5">
               <button type="button" onClick={() => setImportOpen(true)} className={outil}>
-                <Upload className="size-4 text-accent" aria-hidden="true" />
+                <Upload className="size-4 text-muted-foreground" aria-hidden="true" />
                 Importer
               </button>
               <DropdownMenu>
@@ -253,7 +253,7 @@ export function HonorairesSocietePage() {
                           onClick={() => openPiece(l)}
                           className="inline-flex max-w-[180px] items-center gap-1.5 text-[13px] text-primary underline-offset-2 hover:underline"
                         >
-                          <Paperclip className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                          <Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                           <span className="truncate">{l.pieceNom || "Pièce jointe"}</span>
                         </button>
                       ) : readOnly ? (

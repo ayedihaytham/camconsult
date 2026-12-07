@@ -180,7 +180,7 @@ function SortableTh({
           type="button"
           {...attributes}
           {...listeners}
-          className="shrink-0 cursor-grab touch-none rounded text-muted-foreground/30 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 active:cursor-grabbing"
+          className="shrink-0 cursor-grab touch-none rounded text-faint transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 active:cursor-grabbing"
           aria-label="Réordonner la colonne (glisser, ou flèches gauche/droite au clavier)"
         >
           <GripVertical className="h-3.5 w-3.5" />

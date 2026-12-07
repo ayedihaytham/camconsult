@@ -2,7 +2,7 @@
 .cours-entete__sur { margin-left: 2px; font-size: 13px; font-weight: 600; opacity: .7; }
 .cours-entete__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .cours-entete__coller { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 1px solid hsl(var(--input)); border-radius: calc(var(--radius) + 2px); background: hsl(var(--card)); color: hsl(var(--foreground)); font-size: 13.5px; font-weight: 600; transition: border-color var(--duree-rapide) var(--courbe), background-color var(--duree-rapide) var(--courbe); }
-.cours-entete__coller svg { width: 16px; height: 16px; color: hsl(var(--accent)); }
+.cours-entete__coller svg { width: 16px; height: 16px; color: hsl(var(--muted-foreground)); }
 .cours-entete__coller:hover { border-color: hsl(var(--faint)); background: hsl(var(--muted)); }
 .cours-entete__ajouter { display: inline-flex; height: 44px; align-items: center; gap: 9px; border-radius: calc(var(--radius) + 4px); background: hsl(var(--accent)); padding: 0 18px; font-size: 14px; font-weight: 700; color: hsl(var(--accent-foreground)); transition: filter .15s; }
 .cours-entete__ajouter svg { width: 16px; height: 16px; }
@@ -64,7 +64,7 @@
 
 .cours-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; border-top: 1px solid hsl(var(--secondary)); }
 .cours-pied > p { display: flex; max-width: 62rem; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.6; color: hsl(var(--foreground-soft)); }
-.cours-pied > p svg { width: 17px; height: 17px; flex: none; margin-top: 3px; color: hsl(var(--accent)); }
+.cours-pied > p svg { width: 17px; height: 17px; flex: none; margin-top: 3px; color: hsl(var(--info)); }
 .cours-enregistrer { height: 44px !important; gap: 8px !important; border-color: hsl(var(--accent) / 0.4) !important; border-radius: calc(var(--radius) + 4px) !important; background: hsl(var(--ivoire)) !important; padding: 0 18px !important; font-size: 14.5px !important; font-weight: 700 !important; color: hsl(var(--accent-ink)) !important; }
 .cours-enregistrer:not(:disabled):hover { background: hsl(var(--warning) / 0.25) !important; }
 

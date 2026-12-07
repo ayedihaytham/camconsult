@@ -72,7 +72,7 @@ export function SwiftVirementDialog({
       <DialogContent className="w-[calc(100vw-1.5rem)] max-w-[540px] gap-0 p-0">
         <DialogHeader className="border-b border-border px-5 py-4 pr-12 text-left">
           <DialogTitle className="flex items-center gap-2 text-lg">
-            <Globe className="size-5 text-accent" aria-hidden="true" />
+            <Globe className="size-5 text-accent-ink" aria-hidden="true" />
             {virement ? "Modifier le virement SWIFT" : "Nouveau virement SWIFT"}
           </DialogTitle>
           <DialogDescription>Indiquez le montant sorti de la banque. La société détaillera les factures d'achat qui le composent.</DialogDescription>

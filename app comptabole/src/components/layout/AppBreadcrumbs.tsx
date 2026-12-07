@@ -64,7 +64,7 @@ export function AppBreadcrumbs({ clair = false }: { clair?: boolean }) {
               {index > 0 && (
                 <BreadcrumbSeparator
                   className={cn(
-                    clair ? "shrink-0 text-muted-foreground/40" : "shrink-0 text-white/30",
+                    clair ? "shrink-0 text-faint" : "shrink-0 text-white/30",
                     index === firstVisibleOnMobile && "hidden sm:inline-flex",
                   )}
                 />

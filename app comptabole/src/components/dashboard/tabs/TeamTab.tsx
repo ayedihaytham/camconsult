@@ -31,7 +31,7 @@ export function TeamTab({ members, counts, onOpenMember }: {
         </tr></thead>
         <tbody>{visible.map((member) => <tr key={member.id} className="dashboard-row border-b border-border">
           <th scope="row" className="px-3 py-1.5 font-medium">{identity(member)}</th>
-          {[member.aFaire, member.enCours, member.done, member.open].map((value, index) => <td key={index} className={`dashboard-team-count px-3 py-1.5 text-right tabular-nums ${index === 3 ? "font-semibold text-primary" : value === 0 ? "text-muted-foreground/60" : "text-primary"}`}>{value}</td>)}
+          {[member.aFaire, member.enCours, member.done, member.open].map((value, index) => <td key={index} className={`dashboard-team-count px-3 py-1.5 text-right tabular-nums ${index === 3 ? "font-semibold text-primary" : value === 0 ? "text-faint" : "text-primary"}`}>{value}</td>)}
         </tr>)}</tbody>
       </table>
       <ul className="sm:hidden">{visible.map((member) => <li key={member.id} className="dashboard-row border-b border-border py-3">

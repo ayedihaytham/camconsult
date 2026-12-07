@@ -116,7 +116,7 @@ export function CollecteWorkNavigation({
     <nav
       data-tour="collecte-navigation"
       aria-label="Sections du dossier"
-      className="flex min-w-0 flex-col gap-3 border-b border-secondary bg-card px-4 py-3.5 lg:flex-row lg:items-center lg:px-6"
+      className="flex min-w-0 flex-col gap-3 border-b border-secondary bg-card px-4 py-3.5 lg:flex-row lg:flex-wrap lg:items-center lg:px-6"
     >
       {isClient && (collecte.demandesPieces ?? []).length > 0 && (
         <div className="flex min-w-0 items-center gap-1 rounded-xl bg-muted p-1">
@@ -186,7 +186,7 @@ export function CollecteWorkNavigation({
           </p>
         )}
       </div>
-      {outils && <div className="hidden shrink-0 items-center gap-2 lg:flex">{outils}</div>}
+      {outils && <div className="hidden min-w-0 flex-wrap items-center justify-end gap-2 lg:ml-auto lg:flex">{outils}</div>}
       </div>
     </nav>
   );

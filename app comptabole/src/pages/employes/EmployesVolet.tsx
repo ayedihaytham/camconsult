@@ -108,7 +108,7 @@ export function EmployesVolet({ employes, loading, emptyMessage, societyNames, o
           </div>
           <div className={bloc}>
             <dt className={etiquette}>Tâches ouvertes</dt>
-            <dd className={cn("text-[28px] font-bold leading-none tabular-nums", taches === 0 ? "text-muted-foreground/50" : "text-primary")}>{taches}</dd>
+            <dd className={cn("text-[28px] font-bold leading-none tabular-nums", taches === 0 ? "text-faint" : "text-primary")}>{taches}</dd>
           </div>
           <div className={bloc}>
             <dt className={etiquette}>Statut</dt>

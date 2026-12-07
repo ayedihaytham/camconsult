@@ -403,13 +403,13 @@ export function ParametresPage() {
               <div className="divide-y divide-border">
                 <Action titre="Exporter une sauvegarde" texte="Télécharge toutes les données du cabinet.">
                   <Button variant="outline" onClick={exportBackup}>
-                    <Download className="h-4 w-4 text-accent" />
+                    <Download className="h-4 w-4 text-muted-foreground" />
                     Exporter
                   </Button>
                 </Action>
                 <Action titre="Importer une sauvegarde" texte={donneesModifiables ? "Remplace les données actuelles par le contenu du fichier." : "Désactivée sur ce serveur : la restauration est réservée à l'exploitation."}>
                   <Button variant="outline" disabled={!donneesModifiables} title={donneesModifiables ? undefined : "Désactivé sur ce serveur"} onClick={() => fileRef.current?.click()}>
-                    <Upload className="h-4 w-4 text-accent" />
+                    <Upload className="h-4 w-4 text-muted-foreground" />
                     Importer
                   </Button>
                   <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onImportFile} />

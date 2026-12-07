@@ -140,7 +140,7 @@ export function DossierTabs() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button type="button" className="dossier-calques" aria-label={`Tous les onglets ouverts (${total})`} title="Tous les onglets ouverts">
-                <Layers className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                <Layers className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span>{total}</span>
                 <ChevronDown className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
               </button>
@@ -155,7 +155,7 @@ export function DossierTabs() {
               >
                 <Home className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">Cabinet</span>
-                {!active && <Check className="size-4 shrink-0 text-accent" aria-hidden="true" />}
+                {!active && <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />}
               </DropdownMenuItem>
               <DropdownMenuSeparator className="my-1" />
               <div className="max-h-80 overflow-y-auto">
@@ -170,7 +170,7 @@ export function DossierTabs() {
                     >
                       <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", actif ? "bg-accent" : "bg-muted-foreground")} />
                       <span className="min-w-0 flex-1 truncate">{s.raisonSociale}</span>
-                      {actif && <Check className="size-4 shrink-0 text-accent" aria-hidden="true" />}
+                      {actif && <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />}
                       <button
                         type="button"
                         onPointerDown={(e) => e.stopPropagation()}

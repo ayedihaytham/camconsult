@@ -167,7 +167,7 @@ export function CollectesVolet({ collectes, socNom, onDelete }: { collectes: Col
             <h2 className="text-lg font-bold text-primary">{choisie.nom}</h2>
             <p className="mb-3.5 text-[0.8125rem] text-muted-foreground">{choisie.collectes.length} collecte{choisie.collectes.length > 1 ? "s" : ""}</p>
             <dl className="mb-3.5 grid grid-cols-3 gap-2.5">
-              {([["Collectes", choisie.collectes.length, "text-primary"], ["À examiner", choisie.aExaminer, choisie.aExaminer > 0 ? "text-warning" : "text-muted-foreground/60"], ["En retard", choisie.enRetard, choisie.enRetard > 0 ? "text-destructive" : "text-primary"]] as const).map(([libelle, valeur, ton]) => (
+              {([["Collectes", choisie.collectes.length, "text-primary"], ["À examiner", choisie.aExaminer, choisie.aExaminer > 0 ? "text-warning" : "text-faint"], ["En retard", choisie.enRetard, choisie.enRetard > 0 ? "text-destructive" : "text-primary"]] as const).map(([libelle, valeur, ton]) => (
                 <div key={libelle} className="rounded-xl border border-border bg-card px-3 py-2.5">
                   <dt className="text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{libelle}</dt>
                   <dd className={cn("m-0 mt-0.5 text-xl font-bold tabular-nums", ton)}>{valeur}</dd>

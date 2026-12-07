@@ -155,12 +155,12 @@ export function SocietesVolet({ societes, loading, emptyMessage, voitTaches, lib
           {voitTaches && (
             <div className={bloc}>
               <dt className={etiquette}>Tâches ouvertes</dt>
-              <dd className={cn("text-[28px] font-bold leading-none tabular-nums", taches === 0 ? "text-muted-foreground/50" : "text-primary")}>{taches}</dd>
+              <dd className={cn("text-[28px] font-bold leading-none tabular-nums", taches === 0 ? "text-faint" : "text-primary")}>{taches}</dd>
             </div>
           )}
           <div className={bloc}>
             <dt className={etiquette}>Dossiers</dt>
-            <dd className={cn("text-[28px] font-bold leading-none tabular-nums", dossiers === 0 ? "text-muted-foreground/50" : "text-primary")}>{dossiers}</dd>
+            <dd className={cn("text-[28px] font-bold leading-none tabular-nums", dossiers === 0 ? "text-faint" : "text-primary")}>{dossiers}</dd>
           </div>
         </dl>
 

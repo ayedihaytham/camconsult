@@ -105,7 +105,7 @@ export function SuiviDeviseVolet({ fiches, selectionId, onSelection, onOuvrir, o
             <dl className="grid grid-cols-3 gap-2.5">
               {([
                 ["Total ventes", fmt(choisie.totalVentes), "text-primary"],
-                ["Réglé", fmt(regle), regle > 0 ? "text-success" : "text-muted-foreground/60"],
+                ["Réglé", fmt(regle), regle > 0 ? "text-success" : "text-faint"],
                 ["Solde", fmt(choisie.solde), aSoldeDu(choisie) ? "text-warning" : "text-success"],
               ] as const).map(([libelle, valeur, ton]) => (
                 <div key={libelle} className="min-w-0 rounded-xl border border-border bg-card px-3 py-2.5">

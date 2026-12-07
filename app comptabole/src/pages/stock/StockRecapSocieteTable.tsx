@@ -35,7 +35,7 @@ const th = "border-b border-primary-foreground/20 px-1.5 py-2 text-[0.6875rem] f
 const num = "text-right tabular-nums";
 /** Filet vertical qui sépare les blocs. */
 const bloc = "border-l-2 border-l-primary/30";
-const vide = <span className="text-muted-foreground/60">—</span>;
+const vide = <span className="text-faint">—</span>;
 
 function Texte({ valeur, className }: { valeur: string; className?: string }) {
   return valeur ? <span className={cn("line-clamp-2 break-words", className)} title={valeur}>{valeur}</span> : vide;
@@ -52,7 +52,7 @@ function Cote({ c, nature, achat, td }: { c: CoteRecap; nature: string; achat: b
       <td className={cn(td, num)}>{c.present ? fmtMontant(c.enDevise) : vide}</td>
       <td className={td}>{c.devise || vide}</td>
       {achat && <td className={cn(td, num)}>{c.cours ? c.cours.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 6 }) : vide}</td>}
-      <td className={cn(td, num, "font-medium")}>{!c.present ? vide : sansCoursTnd(c) ? <span className="text-muted-foreground/60" title="Cours non saisi : le montant en dinars n'est pas calculé">—</span> : fmtMontant(c.mtTnd)}</td>
+      <td className={cn(td, num, "font-medium")}>{!c.present ? vide : sansCoursTnd(c) ? <span className="text-faint" title="Cours non saisi : le montant en dinars n'est pas calculé">—</span> : fmtMontant(c.mtTnd)}</td>
     </>
   );
 }

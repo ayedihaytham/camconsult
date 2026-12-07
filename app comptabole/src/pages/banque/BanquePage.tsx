@@ -86,14 +86,14 @@ export function BanquePage() {
                     onClick={() => setFiltre(valeur)}
                     className={cn("relative flex items-baseline gap-2 px-4 py-3 text-[0.8125rem] transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", filtre === valeur ? "font-semibold text-foreground after:absolute after:inset-x-4 after:bottom-0 after:h-[3px] after:rounded after:bg-accent" : "text-muted-foreground")}
                   >
-                    <b className={cn("text-sm font-bold leading-none tabular-nums tracking-tight", !chargee && valeur !== "toutes" ? "text-muted-foreground/50" : n === 0 ? "text-muted-foreground/50" : ton)}>{!chargee && valeur !== "toutes" ? "–" : n}</b>
+                    <b className={cn("text-sm font-bold leading-none tabular-nums tracking-tight", !chargee && valeur !== "toutes" ? "text-faint" : n === 0 ? "text-faint" : ton)}>{!chargee && valeur !== "toutes" ? "–" : n}</b>
                     {nom}
                   </button>
                 ))}
               </div>
               {chargee && (
                 <dl className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5">
-                  {([["Paiements à rapprocher", cabinet.paiements, cabinet.paiements > 0 ? "text-warning" : "text-muted-foreground/60"], ["Mois en écart", cabinet.moisEnEcart, cabinet.moisEnEcart > 0 ? "text-destructive" : "text-muted-foreground/60"]] as const).map(([libelle, valeur, ton]) => (
+                  {([["Paiements à rapprocher", cabinet.paiements, cabinet.paiements > 0 ? "text-warning" : "text-faint"], ["Mois en écart", cabinet.moisEnEcart, cabinet.moisEnEcart > 0 ? "text-destructive" : "text-faint"]] as const).map(([libelle, valeur, ton]) => (
                     <div key={libelle} className="flex flex-col border-l border-border/80 pl-4 leading-tight">
                       <dt className="text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{libelle}</dt>
                       <dd className={cn("m-0 text-sm font-bold tabular-nums", ton)}>{valeur}</dd>

@@ -445,7 +445,7 @@ export function FileTree({
               {...dropProps(currentId, currentId ?? "root")}
               className={cn("struct-vide", dropTarget === (currentId ?? "root") && "bg-accent/5")}
             >
-              <Folder className="h-8 w-8 text-muted-foreground/50" aria-hidden="true" />
+              <Folder className="h-8 w-8 text-faint" aria-hidden="true" />
               <p className="text-sm text-muted-foreground">
                 {resultats ? "Aucun résultat pour cette recherche." : currentId ? "Ce dossier est vide." : "Aucune arborescence."}
               </p>

@@ -104,7 +104,7 @@ export function docUrl(m: StockMouvement, c: Categorie) {
 /** Bouton de pièce jointe d'une facture : ouvre l'aperçu, grisé quand il n'y a pas de pièce. */
 function Piece({ m, categorie, onPreview }: { m: StockMouvement; categorie: Categorie; onPreview: Props["onPreview"] }) {
   const url = docUrl(m, categorie);
-  if (!url) return <span className="inline-grid size-7 place-items-center text-muted-foreground/40" title="Aucune pièce jointe"><Paperclip className="size-3.5" aria-hidden="true" /></span>;
+  if (!url) return <span className="inline-grid size-7 place-items-center text-faint" title="Aucune pièce jointe"><Paperclip className="size-3.5" aria-hidden="true" /></span>;
   return (
     <button
       type="button"

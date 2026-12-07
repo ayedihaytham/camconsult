@@ -66,7 +66,7 @@ export function LienAccesDialog({ acces, onClose }: { acces: LienAcces | null; o
           <>
             <DialogHeader className="text-left">
               <DialogTitle className="flex items-center gap-2">
-                <KeyRound className="size-5 text-accent" aria-hidden="true" />
+                <KeyRound className="size-5 text-accent-ink" aria-hidden="true" />
                 {acces.but === "reset" ? "Nouveau mot de passe" : "Accès créé"} pour {acces.nom}
               </DialogTitle>
               <DialogDescription>

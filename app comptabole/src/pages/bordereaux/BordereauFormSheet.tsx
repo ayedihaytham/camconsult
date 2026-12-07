@@ -273,7 +273,7 @@ export function BordereauFormSheet({
             className="h-11 rounded-lg px-5"
             onClick={() => setLignes((ls) => [...ls, emptyLigne()])}
           >
-            <Plus className="h-4 w-4 text-accent" />
+            <Plus className="h-4 w-4 text-muted-foreground" />
             Ajouter une ligne
           </Button>
 

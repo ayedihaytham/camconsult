@@ -107,7 +107,7 @@
 .bande-pilule { display: flex; min-width: 0; max-width: 100%; align-items: center; gap: 1px; padding: 3px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--card)); }
 .bande-pilule--mois { flex: 0 1 auto; overflow-x: auto; scrollbar-width: none; }
 .bande-pilule--mois::-webkit-scrollbar { display: none; }
-.bande-pilule--circuit { flex: none; }
+.bande-pilule--circuit { flex: 0 1 auto; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .bande-pilule ol { display: flex; margin: 0; padding: 0; gap: 1px; list-style: none; }
 .bande-pilule__annee { display: flex; flex: none; align-items: center; gap: 7px; height: 30px; padding: 0 10px 0 8px; margin-right: 2px; border-right: 1px solid hsl(var(--border)); color: hsl(var(--primary)); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bande-pilule__annee svg { color: hsl(var(--muted-foreground)); }

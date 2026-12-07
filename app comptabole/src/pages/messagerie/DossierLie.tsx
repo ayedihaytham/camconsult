@@ -35,7 +35,7 @@ const joursAvant = (echeance: string | null | undefined) => {
 export function BandeDossier({ societeNom, collecte, route, onDetails }: { societeNom: string; collecte: Collecte | null; route: string | null; onDetails?: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/10 border-l-4 border-l-accent bg-card px-3.5 py-2.5">
-      <FolderOpen className="size-[18px] shrink-0 text-accent" aria-hidden="true" />
+      <FolderOpen className="size-[18px] shrink-0 text-accent-ink" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Dossier lié</p>
         <p className="truncate text-sm font-bold text-primary">{societeNom}{collecte ? ` · Collecte ${collecte.periode}` : ""}</p>

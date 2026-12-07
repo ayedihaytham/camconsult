@@ -264,11 +264,11 @@ export function SignatureElectroniqueDialog({ open, onOpenChange }: Props) {
                         choisir(e.dataTransfer.files?.[0]);
                       }}
                       className={cn(
-                        "grid cursor-pointer justify-items-center gap-1.5 rounded-xl border-2 border-dashed border-input bg-background/60 px-4 py-6 text-center transition-colors hover:border-accent hover:bg-accent/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        survol && "border-accent bg-accent/[0.08]",
+                        "grid cursor-pointer justify-items-center gap-1.5 rounded-xl border-2 border-dashed border-input bg-background/60 px-4 py-6 text-center transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        survol && "border-primary bg-card",
                       )}
                     >
-                      <Upload className="size-6 text-accent" aria-hidden="true" />
+                      <Upload className="size-6 text-muted-foreground" aria-hidden="true" />
                       <b className="text-[13.5px] text-primary">Glissez le fichier ici ou cliquez pour le choisir</b>
                       <span className={AIDE}>Formats .p12 ou .pfx — le fichier reste sur votre poste jusqu'à l'enregistrement.</span>
                     </div>

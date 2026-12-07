@@ -140,7 +140,7 @@ export function FactureElectroniqueDialog({ facture, onOpenChange, onOpenCabinet
         <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <FileCode2 className="size-5 text-accent" aria-hidden="true" />
+              <FileCode2 className="size-5 text-accent-ink" aria-hidden="true" />
               Facture électronique {facture?.numero}
             </DialogTitle>
             <DialogDescription>

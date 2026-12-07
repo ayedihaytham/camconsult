@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 /** Classes à donner au champ de saisie placé dans un CardField (sans cadre propre). */
 export const CARD_FIELD_INPUT =
-  "mt-1 block w-full bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground/50 disabled:cursor-not-allowed disabled:opacity-60";
+  "mt-1 block w-full bg-transparent text-base text-foreground outline-none placeholder:text-faint disabled:cursor-not-allowed disabled:opacity-60";
 
 /** Champ « carte » : l'étiquette est dans le cadre, au-dessus de la saisie. L'aide et l'erreur sont reliées au champ
  * (aria-describedby, aria-invalid) quand l'enfant est un seul élément de saisie. */

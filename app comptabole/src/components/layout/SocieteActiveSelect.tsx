@@ -79,7 +79,7 @@ export function SocieteActiveSelect() {
             }}
             placeholder="Rechercher une société…"
             aria-label="Rechercher une société"
-            className="h-10 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground/70"
+            className="h-10 w-full bg-transparent text-sm outline-none placeholder:text-faint"
           />
         </div>
         <ul role="listbox" aria-label="Sociétés" className="max-h-80 overflow-y-auto px-1.5 pb-1.5 pt-1">
@@ -100,7 +100,7 @@ export function SocieteActiveSelect() {
                   <span className={cn("block", !active && "font-semibold text-primary")}>Toutes les sociétés</span>
                   <span className="block text-xs font-normal text-muted-foreground">Vue d'ensemble</span>
                 </span>
-                {!active && <Check className="h-4 w-4 text-accent" aria-hidden="true" />}
+                {!active && <Check className="h-4 w-4 text-primary" aria-hidden="true" />}
               </button>
             </li>
           )}
@@ -122,7 +122,7 @@ export function SocieteActiveSelect() {
                   {s.code && <span className="block truncate text-xs text-muted-foreground">{s.code}</span>}
                 </span>
                 {s.statut !== "actif" && <span className="rounded border border-border px-1.5 text-xs text-muted-foreground">inactive</span>}
-                {active?.id === s.id && <Check className="h-4 w-4 text-accent" aria-hidden="true" />}
+                {active?.id === s.id && <Check className="h-4 w-4 text-primary" aria-hidden="true" />}
               </button>
             </li>
           ))}

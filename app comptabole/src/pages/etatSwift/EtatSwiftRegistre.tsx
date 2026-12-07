@@ -161,8 +161,8 @@ export function EtatSwiftRegistre() {
                           </div>
                         </div>
                       </td>
-                      <td className={cn("px-3 py-3 text-right tabular-nums", total === 0 && "text-muted-foreground/50")}>{total}</td>
-                      <td className={cn("px-3 py-3 text-right font-bold tabular-nums", total === 0 && "font-normal text-muted-foreground/50")}>{total === 0 ? "—" : montantSwift(r?.montant ?? 0)}</td>
+                      <td className={cn("px-3 py-3 text-right tabular-nums", total === 0 && "text-faint")}>{total}</td>
+                      <td className={cn("px-3 py-3 text-right font-bold tabular-nums", total === 0 && "font-normal text-faint")}>{total === 0 ? "—" : montantSwift(r?.montant ?? 0)}</td>
                       <td className="px-3 py-3">
                         {total === 0 ? (
                           <span className="text-xs text-muted-foreground">—</span>

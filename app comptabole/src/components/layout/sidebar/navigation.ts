@@ -105,7 +105,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Fournisseurs", to: "/fournisseurs", icon: Truck, hideForDelegue: true },
       { label: "Stock", to: "/stock", icon: Boxes, hideForSocieteEmploye: true },
       { label: "Journal", to: "/journal", icon: ScrollText, adminOnly: true },
-      { label: "États financiers", to: "/etats-financiers", icon: BarChart3, hideForSocieteEmploye: true },
+      { label: "États financiers", to: "/etats-financiers", icon: BarChart3, adminOnly: true },
       { label: "Paramétrage AFFECTAT", to: "/grille-affectat", icon: Calculator, adminOnly: true },
     ],
   },

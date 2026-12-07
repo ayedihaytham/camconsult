@@ -19,16 +19,16 @@ describe("modules par environnement", () => {
 
   it("production : seuls les modules validés sont ouverts", () => {
     const actifs = lireModulesActifs(MODULES_PRODUCTION.join(","));
-    for (const ouvert of ["/", "/taches", "/messagerie", "/societes", "/collectes/12", "/structuration", "/journal", "/employes", "/conversions", "/parametres", "/ma-souche", "/login", "/profil"])
+    for (const ouvert of ["/", "/taches", "/messagerie", "/societes", "/collectes/12", "/structuration", "/journal", "/employes", "/conversions", "/parametres", "/ma-souche", "/etats-financiers/1", "/grille-affectat", "/login", "/profil"])
       expect(cheminOuvert(actifs, ouvert), ouvert).toBe(true);
-    for (const ferme of ["/stock", "/cours-change", "/suivi-devise/x", "/bordereaux", "/souche-cheques", "/fournisseurs", "/banque/x", "/facturation", "/honoraires", "/apurement/x", "/etat-swift", "/etats-financiers/1", "/simulation-paie", "/grille-affectat"])
+    for (const ferme of ["/stock", "/cours-change", "/suivi-devise/x", "/bordereaux", "/souche-cheques", "/fournisseurs", "/banque/x", "/facturation", "/honoraires", "/apurement/x", "/etat-swift", "/simulation-paie"])
       expect(cheminOuvert(actifs, ferme), ferme).toBe(false);
   });
 
   it("production : l'API des modules fermés répond 403, sauf celle dont un module ouvert dépend", () => {
     const actifs = lireModulesActifs(MODULES_PRODUCTION.join(","));
     expect(apiOuverte(actifs, "/api/collectes/souche")).toBe(true);
-    for (const fermee of ["/api/stock/synthese", "/api/fournisseurs", "/api/banque/coherence", "/api/souche-cheques", "/api/bordereaux", "/api/facturation", "/api/honoraires", "/api/apurement/achats", "/api/balances", "/api/grille-affectat", "/api/ttn"])
+    for (const fermee of ["/api/stock/synthese", "/api/fournisseurs", "/api/banque/coherence", "/api/souche-cheques", "/api/bordereaux", "/api/facturation", "/api/honoraires", "/api/apurement/achats", "/api/ttn"])
       expect(apiOuverte(actifs, fermee), fermee).toBe(false);
     // Collectes → État SWIFT : sa page est fermée, son API reste lisible par ce module.
     expect(apiOuverte(actifs, "/api/etat-swift")).toBe(true);

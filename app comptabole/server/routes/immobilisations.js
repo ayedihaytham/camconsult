@@ -1,13 +1,13 @@
 import { Router } from "express";
 import { z } from "zod";
 import { query, withTransaction } from "../db.js";
-import { requireAuth } from "../auth.js";
+import { requireAuth, requireAdmin } from "../auth.js";
 import { logAction } from "../journal.js";
 import { immoCategorieDto, immoBienDto } from "../mappers.js";
 import { safeRouter } from "../asyncRoutes.js";
 
 export const immobilisationsRouter = safeRouter(Router());
-immobilisationsRouter.use(requireAuth);
+immobilisationsRouter.use(requireAuth, requireAdmin);
 
 /** Registre d'immobilisations = données comptables internes, même règle
  * d'accès que le reste du module États financiers. */

@@ -11,7 +11,7 @@
 ## Modules ouverts en production
 
 Cabinet : Tableau de bord, Mes tâches, Messagerie, Sociétés, Collectes de pièces, Structuration, Journal, Équipe, Conversions,
-Paramètres (Journal et Paramètres : admin seul). Compte société : Tableau de bord, Messagerie, Collectes de pièces,
+Paramètres, États financiers, Paramétrage AFFECTAT (Journal, Paramètres, États financiers et AFFECTAT : admin seul). Compte société : Tableau de bord, Messagerie, Collectes de pièces,
 Structuration, Ma souche (rattachée au module Collectes). La liste fait foi dans [`shared/modules.js`](../shared/modules.js)
 (`MODULES_PRODUCTION`) ; l'environnement la surcharge avec la variable `MODULES_ACTIFS`.
 

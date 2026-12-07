@@ -34,12 +34,12 @@ export const MODULES = [
   { cle: "honoraires", libelle: "Honoraires", chemins: ["/honoraires"], api: ["/api/honoraires"] },
   { cle: "etat-swift", libelle: "État SWIFT", chemins: ["/etat-swift"], api: ["/api/etat-swift"], dependants: ["collectes"] },
   { cle: "etats-financiers", libelle: "États financiers", chemins: ["/etats-financiers"], api: ["/api/balances", "/api/notes", "/api/immobilisations"] },
-  { cle: "affectat", libelle: "Paramétrage AFFECTAT", chemins: ["/grille-affectat"], api: ["/api/grille-affectat"] },
+  { cle: "affectat", libelle: "Paramétrage AFFECTAT", chemins: ["/grille-affectat"], api: ["/api/grille-affectat"], dependants: ["etats-financiers"] },
   { cle: "simulation-paie", libelle: "Simulation de paie", chemins: ["/simulation-paie"], api: [] },
 ];
 
 /** Modules ouverts en production (validés en test) : c'est la valeur par défaut du fichier docker-compose de production. */
-export const MODULES_PRODUCTION = ["tableau-de-bord", "taches", "messagerie", "societes", "collectes", "structuration", "journal", "equipe", "conversions", "parametres"];
+export const MODULES_PRODUCTION = ["tableau-de-bord", "taches", "messagerie", "societes", "collectes", "structuration", "journal", "equipe", "conversions", "parametres", "etats-financiers", "affectat"];
 
 /** « a,b,c » → Set des clés connues ; null = tous les modules (variable vide ou « * »). */
 export function lireModulesActifs(valeur) {

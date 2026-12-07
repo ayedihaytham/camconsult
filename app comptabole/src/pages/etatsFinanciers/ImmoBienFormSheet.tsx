@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -83,8 +83,7 @@ export function ImmoBienFormSheet({
         </DialogHeader>
 
         <div className="space-y-3">
-          <div className="space-y-1.5">
-            <Label>Catégorie</Label>
+          <Field label="Catégorie">
             <Select value={form.categorieId} onValueChange={selectCategorie}>
               <SelectTrigger>
                 <SelectValue placeholder="Choisir une catégorie" />
@@ -97,43 +96,39 @@ export function ImmoBienFormSheet({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Field>
 
-          <div className="space-y-1.5">
-            <Label>Libellé</Label>
+          <Field label="Libellé">
             <Input
               value={form.libelle}
               onChange={(e) => setForm((f) => ({ ...f, libelle: e.target.value }))}
               placeholder="Ex. Camion Iveco"
             />
-          </div>
+          </Field>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Date d'acquisition</Label>
+            <Field label="Date d'acquisition">
               <Input
                 type="date"
                 value={form.dateAcquisition}
                 onChange={(e) => setForm((f) => ({ ...f, dateAcquisition: e.target.value }))}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Taux (%)</Label>
+            </Field>
+            <Field label="Taux (%)">
               <Input
                 value={form.taux || ""}
                 onChange={(e) => setForm((f) => ({ ...f, taux: Number(e.target.value) || 0 }))}
                 placeholder="Ex. 20"
               />
-            </div>
+            </Field>
           </div>
 
-          <div className="space-y-1.5">
-            <Label>Coût d'acquisition (DT)</Label>
+          <Field label="Coût d'acquisition (DT)">
             <Input
               value={form.coutAcquisition || ""}
               onChange={(e) => setForm((f) => ({ ...f, coutAcquisition: Number(e.target.value) || 0 }))}
             />
-          </div>
+          </Field>
 
           {bien && (
             <div className="space-y-3 rounded-sm border border-border p-3">
@@ -141,22 +136,20 @@ export function ImmoBienFormSheet({
                 Cession (facultatif)
               </p>
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label>Date de cession</Label>
+                <Field label="Date de cession">
                   <Input
                     type="date"
                     value={form.dateCession ?? ""}
                     onChange={(e) => setForm((f) => ({ ...f, dateCession: e.target.value || null }))}
                   />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Valeur de cession (DT)</Label>
+                </Field>
+                <Field label="Valeur de cession (DT)">
                   <Input
                     value={form.valeurCession || ""}
                     onChange={(e) => setForm((f) => ({ ...f, valeurCession: Number(e.target.value) || 0 }))}
                     disabled={!form.dateCession}
                   />
-                </div>
+                </Field>
               </div>
             </div>
           )}

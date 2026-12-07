@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AmountInput } from "@/components/common/AmountInput";
 import { classerMouvement, TYPE_LABELS } from "@/lib/banque";
@@ -85,8 +86,7 @@ export function MouvementDialog({ open, onOpenChange, mouvement, devise, onSubmi
             <Label htmlFor="mb-piece">N° pièce</Label>
             <Input id="mb-piece" value={v.numPiece} onChange={(e) => set("numPiece", e.target.value)} />
           </div>
-          <div className="space-y-1.5">
-            <Label>Type</Label>
+          <Field label="Type">
             <Select
               value={v.type}
               onValueChange={(t) => {
@@ -105,9 +105,8 @@ export function MouvementDialog({ open, onOpenChange, mouvement, devise, onSubmi
                 ))}
               </SelectContent>
             </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label>Sens</Label>
+          </Field>
+          <Field label="Sens">
             <Select value={sens} onValueChange={(s) => setSens(s as "debit" | "credit")}>
               <SelectTrigger aria-label="Sens du mouvement">
                 <SelectValue />
@@ -117,7 +116,7 @@ export function MouvementDialog({ open, onOpenChange, mouvement, devise, onSubmi
                 <SelectItem value="credit">Crédit (entrée)</SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Field>
           <div className="space-y-1.5">
             <Label htmlFor="mb-montant">Montant ({devise})</Label>
             <AmountInput id="mb-montant" value={montant} allowNegative={false} onValueChange={setMontant} />

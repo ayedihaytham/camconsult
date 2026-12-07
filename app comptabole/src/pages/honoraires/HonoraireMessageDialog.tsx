@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -142,7 +143,7 @@ export function HonoraireMessageDialog({ open, onOpenChange, societeId, societeN
         ) : (
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label>Destinataire</Label>
+              <Label htmlFor={responsables.length === 1 ? undefined : "honoraire-destinataire"}>Destinataire</Label>
               {responsables.length === 1 ? (
                 <p className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm">
                   {responsables[0].prenom} {responsables[0].nom}
@@ -150,7 +151,7 @@ export function HonoraireMessageDialog({ open, onOpenChange, societeId, societeN
                 </p>
               ) : (
                 <Select value={destinataireId} onValueChange={setDestinataireId}>
-                  <SelectTrigger>
+                  <SelectTrigger id="honoraire-destinataire">
                     <SelectValue placeholder="Choisir le responsable" />
                   </SelectTrigger>
                   <SelectContent>
@@ -164,10 +165,9 @@ export function HonoraireMessageDialog({ open, onOpenChange, societeId, societeN
               )}
             </div>
 
-            <div className="space-y-1.5">
-              <Label>Message</Label>
+            <Field label="Message">
               <Textarea rows={6} value={texte} onChange={(e) => setTexte(e.target.value)} />
-            </div>
+            </Field>
 
             <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm">
               <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />

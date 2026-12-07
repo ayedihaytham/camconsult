@@ -1011,8 +1011,8 @@ function LignesEditor({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          <Label className="text-[0.66rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">Produits</Label>
-          {lues && <span className="rounded bg-accent/30 px-1 text-[0.58rem] text-accent-foreground">lus dans le document</span>}
+          <p className="text-[0.66rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">Produits</p>
+          {lues && <span className="rounded bg-accent/30 px-1 text-[0.66rem] text-accent-foreground">lus dans le document</span>}
         </div>
       </div>
       {lignes.length === 0 ? (

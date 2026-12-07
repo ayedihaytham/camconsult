@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import {
   Dialog,
   DialogContent,
@@ -377,8 +378,7 @@ export function SuiviDeviseListPage() {
                   }}
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label>Devise</Label>
+              <Field label="Devise">
                 <Select value={devise} onValueChange={setDevise}>
                   <SelectTrigger>
                     <SelectValue />
@@ -391,7 +391,7 @@ export function SuiviDeviseListPage() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Field>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="suivi-solde-ouverture">Solde d'ouverture (facultatif)</Label>

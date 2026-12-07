@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { Field } from "./field";
 import { Input } from "./input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import { violationsAxe } from "@/test/axe";
 
 afterEach(cleanup);
@@ -69,5 +70,25 @@ describe("Field", () => {
       </form>,
     );
     expect(await violationsAxe()).toEqual([]);
+  });
+
+  it("un <Select> : l'étiquette, l'aide et l'erreur vont à son déclencheur", () => {
+    render(
+      <Field label="Devise" hint="Celle de la facture" error="Choisissez une devise" required>
+        <Select value="EUR">
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="EUR">EUR</SelectItem>
+          </SelectContent>
+        </Select>
+      </Field>,
+    );
+    const declencheur = screen.getByRole("combobox", { name: /Devise/ });
+    expect(declencheur.getAttribute("aria-invalid")).toBe("true");
+    expect(declencheur.getAttribute("aria-required")).toBe("true");
+    const decrit = (declencheur.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent);
+    expect(decrit).toContain("Choisissez une devise");
   });
 });

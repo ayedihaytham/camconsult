@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -146,29 +146,24 @@ export function SuiviDeviseFactureFormSheet({ open, onOpenChange, facture, lots,
         >
           <SheetBody className="space-y-5">
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>N° facture</Label>
+              <Field label="N° facture">
                 <Input {...register("nFacture")} readOnly={liee} placeholder="01-2023" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>N° secondaire</Label>
+              </Field>
+              <Field label="N° secondaire">
                 <Input {...register("nSecondaire")} placeholder="202300315" />
-              </div>
+              </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>Date facture</Label>
+              <Field label="Date facture">
                 <Input type="date" {...register("dateFacture")} readOnly={liee} />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Mode de paiement</Label>
+              </Field>
+              <Field label="Mode de paiement">
                 <Input {...register("modePaiement")} placeholder="BANK TRANSFER" />
-              </div>
+              </Field>
             </div>
 
-            <div className="space-y-1.5">
-              <Label>Lot LC</Label>
+            <Field label="Lot LC">
               <Select value={lotId} onValueChange={(v) => setValue("lotId", v)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -182,30 +177,25 @@ export function SuiviDeviseFactureFormSheet({ open, onOpenChange, facture, lots,
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>Désignation produit</Label>
+              <Field label="Désignation produit">
                 <Input {...register("designationProduit")} readOnly={liee} placeholder="CEM I 42,5 N" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Fournisseur</Label>
+              </Field>
+              <Field label="Fournisseur">
                 <Input {...register("fournisseur")} readOnly={liee} placeholder="ENFIDHA" />
-              </div>
+              </Field>
             </div>
 
             <div className="grid grid-cols-3 gap-4">
-              <div className="space-y-1.5">
-                <Label>Qté (T)</Label>
+              <Field label="Qté (T)">
                 <Input type="number" step="any" {...register("qteTonnes")} readOnly={liee} className="text-right tabular-nums" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>PU</Label>
+              </Field>
+              <Field label="PU">
                 <Input type="number" step="any" {...register("pu")} readOnly={liee} className="text-right tabular-nums" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Montant total</Label>
+              </Field>
+              <Field label="Montant total">
                 <Input
                   type="number"
                   step="any"
@@ -213,7 +203,7 @@ export function SuiviDeviseFactureFormSheet({ open, onOpenChange, facture, lots,
                   readOnly={liee}
                   className="text-right font-semibold tabular-nums"
                 />
-              </div>
+              </Field>
             </div>
             {liee && (
               <p className="rounded-md border border-primary/10 bg-accent/[0.07] px-3 py-2 text-xs text-foreground">
@@ -236,14 +226,12 @@ export function SuiviDeviseFactureFormSheet({ open, onOpenChange, facture, lots,
                 Avoir (facultatif)
               </p>
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label>Montant avoir</Label>
+                <Field label="Montant avoir">
                   <Input type="number" step="any" {...register("avoirMontant")} className="text-right tabular-nums" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Date avoir</Label>
+                </Field>
+                <Field label="Date avoir">
                   <Input type="date" {...register("avoirDate")} />
-                </div>
+                </Field>
               </div>
             </div>
             {errors.qteTonnes?.message && (

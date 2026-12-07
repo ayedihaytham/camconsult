@@ -74,12 +74,12 @@ export function GroupeFormDialog({
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label>Membres</Label>
+              <p id="groupe-membres" className="text-[13px] font-medium leading-none text-foreground-soft">Membres</p>
               <span className="text-xs text-muted-foreground">
                 {membreIds.length} sélectionné{membreIds.length > 1 ? "s" : ""}
               </span>
             </div>
-            <div className="max-h-56 overflow-y-auto rounded-md border border-border">
+            <div role="group" aria-labelledby="groupe-membres" className="max-h-56 overflow-y-auto rounded-md border border-border">
               {employes.length === 0 && (
                 <p className="px-3 py-2 text-sm text-muted-foreground">
                   Aucun collaborateur. Créez-en d'abord.

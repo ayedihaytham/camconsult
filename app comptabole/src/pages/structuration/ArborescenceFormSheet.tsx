@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -103,29 +103,21 @@ export function ArborescenceFormSheet({
           })}
         >
           <SheetBody className="space-y-5">
-            <div className="space-y-1.5">
-              <Label>Libellé</Label>
+            <Field label="Libellé" error={errors.libelle?.message}>
               <Input
                 {...register("libelle")}
                 placeholder="Ex. Comptabilité générale — 2026"
               />
-              {errors.libelle?.message && (
-                <p className="text-xs text-destructive">
-                  {errors.libelle.message}
-                </p>
-              )}
-            </div>
+            </Field>
 
-            <div className="space-y-1.5">
-              <Label>Description</Label>
+            <Field label="Description">
               <Textarea
                 {...register("description")}
                 placeholder="Contenu et usage de ce dossier…"
               />
-            </div>
+            </Field>
 
-            <div className="space-y-1.5">
-              <Label>Société rattachée</Label>
+            <Field label="Société rattachée">
               <Select
                 value={societeId}
                 onValueChange={(v) => setValue("societeId", v)}
@@ -142,7 +134,7 @@ export function ArborescenceFormSheet({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
           </SheetBody>
 
           <SheetFooter>

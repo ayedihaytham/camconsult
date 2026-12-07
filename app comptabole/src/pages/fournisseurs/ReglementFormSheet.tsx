@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AmountInput } from "@/components/common/AmountInput";
@@ -195,8 +196,7 @@ export function ReglementFormSheet({
               <Label htmlFor="rg-date">Date</Label>
               <Input id="rg-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
-            <div className="space-y-1.5">
-              <Label>Mode</Label>
+            <Field label="Mode">
               <Select value={mode} onValueChange={(v) => setMode(v as ModeReglement)}>
                 <SelectTrigger aria-label="Mode de règlement">
                   <SelectValue />
@@ -209,9 +209,8 @@ export function ReglementFormSheet({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Devise</Label>
+            </Field>
+            <Field label="Devise">
               <Select
                 value={devise}
                 onValueChange={(v) => {
@@ -231,7 +230,7 @@ export function ReglementFormSheet({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -246,13 +245,13 @@ export function ReglementFormSheet({
           </div>
 
           <div className="space-y-1.5">
-            <Label>Factures couvertes</Label>
+            <p id="reglement-factures" className="text-[13px] font-medium leading-none text-foreground-soft">Factures couvertes</p>
             {candidates.length === 0 ? (
               <p className="rounded-md border border-dashed border-input px-3 py-4 text-sm text-muted-foreground">
                 Aucune facture à régler en {devise} pour ce fournisseur.
               </p>
             ) : (
-              <ul className="divide-y divide-border rounded-md border border-input">
+              <ul aria-labelledby="reglement-factures" className="divide-y divide-border rounded-md border border-input">
                 {candidates.map((f) => {
                   const coche = f.id in choix;
                   return (

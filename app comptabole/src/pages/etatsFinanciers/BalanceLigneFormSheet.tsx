@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useBalances, type BalanceLigneInput } from "@/store/balances";
 import type { BalanceLigne } from "@/types";
@@ -102,29 +102,25 @@ export function BalanceLigneFormSheet({ open, onOpenChange, ligne, onSubmit }: P
         >
           <SheetBody className="space-y-5">
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>N° de compte</Label>
+              <Field label="N° de compte" error={errors.compte?.message}>
                 <Input {...register("compte")} placeholder="411000" className="font-mono" />
-                {errors.compte?.message && (
-                  <p className="text-xs text-destructive">{errors.compte.message}</p>
-                )}
-              </div>
-              <div className="space-y-1.5">
-                <Label>Code AFFECTAT</Label>
+              </Field>
+              <Field label="Code AFFECTAT">
                 <Input
                   {...register("affectat")}
                   placeholder="AC10"
                   list="affectat-codes-datalist"
                   className="font-mono uppercase"
                 />
-                <datalist id="affectat-codes-datalist">
+              </Field>
+              {/* Suggestions du champ ci-dessus (attribut list) : invisible, hors du Field qui n'accepte qu'un contrôle. */}
+              <datalist id="affectat-codes-datalist">
                   {grilleCodes.map((c) => (
                     <option key={c.code} value={c.code}>
                       {c.libelle}
                     </option>
                   ))}
-                </datalist>
-              </div>
+              </datalist>
             </div>
 
             <label className="flex cursor-pointer items-start gap-2.5 rounded-sm border border-border bg-muted px-3 py-2.5 text-sm">
@@ -139,30 +135,27 @@ export function BalanceLigneFormSheet({ open, onOpenChange, ligne, onSubmit }: P
               </span>
             </label>
 
-            <div className="space-y-1.5">
-              <Label>Libellé</Label>
+            <Field label="Libellé">
               <Input {...register("libelle")} placeholder="CLIENTS COMPTES RATTACHES" />
-            </div>
+            </Field>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>Débit</Label>
+              <Field label="Débit">
                 <Input
                   type="number"
                   step="any"
                   {...register("debit")}
                   className="text-right tabular-nums"
                 />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Crédit</Label>
+              </Field>
+              <Field label="Crédit">
                 <Input
                   type="number"
                   step="any"
                   {...register("credit")}
                   className="text-right tabular-nums"
                 />
-              </div>
+              </Field>
             </div>
 
             <div className="flex items-center justify-between rounded-sm border border-border bg-muted px-3 py-2 text-sm">

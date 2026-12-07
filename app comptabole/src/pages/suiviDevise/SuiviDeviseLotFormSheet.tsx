@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -108,33 +108,28 @@ export function SuiviDeviseLotFormSheet({ open, onOpenChange, lot, onSubmit }: P
           })}
         >
           <SheetBody className="space-y-5">
-            <div className="space-y-1.5">
-              <Label>Libellé</Label>
+            <Field label="Libellé">
               <Input {...register("libelle")} placeholder="LC 4000T" />
-            </div>
+            </Field>
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>Quantité (T)</Label>
+              <Field label="Quantité (T)">
                 <Input type="number" step="any" {...register("quantiteTonnes")} className="text-right tabular-nums" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Incoterm</Label>
+              </Field>
+              <Field label="Incoterm">
                 <Input {...register("incoterm")} placeholder="EX WORK, CIF, FOB…" />
-              </div>
+              </Field>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>Prix rendu</Label>
+              <Field label="Prix rendu">
                 <Input type="number" step="any" {...register("prixRendu")} className="text-right tabular-nums" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Rabais</Label>
+              </Field>
+              <Field label="Rabais">
                 <Input type="number" step="any" {...register("rabais")} className="text-right tabular-nums" />
-              </div>
+              </Field>
             </div>
 
             <div className="space-y-1.5 rounded-lg border border-border bg-muted/30 p-3">
-              <Label>Régime (calcul automatique du solde)</Label>
+              <Field label="Régime (calcul automatique du solde)">
               <Select
                 value={type}
                 onValueChange={(v) => setValue("type", v as SuiviDeviseLotType)}
@@ -150,25 +145,24 @@ export function SuiviDeviseLotFormSheet({ open, onOpenChange, lot, onSubmit }: P
                   ))}
                 </SelectContent>
               </Select>
+              </Field>
               {type !== "aucun" && (
-                <div className="space-y-1.5 pt-2">
-                  <Label>
-                    {type === "charges_trans_av"
-                      ? "Prix de référence par tonne"
-                      : "Total forfaitaire de référence du lot"}
-                  </Label>
+                <Field
+                  label={type === "charges_trans_av" ? "Prix de référence par tonne" : "Total forfaitaire de référence du lot"}
+                  hint={
+                    type === "charges_trans_av"
+                      ? "Écart par facture = quantité × (prix facturé − ce prix de référence)."
+                      : "Écart par facture = montant facturé − ce total de référence."
+                  }
+                  className="pt-2"
+                >
                   <Input
                     type="number"
                     step="any"
                     {...register("valeurReference")}
                     className="text-right tabular-nums"
                   />
-                  <p className="text-xs text-muted-foreground">
-                    {type === "charges_trans_av"
-                      ? "Écart par facture = quantité × (prix facturé − ce prix de référence)."
-                      : "Écart par facture = montant facturé − ce total de référence."}
-                  </p>
-                </div>
+                </Field>
               )}
             </div>
           </SheetBody>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { LedgerSheet } from "@/components/ledger/LedgerSheet";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { fmt } from "@/lib/etatsFinanciers/postes";
 import type { Associe, FicheSociete, ObjetSocialBloc } from "@/types";
@@ -257,15 +257,6 @@ export function FicheSocieteSection({
           </table>
         </div>
       </LedgerSheet>
-    </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-1">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
-      {children}
     </div>
   );
 }

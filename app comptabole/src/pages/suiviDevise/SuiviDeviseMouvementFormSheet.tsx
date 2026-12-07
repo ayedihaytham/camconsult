@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -171,8 +171,7 @@ export function SuiviDeviseMouvementFormSheet({ open, onOpenChange, mouvement, l
           })}
         >
           <SheetBody className="space-y-5">
-            <div className="space-y-1.5">
-              <Label>Type</Label>
+            <Field label="Type">
               <Select value={type} onValueChange={(v) => setValue("type", v as SuiviDeviseMouvementType)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -185,10 +184,9 @@ export function SuiviDeviseMouvementFormSheet({ open, onOpenChange, mouvement, l
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
 
-            <div className="space-y-1.5">
-              <Label>Lot LC (facultatif)</Label>
+            <Field label="Lot LC (facultatif)">
               <Select value={lotId} onValueChange={(v) => setValue("lotId", v)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -202,31 +200,31 @@ export function SuiviDeviseMouvementFormSheet({ open, onOpenChange, mouvement, l
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
 
-            <div className="space-y-1.5">
-              <Label>Libellé</Label>
+            <Field label="Libellé">
               <Input {...register("libelle")} placeholder="Ex. DU F N°202300015" />
-            </div>
+            </Field>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>Date</Label>
+              <Field label="Date">
                 <Input type="date" {...register("date")} />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Montant</Label>
+              </Field>
+              <Field label="Montant">
                 <Input type="number" step="any" {...register("montant")} className="text-right tabular-nums" />
-              </div>
+              </Field>
             </div>
 
             {type === "reglement" && (
               <>
                 {(encaissements.length > 0 || encaissementId) && (
-                  <div className="space-y-1.5">
-                    <Label>Encaissement du suivi bancaire (facultatif)</Label>
+                  <>
+                  <Field
+                    label="Encaissement du suivi bancaire (facultatif)"
+                    hint="★ : le libellé de la banque nomme ce client. Le montant, la date et les factures citées sont préremplis."
+                  >
                     <Select value={encaissementId ?? NONE} onValueChange={choisirEncaissement}>
-                      <SelectTrigger aria-label="Encaissement du suivi bancaire">
+                      <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -239,17 +237,17 @@ export function SuiviDeviseMouvementFormSheet({ open, onOpenChange, mouvement, l
                         ))}
                       </SelectContent>
                     </Select>
-                    <p className="text-xs text-muted-foreground">★ : le libellé de la banque nomme ce client. Le montant, la date et les factures citées sont préremplis.</p>
-                    {depasseEncaissement && encaissement && (
-                      <p role="alert" className="text-xs font-medium text-destructive">Le montant dépasse ce qu'il reste à affecter sur l'encaissement ({fmtN(encaissement.reste)} {devise}).</p>
-                    )}
-                  </div>
+                  </Field>
+                  {depasseEncaissement && encaissement && (
+                    <p role="alert" className="text-xs font-medium text-destructive">Le montant dépasse ce qu'il reste à affecter sur l'encaissement ({fmtN(encaissement.reste)} {devise}).</p>
+                  )}
+                  </>
                 )}
 
                 {aRegler.length > 0 && (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <Label>Répartition sur les factures</Label>
+                      <p className="text-[13px] font-medium leading-none text-foreground-soft">Répartition sur les factures</p>
                       <Button type="button" variant="outline" size="sm" onClick={() => repartir(montant, encaissement ? `${encaissement.mouvement.libelle} ${encaissement.mouvement.details}` : watch("libelle"))} disabled={montant <= 0}>
                         Répartir automatiquement
                       </Button>

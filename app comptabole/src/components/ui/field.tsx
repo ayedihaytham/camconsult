@@ -1,7 +1,8 @@
-import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from "react";
 import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Label } from "./label";
+import { Select, SelectTrigger } from "./select";
 
 interface ControleProps {
   id?: string;
@@ -14,7 +15,8 @@ interface ControleProps {
  * Champ de formulaire complet : étiquette visible, aide courte, erreur en clair sous le champ.
  * Relie tout au contrôle enfant (id, aria-describedby, aria-invalid, aria-required) : un lecteur d'écran annonce l'aide et l'erreur,
  * et le contrôle prend l'état d'erreur visuel des primitives (bordure rouge) — doublé du message, jamais la couleur seule.
- * L'enfant doit être un seul élément qui transmet ces attributs à son <input>/<textarea>/<button> (Input, Textarea, SelectTrigger…).
+ * L'enfant doit être un seul élément qui transmet ces attributs à son <input>/<textarea>/<button> (Input, Textarea…).
+ * Un <Select> est accepté tel quel : les attributs vont à son <SelectTrigger>, le vrai contrôle.
  */
 export function Field({
   label,
@@ -38,10 +40,19 @@ export function Field({
 }) {
   const auto = useId();
   const enfant = isValidElement<ControleProps>(children) ? children : null;
-  const id = idImpose ?? enfant?.props.id ?? `champ-${auto}`;
+  const estSelect = enfant?.type === Select;
+  const controle = estSelect ? trouverDeclencheur(enfant) : enfant;
+  const id = idImpose ?? controle?.props.id ?? `champ-${auto}`;
   const idAide = hint ? `${id}-aide` : undefined;
   const idErreur = error ? `${id}-erreur` : undefined;
-  const decrit = [...new Set([...(enfant?.props["aria-describedby"] ?? "").split(" "), idAide ?? "", idErreur ?? ""].filter(Boolean))].join(" ") || undefined;
+  const decrit = [...new Set([...(controle?.props["aria-describedby"] ?? "").split(" "), idAide ?? "", idErreur ?? ""].filter(Boolean))].join(" ") || undefined;
+  const lier = (el: ReactElement<ControleProps>) =>
+    cloneElement(el, {
+      id,
+      "aria-describedby": decrit,
+      "aria-invalid": error ? true : el.props["aria-invalid"],
+      "aria-required": required || el.props["aria-required"] || undefined,
+    });
 
   return (
     <div className={cn("min-w-0 space-y-1.5", className)}>
@@ -54,14 +65,7 @@ export function Field({
         )}
         {optional && <span className="text-[12px] font-normal text-muted-foreground">facultatif</span>}
       </Label>
-      {enfant
-        ? cloneElement(enfant, {
-            id,
-            "aria-describedby": decrit,
-            "aria-invalid": error ? true : enfant.props["aria-invalid"],
-            "aria-required": required || enfant.props["aria-required"] || undefined,
-          })
-        : children}
+      {enfant ? (estSelect ? remplacerDeclencheur(enfant, lier) : lier(enfant)) : children}
       {hint && !error && (
         <p id={idAide} className="text-[12.5px] leading-snug text-muted-foreground">
           {hint}
@@ -74,6 +78,31 @@ export function Field({
         </p>
       )}
     </div>
+  );
+}
+
+type AvecEnfants = { children?: ReactNode };
+
+/** Le <SelectTrigger> d'un <Select>, où qu'il soit parmi ses descendants. */
+function trouverDeclencheur(el: ReactElement): ReactElement<ControleProps> | null {
+  let trouve: ReactElement<ControleProps> | null = null;
+  Children.forEach((el.props as AvecEnfants).children, (c) => {
+    if (trouve || !isValidElement(c)) return;
+    trouve = c.type === SelectTrigger ? (c as ReactElement<ControleProps>) : trouverDeclencheur(c);
+  });
+  return trouve;
+}
+
+/** Copie de l'arbre du <Select> où seul le <SelectTrigger> est relié au champ. */
+function remplacerDeclencheur(el: ReactElement, lier: (c: ReactElement<ControleProps>) => ReactElement): ReactElement {
+  const enfants = (el.props as AvecEnfants).children;
+  if (enfants === undefined) return el;
+  return cloneElement(
+    el as ReactElement<AvecEnfants>,
+    undefined,
+    ...Children.toArray(enfants).map((c) =>
+      !isValidElement(c) ? c : c.type === SelectTrigger ? lier(c as ReactElement<ControleProps>) : remplacerDeclencheur(c, lier),
+    ),
   );
 }
 

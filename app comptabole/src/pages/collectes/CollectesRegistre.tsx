@@ -132,7 +132,7 @@ export function CollectesRegistre({ collectes, socNom, onDelete }: {
                 className="flex min-h-12 w-full items-center gap-2.5 px-4 py-2 text-left hover:bg-accent/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <ChevronDown className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", !ouvert && "-rotate-90")} aria-hidden="true" />
-                <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-md border border-border bg-secondary/60 text-[10px] font-extrabold text-primary">{initials(g.nom)}</span>
+                <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-md border border-border bg-secondary/60 text-[10px] font-bold text-primary">{initials(g.nom)}</span>
                 <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
                   <span className="block truncate text-[13px] font-semibold text-primary">{g.nom}</span>
                   <span className="truncate text-[11.5px] text-muted-foreground">

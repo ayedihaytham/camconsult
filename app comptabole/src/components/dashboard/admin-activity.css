@@ -7,16 +7,16 @@
 .dashboard-admin .aat-hours { display: flex; height: 70px; align-items: flex-end; gap: 5px; margin-top: 10px; }
 .dashboard-admin .aat-hour { display: flex; height: 100%; min-width: 0; flex: 1; flex-direction: column; justify-content: flex-end; gap: 4px; }
 .dashboard-admin .aat-hour i { display: block; border-radius: 3px 3px 0 0; background: hsl(var(--border)); transition: height .5s cubic-bezier(.2, .7, .2, 1); }
-.dashboard-admin .aat-hour.is-active i { background: linear-gradient(180deg, color-mix(in srgb, hsl(var(--accent)) 70%, white), hsl(var(--accent))); }
-.dashboard-admin .aat-hour.is-now i { background: linear-gradient(180deg, hsl(var(--primary) / .85), hsl(var(--primary))); }
+.dashboard-admin .aat-hour.is-active i { background: hsl(var(--accent)); }
+.dashboard-admin .aat-hour.is-now i { background: hsl(var(--primary)); }
 .dashboard-admin .aat-hour small { text-align: center; font-size: 10.5px; color: hsl(var(--muted-foreground)); }
 .dashboard-admin .aat-kpis { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
-.dashboard-admin .aat-kpis div { display: flex; min-width: 92px; flex-direction: column-reverse; border: 1px solid hsl(var(--border)); border-radius: 10px; background: hsl(var(--background)); padding: 8px 14px; }
+.dashboard-admin .aat-kpis div { display: flex; min-width: 92px; flex-direction: column-reverse; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--background)); padding: 8px 14px; }
 .dashboard-admin .aat-kpis dd { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.1; color: hsl(var(--primary)); font-variant-numeric: tabular-nums; }
 .dashboard-admin .aat-kpis dt { font-size: 12px; color: hsl(var(--muted-foreground)); }
 
 .dashboard-admin .aat-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-.dashboard-admin .aat-search { display: flex; height: 44px; min-width: 220px; max-width: 380px; flex: 1 1 260px; align-items: center; gap: 9px; border: 1px solid hsl(var(--border)); border-radius: 10px; background: hsl(var(--card)); padding-inline: 12px; color: hsl(var(--muted-foreground)); }
+.dashboard-admin .aat-search { display: flex; height: 44px; min-width: 220px; max-width: 380px; flex: 1 1 260px; align-items: center; gap: 9px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--card)); padding-inline: 12px; color: hsl(var(--muted-foreground)); }
 .dashboard-admin .aat-search input { min-width: 0; height: 100%; flex: 1; border: 0; background: transparent; color: hsl(var(--foreground)); font: inherit; outline: 0; }
 .dashboard-admin .aat-search:focus-within { border-color: hsl(var(--accent)); box-shadow: 0 0 0 3px color-mix(in srgb, hsl(var(--accent)) 22%, transparent); }
 .dashboard-admin .aat-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
@@ -40,10 +40,10 @@
 .dashboard-admin .aat-dot svg { width: 17px; height: 17px; }
 .dashboard-admin .aat-dot.is-file { border-color: hsl(var(--accent)); background: color-mix(in srgb, hsl(var(--accent)) 14%, hsl(var(--card))); color: hsl(33 70% 30%); }
 .dashboard-admin .aat-dot.is-message { border-color: hsl(var(--chart-2)); background: color-mix(in srgb, hsl(var(--chart-2)) 10%, hsl(var(--card))); color: hsl(var(--chart-2)); }
-.dashboard-admin .aat-dot.is-journal { border-color: hsl(var(--primary)); background: linear-gradient(135deg, hsl(var(--primary) / .86), hsl(var(--primary))); color: hsl(var(--primary-foreground)); }
+.dashboard-admin .aat-dot.is-journal { border-color: hsl(var(--primary)); background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .dashboard-admin .aat-dot i { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border: 2px solid hsl(var(--card)); border-radius: 999px; background: hsl(var(--muted-foreground)); }
 .dashboard-admin .aat-dot i.is-online { background: hsl(var(--success)); }
-.dashboard-admin .aat-body { min-width: 0; border: 1px solid hsl(var(--border)); border-radius: 10px; background: hsl(var(--card)); padding: 10px 14px; transition: border-color .15s, box-shadow .15s; }
+.dashboard-admin .aat-body { min-width: 0; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--card)); padding: 10px 14px; transition: border-color .15s, box-shadow .15s; }
 .dashboard-admin .aat-body:hover { border-color: color-mix(in srgb, hsl(var(--accent)) 50%, hsl(var(--border))); box-shadow: 0 4px 14px hsl(213 40% 10% / .07); }
 .dashboard-admin .aat-top { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 9px; }
 .dashboard-admin .aat-who { min-width: 0; overflow-wrap: anywhere; font-weight: 700; color: hsl(var(--primary)); }

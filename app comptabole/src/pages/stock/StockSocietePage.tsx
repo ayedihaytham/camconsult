@@ -584,7 +584,7 @@ export function StockSocietePage() {
                       ["Vente", "La facture de vente", "Date, client, devise et cours, produits et quantités.", "bg-primary/15 text-primary"],
                       ["Douane", "La déclaration douanière", "N° de déclaration, taux de change, valeur en douane et PTFN.", "bg-success/15 text-success"],
                     ] as const).map(([etiquette, titre, texte, teinte]) => (
-                      <li key={etiquette} className="flex flex-col gap-1.5 rounded-[10px] border border-border bg-card p-4">
+                      <li key={etiquette} className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-4">
                         <span className={cn("self-start rounded-full px-2.5 py-0.5 text-xs font-semibold", teinte)}>{etiquette}</span>
                         <p className="mt-1 text-sm font-semibold text-foreground">{titre}</p>
                         <p className="text-[0.8125rem] text-muted-foreground">{texte}</p>
@@ -700,7 +700,7 @@ function ApercuLot({ m }: { m: StockMouvement }) {
         )}
         <p className="mt-1 break-words text-[15px] font-bold text-primary">{m.natureMarchandise || "Lot sans nature"}</p>
       </div>
-      {lignes.length > 0 && <span className="shrink-0 rounded-lg border border-border bg-white px-2.5 py-1 font-mono text-[13px] font-semibold text-primary">{fmtQuantiteUnite(quantite, unite || "u.")}</span>}
+      {lignes.length > 0 && <span className="shrink-0 rounded-lg border border-border bg-card px-2.5 py-1 font-mono text-[13px] font-semibold text-primary">{fmtQuantiteUnite(quantite, unite || "u.")}</span>}
     </div>
   );
 }

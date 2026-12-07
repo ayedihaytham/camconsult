@@ -77,7 +77,7 @@ function CollecteCard({ collecte, mise }: { collecte: Collecte; mise: boolean })
   const faits = Math.round(((progress ?? 0) / 100) * demandes);
   const ouvrir = () => navigate(`/collectes/${collecte.id}`);
   return (
-    <li className={cn("grid min-w-0 items-center gap-x-6 gap-y-3 rounded-lg border bg-card p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_minmax(12rem,18rem)_auto]", mise ? "border-accent bg-gradient-to-br from-accent/15 to-card" : "border-border")}>
+    <li className={cn("grid min-w-0 items-center gap-x-6 gap-y-3 rounded-lg border bg-card p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_minmax(12rem,18rem)_auto]", mise ? "border-accent bg-accent/15" : "border-border")}>
       <div className="min-w-0">
         <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold", statut.tone)}>{statut.label}</span>
         <h3 className="mt-2 truncate font-serif text-xl font-semibold leading-tight">{nom}</h3>

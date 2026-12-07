@@ -116,7 +116,7 @@ export function FiltreColonneRecap({
           type="button"
           aria-label={`Filtrer la colonne ${titre}${actif ? " (filtre actif)" : ""}`}
           className={cn(
-            "relative inline-flex size-[18px] shrink-0 items-center justify-center rounded-[4px] border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+            "relative inline-flex size-[18px] shrink-0 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
             actif || tri
               ? "border-accent bg-accent text-accent-foreground"
               : "border-transparent text-primary-foreground/60 hover:border-primary-foreground/30 hover:bg-primary-foreground/10 hover:text-primary-foreground",

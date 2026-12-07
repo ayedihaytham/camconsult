@@ -30,7 +30,7 @@ export function FiltreCarte({
 }) {
   const id = `collectes-filtre-carte-${label.toLocaleLowerCase("fr").replace(/\s+/g, "-")}`;
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-card px-3.5 pb-1 pt-2 shadow-[0_1px_2px_rgba(13,33,66,0.04)] transition-colors focus-within:border-accent">
+    <div className="min-w-0 rounded-xl border border-border bg-card px-3.5 pb-1 pt-2 shadow-card transition-colors focus-within:border-accent">
       <label htmlFor={id} className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
         <Icone className={cn("size-[13px]", couleur)} aria-hidden="true" />
         {label}
@@ -51,7 +51,7 @@ const PASTILLE: Record<Collecte["statut"], { label: string; classe: string; poin
   brouillon: { label: "Chez le client", classe: "border-border bg-info/10 text-info", point: "bg-info" },
   transmis: { label: "Transmise", classe: "border-border bg-muted text-info", point: "bg-info" },
   a_corriger: { label: "À corriger", classe: "border-warning/25 bg-ivoire text-warning", point: "bg-accent" },
-  valide: { label: "Validée", classe: "border-[#A7F3D0] bg-success/10 text-success", point: "bg-success" },
+  valide: { label: "Validée", classe: "border-success/60 bg-success/10 text-success", point: "bg-success" },
   archive: { label: "Archivée", classe: "border-border bg-muted text-muted-foreground", point: "bg-faint" },
 };
 
@@ -176,8 +176,8 @@ function CarteCollecte({ collecte, rang, now, onDelete, mobile = false }: { coll
   }
 
   return (
-    <article className="flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-input bg-card shadow-[0_1px_3px_rgba(13,33,66,0.06)]" aria-label={`Collecte ${titreCollecte(collecte)}`}>
-      <header className={cn("flex items-center gap-2.5 border-b px-4 py-3", retard ? "border-[#FBD5DC] bg-gradient-to-r from-[#FFF1F3] to-[#FFF7F8]" : "border-border bg-card")}>
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-input bg-card shadow-card" aria-label={`Collecte ${titreCollecte(collecte)}`}>
+      <header className={cn("flex items-center gap-2.5 border-b px-4 py-3", retard ? "border-destructive/10 bg-destructive/5" : "border-border bg-card")}>
         <h3 className="min-w-0 truncate text-[16px] font-bold leading-tight tracking-[-0.01em] text-primary">
           <button type="button" onClick={ouvrir} className="rounded-sm text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {titreCollecte(collecte)}
@@ -189,7 +189,7 @@ function CarteCollecte({ collecte, rang, now, onDelete, mobile = false }: { coll
           {pastille.label}
         </span>
         {retard && (
-          <span className="inline-flex h-[22px] shrink-0 items-center whitespace-nowrap rounded-md bg-destructive px-2 text-[11.5px] font-bold text-white">
+          <span className="inline-flex h-[22px] shrink-0 items-center whitespace-nowrap rounded-md bg-destructive px-2 text-[11.5px] font-bold text-destructive-foreground">
             Retard de {jours} j
           </span>
         )}
@@ -253,11 +253,11 @@ function CarteCollecte({ collecte, rang, now, onDelete, mobile = false }: { coll
             {visibles.map((nom) => (
               <li key={nom} className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-border bg-muted px-4">
                 {etatTableaux === "valide" ? (
-                  <span aria-hidden="true" className="grid size-[15px] shrink-0 place-items-center rounded-[4px] bg-success/10 text-success">
+                  <span aria-hidden="true" className="grid size-[15px] shrink-0 place-items-center rounded-md bg-success/10 text-success">
                     <Check className="size-2.5" strokeWidth={3} />
                   </span>
                 ) : (
-                  <span aria-hidden="true" className="size-[15px] shrink-0 rounded-[4px] border-[1.5px] border-input bg-card" />
+                  <span aria-hidden="true" className="size-[15px] shrink-0 rounded-md border-[1.5px] border-input bg-card" />
                 )}
                 <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-foreground" title={nom}>{nom}</span>
                 {etatTableaux && (
@@ -310,7 +310,7 @@ function CarteCollecte({ collecte, rang, now, onDelete, mobile = false }: { coll
             type="button"
             onClick={ouvrir}
             aria-label={`${action(collecte)} la collecte ${titreCollecte(collecte)}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-to-b from-accent to-accent px-4 text-[13px] font-bold text-primary shadow-[0_8px_18px_-10px_hsl(var(--accent)/0.9),inset_0_1px_0_rgba(255,255,255,0.25)] transition-[filter] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-4 text-[13px] font-bold text-primary shadow-card transition-[filter] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             {libelleAction}
             <ArrowRight className="size-3.5" aria-hidden="true" />

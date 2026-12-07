@@ -51,7 +51,7 @@ export function StatusDot({
    * par l'animation seule. */
   pulse?: boolean;
 }) {
-  const shape = pill ? "rounded-full" : "rounded-[2px]";
+  const shape = pill ? "rounded-full" : "rounded-sm";
   return (
     <span
       className={cn(

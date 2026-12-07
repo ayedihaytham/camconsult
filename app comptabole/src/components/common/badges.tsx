@@ -32,7 +32,7 @@ const themeStyles: Record<SocieteTheme, string> = {
   "Grande entreprise": "bg-chart-2/10 text-chart-2",
   Association: "bg-warning/12 text-warning",
   "Profession libérale": "bg-chart-4/10 text-chart-4",
-  "Auto-entrepreneur": "bg-chart-5/12 text-chart-5",
+  "Auto-entrepreneur": "bg-secondary text-foreground-soft",
 };
 
 export function ThemeBadge({ theme }: { theme: SocieteTheme }) {

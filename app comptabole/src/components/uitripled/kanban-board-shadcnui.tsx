@@ -728,7 +728,7 @@ function TaskCard({
       <div className="flex items-center gap-2">
         {canDrag && !isOverlay && <button type="button" {...attributes} {...listeners} aria-label={`Déplacer la tâche : ${task.task.titre}`} className="task-drag-handle"><GripVertical className="size-4" aria-hidden="true" /></button>}
         <span className="flex min-w-0 flex-1 items-center gap-2" title={societeNom}>
-          <span className="grid size-[22px] shrink-0 place-items-center rounded-[5px] bg-accent/20 text-[10px] font-extrabold text-primary" aria-hidden="true">{societeInitiales(societeNom)}</span>
+          <span className="grid size-[22px] shrink-0 place-items-center rounded-md bg-accent/20 text-[10px] font-bold text-primary" aria-hidden="true">{societeInitiales(societeNom)}</span>
           <span className="min-w-0 truncate text-xs font-semibold text-muted-foreground">{societeNom}</span>
         </span>
         {!isOverlay && (

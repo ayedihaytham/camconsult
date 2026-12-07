@@ -211,7 +211,7 @@ function EditableRow({
             aria-label="Enregistrer"
             disabled={saving}
             onClick={onSave}
-            className="flex h-[26px] w-[26px] items-center justify-center rounded-[5px] text-success transition-colors hover:bg-success/10 disabled:opacity-50"
+            className="flex h-[26px] w-[26px] items-center justify-center rounded-md text-success transition-colors hover:bg-success/10 disabled:opacity-50"
           >
             <Check className="h-3.5 w-3.5" />
           </button>
@@ -219,7 +219,7 @@ function EditableRow({
             aria-label="Annuler"
             disabled={saving}
             onClick={onCancel}
-            className="flex h-[26px] w-[26px] items-center justify-center rounded-[5px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+            className="flex h-[26px] w-[26px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
           >
             <X className="h-3.5 w-3.5" />
           </button>

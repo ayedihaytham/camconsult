@@ -249,7 +249,7 @@ export function CollectesListPage() {
               onClick={() => setStatut(s.value)}
               className={cn(
                 "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                statut === s.value ? "border-primary bg-primary text-white" : "border-border bg-white text-foreground-soft hover:border-input",
+                statut === s.value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground-soft hover:border-input",
               )}
             >
               <span className={cn("size-1.5 rounded-full", s.point)} aria-hidden="true" />
@@ -269,7 +269,7 @@ export function CollectesListPage() {
               onClick={() => setEcheance(e.value)}
               className={cn(
                 "h-7 flex-1 whitespace-nowrap rounded-md px-2 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                echeance === e.value ? "bg-white text-primary shadow-[0_1px_2px_rgba(13,33,66,0.12)]" : "text-foreground-soft hover:text-primary",
+                echeance === e.value ? "bg-card text-primary shadow-card" : "text-foreground-soft hover:text-primary",
               )}
             >
               {e.label}
@@ -374,7 +374,7 @@ export function CollectesListPage() {
     </div>
   );
   const puceMois = moisAffiche && (
-    <button type="button" onClick={retirerMois} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 text-[12.5px] font-bold capitalize text-white" aria-label={`Retirer le filtre du mois ${moisAffiche}`}>
+    <button type="button" onClick={retirerMois} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 text-[12.5px] font-bold capitalize text-primary-foreground" aria-label={`Retirer le filtre du mois ${moisAffiche}`}>
       {moisAffiche} <X className="size-3.5" aria-hidden="true" />
     </button>
   );
@@ -573,8 +573,8 @@ export function CollectesListPage() {
       )}
 
       {societeVueId ? (
-        <section aria-label="Collectes de la société" className="mt-3 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
-          <div className="grid gap-2.5 border-b border-secondary bg-gradient-to-r from-muted via-ivoire to-ivoire px-5 py-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section aria-label="Collectes de la société" className="mt-3 overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+          <div className="grid gap-2.5 border-b border-secondary bg-muted px-5 py-4 sm:grid-cols-2 xl:grid-cols-4">
             <FiltreCarte label="État" icon={Clock3} couleur="text-info" value={statut} onValueChange={(v) => setStatut(v as CollecteStatut | "all")}>
               <SelectItem value="all">Tous les états</SelectItem>
               {(["brouillon", "transmis", "a_corriger", "valide", "archive"] as const).map((v) => <SelectItem key={v} value={v}>{COLLECTE_STATUT_LABELS[v]}</SelectItem>)}
@@ -605,8 +605,8 @@ export function CollectesListPage() {
           )}
         </section>
       ) : (
-        <section aria-label="Registre des collectes" className="mt-3 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]">
-          <div className="flex flex-wrap items-center gap-2.5 bg-gradient-to-r from-muted via-ivoire to-ivoire px-5 py-3">
+        <section aria-label="Registre des collectes" className="mt-3 overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+          <div className="flex flex-wrap items-center gap-2.5 bg-muted px-5 py-3">
             <div className="min-w-0 flex-1 basis-[20rem] xl:max-w-[44rem]">{search}</div>
             {puceMois}
             <span className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-card px-3 text-[13px] font-semibold tabular-nums text-primary" aria-live="polite">
@@ -622,7 +622,7 @@ export function CollectesListPage() {
                   onClick={() => changerAffichage(valeur)}
                   className={cn(
                     "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    affichage === valeur ? "bg-primary font-bold text-white shadow-sm" : "text-foreground-soft hover:bg-muted hover:text-primary",
+                    affichage === valeur ? "bg-primary font-bold text-primary-foreground shadow-sm" : "text-foreground-soft hover:bg-muted hover:text-primary",
                   )}
                 >
                   <Icone className={cn("size-[15px]", affichage === valeur ? "text-accent" : "text-muted-foreground")} aria-hidden="true" />
@@ -644,12 +644,12 @@ export function CollectesListPage() {
                     onClick={() => choisirVue(onglet.value)}
                     className={cn(
                       "flex h-8 min-w-fit flex-1 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                      actif ? "bg-primary font-bold text-white" : "text-foreground-soft hover:bg-muted",
+                      actif ? "bg-primary font-bold text-primary-foreground" : "text-foreground-soft hover:bg-muted",
                     )}
                   >
                     <span aria-hidden="true" className={cn("size-[7px] rounded-full", onglet.point)} />
                     {onglet.label}
-                    <b className={cn("min-w-[20px] rounded px-1.5 py-px text-center text-[11.5px] font-bold tabular-nums", actif ? "bg-white/15 text-accent" : "bg-muted text-primary")}>{onglet.count}</b>
+                    <b className={cn("min-w-[20px] rounded px-1.5 py-px text-center text-[11.5px] font-bold tabular-nums", actif ? "bg-card/15 text-accent" : "bg-muted text-primary")}>{onglet.count}</b>
                   </button>
                 );
               })}
@@ -661,12 +661,12 @@ export function CollectesListPage() {
                 onClick={basculerRetard}
                 className={cn(
                   "flex h-8 min-w-fit shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                  enRetardActif ? "border-destructive bg-destructive text-white" : "border-destructive/25 bg-destructive/5 text-destructive hover:bg-[#FFE4E6]",
+                  enRetardActif ? "border-destructive bg-destructive text-destructive-foreground" : "border-destructive/25 bg-destructive/5 text-destructive hover:bg-destructive/10",
                 )}
               >
-                <span aria-hidden="true" className={cn("size-[7px] rounded-full", enRetardActif ? "bg-white" : "bg-destructive")} />
+                <span aria-hidden="true" className={cn("size-[7px] rounded-full", enRetardActif ? "bg-card" : "bg-destructive")} />
                 En retard
-                <b className={cn("min-w-[20px] rounded px-1.5 py-px text-center text-[11.5px] font-bold tabular-nums", enRetardActif ? "bg-white/20 text-white" : "bg-white text-destructive")}>{loading ? "…" : collectionSummary.enRetard}</b>
+                <b className={cn("min-w-[20px] rounded px-1.5 py-px text-center text-[11.5px] font-bold tabular-nums", enRetardActif ? "bg-card/20 text-white" : "bg-card text-destructive")}>{loading ? "…" : collectionSummary.enRetard}</b>
               </button>
             </div>
           </div>
@@ -759,7 +759,7 @@ function FilterSelect({ label, icone, value, onValueChange, children }: {
     <div className="min-w-0 space-y-1.5">
       <Label htmlFor={id} className="flex items-center gap-1.5 text-[12.5px] font-semibold text-primary">{icone}{label}</Label>
       <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger id={id} className="h-9 rounded-lg border-border bg-white text-[13px] data-[state=open]:border-accent"><SelectValue /></SelectTrigger>
+        <SelectTrigger id={id} className="h-9 rounded-lg border-border bg-card text-[13px] data-[state=open]:border-accent"><SelectValue /></SelectTrigger>
         <SelectContent>{children}</SelectContent>
       </Select>
     </div>

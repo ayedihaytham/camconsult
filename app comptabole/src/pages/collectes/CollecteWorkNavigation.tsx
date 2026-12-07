@@ -102,8 +102,8 @@ export function CollecteWorkNavigation({
       className={cn(
         "inline-flex h-9 min-w-0 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2.5 text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:flex-none lg:px-3.5",
         active === key
-          ? "bg-white text-primary shadow-[0_1px_3px_rgba(13,33,66,0.14)]"
-          : "text-foreground-soft hover:bg-white hover:text-primary",
+          ? "bg-card text-primary shadow-card"
+          : "text-foreground-soft hover:bg-card hover:text-primary",
       )}
     >
       <Icon className={cn("hidden size-4 shrink-0 sm:block", active === key ? "text-accent-ink" : "text-faint")} aria-hidden="true" />
@@ -153,7 +153,7 @@ export function CollecteWorkNavigation({
                 )}
               </SelectValue>
             </SelectTrigger>
-            <SelectContent align="end" className="max-h-[70dvh] w-[max(var(--radix-select-trigger-width),22rem)] max-w-[calc(100vw-1.5rem)] rounded-2xl border-border bg-white p-1.5 shadow-[0_18px_40px_-18px_rgba(13,33,66,0.32)]">
+            <SelectContent align="end" className="max-h-[70dvh] w-[max(var(--radix-select-trigger-width),22rem)] max-w-[calc(100vw-1.5rem)] rounded-2xl border-border bg-card p-1.5 shadow-card">
               {groups.map((group) => (
                 <SelectGroup key={group.label}>
                   <SelectLabel className="px-3.5 pb-1.5 pt-3 text-[11.5px] font-bold tracking-[0.07em] text-faint">{group.label}</SelectLabel>

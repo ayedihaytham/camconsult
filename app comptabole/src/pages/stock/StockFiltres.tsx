@@ -159,13 +159,13 @@ export function StockFiltres({ criteres, onCriteres, clients, fournisseurs, comp
                 <MoreHorizontal aria-hidden="true" />
               </button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-[19rem] rounded-2xl border-border p-3 shadow-[0_18px_40px_-18px_rgba(13,33,66,0.32)]">
+            <PopoverContent align="end" className="w-[19rem] rounded-2xl border-border p-3 shadow-card">
               <p className="px-2 pb-1.5 pt-1 text-[11.5px] font-bold uppercase tracking-[0.1em] text-faint">Colonnes</p>
               <ul aria-label="Colonnes affichées">
                 {COLONNES_MASQUABLES.map((c) => (
                   <li key={c.cle}>
                     <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-[15px] text-primary hover:bg-muted">
-                      <Checkbox checked={prefs.colonnes[c.cle]} onCheckedChange={(v) => changerColonne(c.cle, v === true)} aria-label={c.nom} className="size-5 rounded-[5px] border-input data-[state=checked]:border-primary data-[state=checked]:bg-primary" />
+                      <Checkbox checked={prefs.colonnes[c.cle]} onCheckedChange={(v) => changerColonne(c.cle, v === true)} aria-label={c.nom} className="size-5 rounded-md border-input data-[state=checked]:border-primary data-[state=checked]:bg-primary" />
                       {c.nom}
                     </label>
                   </li>
@@ -180,7 +180,7 @@ export function StockFiltres({ criteres, onCriteres, clients, fournisseurs, comp
                     type="button"
                     aria-pressed={prefs.densite === valeur}
                     onClick={() => changerDensite(valeur)}
-                    className={cn("h-10 rounded-[10px] text-[14.5px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", prefs.densite === valeur ? "bg-primary text-white" : "text-foreground-soft hover:text-primary")}
+                    className={cn("h-10 rounded-xl text-[14.5px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", prefs.densite === valeur ? "bg-primary text-primary-foreground" : "text-foreground-soft hover:text-primary")}
                   >
                     {nom}
                   </button>

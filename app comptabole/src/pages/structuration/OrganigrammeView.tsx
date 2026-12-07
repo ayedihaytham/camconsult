@@ -109,7 +109,7 @@ export function OrganigrammeView({
   };
 
   return (
-    <div className="flex min-h-[28rem] flex-col overflow-hidden rounded-[14px] border border-primary/10 bg-card shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)]">
+    <div className="flex min-h-[28rem] flex-col overflow-hidden rounded-2xl border border-primary/10 bg-card shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)]">
       {(() => {
         const selecteurs = (contexte: boolean) => (
           <SelecteursSocieteAnnee

@@ -32,7 +32,7 @@ import { AccesCreeVue, CompteFormVue, SocieteEmployesSection, useComptesSociete,
 const STATUT_PASTILLE: Record<Statut, { icone: typeof CheckCircle2; libelle: string; classe: string }> = {
   actif: { icone: CheckCircle2, libelle: "Actif", classe: "bg-success/10 text-success" },
   en_attente: { icone: Clock, libelle: "En attente", classe: "bg-warning/25 text-warning" },
-  inactif: { icone: PauseCircle, libelle: "Inactif", classe: "bg-white/15 text-white" },
+  inactif: { icone: PauseCircle, libelle: "Inactif", classe: "bg-muted text-muted-foreground" },
 };
 
 function initiales(nom: string) {
@@ -44,7 +44,7 @@ function initiales(nom: string) {
 
 function Carte({ icone: Icone, titre, children }: { icone: typeof FileText; titre: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-border bg-white px-4 pb-1 pt-3">
+    <section className="rounded-xl border border-border bg-card px-4 pb-1 pt-3">
       <h3 className="flex items-center gap-2 border-b border-secondary pb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-primary">
         <Icone className="size-4" aria-hidden="true" />
         {titre}
@@ -105,7 +105,7 @@ function PourDemarrer({ etapes }: { etapes: Etape[] }) {
   const faites = etapes.filter((e) => e.fait).length;
   const complet = faites === etapes.length;
   return (
-    <section aria-label="Pour démarrer" className="overflow-hidden rounded-xl border border-border bg-white">
+    <section aria-label="Pour démarrer" className="overflow-hidden rounded-xl border border-border bg-card">
       <header className="flex items-center gap-2.5 px-4 py-2.5">
         <span className="grid size-7 place-items-center rounded-lg bg-muted text-primary" aria-hidden="true"><ShieldCheck className="size-4" /></span>
         <h3 className="text-[13.5px] font-bold text-primary">Pour démarrer</h3>
@@ -117,7 +117,7 @@ function PourDemarrer({ etapes }: { etapes: Etape[] }) {
       <ol>
         {etapes.map((e, i) => (
           <li key={e.cle} className={cn("flex items-center gap-2.5 border-t border-secondary px-4 py-2 first:border-t-0", !e.fait && "bg-muted")}>
-            <span className={cn("grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-extrabold", e.fait ? "bg-success/10 text-success" : "bg-primary text-white")}>
+            <span className={cn("grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold", e.fait ? "bg-success/10 text-success" : "bg-primary text-primary-foreground")}>
               {e.fait ? <Check className="size-4" aria-hidden="true" /> : i + 1}
             </span>
             <div className="min-w-0 flex-1">
@@ -129,7 +129,7 @@ function PourDemarrer({ etapes }: { etapes: Etape[] }) {
               <button
                 type="button"
                 onClick={e.action.onClick}
-                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-border bg-white px-2.5 text-[12px] font-semibold text-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-border bg-card px-2.5 text-[12px] font-semibold text-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {e.action.libelle}
                 <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -172,9 +172,9 @@ export function SocieteViewSheet({
       <DialogContent
         // Pleine page sur téléphone ; carte centrée ailleurs.
         className={cn(
-          "flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden rounded-2xl border-border p-0 shadow-[0_30px_70px_-24px_rgba(13,33,66,0.55)] max-sm:left-0 max-sm:top-0 max-sm:h-[100dvh] max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none [&>button.absolute]:z-10",
+          "flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden rounded-2xl border-border p-0 shadow-card max-sm:left-0 max-sm:top-0 max-sm:h-[100dvh] max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none [&>button.absolute]:z-10",
           comptes.vue === "fiche" ? "max-w-[640px]" : "max-w-[520px]",
-          surBandeau && "[&>button.absolute]:right-5 [&>button.absolute]:top-[25px] [&>button.absolute]:text-white [&>button.absolute]:opacity-90",
+          surBandeau && "[&>button.absolute]:right-4 [&>button.absolute]:top-4",
         )}
       >
         {societe && <Contenu societe={societe} comptes={comptes} onEdit={onEdit} onOpenDossiers={onOpenDossiers} onCreerCollecte={onCreerCollecte} />}
@@ -288,15 +288,15 @@ function Contenu({
         {gereContacts && <SocieteEmployesSection comptes={comptes} peutSupprimer={isAdmin} videMasque={demarrage} />}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-secondary bg-white px-5 py-3 max-sm:flex-col-reverse max-sm:items-stretch [&>button]:max-sm:h-12">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-secondary bg-card px-5 py-3 max-sm:flex-col-reverse max-sm:items-stretch [&>button]:max-sm:h-12">
         {canEdit && onEdit && (
-          <Button type="button" variant="outline" className="h-9 gap-1.5 rounded-[10px] border-border px-3.5 text-[13px] font-semibold text-primary" onClick={() => onEdit(societe)}>
+          <Button type="button" variant="outline" className="h-9 gap-1.5 rounded-xl border-border px-3.5 text-[13px] font-semibold text-primary" onClick={() => onEdit(societe)}>
             <Pencil className="size-4" aria-hidden="true" />
             Modifier la société
           </Button>
         )}
         {onOpenDossiers && (
-          <Button type="button" className="ml-auto h-9 gap-1.5 rounded-[10px] bg-primary px-4 text-[13px] font-bold text-white hover:bg-primary max-sm:ml-0" onClick={() => onOpenDossiers(societe)}>
+          <Button type="button" className="ml-auto h-9 gap-1.5 rounded-xl bg-primary px-4 text-[13px] font-bold text-primary-foreground hover:bg-primary max-sm:ml-0" onClick={() => onOpenDossiers(societe)}>
             <FolderOpen className="size-4 text-accent" aria-hidden="true" />
             Mes dossiers
           </Button>

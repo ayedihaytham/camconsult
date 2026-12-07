@@ -78,7 +78,7 @@ export function StockSocietesVolet({ societes, synthese, selectionId, onSelectio
                 onDoubleClick={() => onOuvrir(s.id)}
                 className={cn("grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-border/70 px-4 py-2.5 text-left transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", actif && "bg-accent/15 shadow-[inset_3px_0_0_hsl(var(--accent))]", n === 0 && !actif && "opacity-65")}
               >
-                <span aria-hidden="true" className={cn("relative grid size-10 place-items-center rounded-xl text-[0.78rem] font-bold", n > 0 ? "bg-gradient-to-br from-primary/90 to-primary text-primary-foreground shadow-sm" : "bg-muted text-muted-foreground")}>
+                <span aria-hidden="true" className={cn("relative grid size-10 place-items-center rounded-xl text-[0.78rem] font-bold", n > 0 ? "bg-primary/90 text-primary-foreground shadow-sm" : "bg-muted text-muted-foreground")}>
                   {initials(s.raisonSociale)}
                   {manquants > 0 && <i className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-card bg-warning" />}
                 </span>
@@ -97,7 +97,7 @@ export function StockSocietesVolet({ societes, synthese, selectionId, onSelectio
         })}
       </ul>
 
-      <aside className="hidden bg-gradient-to-b from-muted/50 to-card p-5 lg:block" aria-label="Fiche de la société">
+      <aside className="hidden bg-muted/50 p-5 lg:block" aria-label="Fiche de la société">
         {choisie ? (
           <div className="flex flex-col gap-3">
             <div>

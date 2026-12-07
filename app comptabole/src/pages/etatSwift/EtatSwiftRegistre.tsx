@@ -150,7 +150,7 @@ export function EtatSwiftRegistre() {
                     <tr key={s.id} className={cn("cursor-pointer border-b border-l-[3px] border-border transition-colors hover:bg-muted/50", e.bande)} onClick={() => navigate(`/etat-swift/${s.id}`)}>
                       <td className="px-3 py-3">
                         <div className="flex min-w-0 items-center gap-3">
-                          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-accent/15 text-sm font-extrabold text-primary">
+                          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/15 text-sm font-bold text-primary">
                             {(s.raisonSociale.match(/^\d{1,3}/)?.[0] ?? s.raisonSociale.slice(0, 1)).toUpperCase()}
                           </span>
                           <div className="min-w-0">

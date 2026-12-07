@@ -258,11 +258,11 @@ type Filtre = "toutes" | "attente" | "recues";
 
 /** Cadre commun des champs d'une ligne (maquette) : date, total et note se lisent comme des cases encadrées. */
 const champBoite =
-  "flex h-8 min-w-0 items-center rounded-lg border border-border bg-white px-2.5 text-[12.5px] transition-colors";
+  "flex h-8 min-w-0 items-center rounded-lg border border-border bg-card px-2.5 text-[12.5px] transition-colors";
 
 /** Champs de suivi encadrés ; grisés tant que la pièce n'est pas reçue ou que la collecte est en lecture seule. */
 const champSuivi =
-  "h-8 rounded-lg border border-border bg-white px-2.5 text-[12.5px] font-medium tabular-nums text-primary transition-colors hover:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-faint disabled:hover:border-border";
+  "h-8 rounded-lg border border-border bg-card px-2.5 text-[12.5px] font-medium tabular-nums text-primary transition-colors hover:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-faint disabled:hover:border-border";
 
 interface ChampProps {
   row: ChecklistRow;
@@ -403,12 +403,12 @@ export function CollecteChecklist({ rows, devise, editable, onSelectTab, onSaveC
       disabled={!editable || row.recuAuto || !onSaveSuivi}
       aria-label={`Pièce reçue : ${row.pieceLabel}`}
       title={row.recuAuto ? "Des lignes sont saisies dans le tableau : pièce reçue d'office" : undefined}
-      className="size-11 shrink-0 rounded-full border-[1.5px] border-dashed border-input bg-white shadow-none transition-shadow disabled:opacity-100 data-[state=checked]:border-solid data-[state=checked]:border-success data-[state=checked]:bg-success data-[state=checked]:text-white data-[state=checked]:shadow-[0_0_0_3px_rgba(16,185,129,0.18)] lg:size-[24px] [&_svg]:size-3 lg:[&_svg]:size-3"
+      className="size-11 shrink-0 rounded-full border-[1.5px] border-dashed border-input bg-card shadow-none transition-shadow disabled:opacity-100 data-[state=checked]:border-solid data-[state=checked]:border-success data-[state=checked]:bg-success data-[state=checked]:text-success-foreground data-[state=checked]:shadow-card lg:size-[24px] [&_svg]:size-3 lg:[&_svg]:size-3"
       onCheckedChange={(valeur) => void onSaveSuivi?.(row.onglet, { recuManuel: valeur === true }).catch(() => undefined)}
     />
   );
 
-  const boutonLigne = "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-white px-2.5 text-[12.5px] font-semibold text-primary transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-faint disabled:hover:border-border [&_svg]:size-3.5 [&_svg]:shrink-0";
+  const boutonLigne = "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-card px-2.5 text-[12.5px] font-semibold text-primary transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-faint disabled:hover:border-border [&_svg]:size-3.5 [&_svg]:shrink-0";
   const actionsLigne = (row: ChecklistRow) => (
     <div className="flex flex-nowrap items-center justify-end gap-2">
       <button type="button" className={boutonLigne} onClick={() => onSelectTab(row.onglet)} aria-label={`Saisir « ${row.tabLabel} »`}>
@@ -497,7 +497,7 @@ export function CollecteChecklist({ rows, devise, editable, onSelectTab, onSaveC
                   onClick={() => setFiltre(f.cle)}
                   className={cn(
                     "inline-flex h-8 items-center whitespace-nowrap rounded-lg border px-3 text-[12.5px] font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    filtre === f.cle ? "border-primary bg-primary text-white" : "border-border bg-white text-foreground-soft hover:border-input",
+                    filtre === f.cle ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground-soft hover:border-input",
                   )}
                 >
                   {f.label} ({f.n})
@@ -506,7 +506,7 @@ export function CollecteChecklist({ rows, devise, editable, onSelectTab, onSaveC
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-secondary bg-white px-4 py-2.5 text-[12.5px] text-muted-foreground lg:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-secondary bg-card px-4 py-2.5 text-[12.5px] text-muted-foreground lg:px-6">
           <p>Cliquez sur un tableau pour ouvrir sa grille de saisie et compléter les informations.</p>
           {editable && <p className="text-[12px] text-faint">Mise à jour automatique de l'état</p>}
         </div>
@@ -514,7 +514,7 @@ export function CollecteChecklist({ rows, devise, editable, onSelectTab, onSaveC
 
       <div className="hidden xl:block">
         <table className="w-full table-fixed text-[12.5px]">
-          <thead className="border-b border-secondary bg-white text-[10.5px] font-bold uppercase tracking-[0.08em] text-faint">
+          <thead className="border-b border-secondary bg-card text-[10.5px] font-bold uppercase tracking-[0.08em] text-faint">
             <tr>
               <th className="px-6 py-2.5 text-left">Tableau &amp; état</th>
               <th className="w-[160px] px-2 py-2.5 text-left">Mise à jour</th>

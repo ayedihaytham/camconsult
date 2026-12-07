@@ -212,7 +212,7 @@ export function SignatureElectroniqueDialog({ open, onOpenChange }: Props) {
                           className={cn(
                             "grid size-5 place-items-center rounded-full bg-muted text-[11px]",
                             etape === i + 1 && "bg-primary text-primary-foreground",
-                            etape > i + 1 && "bg-success text-white",
+                            etape > i + 1 && "bg-success text-success-foreground",
                           )}
                         >
                           {i + 1}

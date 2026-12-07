@@ -112,7 +112,7 @@ export function AffectatSyntheseTable({
                 <td
                   key={e.exercice}
                   className={cn(
-                    "border-t-2 border-foreground px-3 py-2.5 text-right font-extrabold tabular-nums",
+                    "border-t-2 border-foreground px-3 py-2.5 text-right font-bold tabular-nums",
                     Math.abs(total) > 0.01 && "text-warning",
                   )}
                 >

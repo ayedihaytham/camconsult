@@ -96,7 +96,7 @@ export function LedgerSearchFilter({
     <div
       className={cn(
         cartes
-          ? "flex h-11 min-w-0 w-full items-center gap-1 rounded-xl border border-border bg-card py-1 pl-1 pr-1 shadow-[0_1px_2px_rgba(13,33,66,0.05)] transition-colors focus-within:border-accent focus-within:shadow-[0_0_0_3px_hsl(var(--accent)/0.18)]"
+          ? "flex h-11 min-w-0 w-full items-center gap-1 rounded-xl border border-border bg-card py-1 pl-1 pr-1 shadow-card transition-colors focus-within:border-accent focus-within:shadow-[0_0_0_3px_hsl(var(--accent)/0.18)]"
           : "flex h-11 min-w-0 w-full items-center rounded-md border border-input bg-card transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 lg:h-9",
         className,
       )}
@@ -208,7 +208,7 @@ export function LedgerSearchFilter({
           event.preventDefault();
           filterButtonRef.current?.focus();
         }}
-        className={cartes ? "w-[min(30rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border-border p-0 shadow-[0_20px_44px_-18px_rgba(13,33,66,0.35)]" : "w-[min(22rem,calc(100vw-2rem))] p-3.5"}
+        className={cartes ? "w-[min(30rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border-border p-0 shadow-card" : "w-[min(22rem,calc(100vw-2rem))] p-3.5"}
       >
         {cartes ? (
           <>
@@ -230,7 +230,7 @@ export function LedgerSearchFilter({
                     Réinitialiser
                   </button>
                 )}
-                <button type="button" onClick={() => setOpen(false)} className="h-8 rounded-lg bg-primary px-4 text-[13px] font-bold text-white hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                <button type="button" onClick={() => setOpen(false)} className="h-8 rounded-lg bg-primary px-4 text-[13px] font-bold text-primary-foreground hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                   Appliquer
                 </button>
               </div>

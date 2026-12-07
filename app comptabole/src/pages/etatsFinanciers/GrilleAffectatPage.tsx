@@ -478,7 +478,7 @@ export function GrilleAffectatPage() {
         </div>
         <OperationalContentHeader className="items-start sm:items-center">
           <div className="flex min-w-0 flex-1 flex-col items-stretch gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
-            <h2 data-tour="affectat-register" className="shrink-0 text-[10px] font-extrabold uppercase tracking-[0.11em] text-primary">
+            <h2 data-tour="affectat-register" className="shrink-0 text-[10px] font-bold uppercase tracking-[0.11em] text-primary">
               Registre des codes AFFECTAT
             </h2>
             <div className="flex min-w-0 items-baseline justify-between gap-2 sm:contents">

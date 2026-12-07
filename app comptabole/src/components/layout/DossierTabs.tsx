@@ -146,7 +146,7 @@ export function DossierTabs() {
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" sideOffset={10} className="w-[18rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border-primary/10 p-1.5 shadow-pop">
-              <DropdownMenuLabel className="px-2.5 pb-1.5 pt-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-muted-foreground">
+              <DropdownMenuLabel className="px-2.5 pb-1.5 pt-2 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                 Onglets ouverts · {total}
               </DropdownMenuLabel>
               <DropdownMenuItem

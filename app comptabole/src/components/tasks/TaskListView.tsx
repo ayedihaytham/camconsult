@@ -64,7 +64,7 @@ export function TaskListView({
   return (
     <div className="task-work-register min-w-0">
       <OperationalContentHeader className="min-h-10 border-x-0 border-t-0">
-        <h2 className="font-display text-base font-extrabold text-primary">{allFilteredTasks.filter((t) => t.task.statut !== "termine").length} tâche{allFilteredTasks.filter((t) => t.task.statut !== "termine").length > 1 ? "s" : ""} ouverte{allFilteredTasks.filter((t) => t.task.statut !== "termine").length > 1 ? "s" : ""}</h2>
+        <h2 className="font-display text-base font-bold text-primary">{allFilteredTasks.filter((t) => t.task.statut !== "termine").length} tâche{allFilteredTasks.filter((t) => t.task.statut !== "termine").length > 1 ? "s" : ""} ouverte{allFilteredTasks.filter((t) => t.task.statut !== "termine").length > 1 ? "s" : ""}</h2>
       </OperationalContentHeader>
       {groups.length === 0 ? (
         <p className="px-4 py-8 text-center text-sm text-muted-foreground">{emptyMessage}</p>
@@ -78,7 +78,7 @@ export function TaskListView({
             style={{ borderTopColor: REPERE_GROUPE[group.status] }}
           >
             <span className={cn("hidden", STATUS_RULE[group.status])} aria-hidden="true" />
-            <h3 id={`task-list-${group.status}`} className="flex-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-primary">
+            <h3 id={`task-list-${group.status}`} className="flex-1 text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
               <button type="button" aria-expanded={!replies.has(group.status)} onClick={() => basculer(group.status)} className="flex w-full items-center gap-2 text-left max-lg:min-h-11 lg:pointer-events-none">
                 {STATUS_LABELS[group.status]}
                 <ChevronDown className={cn("ml-auto size-4 text-muted-foreground transition-transform lg:hidden", replies.has(group.status) && "-rotate-90")} aria-hidden="true" />

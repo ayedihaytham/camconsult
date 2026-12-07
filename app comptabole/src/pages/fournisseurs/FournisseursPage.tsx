@@ -56,20 +56,20 @@ export function FournisseursPage() {
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/80 px-3 py-2">
-              <label className="flex h-10 min-w-[14rem] flex-1 items-center gap-2 rounded-[10px] border border-border bg-muted/40 px-3 focus-within:ring-2 focus-within:ring-ring">
+              <label className="flex h-10 min-w-[14rem] flex-1 items-center gap-2 rounded-xl border border-border bg-muted/40 px-3 focus-within:ring-2 focus-within:ring-ring">
                 <span className="sr-only">Rechercher une société</span>
                 <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher une société ou un matricule…" className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
               </label>
               <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground" aria-live="polite">{affichees.length} société{affichees.length > 1 ? "s" : ""}</span>
-              <div role="group" aria-label="Présentation des sociétés" className="hidden rounded-[10px] bg-muted p-[3px] lg:inline-flex">
+              <div role="group" aria-label="Présentation des sociétés" className="hidden rounded-xl bg-muted p-[3px] lg:inline-flex">
                 {([["volet", "Liste et volet"], ["tableau", "Tableau"]] as const).map(([valeur, libelle]) => (
                   <button
                     key={valeur}
                     type="button"
                     aria-pressed={vue === valeur}
                     onClick={() => changerVue(valeur)}
-                    className={cn("h-8 rounded-[7px] px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", vue === valeur && "bg-card font-semibold text-primary shadow-sm")}
+                    className={cn("h-8 rounded-lg px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", vue === valeur && "bg-card font-semibold text-primary shadow-sm")}
                   >
                     {libelle}
                   </button>
@@ -140,7 +140,7 @@ export function FournisseursPage() {
                         <tr key={s.id} onClick={() => ouvrir(s.id)} className="cursor-pointer border-t border-border/70 hover:bg-accent/10">
                           <td className="px-3 py-2.5">
                             <span className="flex items-center gap-3">
-                              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary/90 to-primary text-[0.7rem] font-bold text-primary-foreground">{initials(s.raisonSociale)}</span>
+                              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/90 text-[0.7rem] font-bold text-primary-foreground">{initials(s.raisonSociale)}</span>
                               <span className="min-w-0">
                                 <b className="block truncate font-serif text-[0.9375rem] font-medium text-primary">{s.raisonSociale}</b>
                                 <span className="block truncate text-xs text-muted-foreground">{s.theme} · {s.rne || "RNE non renseigné"} · {s.code}</span>

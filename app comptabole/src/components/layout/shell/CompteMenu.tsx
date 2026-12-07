@@ -102,7 +102,7 @@ export function CompteMenu() {
           <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as ThemeId)} className="px-2 pb-2">
             {THEMES.map((t) => (
               <DropdownMenuRadioItem key={t.id} value={t.id} className="gap-3 rounded-md py-2 text-sm" onSelect={(e) => e.preventDefault()}>
-                <span aria-hidden="true" className="flex overflow-hidden rounded-[3px] ring-1 ring-black/10">
+                <span aria-hidden="true" className="flex overflow-hidden rounded-sm ring-1 ring-black/10">
                   {t.apercu.map((c) => (
                     <span key={c} className="h-4 w-2" style={{ background: c }} />
                   ))}

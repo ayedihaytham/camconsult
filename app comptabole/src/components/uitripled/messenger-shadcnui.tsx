@@ -362,7 +362,7 @@ export function Messenger({
   };
 
   return (
-    <section className={cn("relative grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-[14px] border border-primary/10 bg-card shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)] md:grid-cols-[minmax(18rem,22.5rem)_minmax(0,1fr)]", panneauDroit && activeConversation && "xl:grid-cols-[minmax(18rem,22.5rem)_minmax(0,1fr)_19rem]")}>
+    <section className={cn("relative grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-2xl border border-primary/10 bg-card shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)] md:grid-cols-[minmax(18rem,22.5rem)_minmax(0,1fr)]", panneauDroit && activeConversation && "xl:grid-cols-[minmax(18rem,22.5rem)_minmax(0,1fr)_19rem]")}>
       <aside data-tour="messages-list"
         className={cn(
           "min-h-0 flex-col border-border bg-card md:flex md:border-r",
@@ -408,7 +408,7 @@ export function Messenger({
                 value={search}
                 onChange={(event) => onSearchChange(event.target.value)}
                 placeholder="Rechercher…"
-                className="h-10 w-full rounded-[10px] bg-card pl-9"
+                className="h-10 w-full rounded-xl bg-card pl-9"
               />
             </div>
           </div>
@@ -826,7 +826,7 @@ export function Messenger({
                 </div>
               )}
               {paletteOuverte && (
-                <div role="listbox" aria-label="Commandes" className="mb-2 w-full max-w-[19rem] rounded-[14px] border border-border bg-card p-1.5 shadow-[0_18px_40px_-14px_hsl(var(--primary)/0.45)]">
+                <div role="listbox" aria-label="Commandes" className="mb-2 w-full max-w-[19rem] rounded-2xl border border-border bg-card p-1.5 shadow-[0_18px_40px_-14px_hsl(var(--primary)/0.45)]">
                   <p className="px-2 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Commandes</p>
                   {commandes.map((c, i) => {
                     const Icone = c.icone;
@@ -838,7 +838,7 @@ export function Messenger({
                         aria-selected={i === paletteIdx}
                         onMouseEnter={() => setPaletteIdx(i)}
                         onClick={() => c.lancer()}
-                        className={cn("flex w-full items-center gap-2.5 rounded-[9px] p-2 text-left text-[12.5px] font-semibold text-primary", i === paletteIdx && "bg-muted shadow-[inset_3px_0_0_hsl(var(--accent))]")}
+                        className={cn("flex w-full items-center gap-2.5 rounded-xl p-2 text-left text-[12.5px] font-semibold text-primary", i === paletteIdx && "bg-muted shadow-[inset_3px_0_0_hsl(var(--accent))]")}
                       >
                         <span className="grid size-[26px] shrink-0 place-items-center rounded-lg bg-primary/[0.07]"><Icone className="size-3.5" aria-hidden="true" /></span>
                         <span className="min-w-0"><span className="block truncate">{c.label}</span><small className="block text-[11px] font-normal text-muted-foreground">{c.detail}</small></span>
@@ -848,7 +848,7 @@ export function Messenger({
                 </div>
               )}
               {attachment && (
-                <div className="mb-2 flex min-w-0 items-center gap-2.5 rounded-[10px] bg-muted/70 px-2.5 py-2 text-xs">
+                <div className="mb-2 flex min-w-0 items-center gap-2.5 rounded-xl bg-muted/70 px-2.5 py-2 text-xs">
                   <span className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-primary text-[9px] font-bold uppercase text-primary-foreground" aria-hidden="true">
                     {(attachment.libelle.match(/\.([a-z0-9]+)$/i)?.[1] ?? "fich").slice(0, 4)}
                   </span>
@@ -911,7 +911,7 @@ export function Messenger({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-8 shrink-0 gap-1.5 rounded-[9px] px-2.5 text-xs font-semibold text-primary/80 hover:text-primary"
+                        className="h-8 shrink-0 gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-primary/80 hover:text-primary"
                         aria-label="Joindre un fichier"
                         title="Joindre un fichier"
                       >
@@ -956,7 +956,7 @@ export function Messenger({
                   {mentionnables && mentionnables.length > 0 && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button type="button" variant="ghost" size="sm" className="h-8 shrink-0 gap-1.5 rounded-[9px] px-2.5 text-xs font-semibold text-primary/80 hover:text-primary" aria-label="Mentionner une personne" title="Mentionner une personne">
+                        <Button type="button" variant="ghost" size="sm" className="h-8 shrink-0 gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-primary/80 hover:text-primary" aria-label="Mentionner une personne" title="Mentionner une personne">
                           <AtSign className="h-4 w-4" aria-hidden="true" /> <span className={etiquetteOutil}>Mentionner</span>
                         </Button>
                       </DropdownMenuTrigger>
@@ -971,7 +971,7 @@ export function Messenger({
                     </DropdownMenu>
                   )}
                   {onCreerTache && (
-                    <Button type="button" variant="ghost" size="sm" className="h-8 shrink-0 gap-1.5 rounded-[9px] px-2.5 text-xs font-semibold text-primary/80 hover:text-primary" onClick={onCreerTache} aria-label="Créer une tâche à partir de ce message" title="Créer une tâche à partir de ce message">
+                    <Button type="button" variant="ghost" size="sm" className="h-8 shrink-0 gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-primary/80 hover:text-primary" onClick={onCreerTache} aria-label="Créer une tâche à partir de ce message" title="Créer une tâche à partir de ce message">
                       <ListChecks className="h-4 w-4" aria-hidden="true" /> <span className={etiquetteOutil}>Créer une tâche</span>
                     </Button>
                   )}
@@ -982,7 +982,7 @@ export function Messenger({
                   </span>
                   <Button
                     type="submit"
-                    className={cn("h-9 shrink-0 gap-2 rounded-[11px] px-4 font-bold shadow-none max-sm:w-10 max-sm:px-0", !draft.trim() && !attachment ? "bg-border text-muted-foreground opacity-100 disabled:opacity-100" : "bg-primary text-primary-foreground hover:bg-primary/90")}
+                    className={cn("h-9 shrink-0 gap-2 rounded-xl px-4 font-bold shadow-none max-sm:w-10 max-sm:px-0", !draft.trim() && !attachment ? "bg-border text-muted-foreground opacity-100 disabled:opacity-100" : "bg-primary text-primary-foreground hover:bg-primary/90")}
                     disabled={!draft.trim() && !attachment}
                     aria-label="Envoyer"
                   >

@@ -2,11 +2,11 @@
 .taches-page { display: flex; flex-direction: column; gap: 14px; }
 
 /* Barre d'outils */
-.taches-outils { display: flex; flex-direction: column; gap: 10px; border: 1px solid hsl(var(--border)); border-radius: 16px; background: #fff; padding: 14px 16px; box-shadow: 0 1px 2px hsl(var(--primary) / 0.04); }
+.taches-outils { display: flex; flex-direction: column; gap: 10px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 6px); background: hsl(var(--card)); padding: 14px 16px; box-shadow: 0 1px 2px hsl(var(--primary) / 0.04); }
 .taches-outils__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.taches-recherche { display: flex; height: 44px; min-width: 0; flex: 1 1 28rem; align-items: center; gap: 6px; border: 1px solid hsl(var(--border)); border-radius: 13px; background: hsl(var(--muted)); padding: 0 6px; transition: border-color .15s, box-shadow .15s, background-color .15s; }
-.taches-recherche:focus-within { border-color: hsl(var(--accent-ink)); background: #fff; box-shadow: 0 0 0 3px hsl(var(--accent-ink) / 0.14); }
-.taches-recherche__icone { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 10px; background: hsl(var(--primary)); color: hsl(var(--accent)); }
+.taches-recherche { display: flex; height: 44px; min-width: 0; flex: 1 1 28rem; align-items: center; gap: 6px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 6px); background: hsl(var(--muted)); padding: 0 6px; transition: border-color .15s, box-shadow .15s, background-color .15s; }
+.taches-recherche:focus-within { border-color: hsl(var(--accent-ink)); background: hsl(var(--card)); box-shadow: 0 0 0 3px hsl(var(--accent-ink) / 0.14); }
+.taches-recherche__icone { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: calc(var(--radius) + 4px); background: hsl(var(--primary)); color: hsl(var(--accent)); }
 .taches-recherche__icone svg { width: 15px; height: 15px; }
 .taches-recherche input { min-width: 0; flex: 1; height: 100%; background: transparent; padding-left: 4px; font-size: 14px; color: hsl(var(--primary)); outline: none; }
 .taches-recherche input::placeholder { color: hsl(var(--faint)); }
@@ -14,22 +14,22 @@
 .taches-recherche__effacer:hover { background: hsl(var(--muted)); color: hsl(var(--primary)); }
 .taches-recherche__effacer svg { width: 13px; height: 13px; }
 .taches-recherche__sep { width: 1px; height: 22px; flex: none; background: hsl(var(--border)); }
-.taches-recherche__outil { display: inline-flex; height: 32px; flex: none; align-items: center; gap: 6px; border-radius: 9px; padding: 0 10px; font-size: 13.5px; font-weight: 600; color: hsl(var(--foreground-soft)); white-space: nowrap; }
+.taches-recherche__outil { display: inline-flex; height: 32px; flex: none; align-items: center; gap: 6px; border-radius: calc(var(--radius) + 4px); padding: 0 10px; font-size: 13.5px; font-weight: 600; color: hsl(var(--foreground-soft)); white-space: nowrap; }
 .taches-recherche__outil svg { width: 15px; height: 15px; color: hsl(var(--muted-foreground)); }
 .taches-recherche__outil:hover, .taches-recherche__outil[data-state="open"] { background: hsl(var(--secondary)); color: hsl(var(--primary)); }
 .taches-recherche__outil.is-actif { color: hsl(var(--primary)); }
-.taches-recherche__outil b { min-width: 18px; border-radius: 999px; background: hsl(var(--primary)); padding: 0 5px; text-align: center; font-size: 11px; color: #fff; }
+.taches-recherche__outil b { min-width: 18px; border-radius: 999px; background: hsl(var(--primary)); padding: 0 5px; text-align: center; font-size: 11px; color: hsl(var(--primary-foreground)); }
 .taches-outils__nb { flex: none; padding: 0 4px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: hsl(var(--muted-foreground)); white-space: nowrap; }
-.taches-exports { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--muted)); }
-.taches-exports button { display: inline-flex; height: 36px; align-items: center; gap: 7px; border-radius: 9px; background: #fff; padding: 0 13px; font-size: 13.5px; font-weight: 700; color: hsl(var(--primary)); box-shadow: 0 1px 1px hsl(var(--primary) / 0.04); }
+.taches-exports { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--muted)); }
+.taches-exports button { display: inline-flex; height: 36px; align-items: center; gap: 7px; border-radius: calc(var(--radius) + 4px); background: hsl(var(--card)); padding: 0 13px; font-size: 13.5px; font-weight: 700; color: hsl(var(--primary)); box-shadow: 0 1px 1px hsl(var(--primary) / 0.04); }
 .taches-exports button svg { width: 15px; height: 15px; color: hsl(var(--foreground-soft)); }
 .taches-exports button:last-child svg { color: hsl(var(--success)); }
 .taches-exports button:hover:not(:disabled) { background: hsl(var(--muted)); }
 .taches-exports button:disabled { opacity: .5; }
-.taches-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--muted)); }
-.taches-seg button { display: inline-flex; height: 34px; align-items: center; gap: 6px; border-radius: 9px; padding: 0 13px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: hsl(var(--foreground-soft)); white-space: nowrap; transition: background-color .12s, color .12s; }
+.taches-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--muted)); }
+.taches-seg button { display: inline-flex; height: 34px; align-items: center; gap: 6px; border-radius: calc(var(--radius) + 4px); padding: 0 13px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: hsl(var(--foreground-soft)); white-space: nowrap; transition: background-color .12s, color .12s; }
 .taches-seg button:hover { color: hsl(var(--primary)); }
-.taches-seg button[aria-pressed="true"] { background: hsl(var(--primary)); color: #fff; font-weight: 700; }
+.taches-seg button[aria-pressed="true"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-weight: 700; }
 .taches-seg button svg { width: 15px; height: 15px; }
 .taches-seg--vue { margin-left: auto; }
 .taches-seg--vue button { padding: 0 9px; }
@@ -52,7 +52,7 @@
 .taches-ligne { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(150px, 200px) minmax(170px, 210px) 104px auto; align-items: center; gap: 16px; padding: 10px 18px; transition: background-color var(--duree-rapide) var(--courbe); }
 .taches-ligne:hover { background: hsl(var(--muted)); }
 .taches-ligne.is-attente { opacity: .7; pointer-events: none; }
-.taches-ligne__case { display: grid; width: 22px; height: 22px; place-items: center; border: 2px solid hsl(var(--input)); border-radius: 999px; background: #fff; color: #fff; transition: border-color .15s, background-color .15s; }
+.taches-ligne__case { display: grid; width: 22px; height: 22px; place-items: center; border: 2px solid hsl(var(--input)); border-radius: 999px; background: hsl(var(--card)); color: #fff; transition: border-color .15s, background-color .15s; }
 .taches-ligne__case:hover:not(:disabled) { border-color: hsl(var(--success)); background: hsl(var(--success) / 0.1); }
 .taches-ligne__case:disabled { cursor: default; }
 .taches-ligne__case.is-coche { border-color: hsl(var(--success)); background: hsl(var(--success)); }
@@ -76,13 +76,13 @@ button.taches-ligne__titre:hover { text-decoration: underline; text-underline-of
 .taches-ligne__delai.is-bad { color: hsl(var(--destructive)); }
 .taches-ligne__delai.is-warn { color: hsl(var(--warning)); }
 .taches-ligne__delai.is-ok { color: hsl(var(--success)); }
-.taches-statut { display: inline-flex; height: 30px; align-items: center; justify-self: start; gap: 6px; border: 1px solid transparent; border-radius: 9px; padding: 0 11px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.taches-statut { display: inline-flex; height: 30px; align-items: center; justify-self: start; gap: 6px; border: 1px solid transparent; border-radius: calc(var(--radius) + 4px); padding: 0 11px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
 .taches-statut::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
 .taches-statut.is-a_faire { border-color: hsl(var(--border)); background: hsl(var(--muted)); color: hsl(var(--foreground-soft)); }
 .taches-statut.is-en_cours { border-color: hsl(var(--warning) / 0.25); background: hsl(var(--ivoire)); color: hsl(var(--warning)); }
 .taches-statut.is-termine { border-color: hsl(var(--success) / 0.3); background: hsl(var(--success) / 0.1); color: hsl(var(--success)); }
 .taches-ligne__actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-.taches-ligne__actions > button:first-child { height: 36px; border-radius: 10px; padding: 0 14px; font-size: 13px; }
+.taches-ligne__actions > button:first-child { height: 36px; border-radius: calc(var(--radius) + 4px); padding: 0 14px; font-size: 13px; }
 
 .taches-vide, .taches-vue-carte { overflow: hidden; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--card)); }
 .taches-vide { padding: 18px 0; }

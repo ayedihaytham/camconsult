@@ -143,18 +143,18 @@
 .dashboard-tasks-workspace .tasks-register,
 .dashboard-tasks-workspace .tasks-active-dossier {
   border-color: var(--tasks-card-border);
-  border-radius: 12px;
+  border-radius: calc(var(--radius) + 4px);
 }
 .dashboard-tasks-workspace .tasks-active-dossier {
   border-left-width: 1px;
   border-top: 1px solid hsl(var(--accent) / 0.8);
 }
 .dashboard-tasks-workspace .tasks-folder {
-  border-radius: 10px;
+  border-radius: calc(var(--radius) + 4px);
 }
 .dashboard-tasks-workspace .tasks-lens {
   border-color: var(--tasks-card-border);
-  border-radius: 10px;
+  border-radius: calc(var(--radius) + 4px);
 }
 .dashboard-tasks-workspace .tasks-active-action > a {
   border-radius: 6px;

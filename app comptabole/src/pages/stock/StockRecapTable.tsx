@@ -347,8 +347,8 @@ export function StockRecapTable({ mouvements, nouveauId, classing, onEdit, onDel
           return (
             <li key={m.id} id={`mouvement-carte-${m.id}`} className={cn("px-4 py-3.5", nouveauId === m.id && "bg-accent/15")}>
               <button type="button" aria-expanded={ouvert} onClick={() => basculer(m.id)} className="flex w-full items-center gap-2.5 text-left">
-                <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-[0.7rem] font-extrabold text-accent">{index + 1}</span>
-                <span className="min-w-0 flex-1 break-words text-[0.8125rem] font-extrabold uppercase tracking-[0.03em] text-primary">{m.natureMarchandise || "Mouvement sans nature"}</span>
+                <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-[0.7rem] font-bold text-accent">{index + 1}</span>
+                <span className="min-w-0 flex-1 break-words text-[0.8125rem] font-bold uppercase tracking-[0.03em] text-primary">{m.natureMarchandise || "Mouvement sans nature"}</span>
                 <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold tabular-nums", m.ecart !== 0 ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success")}>Écart {fmtQuantite(m.ecart)}</span>
                 <ChevronRight className={cn("size-4 shrink-0 text-muted-foreground transition-transform", ouvert && "rotate-90")} aria-hidden="true" />
               </button>
@@ -371,7 +371,7 @@ function PieceCarteMobile({ cote, numero, tiers, date, quantite, unite, montantT
   const nom = cote === "vente" ? "Vente" : cote === "achat" ? "Achat" : "Douane";
   const pastille = cote === "vente" ? "bg-border text-foreground-soft" : cote === "achat" ? "bg-accent/10 text-accent-ink" : "bg-success/10 text-success";
   return (
-    <div className="grid grid-cols-[3.6rem_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-[10px] bg-accent/10 px-2.5 py-2 text-xs">
+    <div className="grid grid-cols-[3.6rem_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-xl bg-accent/10 px-2.5 py-2 text-xs">
       <span className={cn("rounded-md px-1.5 py-0.5 text-center text-[0.68rem] font-bold", pastille)}>{nom}</span>
       {vide ? (
         <span className="col-span-2 italic text-muted-foreground">{cote === "vente" ? "Aucune vente enregistrée" : "Aucun achat enregistré"}</span>

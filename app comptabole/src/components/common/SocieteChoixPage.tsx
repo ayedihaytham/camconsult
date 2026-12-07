@@ -30,9 +30,9 @@ export function SocieteChoixPage({ icon, eyebrow, title, description, basePath, 
     <div className="flex flex-1 flex-col">
       <SignatureLedgerBanner variant="compact" icon={icon} eyebrow={eyebrow} title={title} description={description} metrics={[]} />
 
-      <h2 className="mt-2 font-display text-base font-extrabold text-primary">Dossiers</h2>
+      <h2 className="mt-2 font-display text-base font-bold text-primary">Dossiers</h2>
       <p className="mb-3 text-sm text-muted-foreground">{description}</p>
-      <div className="overflow-hidden rounded-[14px] border border-primary/10 bg-card shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)]" data-tour={tourId}>
+      <div className="overflow-hidden rounded-2xl border border-primary/10 bg-card shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)]" data-tour={tourId}>
         {societes.length === 0 ? (
           <EmptyState
             icon={Icon}

@@ -75,7 +75,7 @@ function Section({
   return (
     <section
       className={cn(
-        "rounded-[14px] border px-5 pb-5 pt-[18px]",
+        "rounded-2xl border px-5 pb-5 pt-[18px]",
         ton === "neutre" && "border-border bg-muted",
         ton === "or" && "border-accent bg-ivoire",
         ton === "blanc" && "border-border bg-card",

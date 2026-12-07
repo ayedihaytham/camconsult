@@ -701,7 +701,7 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
   function ajoutLigne() {
     return (
       <>
-        <Button type="button" size="icon" aria-label="Ajouter une ligne" title="Ajouter une ligne" className="size-10 shrink-0 gap-1.5 rounded-lg bg-primary font-bold text-white hover:bg-primary/90 sm:size-8 lg:w-auto lg:px-3.5 lg:text-[13px] [&_svg]:size-3.5 [&_svg]:text-accent" onClick={() => addRow()}>
+        <Button type="button" size="icon" aria-label="Ajouter une ligne" title="Ajouter une ligne" className="size-10 shrink-0 gap-1.5 rounded-lg bg-primary font-bold text-primary-foreground hover:bg-primary/90 sm:size-8 lg:w-auto lg:px-3.5 lg:text-[13px] [&_svg]:size-3.5 [&_svg]:text-accent" onClick={() => addRow()}>
           <Plus className="size-4" aria-hidden="true" />
           <span className="hidden lg:inline">Ajouter une ligne</span>
         </Button>
@@ -786,7 +786,7 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
                     aria-label={saving ? "Enregistrement…" : saveAndContinue ? continueLabel : "Enregistrer"}
                     title={saveError ? "Enregistrement impossible : réessayez" : saving ? "Enregistrement…" : saveAndContinue ? continueLabel : "Enregistrer"}
                     className={cn(
-                      "size-10 shrink-0 gap-1.5 rounded-lg border border-input bg-white font-bold text-primary shadow-[0_1px_2px_rgba(13,33,66,0.06)] hover:bg-muted sm:size-8 lg:ml-auto lg:w-auto lg:px-3.5 lg:text-[13px] [&_svg]:size-3.5",
+                      "size-10 shrink-0 gap-1.5 rounded-lg border border-input bg-card font-bold text-primary shadow-card hover:bg-muted sm:size-8 lg:ml-auto lg:w-auto lg:px-3.5 lg:text-[13px] [&_svg]:size-3.5",
                       saveError && "border border-destructive bg-none bg-destructive/10 text-destructive hover:bg-destructive/15",
                       !dirty && !saveAndContinue && "disabled:border disabled:border-success/30 disabled:bg-none disabled:bg-success/10 disabled:text-success disabled:opacity-100",
                     )}
@@ -805,7 +805,7 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
                   disabled
                   aria-label={continueLabel}
                   title="Collecte archivée : lecture seule jusqu'au désarchivage"
-                  className="size-10 shrink-0 gap-1.5 rounded-lg border border-input bg-white font-bold text-primary shadow-[0_1px_2px_rgba(13,33,66,0.06)] disabled:cursor-not-allowed disabled:opacity-100 sm:size-8 lg:ml-auto lg:w-auto lg:px-3.5 lg:text-[13px] [&_svg]:size-3.5"
+                  className="size-10 shrink-0 gap-1.5 rounded-lg border border-input bg-card font-bold text-primary shadow-card disabled:cursor-not-allowed disabled:opacity-100 sm:size-8 lg:ml-auto lg:w-auto lg:px-3.5 lg:text-[13px] [&_svg]:size-3.5"
                 >
                   <Save className="size-4" aria-hidden="true" />
                   <span className="hidden lg:inline">{continueLabel}</span>
@@ -847,7 +847,7 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
         <section
           data-tour="collecte-sticky-tools"
           aria-label="Suivi et actions du tableau"
-          className="sticky top-0 z-30 overflow-hidden rounded-2xl border border-border bg-white [&_button.bg-background]:border-border [&_button.bg-background]:bg-white [&_button.bg-background]:font-semibold [&_button.bg-background]:text-primary"
+          className="sticky top-0 z-30 overflow-hidden rounded-2xl border border-border bg-card [&_button.bg-background]:border-border [&_button.bg-background]:bg-card [&_button.bg-background]:font-semibold [&_button.bg-background]:text-primary"
         >
           {groupes.length > 0 && (
             <div className="flex min-w-0 items-center gap-3 bg-muted/30 px-3 py-2 md:px-4">
@@ -1278,7 +1278,7 @@ export const CollecteGrid = forwardRef<CollecteGridHandle, Props>(function Colle
                       type="button"
                       aria-label="Ajouter la première ligne"
                       onClick={() => addRow()}
-                      className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-4 text-[12.5px] font-bold text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-4 text-[12.5px] font-bold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
                       <Plus className="size-4 text-accent" aria-hidden="true" /> Ajouter une ligne
                     </button>

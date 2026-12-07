@@ -244,7 +244,7 @@ function MasseGroup({
         <td colSpan={10} className="bg-muted px-[18px] py-1.5 text-[0.72rem] font-bold uppercase tracking-wide text-foreground">
           {MASSE_LABELS[masse]}
           {readOnly && (
-            <span className="ml-2 rounded-[4px] bg-card px-1.5 py-0.5 text-[0.62rem] font-semibold normal-case tracking-normal text-muted-foreground">
+            <span className="ml-2 rounded-md bg-card px-1.5 py-0.5 text-[0.62rem] font-semibold normal-case tracking-normal text-muted-foreground">
               Calculé depuis le registre
             </span>
           )}
@@ -261,7 +261,7 @@ function MasseGroup({
               {e.exercice}
               {ecart !== null && Math.abs(ecart) > 0.5 && (
                 <span
-                  className="ml-1.5 inline-block h-1.5 w-1.5 rounded-[2px] bg-warning align-middle"
+                  className="ml-1.5 inline-block h-1.5 w-1.5 rounded-sm bg-warning align-middle"
                   title={`Écart de ${fmt(Math.abs(ecart))} entre l'ouverture déduite et le solde brut réel de l'exercice précédent`}
                 />
               )}

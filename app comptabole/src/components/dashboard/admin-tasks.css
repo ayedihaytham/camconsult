@@ -15,7 +15,7 @@
 .dashboard-admin .atk-percent span { font-size: 12px; color: hsl(var(--muted-foreground)); }
 
 .dashboard-admin .atk-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-.dashboard-admin .atk-search { display: flex; height: 44px; min-width: 220px; max-width: 420px; flex: 1 1 260px; align-items: center; gap: 9px; border: 1px solid hsl(var(--border)); border-radius: 10px; background: hsl(var(--card)); padding-inline: 12px; color: hsl(var(--muted-foreground)); }
+.dashboard-admin .atk-search { display: flex; height: 44px; min-width: 220px; max-width: 420px; flex: 1 1 260px; align-items: center; gap: 9px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--card)); padding-inline: 12px; color: hsl(var(--muted-foreground)); }
 .dashboard-admin .atk-search input { min-width: 0; height: 100%; flex: 1; border: 0; background: transparent; color: hsl(var(--foreground)); font: inherit; outline: 0; }
 .dashboard-admin .atk-search:focus-within { border-color: hsl(var(--accent)); box-shadow: 0 0 0 3px color-mix(in srgb, hsl(var(--accent)) 22%, transparent); }
 .dashboard-admin .atk-who { display: flex; align-items: center; gap: 4px; }
@@ -24,20 +24,20 @@
 .dashboard-admin .atk-member { position: relative; border: 2px solid transparent; border-radius: 999px; background: transparent; padding: 0; }
 .dashboard-admin .atk-member[aria-pressed="true"] { border-color: hsl(var(--accent)); }
 .dashboard-admin .atk-member:focus-visible, .dashboard-admin .atk-all:focus-visible, .dashboard-admin .atk-views button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
-.dashboard-admin .atk-member-count { position: absolute; top: -5px; right: -5px; display: grid; min-width: 18px; height: 18px; place-items: center; border: 2px solid hsl(var(--background)); border-radius: 9px; background: hsl(var(--primary)); padding-inline: 4px; font-size: 10.5px; font-weight: 700; color: hsl(var(--primary-foreground)); }
+.dashboard-admin .atk-member-count { position: absolute; top: -5px; right: -5px; display: grid; min-width: 18px; height: 18px; place-items: center; border: 2px solid hsl(var(--background)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--primary)); padding-inline: 4px; font-size: 10.5px; font-weight: 700; color: hsl(var(--primary-foreground)); }
 .dashboard-admin .atk-views { display: inline-flex; margin-left: auto; gap: 3px; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--card)); padding: 3px; }
 .dashboard-admin .atk-views button { min-height: 34px; border: 0; border-radius: 6px; background: transparent; padding-inline: 12px; font-size: 13px; font-weight: 600; color: hsl(var(--muted-foreground)); }
 .dashboard-admin .atk-views button[aria-pressed="true"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.dashboard-admin .atk-new { min-height: 44px; border-radius: 10px; background: linear-gradient(180deg, hsl(var(--primary) / .9), hsl(var(--primary))); font-weight: 700; }
+.dashboard-admin .atk-new { min-height: 44px; border-radius: calc(var(--radius) + 4px); background: hsl(var(--primary)); font-weight: 700; }
 
-.dashboard-admin .atk-avatar { display: grid; width: 26px; height: 26px; flex-shrink: 0; place-items: center; border-radius: 999px; background: linear-gradient(135deg, hsl(var(--primary) / .86), hsl(var(--primary))); font-size: 10px; font-weight: 700; color: hsl(var(--primary-foreground)); }
+.dashboard-admin .atk-avatar { display: grid; width: 26px; height: 26px; flex-shrink: 0; place-items: center; border-radius: 999px; background: hsl(var(--primary)); font-size: 10px; font-weight: 700; color: hsl(var(--primary-foreground)); }
 .dashboard-admin .atk-who .atk-avatar { width: 36px; height: 36px; font-size: 11.5px; }
 .dashboard-admin .atk-company { display: inline-flex; min-width: 0; align-items: center; gap: 7px; margin: 0; font-size: 12.5px; color: hsl(var(--muted-foreground)); }
 .dashboard-admin .atk-company > span { display: grid; width: 20px; height: 20px; flex-shrink: 0; place-items: center; border: 1px solid color-mix(in srgb, hsl(var(--accent)) 28%, hsl(var(--border))); border-radius: 5px; background: color-mix(in srgb, hsl(var(--accent)) 14%, hsl(var(--card))); font-size: 10px; font-weight: 700; color: hsl(33 70% 28%); }
 
 /* Colonnes */
 .dashboard-admin .atk-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
-.dashboard-admin .atk-col { display: flex; min-width: 0; flex-direction: column; gap: 10px; border: 1px solid hsl(var(--border)); border-radius: 10px; background: color-mix(in srgb, hsl(var(--muted)) 70%, hsl(var(--background))); padding: 12px; }
+.dashboard-admin .atk-col { display: flex; min-width: 0; flex-direction: column; gap: 10px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: color-mix(in srgb, hsl(var(--muted)) 70%, hsl(var(--background))); padding: 12px; }
 .dashboard-admin .atk-col > header { display: flex; align-items: center; gap: 10px; padding: 2px 4px 4px; }
 .dashboard-admin .atk-col-icon { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--card)); color: hsl(var(--primary)); }
 .dashboard-admin .atk-col-icon svg { width: 16px; height: 16px; }
@@ -87,8 +87,8 @@
 .dashboard-admin .atk-row-end time { font-size: 12px; color: hsl(var(--muted-foreground)); white-space: nowrap; }
 
 /* État vide */
-.dashboard-admin .atk-start { display: flex; flex-direction: column; align-items: center; gap: 10px; border: 1px dashed color-mix(in srgb, hsl(var(--accent)) 30%, hsl(var(--border))); border-radius: 10px; background: linear-gradient(180deg, color-mix(in srgb, hsl(var(--accent)) 12%, hsl(var(--card))), hsl(var(--card))); padding: 30px 20px; text-align: center; }
-.dashboard-admin .atk-start-icon { display: grid; width: 52px; height: 52px; place-items: center; border-radius: 14px; background: linear-gradient(135deg, hsl(var(--primary) / .9), hsl(var(--primary))); color: hsl(var(--accent)); }
+.dashboard-admin .atk-start { display: flex; flex-direction: column; align-items: center; gap: 10px; border: 1px dashed color-mix(in srgb, hsl(var(--accent)) 30%, hsl(var(--border))); border-radius: calc(var(--radius) + 4px); background: linear-gradient(180deg, color-mix(in srgb, hsl(var(--accent)) 12%, hsl(var(--card))), hsl(var(--card))); padding: 30px 20px; text-align: center; }
+.dashboard-admin .atk-start-icon { display: grid; width: 52px; height: 52px; place-items: center; border-radius: calc(var(--radius) + 6px); background: hsl(var(--primary)); color: hsl(var(--accent)); }
 .dashboard-admin .atk-start-icon svg { width: 26px; height: 26px; }
 .dashboard-admin .atk-start h3 { margin: 0; font-family: var(--font-display); font-size: 22px; color: hsl(var(--primary)); }
 .dashboard-admin .atk-start p { max-width: 52ch; margin: 0; color: hsl(var(--muted-foreground)); }

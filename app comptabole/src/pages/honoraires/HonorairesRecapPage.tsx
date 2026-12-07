@@ -85,7 +85,7 @@ export function HonorairesRecapPage() {
         ]}
       />
 
-      <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(13,33,66,0.04)]" data-tour="honoraires-summary">
+      <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-card shadow-card" data-tour="honoraires-summary">
         <div className="hon-barre">
           <div className="hon-recherche">
             <span className="hon-recherche__icone" aria-hidden="true"><Search /></span>
@@ -103,7 +103,7 @@ export function HonorairesRecapPage() {
                   <ChevronDown aria-hidden="true" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent align="end" sideOffset={10} className="w-64 rounded-xl border-border p-0 shadow-[0_18px_40px_-18px_rgba(13,33,66,0.32)]">
+              <PopoverContent align="end" sideOffset={10} className="w-64 rounded-xl border-border p-0 shadow-card">
                 <p className="border-b border-secondary bg-muted px-4 py-2.5 text-[13.5px] font-bold text-primary">Filtrer par solde</p>
                 <div role="group" aria-label="Solde" className="grid gap-1 p-2">
                   {([
@@ -116,7 +116,7 @@ export function HonorairesRecapPage() {
                       type="button"
                       aria-pressed={filtreSolde === valeur}
                       onClick={() => setFiltreSolde(valeur)}
-                      className={cn("rounded-lg px-3 py-2 text-left text-[13.5px] font-semibold transition-colors", filtreSolde === valeur ? "bg-primary text-white" : "text-foreground-soft hover:bg-muted")}
+                      className={cn("rounded-lg px-3 py-2 text-left text-[13.5px] font-semibold transition-colors", filtreSolde === valeur ? "bg-primary text-primary-foreground" : "text-foreground-soft hover:bg-muted")}
                     >
                       {libelle}
                     </button>
@@ -126,7 +126,7 @@ export function HonorairesRecapPage() {
             </Popover>
           </div>
           <label className={cn("hon-case", filtreSolde === "avec" && "is-actif")}>
-            <Checkbox checked={filtreSolde === "avec"} onCheckedChange={(c) => setFiltreSolde(c ? "avec" : "tous")} className="size-[18px] rounded-[5px]" />
+            <Checkbox checked={filtreSolde === "avec"} onCheckedChange={(c) => setFiltreSolde(c ? "avec" : "tous")} className="size-[18px] rounded-md" />
             Avec solde dû seulement
           </label>
           <div className="ml-auto flex items-center gap-3">
@@ -140,7 +140,7 @@ export function HonorairesRecapPage() {
 
         {visibles.length === 0 ? (
           <div className="px-6 py-16 text-center">
-            <p className="font-display text-2xl font-extrabold text-primary">
+            <p className="font-display text-2xl font-bold text-primary">
               {loading ? "Chargement…" : recap.length === 0 ? "Aucune société" : "Aucun client ne correspond"}
             </p>
             <p className="mt-1 text-base text-muted-foreground">

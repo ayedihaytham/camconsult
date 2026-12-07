@@ -91,10 +91,14 @@ export default {
           ring: "hsl(var(--sidebar-ring))",
         },
       },
+      // Rayons : tous dérivés de --radius (6 px). lg = champs et boutons, xl = cartes et panneaux, 2xl = fenêtres.
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        md: "calc(var(--radius) - 2px)",
+        lg: "var(--radius)",
+        xl: "calc(var(--radius) + 4px)",
+        "2xl": "calc(var(--radius) + 6px)",
+        "3xl": "calc(var(--radius) + 8px)",
       },
       boxShadow: {
         // Ombres rares, teintées par l'encre du thème (jamais un gris neutre).

@@ -16,7 +16,7 @@ export function LedgerSheet({
     <div
       {...props}
       className={cn(
-        "overflow-hidden rounded-[14px] border border-primary/10 bg-card shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)]",
+        "overflow-hidden rounded-2xl border border-primary/10 bg-card shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)]",
         className,
       )}
     >
@@ -34,7 +34,7 @@ export function LedgerSheetHeader({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-primary/10 px-[18px] py-3.5">
-      <h2 className="font-display text-[0.95rem] font-extrabold text-primary">{title}</h2>
+      <h2 className="font-display text-[0.95rem] font-bold text-primary">{title}</h2>
       {action}
     </div>
   );

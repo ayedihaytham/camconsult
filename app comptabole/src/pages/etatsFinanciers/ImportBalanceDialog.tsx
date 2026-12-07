@@ -256,7 +256,7 @@ export function ImportBalanceDialog({ open, onOpenChange, balanceId, societeId }
                 )}
                 {nbSansCode > 0 && (
                   <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-                    <span className="h-[7px] w-[7px] rounded-[2px] bg-warning" />
+                    <span className="h-[7px] w-[7px] rounded-sm bg-warning" />
                     {nbSansCode} sans code AFFECTAT
                   </span>
                 )}
@@ -319,7 +319,7 @@ export function ImportBalanceDialog({ open, onOpenChange, balanceId, societeId }
                           placeholder="—"
                           title={suggested.has(i) ? "Code deviné à partir de la classe du compte — à relire" : undefined}
                           className={
-                            "w-full rounded-[4px] border bg-card px-1.5 py-1 font-mono text-xs uppercase outline-none focus:border-accent " +
+                            "w-full rounded-md border bg-card px-1.5 py-1 font-mono text-xs uppercase outline-none focus:border-accent " +
                             (suggested.has(i)
                               ? "border-accent/50 text-accent"
                               : "border-input")

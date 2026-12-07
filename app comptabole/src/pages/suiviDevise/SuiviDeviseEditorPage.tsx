@@ -269,7 +269,7 @@ export function SuiviDeviseEditorPage() {
             e.stopPropagation();
             setFactureToDelete(f);
           }}
-          className="flex h-[26px] w-[26px] items-center justify-center rounded-[5px] text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+          className="flex h-[26px] w-[26px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>
@@ -295,7 +295,7 @@ export function SuiviDeviseEditorPage() {
             e.stopPropagation();
             setLotToDelete(l);
           }}
-          className="flex h-[26px] w-[26px] items-center justify-center rounded-[5px] text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+          className="flex h-[26px] w-[26px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>
@@ -334,7 +334,7 @@ export function SuiviDeviseEditorPage() {
             e.stopPropagation();
             setMouvementToDelete(m);
           }}
-          className="flex h-[26px] w-[26px] items-center justify-center rounded-[5px] text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+          className="flex h-[26px] w-[26px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>
@@ -565,7 +565,7 @@ export function SuiviDeviseEditorPage() {
         </OperationalMobileUtility>
         <OperationalContentHeader>
           <div className="flex min-w-0 items-baseline gap-3">
-            <h2 className="shrink-0 text-[10px] font-extrabold uppercase tracking-[0.11em] text-primary">{registryLabel}</h2>
+            <h2 className="shrink-0 text-[10px] font-bold uppercase tracking-[0.11em] text-primary">{registryLabel}</h2>
             <p className="hidden truncate text-[11px] text-muted-foreground md:block">{registryDescription}</p>
           </div>
           <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">

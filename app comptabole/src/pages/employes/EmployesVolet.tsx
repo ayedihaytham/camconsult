@@ -48,7 +48,7 @@ export function EmployesVolet({ employes, loading, emptyMessage, societyNames, o
 
   const nombreSocietes = courant.societesAssignees.length;
   const taches = openTaskCounts.get(courant.id) ?? 0;
-  const bloc = "grid content-start gap-1.5 rounded-[10px] border border-border/70 bg-muted/30 px-4 py-3.5";
+  const bloc = "grid content-start gap-1.5 rounded-xl border border-border/70 bg-muted/30 px-4 py-3.5";
   const etiquette = "text-[10.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground";
   const monogramme = (employe: Employe) => initials(employeNomComplet(employe));
 
@@ -65,9 +65,9 @@ export function EmployesVolet({ employes, loading, emptyMessage, societyNames, o
                 data-employe={employe.id}
                 aria-current={actif ? "true" : undefined}
                 onClick={() => setChoisi(employe.id)}
-                className={cn("grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[9px] px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", actif ? "bg-primary text-primary-foreground" : "hover:bg-muted/60")}
+                className={cn("grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", actif ? "bg-primary text-primary-foreground" : "hover:bg-muted/60")}
               >
-                <span aria-hidden className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg border text-[10px] font-bold tracking-wide", actif ? "border-white/30 bg-white/15 text-accent" : "border-primary/15 bg-primary/[0.07] text-primary")}>{monogramme(employe)}</span>
+                <span aria-hidden className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg border text-[10px] font-bold tracking-wide", actif ? "border-white/30 bg-card/15 text-accent" : "border-primary/15 bg-primary/[0.07] text-primary")}>{monogramme(employe)}</span>
                 <span className="min-w-0">
                   <span className={cn("block truncate text-[13px] font-semibold", actif ? "text-primary-foreground" : "text-primary")}>{employeNomComplet(employe)}</span>
                   <span className={cn("block truncate text-[11.5px]", actif ? "text-primary-foreground/75" : "text-muted-foreground")}>{employe.type} · {nbTaches} tâche{nbTaches > 1 ? "s" : ""} ouverte{nbTaches > 1 ? "s" : ""}</span>
@@ -81,7 +81,7 @@ export function EmployesVolet({ employes, loading, emptyMessage, societyNames, o
 
       <section aria-live="polite" aria-label={`Détail de ${employeNomComplet(courant)}`} className="min-w-0 rounded-xl border border-border bg-card p-5">
         <header className="flex items-center gap-4 border-b border-border/70 pb-4">
-          <span aria-hidden className="flex size-[52px] shrink-0 items-center justify-center rounded-[13px] border border-primary/15 bg-primary/[0.07] text-[15px] font-bold text-primary">{monogramme(courant)}</span>
+          <span aria-hidden className="flex size-[52px] shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/[0.07] text-[15px] font-bold text-primary">{monogramme(courant)}</span>
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-lg font-semibold text-primary">{employeNomComplet(courant)}</h2>
             <p className="mt-0.5 truncate text-xs text-muted-foreground">{courant.type} · {courant.email || "Email non renseigné"}</p>

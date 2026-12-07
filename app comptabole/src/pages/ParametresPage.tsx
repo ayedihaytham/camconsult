@@ -293,7 +293,7 @@ export function ParametresPage() {
             >
               <div className="space-y-4 p-5">
                 <div className="flex items-center gap-3 border-b border-border pb-4">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-sm font-extrabold text-accent" aria-hidden="true">{initiales}</span>
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-accent" aria-hidden="true">{initiales}</span>
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-primary">{profilNom || "—"}</p>
                     <p className="truncate text-[13px] text-muted-foreground">{profilRole || "Aucune fonction renseignée"}</p>

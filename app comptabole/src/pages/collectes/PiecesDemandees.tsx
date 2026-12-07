@@ -90,7 +90,7 @@ export function PiecesDemandees({ collecte, isClient, peutDemander, lectureSeule
         if (isClient && liste.length === 0) return null;
         const Icone = cat.icone;
         return (
-          <section key={cat.key} aria-label={cat.titre} className="overflow-hidden rounded-2xl border border-border bg-white">
+          <section key={cat.key} aria-label={cat.titre} className="overflow-hidden rounded-2xl border border-border bg-card">
             <div className="flex flex-wrap items-center gap-2 px-4 py-3">
               <Icone className="size-4 text-accent-ink" aria-hidden="true" />
               <h3 className="text-[14.5px] font-bold text-primary">{cat.titre}</h3>

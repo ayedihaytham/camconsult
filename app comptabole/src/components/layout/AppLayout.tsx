@@ -66,11 +66,11 @@ export function AppLayout() {
         Aller au contenu
       </a>
       {environnement === "test" && (
-        <div role="status" className="no-print pointer-events-none fixed bottom-3 left-3 z-[60] rounded-full bg-accent px-2.5 py-px text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-accent-foreground shadow-md">
+        <div role="status" className="no-print pointer-events-none fixed bottom-3 left-3 z-[60] rounded-full bg-accent px-2.5 py-px text-[9.5px] font-bold uppercase tracking-[0.14em] text-accent-foreground shadow-md">
           Environnement de test
         </div>
       )}
-      <div className="shell flex h-full min-h-0 flex-col bg-[hsl(var(--sheet))] print:bg-white">
+      <div className="shell flex h-full min-h-0 flex-col bg-[hsl(var(--sheet))] print:bg-card">
         <ShellEntete />
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto print-full">
           {/* Dans la zone qui défile : même largeur utile que le tableau, et reste en haut. */}

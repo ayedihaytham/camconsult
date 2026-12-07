@@ -82,9 +82,9 @@ function previewInitials(name: string) {
 }
 
 const STATUTS: { valeur: Statut; libelle: string; icone: typeof CheckCircle2; actif: string }[] = [
-  { valeur: "actif", libelle: "Actif", icone: CheckCircle2, actif: "bg-success/10 text-success shadow-[inset_0_0_0_1.5px_#34D399] hover:text-success" },
-  { valeur: "en_attente", libelle: "En attente", icone: Clock, actif: "bg-ivoire text-warning shadow-[inset_0_0_0_1.5px_#FBBF24] hover:text-warning" },
-  { valeur: "inactif", libelle: "Inactif", icone: PauseCircle, actif: "bg-muted text-primary shadow-[inset_0_0_0_1.5px_#94A3B8]" },
+  { valeur: "actif", libelle: "Actif", icone: CheckCircle2, actif: "bg-success/10 text-success shadow-card hover:text-success" },
+  { valeur: "en_attente", libelle: "En attente", icone: Clock, actif: "bg-ivoire text-warning shadow-card hover:text-warning" },
+  { valeur: "inactif", libelle: "Inactif", icone: PauseCircle, actif: "bg-muted text-primary shadow-card" },
 ];
 
 /** Section de la carte : titre en capitales avec son icône. */
@@ -356,7 +356,7 @@ export function SocieteFormSheet({
               <div className="grid grid-cols-1 gap-2.5">
                 <div className="space-y-1">
                   <p id="societe-statut-label" className="text-[12.5px] font-semibold text-foreground-soft">Statut</p>
-                  <div role="radiogroup" aria-labelledby="societe-statut-label" className="flex overflow-hidden rounded-[10px] border border-border">
+                  <div role="radiogroup" aria-labelledby="societe-statut-label" className="flex overflow-hidden rounded-xl border border-border">
                     {STATUTS.map(({ valeur, libelle, icone: Icone, actif }) => (
                       <button
                         key={valeur}

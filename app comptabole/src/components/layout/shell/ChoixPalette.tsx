@@ -44,7 +44,7 @@ export function ChoixPalette({ surFonce = false, className }: { surFonce?: boole
                 : "border-border text-foreground-soft hover:bg-muted focus-visible:ring-ring aria-checked:border-primary aria-checked:text-foreground",
             )}
           >
-            <span aria-hidden="true" className="flex overflow-hidden rounded-[3px] ring-1 ring-black/10">
+            <span aria-hidden="true" className="flex overflow-hidden rounded-sm ring-1 ring-black/10">
               {t.apercu.map((c) => (
                 <span key={c} className="h-4 w-2" style={{ background: c }} />
               ))}

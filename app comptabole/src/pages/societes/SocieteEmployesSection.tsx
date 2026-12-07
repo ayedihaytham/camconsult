@@ -226,7 +226,7 @@ export function SocieteEmployesSection({ comptes, peutSupprimer = true, videMasq
   const delegues = employes.filter((e) => e.delegue);
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-white">
+    <section className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex items-center justify-between gap-3 border-b border-secondary px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-primary" aria-hidden="true"><Users className="size-4" /></span>
@@ -238,7 +238,7 @@ export function SocieteEmployesSection({ comptes, peutSupprimer = true, videMasq
             <p className="mt-0.5 text-[11.5px] text-muted-foreground">Les responsables donnent les tâches aux délégués.</p>
           </div>
         </div>
-        <Button size="sm" className="h-8 shrink-0 gap-1 rounded-lg bg-primary px-3 text-[12.5px] font-bold text-white hover:bg-primary max-sm:h-10" onClick={openAdd}>
+        <Button size="sm" className="h-8 shrink-0 gap-1 rounded-lg bg-primary px-3 text-[12.5px] font-bold text-primary-foreground hover:bg-primary max-sm:h-10" onClick={openAdd}>
           <Plus className="size-3.5" aria-hidden="true" />
           Ajouter
         </Button>
@@ -258,9 +258,9 @@ export function SocieteEmployesSection({ comptes, peutSupprimer = true, videMasq
           {[...responsables, ...delegues].map((e) => {
             const actif = e.statut === "actif";
             return (
-              <li key={e.id} className="bg-white">
+              <li key={e.id} className="bg-card">
                 <div className="flex items-center gap-2.5 px-4 py-2.5">
-                  <span className="relative grid size-9 shrink-0 place-items-center rounded-[10px] bg-secondary text-[12.5px] font-extrabold text-primary">
+                  <span className="relative grid size-9 shrink-0 place-items-center rounded-xl bg-secondary text-[12.5px] font-bold text-primary">
                     {initials(`${e.prenom} ${e.nom}`)}
                     <span
                       className={cn(
@@ -273,7 +273,7 @@ export function SocieteEmployesSection({ comptes, peutSupprimer = true, videMasq
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                       <p className="truncate text-[13.5px] font-semibold text-primary">{e.prenom} {e.nom}</p>
-                      <span className="shrink-0 rounded-md bg-primary px-1.5 py-px text-[11px] font-bold text-white">
+                      <span className="shrink-0 rounded-md bg-primary px-1.5 py-px text-[11px] font-bold text-primary-foreground">
                         {e.delegue ? "Délégué" : "Responsable"}
                       </span>
                     </div>
@@ -373,7 +373,7 @@ function FilEtapes({ etape }: { etape: 1 | 2 }) {
     const actuel = etape === n;
     return (
       <span className={cn("flex items-center gap-1.5 text-[12.5px] font-bold", actuel ? "text-primary" : fait ? "text-success" : "text-faint")}>
-        <i className={cn("grid size-[22px] place-items-center rounded-full border-2 text-[11px] not-italic", actuel ? "border-primary bg-primary text-white" : fait ? "border-success bg-success text-white" : "border-input bg-white")}>
+        <i className={cn("grid size-[22px] place-items-center rounded-full border-2 text-[11px] not-italic", actuel ? "border-primary bg-primary text-primary-foreground" : fait ? "border-success bg-success text-success-foreground" : "border-input bg-card")}>
           {fait ? "✓" : n}
         </i>
         {libelle}
@@ -392,21 +392,21 @@ function FilEtapes({ etape }: { etape: 1 | 2 }) {
 /** En-tête commun des vues « compte » et « accès » : retour à la fiche, titre, société. */
 function EnteteVue({ onRetour, titre, sousTitre, avatar }: { onRetour?: () => void; titre: string; sousTitre: React.ReactNode; avatar?: React.ReactNode }) {
   return (
-    <div className="flex shrink-0 items-center gap-3 bg-primary px-5 py-4 pr-14">
+    <div className="flex shrink-0 items-center gap-3 border-b border-border px-5 py-4 pr-14">
       {onRetour && (
         <button
           type="button"
           onClick={onRetour}
           aria-label="Retour à la fiche"
-          className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="grid size-9 shrink-0 place-items-center rounded-md border border-input text-muted-foreground transition-colors duration-rapide hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
         </button>
       )}
       {avatar}
       <div className="min-w-0 flex-1">
-        <DialogTitle className="text-[18px] font-bold leading-tight tracking-[-0.01em] text-white">{titre}</DialogTitle>
-        <DialogDescription className="mt-0.5 truncate text-[12.5px] text-white/75">{sousTitre}</DialogDescription>
+        <DialogTitle>{titre}</DialogTitle>
+        <DialogDescription className="mt-0.5 truncate">{sousTitre}</DialogDescription>
       </div>
     </div>
   );
@@ -426,17 +426,17 @@ export function CompteFormVue({ comptes }: { comptes: ComptesSociete }) {
           isEdit
             ? `${`${draft.prenom} ${draft.nom}`.trim()}${societe ? ` · ${societe.raisonSociale}` : ""}`
             : societe
-              ? <>Société · <b className="font-bold text-white">{societe.raisonSociale}</b></>
+              ? <>Société · <b className="font-semibold text-foreground">{societe.raisonSociale}</b></>
               : "Informations du compte de la société."
         }
         avatar={
           <span
             aria-hidden="true"
             className={cn(
-              "grid size-11 shrink-0 place-items-center rounded-[10px] text-[14px] font-extrabold max-sm:hidden",
+              "grid size-10 shrink-0 place-items-center rounded-xl font-display text-[14px] font-semibold max-sm:hidden",
               draft.prenom.trim() || draft.nom.trim()
-                ? "bg-gradient-to-b from-accent to-accent text-primary"
-                : "border border-dashed border-white/30 bg-white/10 text-white/70",
+                ? "bg-secondary text-primary"
+                : "border border-dashed border-input bg-card text-faint",
             )}
           >
             {draft.prenom.trim() || draft.nom.trim() ? initials(`${draft.prenom} ${draft.nom}`) : "··"}
@@ -475,11 +475,11 @@ export function CompteFormVue({ comptes }: { comptes: ComptesSociete }) {
                     className={cn(
                       "grid grid-cols-[36px_1fr] items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors",
                       selected
-                        ? "border-primary bg-muted shadow-[0_0_0_1px_#0D2142]"
-                        : "border-border bg-white hover:border-input",
+                        ? "border-primary bg-muted shadow-card"
+                        : "border-border bg-card hover:border-input",
                     )}
                   >
-                    <span className={cn("grid size-9 place-items-center rounded-[10px]", selected ? "bg-primary text-accent" : "bg-muted text-muted-foreground")}>
+                    <span className={cn("grid size-9 place-items-center rounded-xl", selected ? "bg-primary text-accent" : "bg-muted text-muted-foreground")}>
                       <o.Icone className="size-4" aria-hidden="true" />
                     </span>
                     <span>
@@ -510,7 +510,7 @@ export function CompteFormVue({ comptes }: { comptes: ComptesSociete }) {
                     value={draft.prenom}
                     onChange={(ev) => setDraft((d) => ({ ...d, prenom: ev.target.value }))}
                     placeholder="Prénom"
-                    className="h-9 rounded-[10px] border-border bg-white pl-9 text-[13px] text-primary shadow-none placeholder:text-faint focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:ring-offset-0"
+                    className="h-9 rounded-xl border-border bg-card pl-9 text-[13px] text-primary shadow-none placeholder:text-faint focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:ring-offset-0"
                   />
                 </div>
               </div>
@@ -525,7 +525,7 @@ export function CompteFormVue({ comptes }: { comptes: ComptesSociete }) {
                     value={draft.nom}
                     onChange={(ev) => setDraft((d) => ({ ...d, nom: ev.target.value }))}
                     placeholder="Nom"
-                    className="h-9 rounded-[10px] border-border bg-white pl-9 text-[13px] text-primary shadow-none placeholder:text-faint focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:ring-offset-0"
+                    className="h-9 rounded-xl border-border bg-card pl-9 text-[13px] text-primary shadow-none placeholder:text-faint focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:ring-offset-0"
                   />
                 </div>
               </div>
@@ -551,7 +551,7 @@ export function CompteFormVue({ comptes }: { comptes: ComptesSociete }) {
                     setDraft((d) => ({ ...d, identifiant: ev.target.value }));
                   }}
                   placeholder="prenom.nom"
-                  className="h-9 rounded-[10px] font-mono border-border bg-white pl-9 text-[13px] text-primary shadow-none placeholder:text-faint focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:ring-offset-0"
+                  className="h-9 rounded-xl font-mono border-border bg-card pl-9 text-[13px] text-primary shadow-none placeholder:text-faint focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:ring-offset-0"
                 />
               </div>
               <p className="flex items-start gap-1.5 text-[11.5px] text-muted-foreground">
@@ -565,7 +565,7 @@ export function CompteFormVue({ comptes }: { comptes: ComptesSociete }) {
             </div>
 
             {!isEdit && (
-              <p className="flex items-start gap-2.5 rounded-[10px] border border-border bg-muted px-3 py-2 text-[12.5px] leading-relaxed text-foreground-soft">
+              <p className="flex items-start gap-2.5 rounded-xl border border-border bg-muted px-3 py-2 text-[12.5px] leading-relaxed text-foreground-soft">
                 <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
                 À l'enregistrement, un lien d'accès à usage unique est créé : {draft.prenom || "la personne"} choisit elle-même son mot de passe.
               </p>
@@ -597,7 +597,7 @@ export function CompteFormVue({ comptes }: { comptes: ComptesSociete }) {
                   value={draft.email}
                   onChange={(ev) => setDraft((d) => ({ ...d, email: ev.target.value }))}
                   placeholder="prenom@societe.tn"
-                  className="h-9 rounded-[10px] border-border bg-white pl-9 text-[13px] text-primary shadow-none placeholder:text-faint focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:ring-offset-0"
+                  className="h-9 rounded-xl border-border bg-card pl-9 text-[13px] text-primary shadow-none placeholder:text-faint focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:ring-offset-0"
                 />
               </div>
             </div>
@@ -619,15 +619,15 @@ export function CompteFormVue({ comptes }: { comptes: ComptesSociete }) {
                 : "Aucune modification en attente"
               : (probleme ?? "Prêt à être ajouté")}
           </span>
-          <Button type="button" variant="outline" disabled={busy} onClick={fermerFormulaire} className="h-9 rounded-[10px] border-input px-4 text-[13px] font-semibold text-primary">
+          <Button type="button" variant="outline" disabled={busy} onClick={fermerFormulaire} className="h-9 rounded-xl border-input px-4 text-[13px] font-semibold text-primary">
             Annuler
           </Button>
           <Button
             type="submit"
             variant="ledger"
             className={cn(
-              "h-9 gap-1.5 rounded-[10px] border-0 px-4 text-[13px] font-bold",
-              probleme && !isEdit ? "bg-border text-faint shadow-none hover:bg-border" : "bg-gradient-to-b from-accent to-accent text-primary shadow-[0_10px_22px_-12px_rgba(229,166,62,0.9)] hover:brightness-105",
+              "h-9 gap-1.5 rounded-xl border-0 px-4 text-[13px] font-bold",
+              probleme && !isEdit ? "bg-border text-faint shadow-none hover:bg-border" : "bg-accent text-primary shadow-card hover:brightness-105",
             )}
             disabled={busy || (isEdit && !modifie)}
           >

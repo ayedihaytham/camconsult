@@ -291,7 +291,7 @@ export function FinancialTable({
                         row.indent && "text-muted-foreground",
                         row.bold && "font-bold text-foreground",
                         Math.abs(value) < 0.005 && "text-muted-foreground",
-                        row.id === finalRowId && "font-extrabold",
+                        row.id === finalRowId && "font-bold",
                       )}
                     >
                       {Math.abs(value) < 0.005 ? "—" : fmt(value)}

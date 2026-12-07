@@ -4,8 +4,8 @@
 
 /* Cartes « Reste à débiter » par devise + chèques en attente */
 .souche-cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-.souche-carte { min-height: 0; padding: 15px 18px; border-radius: 14px; }
-.souche-carte .stock-carte-kpi__icone { top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 10px; }
+.souche-carte { min-height: 0; padding: 15px 18px; border-radius: calc(var(--radius) + 6px); }
+.souche-carte .stock-carte-kpi__icone { top: 14px; right: 14px; width: 36px; height: 36px; border-radius: calc(var(--radius) + 4px); }
 .souche-carte .stock-carte-kpi__icone svg { width: 16px; height: 16px; }
 .souche-carte p { font-size: 13px; }
 .souche-carte b { margin-top: 8px; font-size: 23px; color: hsl(var(--primary)); }
@@ -16,12 +16,12 @@
 /* Titre de carte (par banque) */
 .souche-carte-titre { display: flex; align-items: center; gap: 9px; padding: 12px 18px; border-bottom: 1px solid hsl(var(--secondary)); }
 .souche-carte-titre svg { width: 16px; height: 16px; color: hsl(var(--accent-ink)); }
-.souche-carte-titre h2 { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: hsl(var(--primary)); }
+.souche-carte-titre h2 { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: hsl(var(--primary)); }
 .souche-carte-titre span { margin-left: auto; border-radius: 999px; background: hsl(var(--muted)); padding: 2px 9px; font-size: 12px; font-weight: 600; color: hsl(var(--muted-foreground)); }
 
 /* Barre d'outils : statut + recherche à gauche, exports à droite */
 .souche-barre__filtres { display: flex; min-width: 0; flex: 1 1 32rem; flex-wrap: wrap; align-items: center; gap: 8px; }
-.souche-recherche { display: flex; height: 40px; min-width: 14rem; max-width: 420px; flex: 1 1 16rem; align-items: center; gap: 8px; border: 1px solid hsl(var(--border)); border-radius: 11px; background: #fff; padding: 0 10px; transition: border-color .15s, box-shadow .15s; }
+.souche-recherche { display: flex; height: 40px; min-width: 14rem; max-width: 420px; flex: 1 1 16rem; align-items: center; gap: 8px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--card)); padding: 0 10px; transition: border-color .15s, box-shadow .15s; }
 .souche-recherche:focus-within { border-color: hsl(var(--accent-ink)); box-shadow: 0 0 0 3px hsl(var(--accent-ink) / 0.14); }
 .souche-recherche > svg { width: 15px; height: 15px; flex: none; color: hsl(var(--primary)); }
 .souche-recherche input { min-width: 0; flex: 1; height: 100%; background: transparent; font-size: 13.5px; color: hsl(var(--primary)); outline: none; }
@@ -44,13 +44,13 @@
 .souche-table tbody td { padding: 10px 12px; vertical-align: middle; }
 .souche-table--registre tbody td { padding-top: 9px; padding-bottom: 9px; }
 .souche-num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
-.souche-banque { display: inline-flex; height: 24px; align-items: center; border-radius: 7px; background: hsl(var(--primary)); padding: 0 9px; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; color: hsl(var(--accent)); white-space: nowrap; }
+.souche-banque { display: inline-flex; height: 24px; align-items: center; border-radius: 7px; background: hsl(var(--primary)); padding: 0 9px; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; color: hsl(var(--accent)); white-space: nowrap; }
 .souche-jours { margin-left: 7px; border-radius: 999px; background: hsl(var(--muted)); padding: 1px 7px; font-size: 11px; font-weight: 600; color: hsl(var(--muted-foreground)); }
 .souche-jours.is-attente { background: hsl(var(--warning) / 0.25); color: hsl(var(--warning)); }
 .souche-statut { display: inline-flex; height: 26px; align-items: center; gap: 5px; border-radius: 999px; padding: 0 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .souche-statut svg { width: 13px; height: 13px; }
 .souche-statut.is-debite { background: hsl(var(--success) / 0.1); color: hsl(var(--success)); }
-.souche-statut.is-bouton { border: 1px solid hsl(var(--border)); background: #fff; color: hsl(var(--muted-foreground)); transition: border-color .15s, color .15s, background-color .15s; }
+.souche-statut.is-bouton { border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--muted-foreground)); transition: border-color .15s, color .15s, background-color .15s; }
 .souche-statut.is-bouton:hover { border-color: hsl(var(--success)); background: hsl(var(--success) / 0.1); color: hsl(var(--success)); }
 .souche-statut.is-bouton.is-attente { border-color: hsl(var(--accent)); background: hsl(var(--ivoire)); color: hsl(var(--warning)); }
 .souche-statut.is-bouton:disabled { pointer-events: none; }
@@ -63,10 +63,10 @@
 
 /* État vide et pied */
 .souche-vide { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 16px; text-align: center; }
-.souche-vide > span { display: grid; width: 46px; height: 46px; place-items: center; border-radius: 13px; background: hsl(var(--ivoire)); color: hsl(var(--accent-ink)); }
+.souche-vide > span { display: grid; width: 46px; height: 46px; place-items: center; border-radius: calc(var(--radius) + 6px); background: hsl(var(--ivoire)); color: hsl(var(--accent-ink)); }
 .souche-vide > span svg { width: 20px; height: 20px; }
 .souche-vide p { font-size: 14px; color: hsl(var(--muted-foreground)); }
-.souche-ajout-ligne { display: inline-flex; height: 38px; align-items: center; gap: 7px; border: 1px dashed hsl(var(--input)); border-radius: 11px; background: #fff; padding: 0 14px; font-size: 13.5px; font-weight: 700; color: hsl(var(--primary)); transition: border-color .15s, background-color .15s; }
+.souche-ajout-ligne { display: inline-flex; height: 38px; align-items: center; gap: 7px; border: 1px dashed hsl(var(--input)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--card)); padding: 0 14px; font-size: 13.5px; font-weight: 700; color: hsl(var(--primary)); transition: border-color .15s, background-color .15s; }
 .souche-ajout-ligne svg { width: 15px; height: 15px; color: hsl(var(--accent-ink)); }
 .souche-ajout-ligne:hover { border-color: hsl(var(--accent-ink)); background: hsl(var(--ivoire)); }
 

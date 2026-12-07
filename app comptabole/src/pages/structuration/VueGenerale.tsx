@@ -152,7 +152,7 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
     setSousId(null);
   }
 
-  const boutonClair = "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-white px-3 text-[12.5px] font-semibold text-primary transition-colors hover:border-input hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0";
+  const boutonClair = "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-card px-3 text-[12.5px] font-semibold text-primary transition-colors hover:border-input hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0";
   const enTete = "px-4 py-2.5 text-left text-[10.5px] font-bold uppercase tracking-[0.08em] text-muted-foreground";
 
   return (
@@ -243,7 +243,7 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
               </div>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-faint" aria-hidden="true" />
-                <Input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Filtrer un tiroir ou un document…" aria-label="Chercher un tiroir ou fichier" className="h-9 rounded-xl border-border bg-white pl-9 text-[12.5px] shadow-none" />
+                <Input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Filtrer un tiroir ou un document…" aria-label="Chercher un tiroir ou fichier" className="h-9 rounded-xl border-border bg-card pl-9 text-[12.5px] shadow-none" />
               </div>
               <p className="flex items-center justify-between px-1 text-[10.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
                 Tiroirs de classement <span className="font-semibold tabular-nums text-faint">{tiroirs.length}</span>
@@ -361,7 +361,7 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
                         </div>
                         <div className="struct-tiroir-tete__actions">
                           {onDeposer && (
-                            <button type="button" aria-label={`Déposer dans ${dossier.libelle}`} onClick={() => onDeposer(dossier)} className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3 text-[12.5px] font-semibold text-white shadow-[0_6px_14px_-8px_rgba(13,33,66,0.6)] transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5">
+                            <button type="button" aria-label={`Déposer dans ${dossier.libelle}`} onClick={() => onDeposer(dossier)} className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3 text-[12.5px] font-semibold text-primary-foreground shadow-card transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5">
                               <Upload aria-hidden="true" /> Déposer un fichier
                             </button>
                           )}
@@ -446,7 +446,7 @@ export function VueGenerale({ nodes, roots, getSocieteById, onOpenNode, onPrevie
                                       <td className="whitespace-nowrap px-3 py-1.5">
                                         <span className="flex items-center justify-end gap-1">
                                           {onPreview && (
-                                            <button type="button" onClick={() => onPreview(fichier)} aria-label={`Ouvrir l'aperçu de ${fichier.libelle}`} className="mr-1 inline-flex h-7 items-center gap-1 rounded-md border border-border bg-white px-2.5 text-[12px] font-semibold text-primary transition-colors hover:border-input hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                            <button type="button" onClick={() => onPreview(fichier)} aria-label={`Ouvrir l'aperçu de ${fichier.libelle}`} className="mr-1 inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-[12px] font-semibold text-primary transition-colors hover:border-input hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                               <Eye className="size-3.5 text-accent-ink" aria-hidden="true" /> Aperçu
                                             </button>
                                           )}

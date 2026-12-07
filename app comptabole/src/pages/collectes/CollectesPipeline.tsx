@@ -39,7 +39,7 @@ export function CollectesPipeline({ collectes, socNom }: { collectes: Collecte[]
                       <button
                         type="button"
                         onClick={() => navigate(`/collectes/${c.id}`)}
-                        className="w-full rounded-[10px] border border-border bg-card px-3 py-2.5 text-left transition-shadow hover:border-accent hover:shadow-[0_10px_20px_-14px_hsl(var(--primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-left transition-shadow hover:border-accent hover:shadow-[0_10px_20px_-14px_hsl(var(--primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         aria-label={`Ouvrir la collecte ${socNom(c.societeId)} — ${collectionLabel(c)}`}
                       >
                         <span className="block truncate text-sm font-semibold">{socNom(c.societeId)}</span>

@@ -239,7 +239,7 @@ export function GrilleAffectatPosteCombobox({
       aria-label={`Poste global du code ${code} : ${valueLabel}`}
       aria-haspopup="listbox"
       aria-expanded={open}
-      className="h-auto min-h-11 w-full min-w-0 justify-between gap-2 rounded-[4px] border border-transparent px-2 py-1 text-sm font-normal leading-snug text-foreground hover:border-border/70 hover:bg-secondary/40 focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-ring lg:min-h-8"
+      className="h-auto min-h-11 w-full min-w-0 justify-between gap-2 rounded-md border border-transparent px-2 py-1 text-sm font-normal leading-snug text-foreground hover:border-border/70 hover:bg-secondary/40 focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-ring lg:min-h-8"
       onClick={() => isMobile && openPicker()}
     >
       <span className="min-w-0 whitespace-normal text-left">{valueLabel}</span>

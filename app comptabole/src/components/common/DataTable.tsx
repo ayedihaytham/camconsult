@@ -161,7 +161,7 @@ export function DataTable<T>({
                   className={cn(
                     alignClass[col.align ?? "left"],
                     col.stickyRight &&
-                      "sticky right-0 z-20 bg-muted shadow-[-8px_0_8px_-6px_rgba(15,44,76,0.08)]",
+                      "sticky right-0 z-20 bg-muted shadow-card",
                     col.headerClassName,
                   )}
                 >
@@ -247,7 +247,7 @@ export function DataTable<T>({
                       className={cn(
                         alignClass[col.align ?? "left"],
                         col.stickyRight &&
-                          "sticky right-0 z-10 bg-card shadow-[-8px_0_8px_-6px_rgba(15,44,76,0.08)]",
+                          "sticky right-0 z-10 bg-card shadow-card",
                         col.className,
                       )}
                     >

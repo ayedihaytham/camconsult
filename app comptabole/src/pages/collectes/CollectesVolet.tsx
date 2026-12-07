@@ -49,7 +49,7 @@ function CarteCollecte({ collecte, rang, now, onOuvrir, onDelete, nomSociete }: 
   const echeance = fermee ? null : libelleEcheance(collecte.echeance, now);
   const tableaux = resumeTableaux(collecte.onglets ?? [], 3);
   return (
-    <article className={cn("mb-2.5 rounded-xl border px-4 py-3.5", retard ? "border-destructive/30 bg-gradient-to-r from-destructive/5 to-card" : "border-border bg-card")} aria-label={`Collecte ${titreCollecte(collecte)}`}>
+    <article className={cn("mb-2.5 rounded-xl border px-4 py-3.5", retard ? "border-destructive/30 bg-destructive/5" : "border-border bg-card")} aria-label={`Collecte ${titreCollecte(collecte)}`}>
       <div className="flex items-center justify-between gap-2.5">
         <h3 className="min-w-0 truncate text-sm font-bold text-primary">
           {titreCollecte(collecte)}
@@ -147,7 +147,7 @@ export function CollectesVolet({ collectes, socNom, onDelete }: { collectes: Col
                 onClick={() => setChoix(g.societeId)}
                 className={cn("grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-border/70 px-4 py-3 text-left transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", actif && "bg-accent/15 shadow-[inset_3px_0_0_hsl(var(--accent))]")}
               >
-                <span aria-hidden="true" className="relative grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary/90 to-primary text-[0.78rem] font-bold text-primary-foreground shadow-sm">
+                <span aria-hidden="true" className="relative grid size-10 place-items-center rounded-xl bg-primary/90 text-[0.78rem] font-bold text-primary-foreground shadow-sm">
                   {initials(g.nom)}
                   {g.enRetard > 0 && <i className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-card bg-destructive" />}
                 </span>
@@ -161,7 +161,7 @@ export function CollectesVolet({ collectes, socNom, onDelete }: { collectes: Col
           );
         })}
       </ul>
-      <aside className="bg-gradient-to-b from-muted/50 to-card p-5" aria-label="Fiche de la société">
+      <aside className="bg-muted/50 p-5" aria-label="Fiche de la société">
         {choisie && (
           <div>
             <h2 className="text-lg font-bold text-primary">{choisie.nom}</h2>

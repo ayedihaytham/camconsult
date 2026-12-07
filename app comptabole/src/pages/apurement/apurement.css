@@ -1,7 +1,7 @@
 .apurement-period {
   min-width: 0;
   border: 1px solid hsl(var(--border));
-  border-radius: 12px;
+  border-radius: calc(var(--radius) + 4px);
   background: hsl(var(--card));
 }
 .apurement-period {
@@ -24,7 +24,7 @@
   min-width: 0;
   padding: 16px;
   border: 1px solid hsl(var(--border));
-  border-radius: 12px;
+  border-radius: calc(var(--radius) + 4px);
   background: hsl(var(--card));
   color: hsl(var(--primary));
   text-align: left;
@@ -42,7 +42,7 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 9px;
+  border-radius: calc(var(--radius) + 4px);
   background: hsl(var(--secondary));
 }
 .apurement-tab-copy {
@@ -133,7 +133,7 @@
 .apurement-data-table {
   overflow: hidden;
   border: 1px solid hsl(var(--border));
-  border-radius: 12px;
+  border-radius: calc(var(--radius) + 4px);
   background: hsl(var(--card));
 }
 .apurement-data-table thead th {

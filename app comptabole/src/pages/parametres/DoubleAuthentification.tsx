@@ -170,7 +170,7 @@ export function DoubleAuthentification() {
                 <DialogTitle>Enregistrer votre téléphone</DialogTitle>
                 <DialogDescription>1. Scannez ce QR code avec votre application d'authentification. 2. Saisissez le code à 6 chiffres qu'elle affiche.</DialogDescription>
               </DialogHeader>
-              {qr && <div className="mx-auto w-44 rounded-md border border-border bg-white p-2" role="img" aria-label="QR code à scanner" dangerouslySetInnerHTML={{ __html: qr }} />}
+              {qr && <div className="mx-auto w-44 rounded-md border border-border bg-card p-2" role="img" aria-label="QR code à scanner" dangerouslySetInnerHTML={{ __html: qr }} />}
               <p className="text-center text-xs text-muted-foreground">
                 Impossible de scanner ? Saisissez cette clé dans l'application :<br />
                 <code className="select-all break-all font-mono text-[13px] text-foreground">{secret.replace(/(.{4})/g, "$1 ").trim()}</code>

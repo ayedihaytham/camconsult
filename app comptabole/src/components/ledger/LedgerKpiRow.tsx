@@ -60,7 +60,7 @@ export function LedgerKpiRow({
         )}
         <span
           className={cn(
-            "font-extrabold tabular-nums tracking-tight",
+            "font-bold tabular-nums tracking-tight",
             hero ? "text-4xl" : "text-xl",
             danger && "text-destructive",
           )}

@@ -7,9 +7,9 @@ import type { Societe, SyntheseBanque } from "@/types";
 const LETTRES = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 const NOMS_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const STATUT_MOIS = {
-  ok: { classe: "bg-success text-white", texte: "tombe juste" },
-  ecart: { classe: "bg-destructive text-white", texte: "écart" },
-  saisir: { classe: "bg-warning text-white", texte: "solde réel à saisir" },
+  ok: { classe: "bg-success text-success-foreground", texte: "tombe juste" },
+  ecart: { classe: "bg-destructive text-destructive-foreground", texte: "écart" },
+  saisir: { classe: "bg-warning text-warning-foreground", texte: "solde réel à saisir" },
 } as const;
 
 /** Pastille d'état d'une société : ce qui demande du travail, ou « À jour » / « Sans compte ». */
@@ -74,7 +74,7 @@ export function BanqueSocietesVolet({ societes, synthese, chargee, selectionId, 
                 onDoubleClick={() => onOuvrir(s.id)}
                 className={cn("grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-border/70 px-4 py-2.5 text-left transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", actif && "bg-accent/15 shadow-[inset_3px_0_0_hsl(var(--accent))]", sans && !actif && "opacity-65")}
               >
-                <span aria-hidden="true" className={cn("relative grid size-10 place-items-center rounded-xl text-[0.78rem] font-bold", sans ? "bg-muted text-muted-foreground" : "bg-gradient-to-br from-primary/90 to-primary text-primary-foreground shadow-sm")}>
+                <span aria-hidden="true" className={cn("relative grid size-10 place-items-center rounded-xl text-[0.78rem] font-bold", sans ? "bg-muted text-muted-foreground" : "bg-primary/90 text-primary-foreground shadow-sm")}>
                   {initials(s.raisonSociale)}
                   {chargee && etatSociete(l) === "traiter" && <i className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-card bg-warning" />}
                 </span>
@@ -91,7 +91,7 @@ export function BanqueSocietesVolet({ societes, synthese, chargee, selectionId, 
         })}
       </ul>
 
-      <aside className="hidden bg-gradient-to-b from-muted/50 to-card p-5 lg:block" aria-label="Situation bancaire de la société">
+      <aside className="hidden bg-muted/50 p-5 lg:block" aria-label="Situation bancaire de la société">
         {choisie ? (
           <div className="flex flex-col gap-3">
             <div>

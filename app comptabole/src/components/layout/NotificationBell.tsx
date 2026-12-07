@@ -145,14 +145,14 @@ export function NotificationBell() {
           )}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={12} className="flex w-[30rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-[22px] border-primary/10 p-0 shadow-pop">
+      <DropdownMenuContent align="end" sideOffset={12} className="flex w-[30rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-3xl border-primary/10 p-0 shadow-pop">
         {vue === "preferences" ? (
           <>
             <div className="flex items-center gap-2 px-5 pb-2 pt-5">
               <button type="button" onClick={() => setVue("liste")} className={bouton} aria-label="Retour aux notifications">
                 <ChevronLeft className="size-4" aria-hidden="true" />
               </button>
-              <h2 className="font-display text-[1.25rem] font-extrabold text-primary">Préférences d'alerte</h2>
+              <h2 className="font-display text-[1.25rem] font-bold text-primary">Préférences d'alerte</h2>
             </div>
             <p className="px-6 pb-3 text-[13.5px] text-muted-foreground">Choisissez les notifications que vous voulez recevoir sur cet appareil.</p>
             <ul className="flex max-h-[24rem] flex-col gap-2.5 overflow-y-auto border-t border-primary/[0.08] px-4 py-4">
@@ -179,7 +179,7 @@ export function NotificationBell() {
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "absolute top-[3px] size-5 rounded-full bg-white shadow-sm transition-[left]",
+                          "absolute top-[3px] size-5 rounded-full bg-card shadow-sm transition-[left]",
                           active ? "left-[23px]" : "left-[3px]",
                         )}
                       />
@@ -200,7 +200,7 @@ export function NotificationBell() {
         ) : (
           <>
             <div className="flex items-center justify-between gap-3 px-6 pb-3 pt-5">
-              <h2 className="flex items-baseline gap-1.5 font-display text-[1.3rem] font-extrabold text-primary">
+              <h2 className="flex items-baseline gap-1.5 font-display text-[1.3rem] font-bold text-primary">
                 Notifications
                 <span className="text-[13px] font-medium text-muted-foreground">
                   · {unread} non lue{unread > 1 ? "s" : ""}

@@ -30,7 +30,7 @@ export function Switch({
     >
       <span
         className={cn(
-          "pointer-events-none block size-5 rounded-full bg-white shadow transition-transform",
+          "pointer-events-none block size-5 rounded-full bg-card shadow transition-transform",
           checked ? "translate-x-[22px]" : "translate-x-0.5",
         )}
       />

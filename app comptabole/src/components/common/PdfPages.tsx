@@ -106,7 +106,7 @@ export function PdfPages({ dataUrl, titre, largeurMax = 1100 }: Props) {
                 }}
                 role="img"
                 aria-label={`${titre}, page ${i + 1} sur ${nbPages}`}
-                className="block max-w-full rounded-sm bg-white shadow-md"
+                className="block max-w-full rounded-sm bg-card shadow-md"
               />
             ))}
           </div>

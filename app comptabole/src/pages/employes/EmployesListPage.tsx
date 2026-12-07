@@ -109,10 +109,10 @@ const TEINTE_TYPE: Record<string, string> = {
   Comptable: "bg-muted text-primary",
   Assistant: "bg-border text-info",
   Stagiaire: "bg-success/10 text-success",
-  "Gestionnaire de paie": "bg-[#F3E8FF] text-[#7E22CE]",
+  "Gestionnaire de paie": "bg-warning/10 text-warning",
 };
 const PASTILLE_STATUT: Record<Statut, string> = {
-  actif: "border-[#A7F3D0] bg-success/10 text-success",
+  actif: "border-success/60 bg-success/10 text-success",
   en_attente: "border-warning/25 bg-ivoire text-warning",
   inactif: "border-border bg-muted text-muted-foreground",
 };

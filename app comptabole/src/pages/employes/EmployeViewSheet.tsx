@@ -133,7 +133,7 @@ export function EmployeViewSheet({
                       const nom = societes.find((x) => x.id === id)?.raisonSociale ?? id;
                       return (
                         <span key={id} className="inline-flex items-center gap-2 rounded-md border border-border bg-card py-1 pl-1.5 pr-2.5 text-[13px] font-medium text-foreground">
-                          <span className="grid size-[22px] place-items-center rounded-[4px] bg-secondary text-[10px] font-bold text-primary" aria-hidden="true">
+                          <span className="grid size-[22px] place-items-center rounded-md bg-secondary text-[10px] font-bold text-primary" aria-hidden="true">
                             {(nom.match(/^\d{1,3}/)?.[0] ?? nom.split(/\s+/).map((m) => m[0]).slice(0, 2).join("")).toUpperCase()}
                           </span>
                           {nom}

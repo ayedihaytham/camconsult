@@ -21,7 +21,7 @@ import { vueCabinet, type DashboardViewModel } from "@/lib/dashboard/dashboardDa
 import { useMediaQuery } from "@/hooks/use-media-query";
 
 /** Commandes segmentées : l'onglet actif est une pastille claire posée sur un rail légèrement teinté (plus de soulignement). */
-const DASHBOARD_TAB_TRIGGER_CLASS = "dashboard-tab relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] border-0 bg-transparent px-3.5 py-0 text-muted-foreground shadow-none transition-[background-color,color,box-shadow] duration-200 hover:bg-card/70 hover:text-primary motion-reduce:transition-none data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-[0_1px_0_hsl(var(--border)),0_6px_14px_-8px_hsl(var(--primary)/0.35)]";
+const DASHBOARD_TAB_TRIGGER_CLASS = "dashboard-tab relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border-0 bg-transparent px-3.5 py-0 text-muted-foreground shadow-none transition-[background-color,color,box-shadow] duration-200 hover:bg-card/70 hover:text-primary motion-reduce:transition-none data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-[0_1px_0_hsl(var(--border)),0_6px_14px_-8px_hsl(var(--primary)/0.35)]";
 
 interface DashboardTabsProps {
   data: DashboardViewModel;
@@ -74,7 +74,7 @@ export function DashboardTabs({ data, canUseMessaging, collectesLoading, collect
     </>
   );
   const navigation = (
-      <div ref={tabRailRef} data-tour="dashboard-tabs" className="dashboard-tab-rail w-max max-w-full overflow-x-auto rounded-[14px] bg-primary/[0.06] p-1">
+      <div ref={tabRailRef} data-tour="dashboard-tabs" className="dashboard-tab-rail w-max max-w-full overflow-x-auto rounded-2xl bg-primary/[0.06] p-1">
         <TabsList className="h-auto w-max min-w-full justify-start gap-1 rounded-none bg-transparent p-0 sm:min-w-0" aria-label="Sections du tableau de bord">
           <TabsTrigger value="overview" className={DASHBOARD_TAB_TRIGGER_CLASS}>{isClient ? "Vue d'ensemble" : tabLabel(<LayoutGrid aria-hidden="true" />, "Mon bureau")}</TabsTrigger>
           {isClient ? (

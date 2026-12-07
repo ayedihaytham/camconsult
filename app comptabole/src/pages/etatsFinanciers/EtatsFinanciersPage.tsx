@@ -214,7 +214,7 @@ export function EtatsFinanciersPage() {
         </OperationalMobileUtility>
         <OperationalContentHeader>
           <div className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
-            <h2 className="shrink-0 text-[10px] font-extrabold uppercase tracking-[0.11em] text-primary">
+            <h2 className="shrink-0 text-[10px] font-bold uppercase tracking-[0.11em] text-primary">
               Registre des sociétés
             </h2>
             <p className="min-w-0 truncate text-[11px] text-muted-foreground">

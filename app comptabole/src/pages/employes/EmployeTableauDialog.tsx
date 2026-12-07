@@ -380,7 +380,7 @@ export function EmployeTableauDialog({
                       const s = nomsSocietes.get(sid);
                       return (
                         <li key={sid} className="flex items-center gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5">
-                          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-ivoire text-[11.5px] font-extrabold text-muted-foreground" aria-hidden="true">{initials(s?.raisonSociale ?? "?")}</span>
+                          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-ivoire text-[11.5px] font-bold text-muted-foreground" aria-hidden="true">{initials(s?.raisonSociale ?? "?")}</span>
                           <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-primary">{s?.raisonSociale ?? sid}</span>
                           {s?.code && <span className="font-mono text-[12px] text-faint">{s.code}</span>}
                         </li>
@@ -393,7 +393,7 @@ export function EmployeTableauDialog({
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <h4 className={titreSection}><ShieldCheck className="size-4 text-muted-foreground" aria-hidden="true" />Permissions du compte</h4>
                   <span className="flex items-center gap-3 text-[13px] font-bold text-primary">
-                    <span className="h-1.5 w-28 overflow-hidden rounded-full bg-border" aria-hidden="true"><i className="block h-full bg-gradient-to-r from-primary to-accent" style={{ width: `${(accordees / PERMISSIONS.length) * 100}%` }} /></span>
+                    <span className="h-1.5 w-28 overflow-hidden rounded-full bg-border" aria-hidden="true"><i className="block h-full bg-primary" style={{ width: `${(accordees / PERMISSIONS.length) * 100}%` }} /></span>
                     {accordees} / {PERMISSIONS.length}
                   </span>
                 </div>
@@ -463,7 +463,7 @@ export function EmployeTableauDialog({
                     <li key={s.id} className="border-b border-secondary last:border-b-0">
                       <label className="flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-muted">
                         <Checkbox checked={assignees.includes(s.id)} onCheckedChange={() => setAssignees((a) => (a.includes(s.id) ? a.filter((x) => x !== s.id) : [...a, s.id]))} />
-                        <span className="grid size-7 shrink-0 place-items-center rounded-md bg-muted text-[11px] font-extrabold text-primary" aria-hidden="true">{initials(s.raisonSociale)}</span>
+                        <span className="grid size-7 shrink-0 place-items-center rounded-md bg-muted text-[11px] font-bold text-primary" aria-hidden="true">{initials(s.raisonSociale)}</span>
                         <span className="min-w-0 flex-1 truncate text-[14px] text-primary">{s.raisonSociale}</span>
                         <span className="font-mono text-[12px] text-faint">{s.code}</span>
                       </label>

@@ -591,7 +591,7 @@ export function StockMouvementFormSheet({
                     <div key={page.index} className={cn("space-y-1.5 rounded-md border p-2", undetected ? "border-warning/40 bg-warning/[0.06]" : "border-border")}>
                       {page.imageDataUrl ? (
                         <button type="button" onClick={() => setBatchPreview(page)} className="block w-full" title="Voir la page en grand">
-                          <img src={page.imageDataUrl} alt={`Page ${page.index + 1}`} className="h-36 w-full cursor-zoom-in rounded border border-border bg-white object-cover object-top transition-opacity hover:opacity-80" />
+                          <img src={page.imageDataUrl} alt={`Page ${page.index + 1}`} className="h-36 w-full cursor-zoom-in rounded border border-border bg-card object-cover object-top transition-opacity hover:opacity-80" />
                         </button>
                       ) : (
                         <div className="flex h-24 w-full items-center justify-center rounded border border-border bg-secondary/40">
@@ -658,7 +658,7 @@ export function StockMouvementFormSheet({
                   onglet === type ? "border-accent text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
-                <span aria-hidden="true" className={cn("grid size-[1.15rem] place-items-center rounded-full text-[0.65rem] font-extrabold", ok ? "bg-success text-white" : "bg-muted text-muted-foreground")}>{ok ? "✓" : "·"}</span>
+                <span aria-hidden="true" className={cn("grid size-[1.15rem] place-items-center rounded-full text-[0.65rem] font-bold", ok ? "bg-success text-success-foreground" : "bg-muted text-muted-foreground")}>{ok ? "✓" : "·"}</span>
                 {DOC_TYPE_LABELS[type]}
                 {ok && <span className="sr-only"> (complète)</span>}
               </button>
@@ -840,7 +840,7 @@ export function StockMouvementFormSheet({
             )}
             <span className={cn("flex items-center gap-2", ecartConnu && "rounded-full px-3 py-0.5 font-semibold", ecartConnu && (ecart !== 0 ? "bg-destructive/10" : "bg-success/10"))}>
               <span
-                className={cn("size-2 shrink-0 rounded-[2px]", ecartConnu && ecart !== 0 ? "bg-destructive" : "bg-muted-foreground/50")}
+                className={cn("size-2 shrink-0 rounded-sm", ecartConnu && ecart !== 0 ? "bg-destructive" : "bg-muted-foreground/50")}
                 aria-hidden="true"
               />
               {ecartConnu

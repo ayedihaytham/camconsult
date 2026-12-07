@@ -69,7 +69,7 @@ export function NotesLibresSection({
                     onSave(next);
                   });
                 }}
-                className="flex h-8 w-8 items-center justify-center self-start rounded-[5px] text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                className="flex h-8 w-8 items-center justify-center self-start rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                 title="Supprimer"
               >
                 <Trash2 className="h-3.5 w-3.5" />

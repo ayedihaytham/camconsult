@@ -29,13 +29,13 @@ export function PageKpiCards({ metrics, className }: { metrics: LedgerCompactMet
                 }
               : {})}
             className={cn(
-              "flex flex-col gap-1.5 rounded-[14px] border border-primary/10 bg-card px-3 py-2.5 sm:px-4 sm:py-3.5 shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)]",
+              "flex flex-col gap-1.5 rounded-2xl border border-primary/10 bg-card px-3 py-2.5 sm:px-4 sm:py-3.5 shadow-[0_1px_2px_hsl(var(--primary)/0.05),0_12px_32px_-18px_hsl(var(--primary)/0.18)]",
               interactif && "cursor-pointer transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               m.active && "ring-2 ring-accent",
             )}
           >
             <dt className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{m.label}</dt>
-            <dd className={cn("m-0 font-display text-[1.3rem] font-extrabold sm:text-[1.7rem] leading-none tracking-tight tabular-nums", TON[m.tone ?? "default"])}>
+            <dd className={cn("m-0 font-display text-[1.3rem] font-bold sm:text-[1.7rem] leading-none tracking-tight tabular-nums", TON[m.tone ?? "default"])}>
               {m.loading ? <><span className="sr-only">Chargement</span><SqueletteOr className="inline-block h-6 w-16" /></> : m.value}
             </dd>
           </div>

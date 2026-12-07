@@ -219,7 +219,7 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
   };
   const ouvrir = (row: RecapRow) => (
     <button type="button" onClick={() => onNavigate(row.onglet)} aria-label={`Ouvrir « ${label(row.onglet)} »`}
-      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 text-[12.5px] font-semibold text-primary transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-[12.5px] font-semibold text-primary transition-colors hover:border-accent hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       Ouvrir <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
     </button>
   );
@@ -235,7 +235,7 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
         </div>
         {actionEntete}
       </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-white px-4 py-2.5 text-[13px] tabular-nums text-foreground-soft" aria-label="Résumé des demandes">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-card px-4 py-2.5 text-[13px] tabular-nums text-foreground-soft" aria-label="Résumé des demandes">
         <span className="flex items-center gap-2"><Send className="size-4 text-muted-foreground" aria-hidden="true" /><strong className="font-bold text-primary">{aTransmettre}</strong> à transmettre</span>
         <span className="flex items-center gap-2"><span className="size-2 rounded-full bg-accent" aria-hidden="true" /><strong className="font-bold text-primary">{enAttente}</strong> en attente / à corriger</span>
         <span className="flex items-center gap-2"><Check className="size-4 text-success" aria-hidden="true" /><strong className="font-bold text-primary">{reponses}</strong> réponse{reponses === 1 ? "" : "s"} reçue{reponses === 1 ? "" : "s"}</span>
@@ -243,7 +243,7 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucun tableau à transmettre : un tableau apparaît ici dès qu'il contient au moins une ligne.</p>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-white">
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
           <div className="hidden lg:block">
             <table className="w-full table-fixed text-sm">
               <thead className="border-b border-border bg-muted text-[10.5px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
@@ -290,7 +290,7 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
         </div>
       )}
       <div className="grid items-start gap-5 xl:grid-cols-2">
-        <section className="rounded-xl border border-border bg-white p-5" aria-labelledby="recap-notes-title">
+        <section className="rounded-xl border border-border bg-card p-5" aria-labelledby="recap-notes-title">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 id="recap-notes-title" className="flex items-center gap-2 text-[17px] font-bold text-primary"><MessageSquareText className="size-[18px] text-accent-ink" aria-hidden="true" />Notes générales ({notesLibres.length})</h3>
           </div>
@@ -304,10 +304,10 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
             ))}
             {canMutate && (
               <form className="min-w-0 space-y-3" aria-label="Ajouter une note générale" onSubmit={(event) => { event.preventDefault(); void agir("note"); }}>
-                <Textarea value={newNote} disabled={busy !== null} className="min-h-24 resize-y rounded-xl border-border bg-white px-4 py-3 text-[13.5px] shadow-none" onChange={(event) => setNewNote(event.target.value)} placeholder="Ajouter une note générale interne…" aria-label="Nouvelle note générale" />
+                <Textarea value={newNote} disabled={busy !== null} className="min-h-24 resize-y rounded-xl border-border bg-card px-4 py-3 text-[13.5px] shadow-none" onChange={(event) => setNewNote(event.target.value)} placeholder="Ajouter une note générale interne…" aria-label="Nouvelle note générale" />
                 <div className="flex justify-end">
                   <button type="submit" disabled={busy !== null || !newNote.trim()} aria-busy={busy?.action === "note"}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-gradient-to-b from-accent to-accent px-5 text-[13.5px] font-bold text-primary transition-[filter] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4">
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-accent px-5 text-[13.5px] font-bold text-primary transition-[filter] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4">
                     {busy?.action === "note" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Plus aria-hidden="true" />}Ajouter
                   </button>
                 </div>
@@ -316,7 +316,7 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
           </div>
         </section>
 
-        <section className="space-y-3 rounded-xl border border-border bg-white p-5" aria-labelledby="recap-consigne-title">
+        <section className="space-y-3 rounded-xl border border-border bg-card p-5" aria-labelledby="recap-consigne-title">
           <h3 id="recap-consigne-title" className="text-[17px] font-bold text-primary">Instruction visible par le client</h3>
           {canMutate && onSaveConsigne ? (
             <form className="space-y-3" onSubmit={(event) => {
@@ -326,10 +326,10 @@ export function RecapTab({ collecte, canManageRecap, isClient = false, onNavigat
             }}>
               <Textarea value={consigne} disabled={consigneEnvoi} onChange={(event) => setConsigne(event.target.value)} aria-label="Consigne visible par le client"
                 placeholder="Consigne affichée côté client (ex. Merci de joindre le relevé Attijari complet)…"
-                className="min-h-24 resize-y rounded-xl border-border bg-white px-4 py-3 text-[13.5px] shadow-none" />
+                className="min-h-24 resize-y rounded-xl border-border bg-card px-4 py-3 text-[13.5px] shadow-none" />
               <div className="flex justify-end">
                 <button type="submit" disabled={consigneEnvoi || consigne.trim() === (collecte.consigne ?? "")}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-5 text-[13.5px] font-bold text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-5 text-[13.5px] font-bold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
                   {consigneEnvoi && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Enregistrer la consigne
                 </button>
               </div>

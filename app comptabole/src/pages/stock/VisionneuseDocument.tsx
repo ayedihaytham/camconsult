@@ -64,12 +64,12 @@ export function VisionneuseDocument({ dataUrl, titre, className, onAgrandir }: {
           onPointerMove={deplacement}
           onPointerUp={() => { glisse.current = null; }}
           onPointerCancel={() => { glisse.current = null; }}
-          className={cn("overflow-auto rounded border border-border bg-white", zoom > 1 && "cursor-grab active:cursor-grabbing", className ?? "h-[70vh]")}
+          className={cn("overflow-auto rounded border border-border bg-card", zoom > 1 && "cursor-grab active:cursor-grabbing", className ?? "h-[70vh]")}
         >
           <img src={dataUrl} alt={titre} draggable={false} style={{ width: `${zoom * 100}%`, maxWidth: "none" }} className="block select-none" />
         </div>
       ) : (
-        <iframe title={titre} src={dataUrl} className={cn("w-full rounded border border-border bg-white", className ?? "h-[70vh]")} />
+        <iframe title={titre} src={dataUrl} className={cn("w-full rounded border border-border bg-card", className ?? "h-[70vh]")} />
       )}
       {estImage && zoom > 1 && <p className="text-[11px] text-muted-foreground">Faites glisser le document pour le déplacer.</p>}
     </div>

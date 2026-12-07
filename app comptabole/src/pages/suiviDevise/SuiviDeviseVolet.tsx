@@ -57,7 +57,7 @@ export function SuiviDeviseVolet({ fiches, selectionId, onSelection, onOuvrir, o
                 onDoubleClick={() => onOuvrir(f.id)}
                 className={cn("grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-border/70 px-4 py-2.5 text-left transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", actif && "bg-accent/15 shadow-[inset_3px_0_0_hsl(var(--accent))]")}
               >
-                <span aria-hidden="true" className="relative grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary/90 to-primary text-[0.78rem] font-bold text-primary-foreground shadow-sm">
+                <span aria-hidden="true" className="relative grid size-10 place-items-center rounded-xl bg-primary/90 text-[0.78rem] font-bold text-primary-foreground shadow-sm">
                   {initials(f.client)}
                   {du && <i className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-card bg-warning" />}
                 </span>
@@ -82,7 +82,7 @@ export function SuiviDeviseVolet({ fiches, selectionId, onSelection, onOuvrir, o
         })}
       </ul>
 
-      <aside className="hidden bg-gradient-to-b from-muted/50 to-card p-5 lg:block" aria-label="Fiche du client">
+      <aside className="hidden bg-muted/50 p-5 lg:block" aria-label="Fiche du client">
         {choisie ? (
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-3.5">

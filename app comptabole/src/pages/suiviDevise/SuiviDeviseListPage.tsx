@@ -154,7 +154,7 @@ export function SuiviDeviseListPage() {
         >
           <header className="flex items-center gap-2 border-b border-primary/10 px-4 py-2.5">
             <Boxes className="size-4 text-primary" aria-hidden="true" />
-            <h2 className="text-[10px] font-extrabold uppercase tracking-[0.11em] text-primary">Clients de la gestion de stock</h2>
+            <h2 className="text-[10px] font-bold uppercase tracking-[0.11em] text-primary">Clients de la gestion de stock</h2>
             <span className="text-[11px] text-muted-foreground">sans fiche — leurs ventes sont reprises automatiquement</span>
           </header>
           <ul className="divide-y divide-accent/20">
@@ -186,7 +186,7 @@ export function SuiviDeviseListPage() {
 
       <div className="mt-3 overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/80 px-3 py-2">
-          <label className="flex h-10 min-w-[14rem] flex-1 items-center gap-2 rounded-[10px] border border-border bg-muted/40 px-3 focus-within:ring-2 focus-within:ring-ring">
+          <label className="flex h-10 min-w-[14rem] flex-1 items-center gap-2 rounded-xl border border-border bg-muted/40 px-3 focus-within:ring-2 focus-within:ring-ring">
             <span className="sr-only">Rechercher une fiche</span>
             <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <input
@@ -203,14 +203,14 @@ export function SuiviDeviseListPage() {
               {visibles.length} fiche{visibles.length === 1 ? "" : "s"} visible{visibles.length === 1 ? "" : "s"}
             </span>
           )}
-          <div role="group" aria-label="Présentation des fiches" className="hidden rounded-[10px] bg-muted p-[3px] lg:inline-flex">
+          <div role="group" aria-label="Présentation des fiches" className="hidden rounded-xl bg-muted p-[3px] lg:inline-flex">
             {([["volet", "Liste et volet"], ["tableau", "Tableau"]] as const).map(([valeur, libelle]) => (
               <button
                 key={valeur}
                 type="button"
                 aria-pressed={vue === valeur}
                 onClick={() => changerVue(valeur)}
-                className={cn("h-8 rounded-[7px] px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", vue === valeur && "bg-card font-semibold text-primary shadow-sm")}
+                className={cn("h-8 rounded-lg px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", vue === valeur && "bg-card font-semibold text-primary shadow-sm")}
               >
                 {libelle}
               </button>
@@ -319,7 +319,7 @@ export function SuiviDeviseListPage() {
                           e.stopPropagation();
                           setToDelete(f);
                         }}
-                        className="flex h-[26px] w-[26px] items-center justify-center rounded-[5px] text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                        className="flex h-[26px] w-[26px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                         title="Supprimer"
                         aria-label={`Supprimer la fiche ${f.client}`}
                       >

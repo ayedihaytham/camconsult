@@ -378,7 +378,7 @@ function TdrfExercice({
         <div className="border-t border-border px-[18px] py-2.5">
           <p className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
             Détermination de l'impôt
-            <span className="rounded-[4px] bg-muted px-1.5 py-0.5 text-[0.62rem] font-semibold normal-case tracking-normal text-muted-foreground">
+            <span className="rounded-md bg-muted px-1.5 py-0.5 text-[0.62rem] font-semibold normal-case tracking-normal text-muted-foreground">
               CA généré depuis la balance — à vérifier
             </span>
           </p>
@@ -655,7 +655,7 @@ function LigneRow({
       <td className="w-[80px] py-1 text-right">
         <button
           onClick={() => onRemove(ligne.id)}
-          className="flex h-[26px] w-[26px] items-center justify-center rounded-[5px] text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+          className="flex h-[26px] w-[26px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
           title="Supprimer"
         >
           <Trash2 className="h-3.5 w-3.5" />

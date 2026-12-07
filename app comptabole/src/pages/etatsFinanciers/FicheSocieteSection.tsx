@@ -138,7 +138,7 @@ export function FicheSocieteSection({
                     associes,
                   });
                 }}
-                className="flex h-8 w-8 items-center justify-center self-start rounded-[5px] text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                className="flex h-8 w-8 items-center justify-center self-start rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                 title="Supprimer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -230,7 +230,7 @@ export function FicheSocieteSection({
                           associes: next,
                         });
                       }}
-                      className="flex h-7 w-7 items-center justify-center rounded-[5px] text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                      className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

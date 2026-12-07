@@ -1156,8 +1156,9 @@ export function EmployesListPage() {
         open={accesOpen}
         onOpenChange={setAccesOpen}
         employe={accesTarget}
-        onSave={(id, societesAssignees, permissions) => {
-          setEmployeAcces(id, societesAssignees, permissions);
+        onSave={async (id, societesAssignees, permissions) => {
+          // Attendu : en cas d'échec, rien n'est journalisé et le volet reste ouvert.
+          await setEmployeAcces(id, societesAssignees, permissions);
           const e = rows.find((entry) => entry.id === id);
           if (e)
             logJournal(

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -58,6 +58,14 @@ export function BandeExercice({
   const synthese = syntheseParMois(collectes ?? [], annee, maintenant);
   // Variante « pilules » : année parcourue avec les flèches (les mois et leurs repères suivent).
   const [anneePilule, setAnneePilule] = useState(annee);
+  // Sur petit écran la rangée des mois défile : elle s'ouvre sur le mois en cours (sans faire défiler la page).
+  const rangeeMois = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const rangee = rangeeMois.current;
+    const courant = rangee?.querySelector<HTMLElement>('[aria-current="date"]');
+    if (!rangee || !courant || rangee.scrollWidth <= rangee.clientWidth) return;
+    rangee.scrollLeft = courant.offsetLeft - (rangee.clientWidth - courant.offsetWidth) / 2;
+  }, [variante, anneePilule]);
 
   useEffect(() => {
     let annule = false;
@@ -86,7 +94,7 @@ export function BandeExercice({
       anneePilule < annee || (anneePilule === annee && i < moisCourant) ? "passe" : anneePilule === annee && i === moisCourant ? "courant" : "avenir";
     return (
       <div className="bande-pilules no-print">
-        <div className="bande-pilule bande-pilule--mois" role="group" aria-label={`Exercice ${anneePilule}`}>
+        <div ref={rangeeMois} className="bande-pilule bande-pilule--mois" role="group" aria-label={`Exercice ${anneePilule}`}>
           <span className="bande-pilule__annee">
             <CalendarDays className="size-4" aria-hidden="true" />
             {anneePilule}

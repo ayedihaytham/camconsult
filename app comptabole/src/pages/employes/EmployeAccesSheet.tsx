@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ShieldCheck } from "lucide-react";
+import { Loader2, ShieldCheck } from "lucide-react";
 import {
   Sheet,
   SheetBody,
@@ -41,11 +41,12 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   employe: Employe | null;
+  /** Enregistre ; le volet ne se ferme qu'une fois l'enregistrement réussi (en cas d'échec, les choix sont conservés). */
   onSave: (
     employeId: string,
     societesAssignees: string[],
     permissions: EmployePermissions,
-  ) => void;
+  ) => void | Promise<void>;
 }
 
 export function EmployeAccesSheet({ open, onOpenChange, employe, onSave }: Props) {
@@ -54,13 +55,31 @@ export function EmployeAccesSheet({ open, onOpenChange, employe, onSave }: Props
   const [perms, setPerms] = useState<EmployePermissions>(
     defaultPermissions("Assistant"),
   );
+  const [enregistrement, setEnregistrement] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
 
   useEffect(() => {
     if (open && employe) {
       setAssigned(employe.societesAssignees);
       setPerms(employe.permissions ?? defaultPermissions(employe.type));
+      setErreur(null);
     }
   }, [open, employe]);
+
+  async function enregistrer() {
+    if (!employe || enregistrement) return;
+    setEnregistrement(true);
+    setErreur(null);
+    try {
+      await onSave(employe.id, assigned, perms);
+      toast.success("Accès mis à jour");
+      onOpenChange(false);
+    } catch (err) {
+      setErreur(err instanceof Error && err.message ? err.message : "Les accès n'ont pas pu être enregistrés. Réessayez.");
+    } finally {
+      setEnregistrement(false);
+    }
+  }
 
   function toggle(id: string) {
     setAssigned((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]));
@@ -69,11 +88,11 @@ export function EmployeAccesSheet({ open, onOpenChange, employe, onSave }: Props
   const grantedCount = PERMISSION_ORDER.filter((k) => perms[k]).length;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="equipe-fenetre sm:max-w-sm">
+    <Sheet open={open} onOpenChange={(o) => !enregistrement && onOpenChange(o)}>
+      <SheetContent side="right" className="sm:max-w-md" aria-busy={enregistrement}>
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-accent" />
+            <ShieldCheck className="size-5 text-muted-foreground" aria-hidden="true" />
             Gestion des accès
           </SheetTitle>
           <SheetDescription>
@@ -86,10 +105,10 @@ export function EmployeAccesSheet({ open, onOpenChange, employe, onSave }: Props
         <SheetBody className="space-y-6">
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 Permissions
-              </h4>
-              <span className="text-xs text-muted-foreground">
+              </h3>
+              <span className="text-xs font-medium tabular-nums text-foreground-soft">
                 {grantedCount} / {PERMISSION_ORDER.length} accordées
               </span>
             </div>
@@ -97,10 +116,11 @@ export function EmployeAccesSheet({ open, onOpenChange, employe, onSave }: Props
               {PERMISSION_ORDER.map((key) => (
                 <label
                   key={key}
-                  className="flex cursor-pointer items-start gap-3 rounded-md p-2 hover:bg-secondary"
+                  className="flex cursor-pointer items-start gap-3 rounded-md p-2 transition-colors duration-rapide hover:bg-muted has-[:disabled]:cursor-not-allowed"
                 >
                   <Checkbox
                     className="mt-0.5"
+                    disabled={enregistrement}
                     checked={perms[key]}
                     onCheckedChange={(c) =>
                       setPerms((prev) => ({ ...prev, [key]: Boolean(c) }))
@@ -120,8 +140,9 @@ export function EmployeAccesSheet({ open, onOpenChange, employe, onSave }: Props
             {employe && (
               <button
                 type="button"
+                disabled={enregistrement}
                 onClick={() => setPerms(defaultPermissions(employe.type))}
-                className="mt-2 text-xs font-bold uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
+                className="mt-2 rounded px-2 text-[12.5px] font-medium text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               >
                 Réinitialiser selon le rôle « {employe.type} »
               </button>
@@ -132,14 +153,14 @@ export function EmployeAccesSheet({ open, onOpenChange, employe, onSave }: Props
 
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 Sociétés accessibles
-              </h4>
-              <span className="text-xs text-muted-foreground">
+              </h3>
+              <span className="text-xs font-medium tabular-nums text-foreground-soft">
                 {assigned.length} / {societes.length}
               </span>
             </div>
-            <div className="space-y-1 rounded-md border border-border p-2">
+            <div className="max-h-[22rem] space-y-0.5 overflow-y-auto rounded-lg border border-border p-1.5">
               {societes.length === 0 && (
                 <p className="px-2 py-1.5 text-sm text-muted-foreground">
                   Aucune société enregistrée.
@@ -148,9 +169,10 @@ export function EmployeAccesSheet({ open, onOpenChange, employe, onSave }: Props
               {societes.map((s) => (
                 <label
                   key={s.id}
-                  className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-secondary"
+                  className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors duration-rapide hover:bg-muted"
                 >
                   <Checkbox
+                    disabled={enregistrement}
                     checked={assigned.includes(s.id)}
                     onCheckedChange={() => toggle(s.id)}
                   />
@@ -166,19 +188,18 @@ export function EmployeAccesSheet({ open, onOpenChange, employe, onSave }: Props
           </section>
         </SheetBody>
 
-        <SheetFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <SheetFooter className="flex-wrap">
+          {erreur && (
+            <p role="alert" className="w-full rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive sm:order-first">
+              {erreur}
+            </p>
+          )}
+          <Button variant="outline" disabled={enregistrement} onClick={() => onOpenChange(false)}>
             Annuler
           </Button>
-          <Button
-            variant="ledger"
-            onClick={() => {
-              if (employe) onSave(employe.id, assigned, perms);
-              toast.success("Accès mis à jour");
-              onOpenChange(false);
-            }}
-          >
-            Enregistrer les accès
+          <Button variant="ledger" className="gap-2" disabled={enregistrement || !employe} onClick={enregistrer}>
+            {enregistrement && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+            {enregistrement ? "Enregistrement…" : "Enregistrer les accès"}
           </Button>
         </SheetFooter>
       </SheetContent>

@@ -170,15 +170,6 @@
 .equipe-carte__ouvrir svg { width: 15px; height: 15px; }
 .equipe-carte__ouvrir:hover { background: hsl(var(--muted)); }
 
-/* Équipe : fenêtres plus compactes (contenu à 88 %, la fenêtre garde sa position). */
-.equipe-fenetre > * { zoom: .88; }
-
-/* ===================== Fenêtres Équipe et fiche société : téléphone ===================== */
-@media (max-width: 639px) {
-  .equipe-fenetre > * { zoom: 1; }
-  .equipe-fenetre { max-height: 100dvh !important; }
-}
-
 /* ===================== Sociétés — PETIT ÉCRAN UNIQUEMENT (< 1024 px), maquette mobile =====================
    Tout est dans la media query : chargées après Tailwind, ces règles écraseraient sinon « lg:hidden » sur grand écran. */
 @media (max-width: 1023px) {

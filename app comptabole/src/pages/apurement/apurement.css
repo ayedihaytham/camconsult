@@ -112,12 +112,14 @@
   letter-spacing: 0;
 }
 .apurement-dialog .apurement-dialog-title {
+  font-family: var(--font-display);
   font-size: 24px;
-  font-weight: 700;
-  color: hsl(var(--primary-foreground));
+  font-weight: 600;
+  color: hsl(var(--foreground));
 }
 .apurement-page .apurement-declaration-title {
-  color: hsl(var(--primary-foreground));
+  font-family: var(--font-display);
+  color: hsl(var(--foreground));
   font-size: 18px;
 }
 @media (min-width: 1280px) {
@@ -158,8 +160,7 @@
   box-shadow: none;
 }
 .apurement-dialog > button:last-child {
-  color: hsl(var(--primary-foreground));
-  opacity: 0.85;
+  color: hsl(var(--muted-foreground));
 }
 .apurement-form-grid {
   display: grid;

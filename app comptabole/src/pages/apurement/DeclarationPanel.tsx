@@ -232,11 +232,11 @@ export function DeclarationPanel({
       </div>
       {selected && (
         <div className="apurement-declaration-detail space-y-5 overflow-hidden rounded-xl border bg-card p-5 sm:p-6">
-          <h3 className="apurement-declaration-title -mx-5 -mt-5 flex items-center gap-3 bg-primary px-5 py-5 text-lg font-semibold text-primary-foreground sm:-mx-6 sm:-mt-6 sm:px-6">
+          <h3 className="apurement-declaration-title -mx-5 -mt-5 flex items-center gap-3 border-b border-border bg-muted px-5 py-4 font-display text-lg font-semibold text-foreground sm:-mx-6 sm:-mt-6 sm:px-6">
             {selected.statut === "valide" ? (
-              <LockKeyhole className="size-5 shrink-0" />
+              <LockKeyhole className="size-5 shrink-0 text-success" aria-hidden="true" />
             ) : (
-              <FileText className="size-5 shrink-0" />
+              <FileText className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             )}
             Version {selected.version} ·{" "}
             {selected.statut === "valide"

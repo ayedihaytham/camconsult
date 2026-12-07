@@ -13,7 +13,8 @@ export const MODULES = [
   { cle: "taches", libelle: "Mes tâches", chemins: ["/taches"], api: ["/api/taches"] },
   { cle: "messagerie", libelle: "Messagerie", chemins: ["/messagerie"], api: ["/api/messages", "/api/conversations"] },
   { cle: "societes", libelle: "Sociétés", chemins: ["/societes"], api: ["/api/societes"] },
-  { cle: "collectes", libelle: "Collectes de pièces", chemins: ["/collectes"], api: ["/api/collectes"] },
+  // « Ma souche » (compte société) fait partie des Collectes : elle n'utilise que leur API (/api/collectes/souche).
+  { cle: "collectes", libelle: "Collectes de pièces", chemins: ["/collectes", "/ma-souche"], api: ["/api/collectes"] },
   { cle: "structuration", libelle: "Structuration", chemins: ["/structuration"], api: ["/api/noeuds"] },
   { cle: "stock", libelle: "Stock", chemins: ["/stock"], api: ["/api/stock"] },
   { cle: "journal", libelle: "Journal", chemins: ["/journal"], api: ["/api/journal"] },
@@ -24,7 +25,7 @@ export const MODULES = [
   { cle: "conversions", libelle: "Conversions", chemins: ["/conversions"], api: ["/api/facturation/cabinet"] },
   { cle: "parametres", libelle: "Paramètres", chemins: ["/parametres"], api: ["/api/administrateurs"] },
   { cle: "bordereaux", libelle: "Bordereaux", chemins: ["/bordereaux"], api: ["/api/bordereaux"] },
-  { cle: "souche-cheques", libelle: "Souche de chèques", chemins: ["/souche-cheques", "/ma-souche"], api: ["/api/souche-cheques"] },
+  { cle: "souche-cheques", libelle: "Souche de chèques", chemins: ["/souche-cheques"], api: ["/api/souche-cheques"] },
   { cle: "fournisseurs", libelle: "Fournisseurs", chemins: ["/fournisseurs"], api: ["/api/fournisseurs"], dependants: ["stock"] },
   { cle: "banque", libelle: "Suivi bancaire", chemins: ["/banque"], api: ["/api/banque"], dependants: ["stock", "suivi-devise"] },
   // Modules pas encore validés pour la production.
@@ -38,7 +39,7 @@ export const MODULES = [
 ];
 
 /** Modules ouverts en production (validés en test) : c'est la valeur par défaut du fichier docker-compose de production. */
-export const MODULES_PRODUCTION = MODULES.slice(0, 17).map((m) => m.cle);
+export const MODULES_PRODUCTION = ["tableau-de-bord", "taches", "messagerie", "societes", "collectes", "structuration", "journal", "equipe", "conversions", "parametres"];
 
 /** « a,b,c » → Set des clés connues ; null = tous les modules (variable vide ou « * »). */
 export function lireModulesActifs(valeur) {

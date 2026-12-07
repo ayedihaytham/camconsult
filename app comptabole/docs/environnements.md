@@ -10,12 +10,13 @@
 
 ## Modules ouverts en production
 
-Tableau de bord, Mes tâches, Messagerie, Sociétés, Collectes de pièces, Structuration, Stock, Journal, Cours de change,
-Suivi client devise, Équipe, Conversions, Paramètres. La liste fait foi dans [`shared/modules.js`](../shared/modules.js)
+Cabinet : Tableau de bord, Mes tâches, Messagerie, Sociétés, Collectes de pièces, Structuration, Journal, Équipe, Conversions,
+Paramètres (Journal et Paramètres : admin seul). Compte société : Tableau de bord, Messagerie, Collectes de pièces,
+Structuration, Ma souche (rattachée au module Collectes). La liste fait foi dans [`shared/modules.js`](../shared/modules.js)
 (`MODULES_PRODUCTION`) ; l'environnement la surcharge avec la variable `MODULES_ACTIFS`.
 
-Un module fermé est masqué du menu, ses pages renvoient à l'accueil et son API répond 403. Fournisseurs, Suivi bancaire et
-État SWIFT n'ont pas de page en production mais leur API reste ouverte : le Stock et les Collectes s'en servent.
+Un module fermé est masqué du menu, ses pages renvoient à l'accueil et son API répond 403. L'État SWIFT n'a pas de page en
+production mais son API reste ouverte : les Collectes s'en servent.
 
 ## Règles pour le code
 

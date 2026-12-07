@@ -11,7 +11,8 @@ describe("configuration des modules du serveur", () => {
   it("production sans MODULES_ACTIFS : seuls les modules validés sont ouverts", async () => {
     const m = await charger({ NODE_ENV: "production" });
     expect(m.ENVIRONNEMENT).toBe("production");
-    expect(m.MODULES_ACTIFS.has("stock")).toBe(true);
+    expect(m.MODULES_ACTIFS.has("collectes")).toBe(true);
+    expect(m.MODULES_ACTIFS.has("stock")).toBe(false);
     expect(m.MODULES_ACTIFS.has("facturation")).toBe(false);
   });
   it("test avec « * » : tout est ouvert", async () => {

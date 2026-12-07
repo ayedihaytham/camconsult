@@ -25,7 +25,7 @@ export function CardField({
   const decrit = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   const controle = isValidElement<{ "aria-describedby"?: string; "aria-invalid"?: boolean }>(children)
     ? cloneElement(children, {
-        "aria-describedby": [children.props["aria-describedby"], decrit].filter(Boolean).join(" ") || undefined,
+        "aria-describedby": [...new Set([...(children.props["aria-describedby"] ?? "").split(" "), decrit ?? ""].filter(Boolean))].join(" ") || undefined,
         "aria-invalid": error ? true : children.props["aria-invalid"],
       })
     : children;

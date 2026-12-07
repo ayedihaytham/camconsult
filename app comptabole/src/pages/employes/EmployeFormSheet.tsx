@@ -351,7 +351,7 @@ function Field({
   const id = useId();
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block text-[14px] font-bold text-primary">
+      <label htmlFor={id} className="block text-[13px] font-medium text-foreground-soft">
         {label}
         {requis && <span aria-hidden="true"> *</span>}
       </label>

@@ -104,7 +104,8 @@ function Rubrique({ icone: Icone, titre, children }: { icone: typeof FileText; t
 function lierControle(controle: React.ReactNode, idErreur: string | undefined, requis: boolean): React.ReactNode {
   if (!isValidElement<{ "aria-describedby"?: string; "aria-invalid"?: boolean; "aria-required"?: boolean }>(controle)) return controle;
   return cloneElement(controle, {
-    "aria-describedby": [controle.props["aria-describedby"], idErreur].filter(Boolean).join(" ") || undefined,
+    // Sans doublon : certains champs référencent déjà leur message d'erreur.
+    "aria-describedby": [...new Set([...(controle.props["aria-describedby"] ?? "").split(" "), idErreur ?? ""].filter(Boolean))].join(" ") || undefined,
     "aria-invalid": idErreur ? true : controle.props["aria-invalid"],
     "aria-required": requis || controle.props["aria-required"] || undefined,
   });

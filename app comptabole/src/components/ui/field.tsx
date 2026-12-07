@@ -41,7 +41,7 @@ export function Field({
   const id = idImpose ?? enfant?.props.id ?? `champ-${auto}`;
   const idAide = hint ? `${id}-aide` : undefined;
   const idErreur = error ? `${id}-erreur` : undefined;
-  const decrit = [enfant?.props["aria-describedby"], idAide, idErreur].filter(Boolean).join(" ") || undefined;
+  const decrit = [...new Set([...(enfant?.props["aria-describedby"] ?? "").split(" "), idAide ?? "", idErreur ?? ""].filter(Boolean))].join(" ") || undefined;
 
   return (
     <div className={cn("min-w-0 space-y-1.5", className)}>

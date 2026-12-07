@@ -48,7 +48,8 @@
     /* Surface chaude neutre (ex-ivoire) : rangées de total, barres d'outils, encarts. */
     --ivoire: 80 18% 95%;
     --muted-foreground: 153 8% 36%;
-    --faint: 150 6% 58%;
+    /* Texte secondaire le plus léger : reste lisible (AA ≥ 4,5:1 sur blanc et sur --muted). */
+    --faint: 150 6% 42%;
     --accent: 70 78% 64%;
     --accent-foreground: 166 54% 13%;
     --accent-ink: 78 80% 26%;
@@ -94,7 +95,7 @@
     --muted: 220 16% 96%;
     --ivoire: 40 14% 96%;
     --muted-foreground: 216 9% 38%;
-    --faint: 216 8% 60%;
+    --faint: 216 8% 44%;
     --accent: 229 76% 56%;
     --accent-foreground: 0 0% 100%;
     --accent-ink: 229 64% 47%;
@@ -131,7 +132,7 @@
     --muted: 20 16% 96%;
     --ivoire: 36 40% 95%;
     --muted-foreground: 345 7% 38%;
-    --faint: 345 5% 60%;
+    --faint: 345 5% 44%;
     --accent: 38 72% 58%;
     --accent-foreground: 349 56% 16%;
     --accent-ink: 34 72% 31%;
@@ -167,8 +168,8 @@
     --secondary-foreground: 0 0% 10%;
     --muted: 216 33% 96%;
     --ivoire: 43 60% 96%;
-    --muted-foreground: 217 11% 45%;
-    --faint: 215 16% 65%;
+    --muted-foreground: 217 12% 38%;
+    --faint: 215 14% 44%;
     --accent: 38 79% 58%;
     --accent-foreground: 213 73% 16%;
     --accent-ink: 38 60% 36%;

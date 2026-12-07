@@ -160,7 +160,7 @@ export function EmployeFormSheet({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="equipe-fenetre flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] max-w-[720px] flex-col gap-0 overflow-hidden p-0 max-sm:bottom-0 max-sm:top-auto max-sm:max-h-[94dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none"
+        className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] max-w-[720px] flex-col gap-0 overflow-hidden p-0 max-sm:bottom-0 max-sm:top-auto max-sm:max-h-[94dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none"
         onEscapeKeyDown={(e) => isSubmitting && e.preventDefault()}
       >
         <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-border px-6 py-4 pr-14 text-left">

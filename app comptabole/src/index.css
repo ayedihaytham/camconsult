@@ -903,9 +903,10 @@
   }
 }
 
+/* « both » : l'état de départ s'applique pendant le délai, mais sans animation (désactivée, onglet en arrière-plan),
+   le formulaire reste visible — jamais d'opacité 0 en style de base. */
 .login-rise {
-  opacity: 0;
-  animation: login-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation: login-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: var(--login-delay, 0s);
 }
 

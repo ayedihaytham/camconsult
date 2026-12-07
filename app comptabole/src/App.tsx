@@ -242,7 +242,7 @@ function DataBoundary({ children }: { children: React.ReactNode }) {
       toast.error("Impossible de charger les données du cabinet.");
     });
     // Signal temps réel (messages/notifications) — voir src/lib/liveEvents.ts.
-    // Le sondage 20s existant (Topbar) reste en filet de sécurité.
+    // Le sondage 20s de la cloche (NotificationBell) reste en filet de sécurité.
     const stopLiveEvents = startLiveEvents({
       onMessage: () => void refreshMessages(),
       onNotification: () => void refreshNotifications(),

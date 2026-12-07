@@ -102,7 +102,7 @@ export function startLiveEvents(handlers: LiveEventHandlers): () => void {
   document.addEventListener("visibilitychange", onVisible);
 
   // Filet de sécurité pour les messages (les notifications ont déjà leur
-  // propre sondage 20s dans Topbar.tsx) — au cas où la connexion SSE serait
+  // propre sondage 20s dans NotificationBell.tsx) — au cas où la connexion SSE serait
   // silencieusement morte sans que le navigateur ne le signale.
   const fallbackInterval = setInterval(() => {
     if (document.visibilityState === "visible") handlers.onMessage?.();

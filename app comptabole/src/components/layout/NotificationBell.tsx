@@ -76,17 +76,10 @@ export function NotificationBell() {
   }
 
   useEffect(() => {
-    // Poll en continu (même onglet en arrière-plan, où le navigateur ralentit
-    // à ~1×/min) + rafraîchissement immédiat au retour sur l'onglet.
+    // Sondage continu (même onglet en arrière-plan, où le navigateur ralentit à ~1×/min). Le retour sur l'onglet est déjà
+    // rattrapé par src/lib/liveEvents.ts : pas de second rafraîchissement ici.
     const id = setInterval(refresh, 20_000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
+    return () => clearInterval(id);
   }, [refresh]);
 
   // Seuls les types cochés dans les préférences d'alerte sont affichés et comptés.

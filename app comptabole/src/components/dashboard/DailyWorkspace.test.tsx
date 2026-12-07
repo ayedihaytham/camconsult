@@ -116,11 +116,7 @@ describe("Daily Workspace UI contract", () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Mon bureau" }), { button: 0, ctrlKey: false });
     expect(container.querySelectorAll(".dashboard-resume")).toHaveLength(1);
   });
-  it("provides all internal tour targets using the existing versioned registry", () => {
-    const { container } = render(<MemoryRouter><div data-tour="page-workspace"><DashboardHeader salutation="Bonjour" dateLabel="Mercredi" data={data} now={NOW} loading={false} role="collaborateur" canAddSociete canUseMessaging /><DashboardTabs {...base} /></div></MemoryRouter>);
-    const tour = getPageTour("/", session("collaborateur"));
-    expect(tour?.version).toBe(3);
-    tour?.steps.forEach((step) => { expect(typeof step.target).toBe("string"); expect(container.querySelector(`[data-tour="${step.target}"]`)).toBeTruthy(); });
+  it("keeps the company-employee dashboard tour (the cabinet home has its own)", () => {
     expect(getPageTour("/", session("societe_employe"))?.version).toBe(1);
   });
   it("keeps empty bureau states distinct and completed work available", () => {

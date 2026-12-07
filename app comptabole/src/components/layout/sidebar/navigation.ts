@@ -3,6 +3,7 @@ import {
   BarChart3,
   BookText,
   Boxes,
+  BriefcaseBusiness,
   Building2,
   Calculator,
   CircleDollarSign,
@@ -83,7 +84,8 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Clients",
     items: [
-      { label: "Sociétés", description: "Dossiers clients, contacts et accès", to: "/societes", icon: Building2, hideForSocieteEmploye: true },
+      { label: "Dossiers clients", description: "Un espace par client : état, collectes et modules", to: "/dossiers", icon: BriefcaseBusiness, hideForSocieteEmploye: true },
+      { label: "Sociétés", description: "Fiches, contacts et accès", to: "/societes", icon: Building2, hideForSocieteEmploye: true },
       { label: "Collectes de pièces", description: "Pièces demandées, transmises, validées", to: "/collectes", icon: ClipboardList, badgeKey: "collectes" },
       { label: "Structuration", description: "Classement des dossiers et fichiers", to: "/structuration", icon: FolderTree },
       {

@@ -1,6 +1,3 @@
-import { virementDepuisLigne } from "@/lib/collecte/grandLivre";
-import { virementDejaPresent } from "@/lib/swiftDoublons";
-import { useEtatSwift } from "@/store/etatSwift";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, ArrowLeft, TriangleAlert, Building2, CalendarDays, CircleAlert, Clock3, ClipboardList, Columns3, FileSpreadsheet, FileText, LayoutList, X } from "lucide-react";
@@ -34,9 +31,9 @@ import {
   type CollecteLens,
 } from "@/lib/collecte/collectionList";
 import type { Collecte, CollecteStatut } from "@/types";
-import { lignesEnregistrables } from "@/lib/collecte/grandLivre";
 import { TAB_BY_KEY } from "@/lib/collecte/tabs";
 import { CollecteFormDrawer } from "./CollecteFormDrawer";
+import { useCreerCollecte } from "./useCreerCollecte";
 import { CollectesClientPage } from "./CollectesClientPage";
 import { CollectesPipeline } from "./CollectesPipeline";
 import { CollectesSocietes, tableauxRecus } from "./CollectesSocietes";
@@ -82,8 +79,7 @@ export function CollectesListPage() {
   }, [toutes, societeVueId, moisChoisi?.annee, moisChoisi?.mois]);
   const loading = useCollectes((s) => s.loadingList);
   const fetchList = useCollectes((s) => s.fetchList);
-  const create = useCollectes((s) => s.create);
-  const saveLignes = useCollectes((s) => s.saveLignes);
+  const creerCollecte = useCreerCollecte();
   const remove = useCollectes((s) => s.remove);
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -706,27 +702,7 @@ export function CollectesListPage() {
 
       {canCreate && (petitEcran ? <BoutonNouvelleCollecte onClick={() => setCreateOpen(true)} /> : <OperationalFab label="Nouvelle collecte" onClick={() => setCreateOpen(true)} />)}
       {canCreate && <CollecteFormDrawer open={createOpen} onOpenChange={setCreateOpen} defaultSocieteId={societeNouvelle ?? societeVueId ?? undefined} onCreate={async (data, prerempli) => {
-        const collecte = await create(data);
-        // Grand-livre importé à la création : chaque tableau détecté est rempli et enregistré avant d'ouvrir la collecte.
-        const echecs: string[] = [];
-        for (const [onglet, lignes] of Object.entries(prerempli ?? {})) {
-          try {
-            if (TAB_BY_KEY[onglet]?.module) {
-              // Virements SWIFT : créés dans le module (brouillons à vérifier par le cabinet avant envoi à la société), sauf ceux qui y sont déjà.
-              await useEtatSwift.getState().fetch(collecte.societeId);
-              for (const l of lignes) {
-                // Le module garde les virements déjà créés (et ceux qu'on vient d'ajouter) : on les relit à chaque écriture.
-                if (virementDejaPresent(l, useEtatSwift.getState().virements)) continue;
-                await useEtatSwift.getState().create(collecte.societeId, virementDepuisLigne(l));
-              }
-              continue;
-            }
-            await saveLignes(collecte.id, onglet, lignesEnregistrables(onglet, [], lignes));
-          } catch {
-            echecs.push(TAB_BY_KEY[onglet]?.label ?? onglet);
-          }
-        }
-        if (echecs.length > 0) toast.error(`Collecte créée, mais ces tableaux n'ont pas pu être pré-remplis : ${echecs.join(", ")}. Importez le grand-livre depuis Outils.`);
+        const collecte = await creerCollecte(data, prerempli);
         // La nouvelle collecte est chez le client : elle se retrouve dans les collectes actives, pas dans « À examiner ».
         vueChoisie.current = true;
         setVue("chez_client");

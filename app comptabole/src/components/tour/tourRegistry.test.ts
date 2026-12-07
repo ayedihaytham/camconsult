@@ -3,18 +3,16 @@ import { financialViewTour, getPageTour } from "./tourRegistry";
 import { session } from "@/lib/dashboard/dashboardFixtures.test-support";
 
 describe("guided tour route coverage", () => {
-  it("selects the Tasks tab walkthrough without changing bureau, other tabs or company tours", () => {
-    expect(getPageTour("/", session(), "?tab=tasks")?.id).toBe("dashboard-admin-tasks");
-    for (const tab of ["overview", "attention", "deadlines", "team", "activity"]) {
-      expect(getPageTour("/", session(), `?tab=${tab}`)?.id).toBe("dashboard-admin");
-      expect(getPageTour("/", session(), `?tab=${tab}`)?.version).toBe(3);
+  it("gives the cabinet the client-centred home tour and keeps the company-employee dashboard tour", () => {
+    for (const role of [undefined, "collaborateur"] as const) {
+      expect(getPageTour("/", role ? session(role) : session())?.id).toBe("accueil-cabinet");
     }
     expect(getPageTour("/", session("societe_employe"), "?tab=tasks")?.version).toBe(1);
-    expect(getPageTour("/", session("collaborateur"), "?tab=tasks")?.id).toBe("dashboard-tasks");
-    expect(getPageTour("/", session("collaborateur"))?.version).toBe(3);
+    expect(getPageTour("/dossiers", session())?.id).toBe("dossiers");
+    expect(getPageTour("/dossiers/s1/collectes", session())?.id).toBe("dossier-client");
   });
   it.each([
-    "/", "/societes", "/employes", "/taches", "/collectes", "/collectes/1",
+    "/", "/dossiers", "/dossiers/1", "/societes", "/employes", "/taches", "/collectes", "/collectes/1",
     "/stock", "/stock/1", "/etats-financiers", "/etats-financiers/1",
     "/etats-financiers/1/2", "/grille-affectat", "/bordereaux", "/honoraires",
     "/honoraires/1", "/souche-cheques", "/souche-cheques/1", "/suivi-devise",

@@ -636,7 +636,7 @@ const TOURS = {
 export function getPageTour(
   pathname: string,
   _session: Session | null,
-  search = "",
+  _search = "",
 ): Tour | null {
   if(pathname==="/apurement"||pathname.startsWith("/apurement/"))return _session?.poste==="societe_employe"?null:{id:"apurement",version:3,title:"Apurement des achats en suspension",steps:[
     {target:"apurement-identity",title:"Vérifier le dossier",body:"Le dossier regroupe uniquement les achats en suspension de TVA et leurs contrôles internes."},
@@ -647,55 +647,34 @@ export function getPageTour(
   ]};
   if (pathname === "/") {
     if (_session?.poste === "societe_employe") return TOURS.dashboard;
-    if (_session?.role === "admin") return new URLSearchParams(search).get("tab") === "tasks" ? {
-      id: "dashboard-admin-tasks", version: 1, title: "Tâches du cabinet",
-      steps: [
-        { target: "dashboard-tasks", title: "Le travail du cabinet", body: "Cette vue rassemble les tâches accessibles dans le périmètre affiché." },
-        { target: "dashboard-task-lens", title: "Suivre l’avancement", body: "La barre répartit les tâches terminées, en cours et à faire. La recherche porte sur le titre, la société et le collaborateur ; les avatars filtrent par collaborateur, et Colonnes ou Liste change l’affichage." },
-        { target: "dashboard-task-todo", title: "Tâches à commencer", body: "Les tâches à faire gardent leur société, leur collaborateur et leur statut. Commencer les passe en cours, si vos droits le permettent." },
-        { target: "dashboard-task-ongoing", title: "Travail en cours", body: "Retrouvez les tâches déjà commencées. Terminer les clôt, et un titre ouvre la page Tâches pour poursuivre." },
-        { target: "dashboard-task-completed", title: "Travail terminé", body: "Les tâches terminées restent consultables ; Rouvrir les remet en cours." },
-      ],
-    } : {
-      id: "dashboard-admin", version: 3, title: "Tableau de bord du cabinet",
-      steps: [
-        { target: "dashboard-summary", title: "Votre journée", body: "Le bloc marine situe la journée et l’exercice en cours, avec le décompte avant la clôture. Les modules s’ouvrent depuis le menu latéral et Aller à…, Ctrl K." },
-        { target: "dashboard-resume", title: "La priorité du jour", body: "Le dossier qui demande votre action en premier, avec son échéance, ses tableaux reçus et l’étape de la collecte. Ouvrir le dossier, ou relancer le client si vos droits le permettent." },
-        { target: "dashboard-tabs", title: "Choisir une vue", body: "Synthèse, Portefeuille clients et Échéancier se choisissent dans la bande attachée au bloc marine." },
-        { target: "dashboard-chemises", title: "Les quatre indicateurs", body: "Retards de transmission, pièces à examiner, rejets à reprendre et échanges clients. Chaque chemise indique la part des dossiers concernés et mène à la liste correspondante." },
-        { target: "dashboard-portefeuille", title: "Le portefeuille clients", body: "Les dossiers sont rangés en trois colonnes : en retard de transmission, en révision, à jour. Chaque carte indique les collectes ouvertes, le retard et l’étape où elles se trouvent ; un clic ouvre le détail du dossier." },
-        { target: "dashboard-triage", title: "Le registre de révision", body: "Les travaux à traiter, groupés en retards, pièces à examiner et rejets. Choisir un jour de l’échéancier filtre cette liste." },
-        { target: "dashboard-deadline-strip", title: "L’échéancier de la semaine", body: "Sept jours à partir d’aujourd’hui, avec un point par collecte (terracotta si elle est en retard). Un jour sélectionné liste ses échéances et filtre le registre." },
-      ],
-    };
-    if (new URLSearchParams(search).get("tab") === "tasks") return {
-      id: "dashboard-tasks", version: 1, title: "Tâches du tableau de bord",
-      steps: [
-        { target: "dashboard-tasks", title: "Le travail accessible", body: "Cette vue conserve les tâches accessibles à votre compte. Les tâches n’ont pas de date limite." },
-        { target: "dashboard-task-lens", title: "Ouvertes ou terminées", body: "Changez de vue pour consulter le travail ouvert ou terminé. Les compteurs représentent tout le périmètre chargé." },
-        { target: "dashboard-task-resume", title: "Reprendre une tâche", body: "Le dossier présente une tâche réellement en cours, dans l’ordre existant. Reprendre ouvre la page Tâches." },
-        { target: "dashboard-task-ongoing", title: "Travail en cours", body: "Ce registre regroupe les tâches déjà commencées, leur société, leur collaborateur et leur statut." },
-        { target: "dashboard-task-todo", title: "Tâches à commencer", body: "Les tâches à faire restent distinctes du travail en cours, sans priorité ni échéance inventée." },
-        { target: "dashboard-task-completed", title: "Travail terminé", body: "Le même registre présente les tâches terminées lorsque cette vue est sélectionnée." },
-        { target: "dashboard-task-open", title: "Ouvrir le travail", body: "Chaque ligne ouvre la page Tâches. Les tâches de société conservent leur indication de lecture seule au cabinet." },
-      ],
-    };
     return {
-      id: "dashboard", version: 3, title: "Mon bureau",
+      id: "accueil-cabinet", version: 1, title: "Accueil du cabinet",
       steps: [
-        { target: "page-workspace", title: "Votre tableau de bord", body: "Votre bureau rassemble le travail accessible à votre compte. Aucune action n’est effectuée pendant la visite." },
-        { target: "dashboard-summary", title: "Repérer l’essentiel", body: "Le bandeau situe votre journée de travail. Retrouvez les destinations autorisées dans Actions rapides et les vues du bureau." },
-        { target: "dashboard-tabs", title: "Choisir une vue", body: "Mon bureau présente les aperçus du quotidien. Les autres onglets ouvrent les listes complètes accessibles à votre compte." },
-        { target: "dashboard-resume", title: "Reprendre le travail", body: "Ce dossier met en avant une tâche réellement en cours. Reprendre ouvre la page Tâches pour la poursuivre." },
-        { target: "dashboard-transmissions", title: "Préparer les transmissions", body: "Ce registre présente les collectes du jour sélectionné et les prochaines transmissions. Les tâches n’ont pas de date limite." },
-        { target: "dashboard-deadline-strip", title: "Choisir une date", body: "Le repère Aujourd’hui situe la journée. Sélectionnez une date du rail pour consulter ses collectes, sans modifier leurs échéances." },
-        { target: "dashboard-attention", title: "Repérer les éléments à traiter", body: "Les retards, corrections et éléments à examiner sont distingués dans ce suivi. Tout voir ouvre la liste complète." },
-        { target: "dashboard-tasks", title: "Avancer sur les tâches", body: "Retrouvez le travail en cours et les tâches à commencer, séparés des échéances de collecte." },
-        { target: "dashboard-attention-lens", title: "Consulter les éléments à traiter", body: "Cette vue regroupe corrections, échéances dépassées et communication. Les vues disponibles suivent vos droits." },
-        { target: "dashboard-quick-actions", title: "Accéder aux modules", body: "Actions rapides ouvre les destinations autorisées. La visite ne crée, n’envoie et ne modifie aucun élément." },
+        { target: "accueil-chiffres", title: "L'état du cabinet", body: "Dossiers en retard, collectes à valider, à corriger et en cours chez les clients, pour toutes les sociétés de votre périmètre." },
+        { target: "accueil-file", title: "Ce qui attend le cabinet", body: "Les collectes en retard, transmises ou à corriger, tous dossiers confondus, la plus urgente d'abord. Chaque ligne ouvre la collecte dans le dossier du client." },
+        { target: "accueil-taches", title: "Les tâches", body: "Les tâches ouvertes qui vous sont assignées. Les tâches n'ont pas de date limite." },
+        { target: "accueil-portefeuille", title: "Le portefeuille", body: "Une ligne par client avec son état et sa prochaine échéance. Ouvrez un dossier pour retrouver ses collectes, sa banque, ses états financiers et ses autres modules." },
       ],
     };
   }
+  if (pathname === "/dossiers") return {
+    id: "dossiers", version: 1, title: "Dossiers clients",
+    steps: [
+      { target: "accueil-portefeuille", title: "Tous les dossiers", body: "Chaque client, son état et ce qui l'attend, le plus urgent d'abord. Filtrez par état ou cherchez un client." },
+      { target: "dossiers-etats", title: "Filtrer par état", body: "En retard, action requise, en suivi ou à jour : l'état découle des collectes et des tâches du dossier." },
+      { target: "dossiers-recherche", title: "Retrouver un client", body: "La recherche porte sur la raison sociale et le code. Un clic sur une ligne ouvre le dossier." },
+    ],
+  };
+  if (/^\/dossiers\/[^/]+\/collectes\/[^/]+$/.test(pathname)) return TOURS.collecteWorkspace;
+  if (/^\/dossiers\/[^/]+\/collectes\/[^/]+$/.test(pathname)) return TOURS.collecteWorkspace;
+  if (/^\/dossiers\/[^/]+/.test(pathname)) return {
+    id: "dossier-client", version: 1, title: "Dossier client",
+    steps: [
+      { target: "dossier-liste", title: "Changer de dossier", body: "La liste des clients reste à portée : passer d'un client à l'autre garde la section ouverte." },
+      { target: "dossier-identite", title: "Le client", body: "Son état, son code, ses identifiants fiscaux et ses coordonnées." },
+      { target: "dossier-sections", title: "Les espaces du dossier", body: "Collectes, banque, états financiers et les autres modules de ce client. Seuls ceux que vos droits ouvrent apparaissent." },
+    ],
+  };
   if (pathname === "/societes") return TOURS.societes;
   if (pathname === "/employes") return TOURS.employes;
   if (pathname === "/taches") return TOURS.taches;

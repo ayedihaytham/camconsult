@@ -13,7 +13,8 @@ export const MODULES_PAR_SOCIETE = [
   "/etat-swift",
 ] as const;
 
-const ROUTE_SOCIETE = /^(\/(?:apurement|stock|fournisseurs|banque|etats-financiers|honoraires|souche-cheques|suivi-devise|etat-swift))(?=\/|$)(?:\/([^/]+))?/;
+// /dossiers/:societeId : espace d'un dossier client (ses sections reprennent les modules ci-dessus).
+const ROUTE_SOCIETE = /^(\/(?:dossiers|apurement|stock|fournisseurs|banque|etats-financiers|honoraires|souche-cheques|suivi-devise|etat-swift))(?=\/|$)(?:\/([^/]+))?/;
 
 /** Société portée par l'adresse courante (ex. /stock/abc -> abc), sinon null. */
 export function societeIdFromPath(pathname: string): string | null {
@@ -25,6 +26,11 @@ export function societeIdFromPath(pathname: string): string | null {
 export function cheminPourSociete(pathname: string, societeId: string | null): string | null {
   const m = ROUTE_SOCIETE.exec(pathname);
   if (!m) return null;
+  if (m[1] === "/dossiers") {
+    // Même section pour l'autre dossier, sans l'identifiant d'un enregistrement qui appartient au dossier quitté.
+    const section = m[2] ? pathname.slice(m[0].length).split("/")[1] : undefined;
+    return societeId ? `/dossiers/${societeId}${section ? `/${section}` : ""}` : "/dossiers";
+  }
   return societeId ? `${m[1]}/${societeId}` : m[1];
 }
 

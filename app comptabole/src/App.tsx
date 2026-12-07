@@ -59,6 +59,10 @@ const CollectesListPage = lazy(() =>
     default: m.CollectesListPage,
   })),
 );
+const EspaceDossier = lazy(() => import("@/pages/dossiers/EspaceDossier").then((m) => ({ default: m.EspaceDossier })));
+const VueDossier = lazy(() => import("@/pages/dossiers/VueDossier").then((m) => ({ default: m.VueDossier })));
+const SectionCollectes = lazy(() => import("@/pages/dossiers/SectionCollectes").then((m) => ({ default: m.SectionCollectes })));
+const DossiersPage = lazy(() => import("@/pages/dossiers/PortefeuilleDossiers").then((m) => ({ default: m.DossiersPage })));
 const CollecteEditorPage = lazy(() =>
   import("@/pages/collectes/CollecteEditorPage").then((m) => ({
     default: m.CollecteEditorPage,
@@ -476,6 +480,32 @@ export default function App() {
                     </Suspense>
                   }
                 />
+              </Route>
+              {/* Dossiers clients : un espace par client ; ses sections reprennent les modules « par société » avec leurs gardes. */}
+              <Route path="/dossiers" element={<Suspense fallback={<PageFallback />}><DossiersPage /></Suspense>} />
+              <Route path="/dossiers/:societeId" element={<Suspense fallback={<PageFallback />}><EspaceDossier /></Suspense>}>
+                <Route index element={<Suspense fallback={<PageFallback />}><VueDossier /></Suspense>} />
+                <Route path="collectes" element={<Suspense fallback={<PageFallback />}><SectionCollectes /></Suspense>} />
+                <Route path="collectes/:id" element={<Suspense fallback={<PageFallback />}><CollecteEditorPage /></Suspense>} />
+                <Route path="etat-swift" element={<Suspense fallback={<PageFallback />}><EtatSwiftSocietePage /></Suspense>} />
+                <Route element={<RequireEquipe />}>
+                  <Route path="stock" element={<Suspense fallback={<PageFallback />}><StockSocietePage /></Suspense>} />
+                  <Route path="etats-financiers" element={<Suspense fallback={<PageFallback />}><BalancesListPage /></Suspense>} />
+                  <Route path="etats-financiers/:balanceId" element={<Suspense fallback={<PageFallback />}><BalanceEditorPage /></Suspense>} />
+                  <Route path="suivi-devise" element={<Suspense fallback={<PageFallback />}><SuiviDeviseListPage /></Suspense>} />
+                  <Route path="suivi-devise/:suiviId" element={<Suspense fallback={<PageFallback />}><SuiviDeviseEditorPage /></Suspense>} />
+                  <Route path="apurement" element={<Suspense fallback={<PageFallback />}><ApurementPage /></Suspense>} />
+                </Route>
+                <Route element={<RequireSuiviFournisseur />}>
+                  <Route path="fournisseurs" element={<Suspense fallback={<PageFallback />}><FournisseursSocietePage /></Suspense>} />
+                  <Route path="banque" element={<Suspense fallback={<PageFallback />}><BanqueSocietePage /></Suspense>} />
+                </Route>
+                <Route element={<RequireEtatClient />}>
+                  <Route path="honoraires" element={<Suspense fallback={<PageFallback />}><HonorairesSocietePage /></Suspense>} />
+                </Route>
+                <Route element={<RequireAdmin />}>
+                  <Route path="souche-cheques" element={<Suspense fallback={<PageFallback />}><SoucheChequesSocietePage /></Suspense>} />
+                </Route>
               </Route>
               <Route
                 path="/collectes"

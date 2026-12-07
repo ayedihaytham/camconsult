@@ -10,6 +10,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { vueCabinet } from "@/lib/dashboard/dashboardData";
 import { toTitleCase } from "@/lib/utils";
 import { useAuth } from "@/store/auth";
+import { AccueilCabinet } from "@/pages/accueil/AccueilCabinet";
 
 function greeting(date: Date) {
   const hour = date.getHours();
@@ -18,7 +19,13 @@ function greeting(date: Date) {
   return "Bonsoir";
 }
 
+/** Accueil : organisé autour des dossiers clients pour le cabinet ; l'espace d'un employé de société garde son tableau dédié. */
 export function DashboardPage() {
+  const { poste } = usePermissions();
+  return poste === "societe_employe" ? <TableauSociete /> : <AccueilCabinet />;
+}
+
+function TableauSociete() {
   const sessionName = toTitleCase(useAuth((state) => state.session?.nom ?? ""));
   const firstName = sessionName.split(" ")[0] || "";
   const { isAdmin, can, lectureSeule } = usePermissions();

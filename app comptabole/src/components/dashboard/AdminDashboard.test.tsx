@@ -6,8 +6,7 @@ import { AdminOverviewTab } from "./tabs/AdminOverviewTab";
 import { TasksTab } from "./tabs/TasksTab";
 import { DashboardTabs } from "./DashboardTabs";
 import { buildDashboardData } from "@/lib/dashboard/dashboardData";
-import { collection, dashboardInput, NOW, session, task } from "@/lib/dashboard/dashboardFixtures.test-support";
-import { getPageTour } from "@/components/tour/tourRegistry";
+import { collection, dashboardInput, NOW, task } from "@/lib/dashboard/dashboardFixtures.test-support";
 vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: () => false }));
 
 afterEach(cleanup);
@@ -65,13 +64,6 @@ describe("Admin Dashboard briefing", () => {
     fireEvent.click(screen.getByRole("button", { name: "Liste" }));
     expect(container.querySelectorAll(".atk-row")).toHaveLength(7);
     expect(screen.getByText("Travail task-6")).toBeTruthy();
-  });
-
-  it("uses a separate admin walkthrough that describes the new briefing", () => {
-    const { container } = render(<MemoryRouter><DashboardTabs {...props} /></MemoryRouter>);
-    const tour = getPageTour("/", session());
-    expect(tour?.id).toBe("dashboard-admin");
-    tour?.steps.filter((step) => !["dashboard-summary", "dashboard-resume"].includes(String(step.target))).forEach((step) => expect(container.querySelector(`[data-tour="${String(step.target)}"]`)).toBeTruthy());
   });
 
   it("defaults the week to today and lists the chosen day's deadlines", () => {

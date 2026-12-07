@@ -5,7 +5,6 @@ import { MemoryRouter } from "react-router-dom";
 import { TasksTab } from "./tabs/TasksTab";
 import { buildDashboardData } from "@/lib/dashboard/dashboardData";
 import { dashboardInput, task, employee } from "@/lib/dashboard/dashboardFixtures.test-support";
-import { getPageTour } from "@/components/tour/tourRegistry";
 
 afterEach(cleanup);
 function mount(input = dashboardInput()) {
@@ -47,12 +46,5 @@ describe("Dashboard Tâches workspace", () => {
     expect(within(other).getByText("Travail other")).toBeTruthy();
     expect(within(other).getByText("Tâche de société (lecture seule au cabinet)")).toBeTruthy();
     expect(container.querySelector('[data-tour="dashboard-task-resume"]')?.textContent).toContain("Travail own");
-  });
-  it("offers the Tasks walkthrough only on its tab and exposes all open-work targets", () => {
-    const { container } = mount();
-    const tour = getPageTour("/", null, "?tab=tasks");
-    expect(tour?.id).toBe("dashboard-tasks");
-    expect(getPageTour("/", null)?.version).toBe(3);
-    tour?.steps.filter((step) => step.target !== "dashboard-task-completed").forEach((step) => expect(container.querySelector(`[data-tour="${step.target}"]`)).toBeTruthy());
   });
 });

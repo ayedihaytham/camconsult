@@ -14,8 +14,8 @@ function Harness() {
   return <>
     <TourHelpButton />
     <button onClick={(event) => start(event.currentTarget)}>Relancer</button>
-    <div data-tour="page-workspace">Tableau de bord</div>
-    <div data-tour="dashboard-summary">Bandeau du bureau</div>
+    <div data-tour="accueil-chiffres">Chiffres du cabinet</div>
+    <div data-tour="accueil-file">File à traiter</div>
   </>;
 }
 
@@ -33,12 +33,12 @@ describe("guided tour lifecycle", () => {
     expect(await screen.findByText("Découvrir cette page")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Lancer la visite" }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
-    expect(screen.getByText("Votre tableau de bord")).toBeTruthy();
+    expect(screen.getByText("L'état du cabinet")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Suivant" }));
-    await waitFor(() => expect(screen.getByText("Repérer l’essentiel")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Ce qui attend le cabinet")).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "Terminer" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(localStorage.getItem("camconsult:visite-guidee:tour-test:dashboard:v3")).toBe("done");
+    expect(localStorage.getItem("camconsult:visite-guidee:tour-test:accueil-cabinet:v1")).toBe("done");
     expect(screen.queryByText("Découvrir cette page")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Relancer" }));
     expect(await screen.findByRole("dialog")).toBeTruthy();

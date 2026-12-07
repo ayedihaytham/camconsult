@@ -36,6 +36,13 @@ describe("adresses par société", () => {
     expect(cheminPourSociete("/honoraires/abc", null)).toBe("/honoraires");
   });
 
+  it("dossier client : garde la section ouverte, pas l'enregistrement d'un autre client", () => {
+    expect(societeIdFromPath("/dossiers/abc/collectes/c1")).toBe("abc");
+    expect(cheminPourSociete("/dossiers/abc", "def")).toBe("/dossiers/def");
+    expect(cheminPourSociete("/dossiers/abc/collectes/c1", "def")).toBe("/dossiers/def/collectes");
+    expect(cheminPourSociete("/dossiers/abc/etats-financiers/b9", null)).toBe("/dossiers");
+  });
+
   it("ne déplace pas hors d'un module par société", () => {
     expect(cheminPourSociete("/", "def")).toBeNull();
     expect(cheminPourSociete("/collectes", "def")).toBeNull();

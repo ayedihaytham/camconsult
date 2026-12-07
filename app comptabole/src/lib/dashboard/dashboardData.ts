@@ -235,7 +235,8 @@ function parseDateOnly(value: string): Date {
   return new Date(year, month - 1, day);
 }
 
-function daysBetween(date: string, now: Date): number {
+/** Jours entre aujourd'hui et une date (négatif = passée). */
+export function daysBetween(date: string, now: Date): number {
   return Math.round((startOfDay(parseDateOnly(date)).getTime() - startOfDay(now).getTime()) / DAY_MS);
 }
 

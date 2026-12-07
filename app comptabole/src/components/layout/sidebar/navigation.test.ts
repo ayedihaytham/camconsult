@@ -40,6 +40,7 @@ describe("sidebar navigation policy", () => {
       "/",
       "/taches",
       "/messagerie",
+      "/dossiers",
       "/societes",
       "/collectes",
       "/structuration",
@@ -78,6 +79,7 @@ describe("sidebar navigation policy", () => {
       "/",
       "/taches",
       "/messagerie",
+      "/dossiers",
       "/societes",
       "/collectes",
       "/structuration",
@@ -107,6 +109,7 @@ describe("sidebar navigation policy", () => {
     expect(routes).toEqual([
       "/",
       "/taches",
+      "/dossiers",
       "/societes",
       "/collectes",
       "/structuration",

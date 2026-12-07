@@ -1,4 +1,6 @@
 import { lireTamponClasseur, messageImport } from "@/lib/fichierImport";
+import { lireFichierPdf, nombreDeCaracteres } from "@/lib/pdfToTables";
+import { lirePdfParOcr } from "@/lib/ocrPdf";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Upload } from "lucide-react";
@@ -16,6 +18,8 @@ import { suggestAffectatFromCompte } from "@/lib/etatsFinanciers/pcgClassement";
 import {
   parseBalanceAmount,
   parseBalanceRows,
+  comptesSeulement,
+  tableauDeBalancePdf,
   type AmountField,
   type BalanceImportRow,
 } from "@/lib/etatsFinanciers/importBalance";
@@ -39,6 +43,7 @@ export function ImportBalanceDialog({ open, onOpenChange, balanceId, societeId }
   const [rows, setRows] = useState<BalanceImportRow[] | null>(null);
   const [fileName, setFileName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [lecture, setLecture] = useState("");
   // Index des lignes dont l'AFFECTAT vient d'être deviné (classe du compte),
   // pas d'un import précédent confirmé par un comptable — à relire avant
   // de valider, marqué visuellement distinct des codes déjà « appris ».
@@ -51,17 +56,34 @@ export function ImportBalanceDialog({ open, onOpenChange, balanceId, societeId }
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    const estPdf = /\.pdf$/i.test(file.name);
     try {
-      const buf = await lireTamponClasseur(file);
-      const XLSX = await import("xlsx");
-      const wb = XLSX.read(buf, { type: "array" });
-      const sheet = wb.Sheets[wb.SheetNames[0]];
-      const raw = XLSX.utils.sheet_to_json(sheet, {
-        header: 1,
-        raw: true,
-        defval: "",
-      }) as unknown[][];
+      let raw: unknown[][];
+      if (estPdf) {
+        // Lu dans le navigateur : le PDF n'est jamais envoyé au serveur. Un PDF scanné (sans texte) passe par la reconnaissance de caractères.
+        setLecture("Lecture du PDF…");
+        let pages = await lireFichierPdf(file);
+        if (nombreDeCaracteres(pages) === 0) {
+          pages = await lirePdfParOcr(file, { onProgression: ({ page, pages: total }) => setLecture(`Reconnaissance de caractères : page ${page} sur ${total}…`) });
+          if (nombreDeCaracteres(pages) === 0) {
+            toast.error("Aucun texte reconnu sur ce scan : image trop floue, trop sombre ou de travers.");
+            return;
+          }
+        }
+        raw = tableauDeBalancePdf(pages);
+      } else {
+        const buf = await lireTamponClasseur(file);
+        const XLSX = await import("xlsx");
+        const wb = XLSX.read(buf, { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        raw = XLSX.utils.sheet_to_json(sheet, {
+          header: 1,
+          raw: true,
+          defval: "",
+        }) as unknown[][];
+      }
       const parsed = parseBalanceRows(raw);
+      if (estPdf) parsed.rows = comptesSeulement(parsed.rows);
       if (!parsed.headerFound || parsed.rows.length === 0) {
         toast.error("Aucune ligne reconnue — vérifiez qu'une colonne « Compte » existe.");
         return;
@@ -97,7 +119,9 @@ export function ImportBalanceDialog({ open, onOpenChange, balanceId, societeId }
       setScoped(nextScoped);
       setFileName(file.name);
     } catch (err) {
-      toast.error(messageImport(err, "Fichier illisible — export Excel (.xlsx) ou CSV attendu."));
+      toast.error(messageImport(err, estPdf ? "PDF illisible — essayez l'export Excel de la balance." : "Fichier illisible — export Excel (.xlsx, .xls) ou CSV attendu."));
+    } finally {
+      setLecture("");
     }
   }
 
@@ -229,14 +253,19 @@ export function ImportBalanceDialog({ open, onOpenChange, balanceId, societeId }
         {!rows ? (
           <label className="flex flex-col items-center gap-3 rounded-sm border border-dashed border-input px-4 py-12 text-center transition-colors hover:border-accent/50 hover:bg-secondary/40">
             <Upload className="h-6 w-6 text-muted-foreground" />
-            <p className="text-sm text-foreground">
-              Cliquez pour choisir un fichier{" "}
-              <span className="font-semibold underline underline-offset-2">.xlsx / .csv</span>
+            <p className="text-sm text-foreground" aria-live="polite">
+              {lecture || (
+                <>
+                  Cliquez pour choisir un fichier{" "}
+                  <span className="font-semibold underline underline-offset-2">.xlsx / .xls / .csv / .pdf</span>
+                </>
+              )}
             </p>
             <input
               ref={fileRef}
               type="file"
-              accept=".xlsx,.xls,.csv"
+              accept=".xlsx,.xls,.csv,.pdf,application/pdf"
+              disabled={Boolean(lecture)}
               className="hidden"
               onChange={handleFile}
             />

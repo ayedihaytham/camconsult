@@ -1,5 +1,7 @@
 import type { BalanceLigneInput } from "@/store/balances";
 
+import { reconstruireTableau, type PdfTextItem } from "@/lib/pdfToTables";
+
 export type AmountField = "debit" | "credit";
 
 export interface BalanceImportRow extends BalanceLigneInput {
@@ -94,7 +96,7 @@ export function parseBalanceRows(raw: unknown[][]): {
   let headerIndex = -1;
   let columns: Partial<Record<keyof BalanceLigneInput | "solde", number>> = {};
 
-  for (let i = 0; i < Math.min(raw.length, 10); i++) {
+  for (let i = 0; i < Math.min(raw.length, 25); i++) {
     const next: typeof columns = {};
     (raw[i] ?? []).forEach((cell, j) => {
       const key = HEADER_KEYS[normalizeHeader(String(cell ?? ""))];
@@ -153,3 +155,19 @@ export function parseBalanceRows(raw: unknown[][]): {
 
   return { headerFound: true, rows };
 }
+
+/** Décalage vertical entre deux pages (points) : bien plus grand que la hauteur d'une page, pour que les pages se suivent sans se mêler. */
+const DECALAGE_PAGE = 100_000;
+
+/**
+ * Balance exportée en PDF → lignes de cellules, comme une feuille Excel. Toutes les pages sont mises bout à bout avant de repérer les
+ * colonnes : elles gardent la même position d'une page à l'autre, même sur une page sans en-tête. Les en-têtes répétés, sous-totaux et
+ * pieds de page restent dans le tableau : `comptesSeulement` les écarte après lecture.
+ */
+export function tableauDeBalancePdf(pages: PdfTextItem[][]): string[][] {
+  const items = pages.flatMap((page, i) => page.map((it) => ({ ...it, y: it.y - i * DECALAGE_PAGE })));
+  return reconstruireTableau(items, { nombres: false }) as string[][];
+}
+
+/** Lignes dont le compte est un numéro (un PDF répète l'en-tête et ajoute « Total classe 1 », « Page 2 »…). */
+export const comptesSeulement = (rows: BalanceImportRow[]) => rows.filter((r) => /^\d/.test(r.compte));

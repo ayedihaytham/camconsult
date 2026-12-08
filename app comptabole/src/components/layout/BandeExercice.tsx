@@ -24,6 +24,7 @@ export function BandeExercice({
   integree = false,
   variante = "standard",
   societeId: societeImposee,
+  filSeul = false,
 }: {
   /** Posée en pied du bandeau marine d'une page (un seul bloc avec le tableau). */
   integree?: boolean;
@@ -31,6 +32,8 @@ export function BandeExercice({
   variante?: "standard" | "pilules";
   /** Société dont la bande compte les collectes (ex. la société ouverte dans Collectes) ; par défaut, la société active. */
   societeId?: string | null;
+  /** Hors Collectes de pièces : seulement le fil d'Ariane, sans mois ni circuit des collectes. */
+  filSeul?: boolean;
 }) {
   const navigate = useNavigate();
   const societe = useSocieteActive();
@@ -60,6 +63,7 @@ export function BandeExercice({
   const [anneePilule, setAnneePilule] = useState(annee);
 
   useEffect(() => {
+    if (filSeul) return;
     let annule = false;
     const charger = () => {
       api
@@ -76,7 +80,15 @@ export function BandeExercice({
       clearInterval(id);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [societeId]);
+  }, [societeId, filSeul]);
+
+  if (filSeul) {
+    return (
+      <div className="bande-exercice no-print">
+        <div className="bande-exercice__fil"><AppBreadcrumbs clair /></div>
+      </div>
+    );
+  }
 
   const compte = (statut: Collecte["statut"]) => (collectes ?? []).filter((c) => c.statut === statut).length;
 

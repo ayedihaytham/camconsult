@@ -512,6 +512,7 @@ export function CollectesListPage() {
       {petitEcran ? (societeVueId ? societeMobile : registreMobile) : (<>
       {societeVueId ? (
         <PageHeaderBar
+          exercice
           presentation="cartes"
           title={`Collectes de pièces — ${societeVue?.raisonSociale ?? socNom(societeVueId)}`}
           visibleTitle={societeVue?.raisonSociale ?? socNom(societeVueId)}
@@ -563,6 +564,7 @@ export function CollectesListPage() {
         />
       ) : (
         <PageHeaderBar
+          exercice
           presentation="cartes"
           title="Collectes de pièces"
           description="Suivi des pièces comptables et tableaux à collecter auprès de vos clients, dossier par dossier."

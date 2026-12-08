@@ -47,7 +47,7 @@ export function AppLayout() {
           <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[hsl(var(--sheet))] before:pointer-events-none before:absolute before:left-[30px] before:top-0 before:z-10 before:hidden before:h-[2px] before:w-[72px] before:bg-accent lg:rounded-tl-[22px] print:overflow-visible print:rounded-none">
           <div className="flex flex-1 flex-col overflow-y-auto bg-[hsl(var(--sheet))] print-full">
           {/* Dans la zone qui défile : même largeur utile que le bandeau et le tableau (la barre de défilement ne passe plus dessous), et reste en haut. */}
-          {!bandeauIntegre && pathname !== "/messagerie" && <BandeExercice />}
+          {!bandeauIntegre && pathname !== "/messagerie" && <BandeExercice filSeul={!pathname.startsWith("/collectes")} />}
           {/* flex-1 (flex-grow) plutôt que min-h-full (%) : une chaîne de
               flex-grow calée sur des tailles déjà définies ailleurs, jamais
               un pourcentage — plus fiable pour qu'une page courte remplisse

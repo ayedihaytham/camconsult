@@ -51,6 +51,7 @@ import {
 } from "@/components/ledger/OperationalLedgerLayout";
 import { SignatureLedgerBanner } from "@/components/ledger/SignatureLedgerBanner";
 import { GrilleAffectatPosteCombobox } from "./GrilleAffectatPosteCombobox";
+import "./etats-financiers.css";
 import { usePageTour } from "@/components/tour/TourProvider";
 import { useBalances } from "@/store/balances";
 import { POSTE_OPTIONS } from "@/lib/etatsFinanciers/postes";
@@ -365,11 +366,11 @@ export function GrilleAffectatPage() {
   );
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
+    <div className="ef-page ef-affectat entete-module flex min-w-0 flex-1 flex-col">
       <SignatureLedgerBanner
+        presentation="cartes"
         icon={GitBranch}
         variant="compact"
-        className="mb-0 sm:mb-2"
         eyebrow="Paramétrage cabinet · Référentiel global"
         title="Grille AFFECTAT"
         description="Référentiel global de reclassement du cabinet, appliqué aux sociétés autorisées."
@@ -377,14 +378,15 @@ export function GrilleAffectatPage() {
         contextLabel="Référentiel global du cabinet"
       />
 
-      <LedgerWorkSurface className="mt-1">
+      <LedgerWorkSurface>
         <div
           role="toolbar"
           aria-label="Recherche et filtres des codes AFFECTAT"
-          className="flex min-w-0 items-center gap-2 border-b border-border/80 px-3 py-1.5"
+          className="ef-barre flex min-w-0 items-center gap-2"
         >
           <div data-tour="affectat-search" className="min-w-0 flex-1">
             <LedgerSearchFilter
+              variante="cartes"
               value={search}
               onValueChange={(value) => {
                 setSearch(value);
@@ -661,7 +663,7 @@ export function GrilleAffectatPage() {
         open={Boolean(renaming)}
         onOpenChange={(o) => !o && setRenaming(null)}
       >
-        <DialogContent className="max-w-sm" aria-busy={renamingPending}>
+        <DialogContent className="ef-fenetre max-w-sm" aria-busy={renamingPending}>
           <DialogHeader>
             <DialogTitle>Renommer « {renaming?.code} »</DialogTitle>
             <DialogDescription>

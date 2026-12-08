@@ -1,17 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import {
-  Calculator,
-  ChevronDown,
-  Download,
-  FileText,
-  MoreHorizontal,
-  Plus,
-  Printer,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { Calculator, ChevronDown, Download, FileText, MoreHorizontal, Plus, Printer, Trash2, Upload, ListOrdered, Scale, Tag } from "lucide-react";
 import { LedgerTable } from "@/components/ledger/LedgerTable";
 import type { DataTableColumn } from "@/components/common/DataTable";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -31,7 +21,10 @@ import { BalanceLigneFormSheet } from "./BalanceLigneFormSheet";
 import { ImportBalanceDialog } from "./ImportBalanceDialog";
 import { exportToXlsx, type ExportColumn } from "@/lib/export";
 import { printTable, type PrintColumn } from "@/lib/print";
-import { FinancialIdentityHeader } from "@/components/ledger/FinancialIdentityHeader";
+import { PageHeaderBar } from "@/components/ledger/PageHeaderBar";
+import { AppBreadcrumbs } from "@/components/layout/AppBreadcrumbs";
+import { initiales } from "./initiales";
+import "./etats-financiers.css";
 
 const fmt = (n: number) =>
   n.toLocaleString("fr-FR", {
@@ -286,52 +279,37 @@ export function BalanceEditorPage() {
   ];
 
   return (
-    <div className="min-w-0">
-      <h1 className="sr-only">{balanceLabel}</h1>
-      <FinancialIdentityHeader
-          tourTarget="balance-identity"
-          eyebrow="Balance · Dossier financier"
-          title={current ? `Exercice ${current.exercice}` : "Balance"}
-          description={societe?.raisonSociale ?? "Dossier société"}
-          monogram={
-            societe?.raisonSociale
-              ?.trim()
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((part) => part[0]?.toUpperCase() ?? "")
-              .join("") || "S"
-          }
-          details={[
-            { label: "Code", value: societe?.code || "—" },
-            { label: "RNE", value: societe?.rne || "Non renseigné" },
-          ]}
-      />
-
-      <div className="mt-3 flex min-w-0 flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Balance comptable</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Une ligne par compte ; le code AFFECTAT sert à la synthèse du dossier.
-          </p>
-        </div>
-        <div data-tour="balance-actions" className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:items-center">
+    <div className="ef-page ef-balance entete-module min-w-0">
+      <PageHeaderBar
+        presentation="cartes"
+        tourTarget="balance-identity"
+        title={balanceLabel}
+        visibleTitle={current ? `Exercice ${current.exercice}` : "Balance"}
+        haut={<AppBreadcrumbs />}
+        avatar={initiales(societe?.raisonSociale)}
+        eyebrow="Balance · Dossier financier"
+        eyebrowSuite={`Code ${societe?.code || "—"} · RNE ${societe?.rne || "Non renseigné"}`}
+        description={societe?.raisonSociale ?? "Dossier société"}
+        exerciceSocieteId={societeId}
+        actions={
+        <div data-tour="balance-actions" className="ef-actions">
           <Button
-            variant="ledger"
+            variant="accent"
             size="sm"
             disabled={!current}
             onClick={() => openLine(null)}
-            className="col-span-2 sm:order-3"
+            className="order-3"
           >
             <Plus className="h-4 w-4" />
             Nouvelle ligne
           </Button>
-          <Button variant="outline" size="sm" disabled={!current} onClick={() => setImportOpen(true)} className="min-w-0 sm:order-1">
+          <Button variant="outline" size="sm" disabled={!current} onClick={() => setImportOpen(true)} className="order-1">
             <Upload className="h-4 w-4" />
             Importer une balance
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button data-tour="balance-tools" variant="outline" size="sm" disabled={!current || lignes.length === 0} className="sm:order-2">
+              <Button data-tour="balance-tools" variant="outline" size="sm" disabled={!current || lignes.length === 0} className="order-2">
                 Outils
                 <ChevronDown className="h-4 w-4" />
               </Button>
@@ -349,7 +327,8 @@ export function BalanceEditorPage() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-      </div>
+        }
+      />
 
       {grilleError && (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-l-2 border-destructive bg-destructive/5 px-3 py-2 text-xs">
@@ -368,49 +347,49 @@ export function BalanceEditorPage() {
       )}
 
       {current && !currentError && !loading && (
-        <dl data-tour="balance-indicators" className="mt-3 grid grid-cols-1 divide-y divide-border border-y border-border bg-muted/35 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          <div className="flex items-center justify-between gap-3 px-3 py-2.5">
-            <dt className="text-xs text-muted-foreground">
+        <dl data-tour="balance-indicators" className="ef-kpis">
+          <div className="ef-kpi">
+            <span className="ef-kpi__icone" aria-hidden="true"><Scale /></span>
+            <dt>
               Écart de balance
-              <span className="block text-[0.65rem]">Cible : 0</span>
+              <span className="block text-[0.7rem]">Cible : 0</span>
             </dt>
-            <dd
-              className={`font-mono text-sm font-semibold tabular-nums ${hasEcart ? "text-warning" : "text-foreground"}`}
-            >
+            <dd className={hasEcart ? "text-warning" : "text-primary"}>
               {fmt(ecartTotal)}
               {hasEcart && <span className="sr-only"> — écart à vérifier</span>}
             </dd>
           </div>
-          <div className="flex items-baseline justify-between gap-3 px-3 py-2.5">
-            <dt className="text-xs text-muted-foreground">Nombre de comptes</dt>
-            <dd className="font-mono text-sm font-semibold tabular-nums text-foreground">
-              {lignes.length}
-            </dd>
+          <div className="ef-kpi">
+            <span className="ef-kpi__icone" aria-hidden="true"><ListOrdered /></span>
+            <dt>Nombre de comptes</dt>
+            <dd className="text-primary">{lignes.length}</dd>
           </div>
-          <div className="flex items-baseline justify-between gap-3 px-3 py-2.5">
-            <dt className="text-xs text-muted-foreground">
-              Sans code AFFECTAT
-            </dt>
-            <dd
-              className={`font-mono text-sm font-semibold tabular-nums ${sansCode > 0 ? "text-warning" : "text-foreground"}`}
-            >
-              {sansCode}
-            </dd>
+          <div className="ef-kpi">
+            <span className="ef-kpi__icone" aria-hidden="true"><Tag /></span>
+            <dt>Sans code AFFECTAT</dt>
+            <dd className={sansCode > 0 ? "text-warning" : "text-primary"}>{sansCode}</dd>
           </div>
         </dl>
       )}
 
+      <section className="ef-carte-bloc">
+        <div className="ef-carte-bloc__tete">
+          <h2>Balance comptable</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Une ligne par compte ; le code AFFECTAT sert à la synthèse du dossier.
+          </p>
+        </div>
       {loading ? (
         <div
           aria-label="Chargement de la balance"
-          className="mt-3 space-y-2 border-y border-border py-3"
+          className="space-y-2 px-4 py-3"
         >
           {Array.from({ length: 8 }, (_, index) => (
             <Skeleton key={index} className="h-7 w-full" />
           ))}
         </div>
       ) : currentError ? (
-        <div className="mt-3 border-y border-border px-3 py-4">
+        <div className="px-3 py-4">
           <EmptyState
             icon={Calculator}
             title="Balance indisponible"
@@ -427,7 +406,7 @@ export function BalanceEditorPage() {
           />
         </div>
       ) : lignes.length === 0 ? (
-        <div className="mt-3 border-y border-border px-3 py-3">
+        <div className="px-3 py-3">
           <EmptyState
             icon={Calculator}
             title="Balance vide"
@@ -435,7 +414,7 @@ export function BalanceEditorPage() {
           />
         </div>
       ) : (
-        <div data-tour="balance-grid" className="mt-3 min-w-0 overflow-hidden border-y border-border bg-background">
+        <div data-tour="balance-grid" className="min-w-0 overflow-hidden bg-background">
           <LedgerTable
             columns={columns}
             data={lignes}
@@ -450,7 +429,9 @@ export function BalanceEditorPage() {
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-y border-border py-2.5">
+      </section>
+
+      <div className="ef-carte-bloc mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <p className="text-xs text-muted-foreground">
           La synthèse par code AFFECTAT est disponible dans l’espace du dossier.
         </p>

@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowUpRight, Calculator } from "lucide-react";
+import { ArrowUpRight, Building2, Calculator } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Label } from "@/components/ui/label";
 import {
@@ -20,25 +20,25 @@ import {
   OperationalMobileUtility,
 } from "@/components/ledger/OperationalLedgerLayout";
 import { SignatureLedgerBanner } from "@/components/ledger/SignatureLedgerBanner";
-import { StatusDot, type StatusTone } from "@/components/ledger/StatusDot";
 import { DataTable } from "@/components/data-table/DataTable";
 import { useDataTable } from "@/components/data-table/useDataTable";
 import { usePermissions } from "@/hooks/usePermissions";
 import { filterFinancialSocietes } from "@/lib/etatsFinanciers/societeSearch";
 import { useData, useSocietes } from "@/store/data";
 import type { Societe, Statut } from "@/types";
+import "../societes/societes-registre.css";
+import "./etats-financiers.css";
 
 const PAGE_SIZE = 5;
 
-const STATUS: Record<Statut, { label: string; tone: StatusTone }> = {
-  actif: { label: "Actif", tone: "success" },
-  en_attente: { label: "En attente", tone: "warning" },
-  inactif: { label: "Inactif", tone: "muted" },
+const STATUS: Record<Statut, { label: string }> = {
+  actif: { label: "Actif" },
+  en_attente: { label: "En attente" },
+  inactif: { label: "Inactif" },
 };
 
 function SocietyStatus({ statut }: { statut: Societe["statut"] }) {
-  const item = STATUS[statut];
-  return <StatusDot tone={item.tone} label={item.label} className="text-[11px] font-semibold text-foreground/80" />;
+  return <span className="reg-pastille" data-statut={statut}>{STATUS[statut].label}</span>;
 }
 
 function SocietyMonogram({ name }: { name: string }) {
@@ -59,7 +59,7 @@ const FINANCIAL_SOCIETY_COLUMNS: ColumnDef<Societe, unknown>[] = [
       cellClassName: "max-w-[360px]",
     },
     cell: ({ row }) => (
-      <span className="ledger-soft-name block truncate font-semibold text-foreground">
+      <span className="reg-nom">
         {row.original.raisonSociale}
       </span>
     ),
@@ -105,7 +105,7 @@ const FINANCIAL_SOCIETY_COLUMNS: ColumnDef<Societe, unknown>[] = [
       cellClassName: "text-right text-xs font-semibold text-primary",
     },
     cell: () => (
-      <span className="inline-flex min-h-9 items-center justify-end gap-1.5 underline-offset-4 group-hover:underline group-focus-visible:underline">
+      <span className="reg-ouvrir">
         Ouvrir <ArrowUpRight className="size-3.5" aria-hidden="true" />
       </span>
     ),
@@ -174,6 +174,7 @@ export function EtatsFinanciersPage() {
   );
   const searchControl = (placeholder: string) => (
     <LedgerSearchFilter
+      variante="cartes"
       value={search}
       onValueChange={(value) => {
         setSearch(value);
@@ -194,17 +195,18 @@ export function EtatsFinanciersPage() {
   );
 
   return (
-    <div className="flex min-w-0 flex-col">
+    <div className="ef-page ef-registre entete-module flex min-w-0 flex-col">
       <SignatureLedgerBanner
         icon={Calculator}
-        className="mb-0 sm:mb-2"
+        presentation="cartes"
+        className="max-lg:hidden"
         eyebrow="Comptabilité · Financial Ledger"
         title="États financiers"
         description="Classeurs comptables organisés par société et par exercice."
-        metrics={[{ label: "Sociétés accessibles", value: societes.length, loading: !hydrated }]}
+        metrics={[{ label: "Sociétés accessibles", value: societes.length, loading: !hydrated, icon: Building2 }]}
       />
 
-      <LedgerWorkSurface className="ledger-soft-rows">
+      <LedgerWorkSurface>
         <OperationalLedgerToolbar
           label="Recherche des sociétés financières"
           search={searchControl("Rechercher une société, un code ou un RNE")}
@@ -246,31 +248,27 @@ export function EtatsFinanciersPage() {
             emptyMessage="Aucune société correspondante"
             onRowClick={(row) => openSociete(row.original.id)}
             getRowAriaLabel={(row) => `Ouvrir le dossier financier de ${row.original.raisonSociale}`}
-            mobileRow={(row) => {
+              mobileRow={(row) => {
               const societe = row.original;
               return (
-                <button
-                  type="button"
-                  onClick={() => openSociete(societe.id)}
-                  className="group flex min-h-[68px] w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-secondary/45 active:bg-secondary/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                >
-                  <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center border border-border/70 bg-muted/40 font-mono text-xs font-semibold text-muted-foreground">
-                    <SocietyMonogram name={societe.raisonSociale} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-foreground">{societe.raisonSociale}</span>
-                    <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
-                      <span className="shrink-0 font-mono font-medium text-foreground/80">{societe.code || "—"}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="shrink-0">{societe.rne || "RNE non renseigné"}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="min-w-0 truncate">{societe.theme}</span>
+                <button type="button" onClick={() => openSociete(societe.id)} className="ef-carte">
+                  <span className="ef-carte__tete">
+                    <span aria-hidden="true" className="ef-carte__initiales">
+                      <SocietyMonogram name={societe.raisonSociale} />
                     </span>
-                  </span>
-                  <span className="flex w-[6.5rem] shrink-0 flex-col items-end gap-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="ef-carte__nom">{societe.raisonSociale}</span>
+                      <span className="ef-carte__type">{societe.theme}</span>
+                    </span>
                     <SocietyStatus statut={societe.statut} />
-                    <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-primary underline-offset-4 group-hover:underline group-focus-visible:underline">
-                      Ouvrir <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  </span>
+                  <span className="ef-carte__infos">
+                    <span><small>Code client</small><b className="font-mono">{societe.code || "—"}</b></span>
+                    <span><small>RNE</small><b>{societe.rne || "RNE non renseigné"}</b></span>
+                  </span>
+                  <span className="ef-carte__pied">
+                    <span className="ef-carte__ouvrir">
+                      Ouvrir <ArrowUpRight className="size-4" aria-hidden="true" />
                     </span>
                   </span>
                 </button>

@@ -1,0 +1,109 @@
+/* États financiers et Grille AFFECTAT au design des registres (Sociétés, Collectes, Stock) : bandeau à cartes, blocs blancs arrondis,
+   en-têtes de tableau ivoire à filet marine. Habillage seulement. */
+.ef-page { min-width: 0; }
+.ef-page > .page-head { margin-bottom: 16px; }
+
+.ef-page .ledger-work-surface, .ef-bloc, .ef-carte-bloc {
+  overflow: hidden; margin: 0; border: 1px solid #E6EBF1; border-radius: 16px; background: hsl(var(--card)); box-shadow: 0 1px 2px hsl(var(--primary) / .06), 0 16px 34px -22px hsl(var(--primary) / .45);
+}
+
+/* ── Barre d'outils ivoire (la recherche à pastille marine est la variante « cartes » de LedgerSearchFilter) ── */
+.ef-page .operational-ledger-toolbar, .ef-barre { background: #FBF8F1; padding: 12px 16px; border-bottom: 1px solid #EEF2F6; }
+/* ── Titre de registre ── */
+.ef-page .operational-ledger-content-header { padding-top: 10px; padding-bottom: 10px; }
+.ef-page .operational-ledger-content-header::before, .ef-page .operational-ledger-content-header::after { display: none; }
+
+/* ── Tableaux : en-tête ivoire à filet marine, chiffres alignés ── */
+.ef-page table thead tr { background: #FBF8F1; }
+.ef-page table thead th { background: #FBF8F1; border-bottom: 2px solid hsl(var(--primary)); color: hsl(var(--muted-foreground)); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.ef-page table { font-variant-numeric: tabular-nums lining-nums; }
+.ef-page .ledger-work-surface .ledger-work-table table.ledger-table-density thead th { background: #FBF8F1; }
+.ef-page .ledger-work-surface .ledger-work-table table.ledger-table-density tbody td { padding-top: 12px; padding-bottom: 12px; vertical-align: middle; }
+.ef-registre .reg-nom { white-space: normal; overflow: visible; font-weight: 600; }
+.ef-registre .reg-ouvrir { display: inline-flex; align-items: center; gap: 6px; }
+.ef-registre tr:hover .reg-ouvrir { background: #e6eaf1; border-color: hsl(var(--primary) / .4); }
+
+/* ── Liste mobile : cartes ── */
+.ef-carte { display: block; width: calc(100% - 4px); margin: 0 2px 12px; padding: 16px 18px; border: 1px solid #E6EBF1; border-radius: 18px; background: #fff; text-align: left; box-shadow: 0 2px 8px rgba(13, 33, 66, .05); }
+.ef-carte:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.ef-carte__tete { display: flex; min-width: 0; align-items: flex-start; gap: 12px; }
+.ef-carte__initiales { display: grid; width: 40px; height: 40px; flex: none; place-items: center; border-radius: 12px; background: #F1F5F9; font-size: 13px; font-weight: 700; color: #0D2142; }
+.ef-carte__nom { display: block; font-size: 16px; font-weight: 700; line-height: 1.3; color: #0D2142; overflow-wrap: anywhere; }
+.ef-carte__type { display: block; font-size: 13px; color: #64748B; }
+.ef-carte__infos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #EEF2F6; }
+.ef-carte__infos small { display: block; font-size: 12px; color: #94A3B8; }
+.ef-carte__infos b { display: block; font-size: 13.5px; font-weight: 700; color: #0D2142; overflow-wrap: anywhere; }
+.ef-carte__pied { display: flex; justify-content: flex-end; margin-top: 12px; }
+.ef-carte__ouvrir { display: inline-flex; height: 42px; align-items: center; gap: 8px; padding: 0 18px; border-radius: 12px; background: #0D2142; font-size: 14px; font-weight: 700; color: #fff; }
+@media (max-width: 1023px) {
+  .ef-registre .ledger-work-surface { overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .ef-registre .operational-mobile-utility { margin-bottom: 12px; padding: 8px; border: 1px solid #E6EBF1; border-radius: 18px; background: #fff; box-shadow: 0 2px 8px rgba(13, 33, 66, .05); }
+  .ef-registre .operational-ledger-content-header { border: 0; padding: 0 4px; }
+  .ef-registre .ledger-work-table > div, .ef-registre .ledger-work-table [data-tour] { border: 0; background: transparent; }
+}
+
+/* ── Fil d'Ariane posé dans le bandeau marine ── */
+.ef-page .page-head-haut { margin-bottom: 14px; padding-bottom: 12px; font-size: 13px; }
+.ef-page .page-head-haut :is(a, span, li, p) { color: #c9d5e3; }
+.ef-page .page-head-haut a:hover { color: #fff; }
+.ef-page .page-head-haut [aria-current="page"] { font-weight: 700; color: #fff; }
+
+/* ── Dossier : navigation des vues et contenu ── */
+.ef-nav { background: #F8FAFC; }
+.ef-nav h3 { color: #94A3B8; }
+.ef-nav button { border-left-width: 0; border-radius: 9px; color: #475569; font-weight: 600; }
+.ef-nav button:hover { background: #EEF2F6; color: #0D2142; }
+.ef-nav button[aria-current="page"], .ef-nav button[aria-current="page"]:hover { background: #0D2142; color: #fff; }
+.ef-vue-tete h2 { font-size: 1.25rem; font-weight: 800; color: #0D2142; }
+.ef-vue-tete { padding-bottom: 12px; margin-bottom: 12px; }
+.ef-dossier main > div.border-y { border: 1px solid #E6EBF1; border-radius: 12px; overflow-x: auto; }
+.ef-dossier main [role="group"].overflow-x-auto { display: inline-flex; max-width: 100%; gap: 2px; padding: 3px; border: 1px solid #c3cbd9; border-radius: 11px; background: #fff; }
+.ef-dossier main [role="group"].overflow-x-auto > button { margin: 0; padding: 7px 14px; border: 0; border-radius: 8px; font-size: 13px; color: hsl(var(--primary) / .75); white-space: nowrap; }
+.ef-dossier main [role="group"].overflow-x-auto > button[aria-pressed="true"] { background: #0D2142; color: #fff; }
+
+/* Registre des exercices */
+.ef-exercices { border: 1px solid #E6EBF1; border-radius: 12px; overflow: hidden; }
+.ef-exercices > li { padding: 12px 16px; border-color: #EEF2F6; }
+.ef-exercices > li:last-child { border-bottom: 0; }
+.ef-exercices > li:hover { background: #F8FAFC; }
+.ef-exercices .ef-annee { font-size: 17px; font-weight: 800; color: #0D2142; font-variant-numeric: tabular-nums lining-nums; }
+.ef-exercices .ef-ouvrir { height: 34px; border-color: #c3cbd9; border-radius: 8px; font-weight: 700; color: #0D2142; }
+
+/* ── Balance : indicateurs en cartes blanches, tableau en bloc ── */
+.ef-kpis { display: grid; gap: 12px; margin: 0 0 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .ef-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ef-kpi { display: flex; min-width: 0; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid #E6EBF1; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px hsl(var(--primary) / .05); }
+.ef-kpi__icone { display: grid; width: 40px; height: 40px; flex: none; place-items: center; border-radius: 12px; background: #F1F5F9; color: #0D2142; }
+.ef-kpi__icone svg { width: 18px; height: 18px; }
+.ef-kpi dt { min-width: 0; flex: 1; font-size: 13px; color: #475569; }
+.ef-kpi dd { margin: 0; font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.ef-carte-bloc__tete { padding: 14px 18px; border-bottom: 1px solid #EEF2F6; background: #FBF8F1; }
+.ef-carte-bloc__tete h2 { font-size: 15px; font-weight: 800; color: #0D2142; }
+.ef-actions { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* ── Grille AFFECTAT ── */
+.ef-affectat td.font-mono { color: #0D2142; }
+.ef-affectat tbody tr:hover { background: #F8FAFC; }
+.ef-affectat article { padding: 14px 16px; }
+
+/* ── Fenêtres et volets : tête marine comme les formulaires Sociétés ── */
+.ef-fenetre { font-family: "DM Sans", Inter, system-ui, sans-serif; }
+.ef-fenetre > div:first-child { margin: -24px -24px 0; padding: 18px 56px 18px 24px; border-radius: 15px 15px 0 0; background: #0D2142; }
+.ef-fenetre > div:first-child h2 { color: #fff; font-weight: 800; }
+.ef-fenetre > div:first-child p { color: #c9d5e3; }
+.ef-fenetre > button:last-child { top: 20px; color: #fff; opacity: .85; }
+.ef-volet { font-family: "DM Sans", Inter, system-ui, sans-serif; }
+.ef-volet > div:first-child { padding-right: 56px; border: 0; background: #0D2142; }
+.ef-volet > div:first-child h2 { font-family: inherit; font-size: 1.15rem; font-weight: 800; color: #fff; }
+.ef-volet > div:first-child p { color: #c9d5e3; }
+.ef-volet > button:last-child { top: 20px; color: #fff; opacity: .85; }
+
+/* Aucun texte coupé : fil d'Ariane et notes d'exercice passent à la ligne, libellés AFFECTAT entiers. */
+.ef-page .page-head-haut :is(a, span, li) { overflow: visible; text-overflow: clip; white-space: normal; }
+.ef-page .page-head-haut ol { flex-wrap: wrap; }
+.ef-exercices .truncate { overflow: visible; text-overflow: clip; white-space: normal; }
+@media (min-width: 1024px) {
+  .ef-affectat table th:nth-child(2) { width: 35%; }
+  .ef-affectat table th:nth-child(3) { width: 31%; }
+  .ef-affectat table td input { padding-inline: 6px; font-size: 13px; }
+}

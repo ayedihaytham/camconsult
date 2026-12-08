@@ -129,7 +129,7 @@ export function FinancialViewNavigation({
       <nav
         data-tour="finance-navigation-desktop"
         aria-label="Navigation des états financiers"
-        className="hidden border-r border-border bg-muted/40 px-2 py-3 lg:block"
+        className="ef-nav hidden border-r border-border px-2 py-3 lg:block"
       >
         <ViewGroups value={value} onChange={onChange} rail />
       </nav>
@@ -146,12 +146,12 @@ export function FinancialViewNavigation({
           <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
         </Button>
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-          <SheetContent side="bottom" className="h-[min(82dvh,42rem)] rounded-t-xl p-0">
+          <SheetContent side="bottom" className="ef-volet h-[min(82dvh,42rem)] rounded-t-xl p-0">
             <SheetHeader className="px-4 py-3">
               <SheetTitle>États financiers</SheetTitle>
               <SheetDescription>Choisissez une vue du dossier.</SheetDescription>
             </SheetHeader>
-            <SheetBody className="px-3 py-3">
+            <SheetBody className="ef-nav px-3 py-3">
               <ViewGroups
                 value={value}
                 onChange={onChange}

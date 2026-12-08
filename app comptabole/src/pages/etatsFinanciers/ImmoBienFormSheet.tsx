@@ -74,7 +74,7 @@ export function ImmoBienFormSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="ef-fenetre max-w-md">
         <DialogHeader>
           <DialogTitle>{bien ? "Modifier le bien" : "Nouveau bien"}</DialogTitle>
           <DialogDescription>

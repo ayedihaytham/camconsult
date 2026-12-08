@@ -157,7 +157,7 @@ export function ImportBiensDialog({ open, onOpenChange, societeId }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
-      <DialogContent className="flex max-h-[85vh] max-w-3xl flex-col">
+      <DialogContent className="ef-fenetre flex max-h-[85vh] max-w-3xl flex-col">
         <DialogHeader>
           <DialogTitle>Importer des biens</DialogTitle>
           <DialogDescription>

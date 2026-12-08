@@ -34,7 +34,10 @@ import { formatDate } from "@/lib/utils";
 import { useSocieteById } from "@/store/data";
 import { useBalances } from "@/store/balances";
 import { useImmobilisations } from "@/store/immobilisations";
-import { FinancialIdentityHeader } from "@/components/ledger/FinancialIdentityHeader";
+import { PageHeaderBar } from "@/components/ledger/PageHeaderBar";
+import { AppBreadcrumbs } from "@/components/layout/AppBreadcrumbs";
+import { initiales } from "./initiales";
+import "./etats-financiers.css";
 import {
   FinancialViewNavigation,
   financialViewLabel,
@@ -374,59 +377,56 @@ export function BalancesListPage() {
     vue === "exercices" && (loading || list.length > 0 || Boolean(listError));
 
   return (
-    <div className="min-w-0">
-      <h1 className="sr-only">États financiers — {societe?.raisonSociale ?? "Société"}</h1>
-      <FinancialIdentityHeader
-          tourTarget="finance-identity"
-          variant="dossier"
-          eyebrow="Dossier financier"
-          title={societe?.raisonSociale ?? "Société"}
-          description="Exercices, balances et états comptables du dossier."
-          details={[
-            { label: "Code", value: societe?.code || "—" },
-            { label: "RNE", value: societe?.rne || "Non renseigné" },
-          ]}
-          actions={
-            <>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button data-tour="finance-tools" variant="outline" size="sm" className="min-h-11 border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground sm:min-h-9">
-                    Outils
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    onSelect={() => void handleExport("pdf")}
-                    disabled={exporting || list.length === 0 || (vue !== "exercices" && postesParExercice.length === 0)}
-                    title={vue === "exercices" ? "Tout le classeur en PDF" : "Cette section en PDF"}
-                  >
-                    <FileText /> Enregistrer PDF
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => navigate(vue === "exercices" ? `/etats-financiers/${societeId}/imprimer` : `/etats-financiers/${societeId}/imprimer/${vue}`)}
-                    disabled={list.length === 0 || (vue !== "exercices" && postesParExercice.length === 0)}
-                  >
-                    <Printer /> Imprimer
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => void handleExport("xlsx")}
-                    disabled={exporting || list.length === 0 || (vue !== "exercices" && postesParExercice.length === 0)}
-                    title={vue === "exercices" ? "Tout le classeur en Excel" : "Cette section en Excel"}
-                  >
-                    <Download /> {exporting ? "Export…" : "Excel"}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
-          }
-        />
-      <div aria-hidden="true" className="my-2 h-px bg-accent" />
+    <div className="ef-page ef-dossier entete-module min-w-0">
+      <PageHeaderBar
+        presentation="cartes"
+        tourTarget="finance-identity"
+        title={`États financiers — ${societe?.raisonSociale ?? "Société"}`}
+        visibleTitle={societe?.raisonSociale ?? "Société"}
+        haut={<AppBreadcrumbs />}
+        avatar={initiales(societe?.raisonSociale)}
+        eyebrow="Dossier financier"
+        eyebrowSuite={`Code ${societe?.code || "—"} · RNE ${societe?.rne || "Non renseigné"}`}
+        description="Exercices, balances et états comptables du dossier."
+        exerciceSocieteId={societeId}
+        actions={
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button data-tour="finance-tools" variant="outline" size="sm">
+                  Outils
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onSelect={() => void handleExport("pdf")}
+                  disabled={exporting || list.length === 0 || (vue !== "exercices" && postesParExercice.length === 0)}
+                  title={vue === "exercices" ? "Tout le classeur en PDF" : "Cette section en PDF"}
+                >
+                  <FileText /> Enregistrer PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => navigate(vue === "exercices" ? `/etats-financiers/${societeId}/imprimer` : `/etats-financiers/${societeId}/imprimer/${vue}`)}
+                  disabled={list.length === 0 || (vue !== "exercices" && postesParExercice.length === 0)}
+                >
+                  <Printer /> Imprimer
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => void handleExport("xlsx")}
+                  disabled={exporting || list.length === 0 || (vue !== "exercices" && postesParExercice.length === 0)}
+                  title={vue === "exercices" ? "Tout le classeur en Excel" : "Cette section en Excel"}
+                >
+                  <Download /> {exporting ? "Export…" : "Excel"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+        }
+      />
 
-      <div className="grid min-w-0 grid-cols-1 border border-border bg-card lg:grid-cols-[208px_minmax(0,1fr)]">
+      <div className="ef-bloc grid min-w-0 grid-cols-1 lg:grid-cols-[216px_minmax(0,1fr)]">
         <FinancialViewNavigation value={vue} onChange={setVue} />
 
         <main data-tour="finance-surface" className="min-w-0 px-3 py-3 lg:px-5 lg:py-4">
-          <div className="mb-2 flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-1 border-b border-border pb-2">
+          <div className="ef-vue-tete flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-1 border-b border-border">
             <div className="min-w-0">
               <h2 className="text-lg font-semibold text-primary">
                 {financialViewLabel(vue)}
@@ -529,16 +529,16 @@ export function BalancesListPage() {
               </div>
             ) : (
               <>
-                <ul className="hidden border-t border-border md:block" aria-label="Registre des exercices">
+                <ul className="ef-exercices hidden md:block" aria-label="Registre des exercices">
                   {list.map((balance) => (
                     <li key={balance.id} className="grid min-h-[59px] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 border-b border-border px-3 py-2">
                       <div className="min-w-0">
-                        <p className="font-semibold text-primary">{balance.exercice}</p>
+                        <p className="ef-annee">{balance.exercice}</p>
                         <p className="mt-0.5 truncate text-xs text-muted-foreground">
                           Mis à jour le {formatDate(balance.majLe)}{balance.note ? ` · ${balance.note}` : ""}
                         </p>
                       </div>
-                      <Button variant="outline" size="sm" onClick={() => navigate(`/etats-financiers/${societeId}/${balance.id}`)}>
+                      <Button variant="outline" size="sm" className="ef-ouvrir" onClick={() => navigate(`/etats-financiers/${societeId}/${balance.id}`)}>
                         Ouvrir la balance <ArrowRight className="size-3.5" aria-hidden="true" />
                       </Button>
                       <DropdownMenu>
@@ -557,7 +557,7 @@ export function BalancesListPage() {
                   ))}
                 </ul>
                 <ul
-                  className="divide-y divide-border border-y border-border md:hidden"
+                  className="ef-exercices divide-y divide-border md:hidden"
                   aria-label="Registre des exercices"
                 >
                   {list.map((balance) => (
@@ -676,7 +676,7 @@ export function BalancesListPage() {
         open={createOpen}
         onOpenChange={(open) => !creating && setCreateOpen(open)}
       >
-        <DialogContent className="max-w-sm">
+        <DialogContent className="ef-fenetre max-w-sm">
           <DialogHeader>
             <DialogTitle>Nouvel exercice</DialogTitle>
           </DialogHeader>

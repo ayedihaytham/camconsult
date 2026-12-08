@@ -263,7 +263,7 @@ export function GrilleAffectatPosteCombobox({
             event.preventDefault();
             searchRef.current?.focus();
           }}
-          className="h-[min(82dvh,38rem)] max-h-[92dvh] w-full gap-0 rounded-t-xl px-0 pb-0"
+          className="ef-volet h-[min(82dvh,38rem)] max-h-[92dvh] w-full gap-0 rounded-t-xl px-0 pb-0"
         >
           <SheetHeader className="shrink-0 py-3 pr-12">
             <SheetTitle>Choisir un poste</SheetTitle>

@@ -74,7 +74,7 @@ export function BalanceLigneFormSheet({ open, onOpenChange, ligne, onSubmit }: P
 
   return (
     <Sheet open={open} onOpenChange={(next) => !isSubmitting && onOpenChange(next)}>
-      <SheetContent side="right" className="sm:max-w-md">
+      <SheetContent side="right" className="ef-volet sm:max-w-md">
         <SheetHeader>
           <SheetTitle>{isEdit ? "Modifier la ligne" : "Nouvelle ligne"}</SheetTitle>
           <SheetDescription>

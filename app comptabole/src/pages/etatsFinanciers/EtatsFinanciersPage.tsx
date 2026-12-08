@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { ArrowUpRight, Building2, Calculator } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Label } from "@/components/ui/label";
@@ -23,6 +23,7 @@ import { SignatureLedgerBanner } from "@/components/ledger/SignatureLedgerBanner
 import { DataTable } from "@/components/data-table/DataTable";
 import { useDataTable } from "@/components/data-table/useDataTable";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { filterFinancialSocietes } from "@/lib/etatsFinanciers/societeSearch";
 import { useData, useSocietes } from "@/store/data";
 import type { Societe, Statut } from "@/types";
@@ -115,6 +116,7 @@ const FINANCIAL_SOCIETY_COLUMNS: ColumnDef<Societe, unknown>[] = [
 export function EtatsFinanciersPage() {
   const navigate = useNavigate();
   const { canSeeSociete } = usePermissions();
+  const societeActive = useSocieteActive();
   const allSocietes = useSocietes();
   const hydrated = useData((state) => state.hydrated);
   const [search, setSearch] = useState("");
@@ -193,6 +195,9 @@ export function EtatsFinanciersPage() {
       {filters}
     </LedgerSearchFilter>
   );
+
+  // Une société choisie dans la barre du haut s'ouvre directement, comme dans les autres modules par société.
+  if (societeActive) return <Navigate to={`/etats-financiers/${societeActive.id}`} replace />;
 
   return (
     <div className="ef-page ef-registre entete-module flex min-w-0 flex-col">

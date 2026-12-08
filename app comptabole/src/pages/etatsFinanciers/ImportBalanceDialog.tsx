@@ -20,6 +20,8 @@ import {
   parseBalanceRows,
   comptesSeulement,
   tableauDeBalancePdf,
+  lireBalanceClasseur,
+  raisonDuRefus,
   type AmountField,
   type BalanceImportRow,
 } from "@/lib/etatsFinanciers/importBalance";
@@ -58,7 +60,7 @@ export function ImportBalanceDialog({ open, onOpenChange, balanceId, societeId }
     if (!file) return;
     const estPdf = /\.pdf$/i.test(file.name);
     try {
-      let raw: unknown[][];
+      let lu: ReturnType<typeof parseBalanceRows> & { raw: unknown[][] };
       if (estPdf) {
         // Lu dans le navigateur : le PDF n'est jamais envoyé au serveur. Un PDF scanné (sans texte) passe par la reconnaissance de caractères.
         setLecture("Lecture du PDF…");
@@ -70,24 +72,18 @@ export function ImportBalanceDialog({ open, onOpenChange, balanceId, societeId }
             return;
           }
         }
-        raw = tableauDeBalancePdf(pages);
+        const raw = tableauDeBalancePdf(pages);
+        const parsed = parseBalanceRows(raw);
+        lu = { raw, ...parsed, rows: comptesSeulement(parsed.rows) };
       } else {
         const buf = await lireTamponClasseur(file);
-        const XLSX = await import("xlsx");
-        const wb = XLSX.read(buf, { type: "array" });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        raw = XLSX.utils.sheet_to_json(sheet, {
-          header: 1,
-          raw: true,
-          defval: "",
-        }) as unknown[][];
+        lu = lireBalanceClasseur(await import("xlsx"), buf);
       }
-      const parsed = parseBalanceRows(raw);
-      if (estPdf) parsed.rows = comptesSeulement(parsed.rows);
-      if (!parsed.headerFound || parsed.rows.length === 0) {
-        toast.error("Aucune ligne reconnue — vérifiez qu'une colonne « Compte » existe.");
+      if (!lu.montantsTrouves || lu.rows.length === 0) {
+        toast.error(raisonDuRefus(lu, lu.raw));
         return;
       }
+      const parsed = lu;
       // Préremplissage AFFECTAT, par priorité : 1) override propre à cette
       // société (grille_comptes_societe) 2) grille apprise cabinet-wide
       // (comptes déjà rencontrés lors d'un import précédent, fiable)

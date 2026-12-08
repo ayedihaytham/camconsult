@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { comptesSeulement, parseBalanceAmount, parseBalanceRows, tableauDeBalancePdf } from "./importBalance";
+import * as XLSX from "xlsx";
+import { comptesSeulement, lireBalanceClasseur, parseBalanceAmount, parseBalanceRows, tableauDeBalancePdf } from "./importBalance";
 
 describe("parseBalanceAmount", () => {
   it.each([
@@ -55,5 +56,55 @@ describe("balance exportée en PDF", () => {
       { compte: "101000", libelle: "Capital", debit: 0, credit: 5000 },
       { compte: "512000", libelle: "Banque", debit: 3765.5, credit: 0 },
     ]);
+  });
+});
+
+describe("formes d'export courantes", () => {
+  const montants = (raw: unknown[][]) => parseBalanceRows(raw).rows.map((r) => [r.compte, r.libelle, r.debit, r.credit]);
+  const octets = (texte: string) => new TextEncoder().encode(texte).buffer as ArrayBuffer;
+  const csv = "Compte;Libellé;Débit;Crédit\r\n101000;Capital social;0,000;10000,000\r\n626000;Frais;250,750;0,000\r\n";
+  const attendu = [["101000", "Capital social", 0, 10000], ["626000", "Frais", 250.75, 0]];
+  const lire = (tampon: ArrayBuffer) => lireBalanceClasseur(XLSX, tampon).rows.map((r) => [r.compte, r.libelle, r.debit, r.credit]);
+
+  it("CSV à virgule décimale : UTF-8, UTF-8 avec BOM et Windows-1252 donnent les mêmes montants", () => {
+    expect(lire(octets(csv))).toEqual(attendu);
+    expect(lire(octets("﻿" + csv))).toEqual(attendu);
+    expect(lire(new Uint8Array([...csv].map((c) => c.charCodeAt(0))).buffer)).toEqual(attendu);
+  });
+
+  it.each([
+    ["N° Compte", "Intitulé", "Débit", "Crédit"],
+    ["N° de compte", "Intitulé du compte", "Total Débit", "Total Crédit"],
+    ["Compte général", "Libellé compte", "Mouvement Débit", "Mouvement Crédit"],
+    ["Compte", "Intitulé", "Solde Débiteur", "Solde Créditeur"],
+    ["Code", "Désignation", "Débit", "Crédit"],
+  ])("reconnaît les titres %s / %s / %s / %s", (...titres) => {
+    expect(montants([titres, ["532000", "Banques", 100, 0]])).toEqual([["532000", "Banques", 100, 0]]);
+  });
+
+  it("en-tête sur deux lignes : mouvements s'ils redonnent le solde, sinon le solde", () => {
+    const entetes = [["Compte", "Libellé", "Mouvements", "", "Soldes", ""], ["", "", "Débit", "Crédit", "Débit", "Crédit"]];
+    expect(montants([...entetes, ["532", "Banques", 5000, 3765.5, 1234.5, 0], ["411", "Clients", 300, 100, 900, 0]])).toEqual([
+      ["532", "Banques", 5000, 3765.5],
+      ["411", "Clients", 900, 0],
+    ]);
+  });
+
+  it("solde unique signé, lignes de total écartées", () => {
+    expect(montants([["Compte", "Libellé", "Solde"], ["101", "Capital", -500], ["532", "Banques", 500], ["Total général", "", 0]])).toEqual([
+      ["101", "Capital", 0, 500],
+      ["532", "Banques", 500, 0],
+    ]);
+  });
+
+  it("sans colonne de montants, le dit au lieu d'importer des zéros", () => {
+    expect(parseBalanceRows([["Compte", "Libellé"], ["532", "Banques"]]).montantsTrouves).toBe(false);
+  });
+
+  it("trouve la balance même si elle n'est pas la première feuille", () => {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Ventes 2025"]]), "Notes");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Compte", "Débit", "Crédit"], ["532", 10, 0]]), "Balance");
+    expect(lire(XLSX.write(wb, { type: "array", bookType: "xlsx" }))).toEqual([["532", "", 10, 0]]);
   });
 });

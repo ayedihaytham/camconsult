@@ -140,13 +140,13 @@ export function BalanceLigneFormSheet({ open, onOpenChange, ligne, onSubmit }: P
             </label>
 
             <div className="space-y-1.5">
-              <Label>Libellé</Label>
+              <Label>Intitulé du compte</Label>
               <Input {...register("libelle")} placeholder="CLIENTS COMPTES RATTACHES" />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label>Débit</Label>
+                <Label>Mouvements Débit</Label>
                 <Input
                   type="number"
                   step="any"
@@ -155,7 +155,7 @@ export function BalanceLigneFormSheet({ open, onOpenChange, ligne, onSubmit }: P
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Crédit</Label>
+                <Label>Mouvements Crédit</Label>
                 <Input
                   type="number"
                   step="any"

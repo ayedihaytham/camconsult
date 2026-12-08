@@ -21,6 +21,7 @@ import {
   comptesSeulement,
   tableauDeBalancePdf,
   lireBalanceClasseur,
+  lignesDeBalancePdf,
   raisonDuRefus,
   type AmountField,
   type BalanceImportRow,
@@ -72,7 +73,7 @@ export function ImportBalanceDialog({ open, onOpenChange, balanceId, societeId }
             return;
           }
         }
-        const raw = tableauDeBalancePdf(pages);
+        const raw = lignesDeBalancePdf(pages) ?? tableauDeBalancePdf(pages);
         const parsed = parseBalanceRows(raw);
         lu = { raw, ...parsed, rows: comptesSeulement(parsed.rows) };
       } else {
@@ -191,6 +192,15 @@ export function ImportBalanceDialog({ open, onOpenChange, balanceId, societeId }
 
   const nbSansCode = rows?.filter((r) => !r.affectat).length ?? 0;
   const nbSuggere = suggested.size;
+  const totaux = (rows ?? []).reduce(
+    (t, r) => ({
+      debit: t.debit + r.debit,
+      credit: t.credit + r.credit,
+      soldeDebit: t.soldeDebit + Math.max(r.debit - r.credit, 0),
+      soldeCredit: t.soldeCredit + Math.max(r.credit - r.debit, 0),
+    }),
+    { debit: 0, credit: 0, soldeDebit: 0, soldeCredit: 0 },
+  );
   const invalidAmountCount = rows?.reduce(
     (count, row) => count + Object.keys(row.amountErrors).length,
     0,
@@ -232,8 +242,9 @@ export function ImportBalanceDialog({ open, onOpenChange, balanceId, societeId }
         <DialogHeader>
           <DialogTitle>Importer une balance</DialogTitle>
           <DialogDescription>
-            Colonnes reconnues : Compte, Libellé, Débit, Crédit, Affectat (SOLDE est
-            recalculé automatiquement). Cochez la case à droite d'un code pour que le changement
+            Colonnes de la balance : Numéro de compte, Intitulé des comptes, Mouvements Débit /
+            Crédit, Soldes Débit / Crédit (les soldes sont recalculés), Affectat. Sans titres de
+            colonnes, elles sont reconnues d'après leur contenu. Cochez la case à droite d'un code pour que le changement
             ne s'applique qu'à ce dossier, sans modifier les autres sociétés.
           </DialogDescription>
         </DialogHeader>
@@ -297,16 +308,22 @@ export function ImportBalanceDialog({ open, onOpenChange, balanceId, societeId }
                 <thead>
                   <tr>
                     <th className="sticky top-0 border-b-2 border-foreground bg-card px-2 py-2 text-left text-[0.66rem] font-bold uppercase tracking-wide text-muted-foreground">
-                      Compte
+                      Numéro de compte
                     </th>
                     <th className="sticky top-0 border-b-2 border-foreground bg-card px-2 py-2 text-left text-[0.66rem] font-bold uppercase tracking-wide text-muted-foreground">
-                      Libellé
+                      Intitulé des comptes
                     </th>
                     <th className="sticky top-0 border-b-2 border-foreground bg-card px-2 py-2 text-right text-[0.66rem] font-bold uppercase tracking-wide text-muted-foreground">
-                      Débit
+                      Mouvements débit
                     </th>
                     <th className="sticky top-0 border-b-2 border-foreground bg-card px-2 py-2 text-right text-[0.66rem] font-bold uppercase tracking-wide text-muted-foreground">
-                      Crédit
+                      Mouvements crédit
+                    </th>
+                    <th className="sticky top-0 border-b-2 border-foreground bg-card px-2 py-2 text-right text-[0.66rem] font-bold uppercase tracking-wide text-muted-foreground">
+                      Soldes débit
+                    </th>
+                    <th className="sticky top-0 border-b-2 border-foreground bg-card px-2 py-2 text-right text-[0.66rem] font-bold uppercase tracking-wide text-muted-foreground">
+                      Soldes crédit
                     </th>
                     <th className="sticky top-0 w-28 border-b-2 border-foreground bg-card px-2 py-2 text-left text-[0.66rem] font-bold uppercase tracking-wide text-muted-foreground">
                       Affectat
@@ -337,6 +354,8 @@ export function ImportBalanceDialog({ open, onOpenChange, balanceId, societeId }
                       <td className="px-2 py-1.5 text-right tabular-nums">
                         {renderAmount(r, i, "credit")}
                       </td>
+                      <td className="px-2 py-1.5 text-right tabular-nums">{r.debit > r.credit ? fmt(r.debit - r.credit) : ""}</td>
+                      <td className="px-2 py-1.5 text-right tabular-nums">{r.credit > r.debit ? fmt(r.credit - r.debit) : ""}</td>
                       <td className="px-2 py-1">
                         <input
                           value={r.affectat}
@@ -363,6 +382,17 @@ export function ImportBalanceDialog({ open, onOpenChange, balanceId, societeId }
                     </tr>
                   ))}
                 </tbody>
+                <tfoot>
+                  <tr className="border-t-2 border-foreground font-semibold">
+                    <td colSpan={2} className="sticky bottom-0 bg-card px-2 py-2 text-xs uppercase tracking-wide">Totaux</td>
+                    {[totaux.debit, totaux.credit, totaux.soldeDebit, totaux.soldeCredit].map((v, k) => (
+                      <td key={k} className="sticky bottom-0 bg-card px-2 py-2 text-right tabular-nums">{fmt(v)}</td>
+                    ))}
+                    <td colSpan={2} className="sticky bottom-0 bg-card px-2 py-2 text-xs">
+                      {Math.abs(totaux.debit - totaux.credit) < 0.0005 ? "Équilibrée" : <span className="text-destructive">Écart {fmt(totaux.debit - totaux.credit)}</span>}
+                    </td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
           </>

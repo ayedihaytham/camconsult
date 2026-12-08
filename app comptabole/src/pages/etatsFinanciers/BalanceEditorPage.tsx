@@ -24,7 +24,12 @@ import { printTable, type PrintColumn } from "@/lib/print";
 import { PageHeaderBar } from "@/components/ledger/PageHeaderBar";
 import { AppBreadcrumbs } from "@/components/layout/AppBreadcrumbs";
 import { initiales } from "./initiales";
+import { ATTRIBUTS_BALANCE } from "@/lib/etatsFinanciers/importBalance";
 import "./etats-financiers.css";
+
+/** Soldes de la ligne, côté débit ou crédit (modèle « Balance des comptes »). */
+const soldeDebit = (l: BalanceLigne) => Math.max(l.debit - l.credit, 0);
+const soldeCredit = (l: BalanceLigne) => Math.max(l.credit - l.debit, 0);
 
 const fmt = (n: number) =>
   n.toLocaleString("fr-FR", {
@@ -85,28 +90,30 @@ export function BalanceEditorPage() {
   }
 
   const exportColumns: ExportColumn<BalanceLigne>[] = [
-    { header: "Compte", value: (l) => l.compte },
-    { header: "Libellé", value: (l) => l.libelle },
-    { header: "Débit", value: (l) => l.debit || "" },
-    { header: "Crédit", value: (l) => l.credit || "" },
-    { header: "Solde", value: (l) => l.solde },
+    { header: "Numéro de compte", value: (l) => l.compte },
+    { header: "Intitulé des comptes", value: (l) => l.libelle },
+    { header: "Mouvements Débit", value: (l) => l.debit || "" },
+    { header: "Mouvements Crédit", value: (l) => l.credit || "" },
+    { header: "Soldes Débit", value: (l) => soldeDebit(l) || "" },
+    { header: "Soldes Crédit", value: (l) => soldeCredit(l) || "" },
     { header: "Affectat", value: (l) => l.affectat || "" },
   ];
 
   const printColumns: PrintColumn<BalanceLigne>[] = [
-    { header: "Compte", value: (l) => l.compte },
-    { header: "Libellé", value: (l) => l.libelle },
+    { header: "Numéro de compte", value: (l) => l.compte },
+    { header: "Intitulé des comptes", value: (l) => l.libelle },
     {
-      header: "Débit",
+      header: "Mouvements Débit",
       value: (l) => (l.debit ? fmt(l.debit) : ""),
       align: "right",
     },
     {
-      header: "Crédit",
+      header: "Mouvements Crédit",
       value: (l) => (l.credit ? fmt(l.credit) : ""),
       align: "right",
     },
-    { header: "Solde", value: (l) => fmt(l.solde), align: "right" },
+    { header: "Soldes Débit", value: (l) => (soldeDebit(l) ? fmt(soldeDebit(l)) : ""), align: "right" },
+    { header: "Soldes Crédit", value: (l) => (soldeCredit(l) ? fmt(soldeCredit(l)) : ""), align: "right" },
     { header: "Affectat", value: (l) => l.affectat || "" },
   ];
 
@@ -119,8 +126,7 @@ export function BalanceEditorPage() {
 
   async function handleSavePdf() {
     const tri = [...lignes].sort((a, b) => a.compte.localeCompare(b.compte));
-    const somme = (k: "debit" | "credit" | "solde") =>
-      Math.round(tri.reduce((s, l) => s + (l[k] || 0), 0) * 1000) / 1000;
+    const somme = (f: (l: BalanceLigne) => number) => Math.round(tri.reduce((s, l) => s + (f(l) || 0), 0) * 1000) / 1000;
     try {
       const { downloadTablesPdf } = await import("@/lib/pdfTables");
       await downloadTablesPdf({
@@ -131,23 +137,9 @@ export function BalanceEditorPage() {
             name: "Balance",
             headerRow: true,
             rows: [
-              ["Compte", "Libellé", "Débit", "Crédit", "Solde", "Affectat"],
-              ...tri.map((l) => [
-                l.compte,
-                l.libelle,
-                l.debit || "",
-                l.credit || "",
-                l.solde,
-                l.affectat || "",
-              ]),
-              [
-                "TOTAL",
-                "",
-                somme("debit"),
-                somme("credit"),
-                somme("solde"),
-                "",
-              ],
+              [...ATTRIBUTS_BALANCE, "Affectat"],
+              ...tri.map((l) => [l.compte, l.libelle, l.debit || "", l.credit || "", soldeDebit(l) || "", soldeCredit(l) || "", l.affectat || ""]),
+              ["TOTAL", "", somme((l) => l.debit), somme((l) => l.credit), somme(soldeDebit), somme(soldeCredit), ""],
             ],
           },
         ],
@@ -170,7 +162,7 @@ export function BalanceEditorPage() {
   const columns: DataTableColumn<BalanceLigne>[] = [
     {
       id: "compte",
-      header: "Compte",
+      header: "Numéro de compte",
       headerClassName: "sticky left-0 top-0 z-40 min-w-[112px] bg-secondary",
       className: "sticky left-0 z-20 min-w-[112px] bg-background group-hover:bg-secondary/50 group-focus-within:bg-secondary/50",
       sortable: true,
@@ -191,7 +183,7 @@ export function BalanceEditorPage() {
     },
     {
       id: "libelle",
-      header: "Libellé",
+      header: "Intitulé des comptes",
       headerClassName: "sticky top-0 z-30 min-w-[220px] bg-secondary lg:left-[112px] lg:z-40",
       className:
         "min-w-[220px] bg-background group-hover:bg-secondary/50 group-focus-within:bg-secondary/50 lg:sticky lg:left-[112px] lg:z-20",
@@ -201,7 +193,7 @@ export function BalanceEditorPage() {
     },
     {
       id: "debit",
-      header: "Débit",
+      header: "Mouvements Débit",
       align: "right",
       headerClassName: "sticky top-0 z-30 min-w-[132px] bg-secondary",
       className: "min-w-[132px]",
@@ -211,7 +203,7 @@ export function BalanceEditorPage() {
     },
     {
       id: "credit",
-      header: "Crédit",
+      header: "Mouvements Crédit",
       align: "right",
       headerClassName: "sticky top-0 z-30 min-w-[132px] bg-secondary",
       className: "min-w-[132px]",
@@ -220,14 +212,26 @@ export function BalanceEditorPage() {
       ),
     },
     {
-      id: "solde",
-      header: "Solde",
+      id: "solde-debit",
+      header: "Soldes Débit",
       align: "right",
       headerClassName: "sticky top-0 z-30 min-w-[132px] bg-secondary",
       className: "min-w-[132px]",
       cell: (l) => (
-        <span className="font-semibold tabular-nums text-primary" title="Solde calculé : débit moins crédit">
-          {fmt(l.solde)}
+        <span className="font-semibold tabular-nums text-primary" title="Solde calculé : mouvements débit moins crédit">
+          {soldeDebit(l) ? fmt(soldeDebit(l)) : ""}
+        </span>
+      ),
+    },
+    {
+      id: "solde-credit",
+      header: "Soldes Crédit",
+      align: "right",
+      headerClassName: "sticky top-0 z-30 min-w-[132px] bg-secondary",
+      className: "min-w-[132px]",
+      cell: (l) => (
+        <span className="font-semibold tabular-nums text-primary" title="Solde calculé : mouvements crédit moins débit">
+          {soldeCredit(l) ? fmt(soldeCredit(l)) : ""}
         </span>
       ),
     },

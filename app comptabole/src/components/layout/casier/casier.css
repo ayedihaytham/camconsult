@@ -1,0 +1,337 @@
+/* Casier de tri : la barre des modules, le coin du compte de l'accueil et le tableau de bord (docs/casier-de-tri.md).
+   Une seule source de jetons pour ces trois écrans. Le meuble est en acier, les pièces en papier kraft, le retard est un cachet rouge.
+   Ces couleurs sont fixes : elles ne suivent pas les palettes de src/lib/theme.ts et restent lisibles avec chacune. */
+
+:root {
+  --cs-acier: #c7ced5;
+  --cs-acier-2: #9aa5b0;
+  --cs-acier-3: #66727f;
+  --cs-acier-4: #8e99a4;
+  --cs-encre: #212932;
+  --cs-encre-2: #2e3843;
+  --cs-encre-3: #3a4551;
+  --cs-papier: #f2f0ea;
+  --cs-papier-2: #e7e3d8;
+  --cs-papier-trait: #ded9cc;
+  --cs-bristol: #fdfcf8;
+  --cs-kraft: #d8b878;
+  --cs-kraft-2: #bf9853;
+  --cs-tampon: #b3361f;
+  --cs-tampon-pale: #ead3c3;
+  --cs-bleu: #2d5a86;
+  --cs-bleu-pale: #c9d8e8;
+  --cs-cuir: #5a1f17;
+  --cs-cuir-texte: #f1dccf;
+  --cs-fond: #dde2e6;
+  --cs-clair: #e8ecef;
+  --cs-titre: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --cs-texte: "Familjen Grotesk", "Segoe UI", sans-serif;
+  --cs-courbe: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* ---------- Barre des modules ---------- */
+.cs-barre {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  height: 58px;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  background: var(--cs-encre);
+  box-shadow: 0 3px 0 var(--cs-acier-3);
+  color: var(--cs-clair);
+  font-family: var(--cs-texte);
+}
+.cs-barre :focus-visible,
+.cs-outils :focus-visible,
+.cs-volet :focus-visible { outline: 3px solid var(--cs-kraft); outline-offset: 2px; }
+
+/* La poignée de tiroir ouvre le Sommaire. */
+.cs-poignee {
+  display: grid;
+  width: 42px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  border-radius: 4px;
+  background: linear-gradient(#56626f, #3a4551);
+  box-shadow: inset 0 1px 0 #7d8995, 0 2px 0 #11161b;
+}
+.cs-poignee span { width: 20px; height: 5px; border-radius: 3px; background: var(--cs-acier); box-shadow: inset 0 1px 1px #2a323b; }
+
+/* Le porte-étiquette : le chemin (Accueil, retour) dans le cadre, le module ouvert sur l'étiquette. */
+.cs-porte {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  border: 2px solid var(--cs-acier-4);
+  border-radius: 3px;
+  background: linear-gradient(#a8b2bc, #7f8a96);
+}
+.cs-porte__lien {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  color: #1b2229;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cs-porte__lien:hover { background: rgb(255 255 255 / 0.25); text-decoration: underline; text-underline-offset: 3px; }
+.cs-porte__lien + .cs-porte__lien { border-left: 1px solid rgb(27 34 41 / 0.25); }
+.cs-porte__etiquette {
+  overflow: hidden;
+  min-width: 0;
+  margin: 3px 4px 3px 0;
+  padding: 2px 12px;
+  background: var(--cs-papier);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25);
+  color: var(--cs-encre);
+  font: 700 20px/1.2 var(--cs-titre);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Le ruban d'étiqueteuse : la pioche (« / »). */
+.cs-ruban { position: relative; min-width: 120px; max-width: 440px; flex: 1; margin-left: auto; }
+.cs-ruban input {
+  width: 100%;
+  height: 34px;
+  padding: 0 34px 0 14px;
+  border: 0;
+  border-radius: 2px;
+  background: #0e1216;
+  box-shadow: inset 0 -2px 0 #000, 0 1px 0 #4a5563;
+  color: #fff;
+  font: 700 15px var(--cs-titre);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cs-ruban input::placeholder { color: #8d98a3; }
+.cs-ruban input::-webkit-search-cancel-button { display: none; }
+.cs-ruban kbd { position: absolute; top: 7px; right: 8px; padding: 0 6px; border: 1px solid #4a5563; border-radius: 2px; color: #8d98a3; font: 600 12px var(--cs-texte); }
+.cs-ruban__tirage {
+  position: absolute;
+  top: 42px;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  min-width: 280px;
+  margin: 0;
+  padding: 6px;
+  background: var(--cs-encre-2);
+  box-shadow: 0 14px 30px rgb(0 0 0 / 0.4);
+  list-style: none;
+}
+.cs-ruban__tirage li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0;
+  padding: 6px 10px;
+  background: #0e1216;
+  color: #fff;
+  cursor: pointer;
+}
+.cs-ruban__tirage li b { overflow: hidden; font: 700 15px var(--cs-titre); letter-spacing: 0.06em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.cs-ruban__tirage li small { flex: none; color: #8d98a3; font-size: 12.5px; }
+.cs-ruban__tirage li[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--cs-kraft); background: #161c22; }
+.cs-ruban__vide { position: absolute; top: 42px; left: 0; right: 0; z-index: 40; margin: 0; padding: 12px; background: var(--cs-encre-2); color: #c5ccd3; font-size: 13.5px; }
+
+/* ---------- Outils : société, aide, courrier, compte (barre et coin de l'accueil) ---------- */
+.cs-outils { position: relative; display: flex; flex: none; align-items: center; gap: 10px; font-family: var(--cs-texte); }
+.cs-etiquette {
+  display: flex;
+  max-width: 220px;
+  height: 32px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 8px;
+  border-radius: 3px 14px 14px 3px;
+  background: var(--cs-papier);
+  color: var(--cs-encre);
+  font-size: 13px;
+  font-weight: 600;
+}
+.cs-etiquette > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-etiquette i { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--cs-encre); box-shadow: inset 0 0 0 2px var(--cs-acier-4); }
+.cs-etiquette.is-active i { background: var(--cs-tampon); }
+.cs-plaque {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border: 1px solid #56626f;
+  border-radius: 3px;
+  color: var(--cs-clair);
+  font-size: 13.5px;
+}
+.cs-plaque:hover, .cs-plaque[aria-expanded="true"] { background: var(--cs-encre-3); }
+.cs-plaque b { display: grid; min-width: 20px; height: 20px; place-items: center; padding: 0 4px; border-radius: 2px; background: var(--cs-tampon); color: #fff; font-size: 12px; }
+.cs-plaque.is-invitation { border-color: var(--cs-kraft); color: var(--cs-kraft); }
+.cs-cachet-compte {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border: 2px solid var(--cs-kraft);
+  border-radius: 2px;
+  color: var(--cs-kraft);
+  font: 800 15px var(--cs-titre);
+  transform: rotate(-4deg);
+}
+.cs-cachet-compte[aria-expanded="true"] { background: var(--cs-encre-3); }
+
+/* Un volet : une feuille de papier qui descend sous l'outil. */
+.cs-volet {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 45;
+  width: 360px;
+  max-height: min(70vh, 560px);
+  overflow: auto;
+  padding: 14px;
+  background: var(--cs-papier);
+  box-shadow: 0 0 0 1px #c9c3b4, 0 22px 40px -18px #11161b;
+  color: var(--cs-encre);
+  font-family: var(--cs-texte);
+  animation: cs-tombe 0.2s var(--cs-courbe);
+}
+@keyframes cs-tombe { from { opacity: 0; transform: translateY(-8px); } }
+.cs-volet h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; font: 800 22px var(--cs-titre); }
+.cs-volet h3 { margin: 12px 0 4px; color: var(--cs-acier-3); font-size: 12.5px; font-weight: 700; }
+.cs-volet p { margin: 0; color: var(--cs-acier-3); font-size: 13.5px; }
+.cs-volet ul { margin: 0; padding: 0; list-style: none; }
+.cs-lien-texte { color: var(--cs-acier-3); font-size: 12.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.cs-lien-texte:hover { color: var(--cs-encre); }
+.cs-recherche { width: 100%; height: 34px; margin-bottom: 6px; padding: 0 10px; border: 1px solid #c9c3b4; border-radius: 2px; background: var(--cs-bristol); color: var(--cs-encre); font-size: 14px; }
+.cs-ligne {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  color: var(--cs-encre);
+  font-size: 14px;
+  text-align: left;
+}
+.cs-ligne:hover { background: var(--cs-papier-2); }
+.cs-ligne[aria-current="true"] { font-weight: 700; }
+.cs-ligne[aria-current="true"]::after { content: "active"; margin-left: auto; color: var(--cs-tampon); font-size: 12px; font-weight: 600; }
+.cs-ligne small { color: var(--cs-acier-3); font-size: 12px; }
+.cs-ouvert { display: flex; align-items: center; }
+.cs-ouvert .cs-ligne { flex: 1; min-width: 0; }
+.cs-ouvert__fermer { display: grid; width: 28px; height: 28px; place-items: center; color: var(--cs-acier-3); }
+.cs-ouvert__fermer:hover { background: var(--cs-papier-2); color: var(--cs-tampon); }
+
+.cs-lettre { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; width: 100%; padding: 10px 4px; border-top: 1px solid var(--cs-papier-trait); color: var(--cs-encre); text-align: left; }
+.cs-lettre:hover { background: var(--cs-papier-2); }
+.cs-lettre b { display: block; font-size: 14px; }
+.cs-lettre span, .cs-lettre small { display: block; color: var(--cs-acier-3); font-size: 13px; }
+.cs-lettre.is-lue b { font-weight: 500; }
+.cs-lettre.is-lue .cs-enveloppe { opacity: 0.45; }
+.cs-choix { display: flex; align-items: flex-start; gap: 10px; padding: 7px 4px; font-size: 14px; }
+.cs-choix input { margin-top: 3px; accent-color: var(--cs-encre); }
+.cs-choix small { display: block; color: var(--cs-acier-3); font-size: 12.5px; }
+
+.cs-identite { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--cs-papier-trait); }
+.cs-identite .cs-cachet-compte { border-color: var(--cs-tampon); color: var(--cs-tampon); }
+.cs-identite b { display: block; }
+.cs-identite span { color: var(--cs-acier-3); font-size: 13px; }
+.cs-menu { display: grid; padding-top: 6px; }
+.cs-menu > a, .cs-menu > button { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 6px; color: var(--cs-encre); font-size: 14px; text-align: left; }
+.cs-menu > a:hover, .cs-menu > button:hover { background: var(--cs-papier-2); }
+.cs-menu kbd { color: var(--cs-acier-3); font: 600 12px var(--cs-texte); }
+.cs-menu .is-sortie { margin-top: 6px; border-top: 1px solid var(--cs-papier-trait); color: var(--cs-tampon); font-weight: 600; }
+.cs-palettes { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 6px 8px; }
+.cs-palette { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 9px; border: 1px solid #c9c3b4; border-radius: 2px; font-size: 13px; }
+.cs-palette[aria-pressed="true"] { border-color: var(--cs-encre); background: var(--cs-encre); color: #fff; }
+.cs-palette i { display: flex; overflow: hidden; border-radius: 1px; }
+.cs-palette i span { width: 6px; height: 14px; }
+.cs-bouton { height: 32px; padding: 0 12px; border: 1px solid var(--cs-encre); border-radius: 2px; color: var(--cs-encre); font-size: 13px; font-weight: 600; }
+.cs-bouton.is-plein { background: var(--cs-encre); color: #fff; }
+.cs-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+/* Petite enveloppe : la couleur dit l'état, toujours accompagnée d'un texte. */
+.cs-enveloppe { position: relative; display: inline-block; width: 20px; height: 13px; flex: none; border-radius: 1px; background: var(--cs-kraft); box-shadow: inset 0 0 0 1px var(--cs-kraft-2); }
+.cs-enveloppe::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, transparent 48%, var(--cs-kraft-2) 50%, transparent 52%), linear-gradient(20deg, transparent 48%, var(--cs-kraft-2) 50%, transparent 52%); }
+.cs-enveloppe.is-retard { background: #e6b9a9; box-shadow: inset 0 0 0 1px var(--cs-tampon); }
+.cs-enveloppe.is-action { background: #b9cce0; box-shadow: inset 0 0 0 1px var(--cs-bleu); }
+.cs-enveloppe.is-calme { background: none; border: 1px dashed var(--cs-acier-3); box-shadow: none; }
+.cs-enveloppe.is-calme::after { display: none; }
+
+@media (max-width: 1023px) {
+  .cs-barre { gap: 8px; padding: 0 10px; }
+  .cs-porte__etiquette { display: none; }
+  .cs-etiquette > span, .cs-plaque > span:not(.cs-enveloppe) { display: none; }
+  .cs-etiquette, .cs-plaque, .cs-porte__lien { min-width: 36px; justify-content: center; }
+  .cs-etiquette { padding-right: 8px; }
+  .cs-ruban { max-width: none; }
+  .cs-ruban kbd { display: none; }
+}
+@media (max-width: 639px) {
+  .cs-porte__lien span:not([aria-hidden]) { display: none; }
+  .cs-volet { position: fixed; top: 66px; left: 8px; right: 8px; width: auto; }
+  .cs-ruban__tirage { position: fixed; top: 64px; left: 8px; right: 8px; }
+}
+@media print { .cs-barre { display: none; } }
+@media (prefers-reduced-motion: reduce) { .cs-volet { animation: none; } }
+
+/* Accueil du cabinet : pas de barre, une plaque d'encre au coin porte la poignée et les outils. */
+.cs-coin {
+  width: fit-content;
+  margin-left: auto;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: var(--cs-encre);
+  box-shadow: 0 3px 0 var(--cs-acier-3);
+}
+@media (max-width: 639px) {
+  .cs-coin { width: 100%; justify-content: space-between; }
+}
+
+/* ---------- « Aller à… » (Ctrl K) : un tiroir de fichier qu'on tire vers soi ---------- */
+/* La face du tiroir porte la poignée et le ruban de saisie ; dedans, des intercalaires kraft (Pages, Sociétés) et des fiches bristol. */
+.cs-palette-voile { position: fixed; inset: 0; z-index: 60; background: rgb(33 41 50 / 0.5); }
+.cs-palette-tiroir {
+  position: fixed; z-index: 61; top: 12vh; left: 50%; display: flex; width: min(600px, calc(100vw - 24px)); max-height: 76vh; flex-direction: column;
+  border-radius: 4px; background: linear-gradient(#b9c2ca, #a3adb7); color: var(--cs-encre); font-family: var(--cs-texte);
+  box-shadow: inset 0 2px 0 #d5dbe0, 0 3px 0 #7d8995, 0 30px 50px -20px rgb(0 0 0 / 0.6);
+  transform: translateX(-50%); animation: cs-palette-tire 220ms var(--cs-courbe);
+}
+@keyframes cs-palette-tire { from { opacity: 0; transform: translate(-50%, -14px); } }
+.cs-palette-tiroir:focus-visible { outline: none; }
+.cs-palette-face { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 3px solid #7d8995; }
+.cs-palette-poignee { width: 42px; height: 12px; flex: none; border-radius: 6px; background: var(--cs-encre-2); box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.5), 0 1px 0 #d5dbe0; }
+.cs-palette-ruban { max-width: none; margin-left: 0; }
+.cs-palette-ruban input { height: 40px; font-size: 15px; }
+.cs-palette-fiches { min-height: 0; flex: 1; overflow-y: auto; margin: 0; padding: 4px 14px 12px; list-style: none; background: linear-gradient(#2a333d, #353f4a); box-shadow: inset 0 6px 10px rgb(0 0 0 / 0.4); }
+.cs-palette-intercalaire { margin: 10px 0 4px; }
+.cs-palette-intercalaire span { display: inline-block; padding: 3px 14px 2px; border-radius: 6px 6px 0 0; background: var(--cs-kraft); color: var(--cs-encre); font: 700 14px / 1.2 var(--cs-titre); box-shadow: inset 0 0 0 1px var(--cs-kraft-2); }
+.cs-palette-fiche {
+  position: relative; display: flex; align-items: baseline; gap: 12px; margin-top: 4px; padding: 8px 12px 8px 16px; cursor: pointer;
+  border-top: 3px solid var(--cs-bleu-pale); background: var(--cs-bristol); box-shadow: 0 1px 0 #11161b; transition: transform 120ms var(--cs-courbe);
+}
+.cs-palette-fiche::before { content: ""; position: absolute; left: 0; top: -3px; bottom: 0; width: 4px; background: var(--cs-acier-2); }
+.cs-palette-fiche.is-societe { border-top-color: var(--cs-tampon-pale); }
+.cs-palette-fiche b { min-width: 0; flex: 1; overflow: hidden; font-size: 14.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cs-palette-fiche small { flex: none; max-width: 40%; overflow: hidden; color: var(--cs-acier-3); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+/* La fiche choisie sort du tiroir : elle se lève, sa marge passe au bleu. */
+.cs-palette-fiche[aria-selected="true"] { transform: translateX(6px); box-shadow: 0 1px 0 #11161b, -6px 0 0 var(--cs-bleu); }
+.cs-palette-fiche[aria-selected="true"]::before { background: var(--cs-bleu); }
+.cs-palette-vide { margin-top: 10px; padding: 18px 14px; background: var(--cs-bristol); color: var(--cs-acier-3); text-align: center; }
+.cs-palette-pied { display: flex; gap: 16px; margin: 0; padding: 8px 14px; color: #13181d; font-size: 12.5px; }
+.cs-palette-pied kbd { display: inline-grid; min-width: 22px; height: 20px; place-items: center; margin-right: 3px; padding: 0 5px; border-radius: 2px; background: var(--cs-papier); font: 600 11.5px var(--cs-texte); box-shadow: inset 0 0 0 1px #b8b2a3; }
+@media (max-width: 639px) {
+  .cs-palette-tiroir { top: 8px; max-height: calc(100dvh - 16px); }
+  .cs-palette-pied { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .cs-palette-tiroir, .cs-palette-fiche { animation: none; transition: none; } }

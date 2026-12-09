@@ -1,26 +1,29 @@
 import { useEffect } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { CommandPalette } from "./CommandPalette";
 import { useUi } from "@/store/ui";
 import { cn } from "@/lib/utils";
 import { TourProvider } from "@/components/tour/TourProvider";
 import { useSocieteRouteSync } from "@/hooks/useSocieteActive";
 import { useSuiviReprise } from "@/store/reprise";
-import { BandeExercice } from "./BandeExercice";
+import { BandeExercice, estModuleCollectes } from "./BandeExercice";
 import { useConfig } from "@/store/config";
+import { useAuth } from "@/store/auth";
 import { Sommaire } from "./shell/Sommaire";
-import { ShellEntete } from "./shell/ShellEntete";
+import { BarreCasier } from "./casier/BarreCasier";
 import { echapOuvreSommaire } from "./shell/raccourcis";
 import { useSuiviPagesRecentes } from "./sidebar/PagesRecentes";
 import { useNavigationGroups } from "./sidebar/useNavigationGroups";
 
-const EDGE_TO_EDGE_REGISTERS = new Set(["/societes", "/employes", "/collectes", "/taches", "/etats-financiers"]);
-/** Le Sommaire s'ouvre seul une fois par session de navigateur, à l'arrivée sur le tableau de bord. */
+const EDGE_TO_EDGE_REGISTERS = new Set(["/societes", "/employes", "/collectes", "/etats-financiers"]);
+/** Pages du cabinet posées sur la table de l'accueil : pas de barre, elles portent leur propre coin (src/components/layout/tapis). */
+const PAGES_TABLE = new Set(["/", "/tableau-de-bord", "/taches"]);
+/** Compte de société : le Sommaire s'ouvre seul une fois par session de navigateur, à l'arrivée sur son tableau de bord. */
 const CLE_SOMMAIRE_VU = "cabinet-sommaire-vu";
 
 /**
- * Coque « Sommaire → plein écran » : chaque module occupe toute la fenêtre, sous un en-tête intégré à la page (bouton Sommaire,
- * dossiers ouverts, cartouche). Le Sommaire (tous les modules) s'ouvre par ce bouton, par Échap ou à l'arrivée ; Ctrl K ouvre « Aller à… ».
+ * Coque « Sommaire → plein écran » : chaque module occupe toute la fenêtre, sous la barre du casier (poignée du Sommaire,
+ * porte-étiquette, ruban de recherche, outils) ; l'accueil du cabinet n'a pas de barre. Pour le cabinet, la poignée et Échap ramènent à l'accueil (tous les modules) ; un compte de société a le Sommaire. Ctrl K ouvre « Aller à… ».
  */
 export function AppLayout() {
   const { pathname, search } = useLocation();
@@ -32,23 +35,28 @@ export function AppLayout() {
   const edgeToEdgeMobile = EDGE_TO_EDGE_REGISTERS.has(pathname);
   const environnement = useConfig((s) => s.environnement);
   const groups = useNavigationGroups();
+  const espaceSociete = useAuth((s) => s.session?.poste === "societe_employe");
   useSocieteRouteSync();
   useSuiviReprise();
   useSuiviPagesRecentes(groups);
 
-  // Échap depuis un module : retour au Sommaire (sauf si un dialogue, un menu ou un champ en cours d'édition en a besoin).
+  // Échap depuis un module (sauf si un dialogue, un menu ou un champ en cours d'édition en a besoin) : le cabinet revient à l'accueil,
+  // qui montre tous les modules ; un compte de société ouvre le Sommaire.
+  const navigate = useNavigate();
   useEffect(() => {
     const surTouche = (e: KeyboardEvent) => {
       if (useUi.getState().sommaireOpen || !echapOuvreSommaire(e)) return;
-      setSommaireOpen(true);
+      if (espaceSociete) setSommaireOpen(true);
+      else if (window.location.pathname !== "/") navigate("/");
     };
     window.addEventListener("keydown", surTouche);
     return () => window.removeEventListener("keydown", surTouche);
-  }, [setSommaireOpen]);
+  }, [setSommaireOpen, espaceSociete, navigate]);
 
-  // Arrivée sur le tableau de bord : le Sommaire est l'accueil (une fois par session ; un lien profond ouvre directement son module).
+  // Arrivée sur le tableau de bord d'un compte de société : le Sommaire s'ouvre (une fois par session). Pour le cabinet, l'accueil
+  // présente déjà tous les modules en piles de cartes : le Sommaire ne le recouvre pas.
   useEffect(() => {
-    if (pathname !== "/") return;
+    if (pathname !== "/" || !espaceSociete) return;
     try {
       if (window.sessionStorage.getItem(CLE_SOMMAIRE_VU)) return;
       window.sessionStorage.setItem(CLE_SOMMAIRE_VU, "1");
@@ -71,10 +79,11 @@ export function AppLayout() {
         </div>
       )}
       <div className="shell flex h-full min-h-0 flex-col bg-[hsl(var(--sheet))] print:bg-card">
-        <ShellEntete />
+        {/* L'accueil, le tableau de bord et Mes tâches du cabinet n'ont pas de barre : la table porte son propre coin du compte. */}
+        {!(PAGES_TABLE.has(pathname) && !espaceSociete) && <BarreCasier />}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto print-full">
-          {/* Dans la zone qui défile : même largeur utile que le tableau, et reste en haut. */}
-          {!bandeauIntegre && pathname !== "/messagerie" && <BandeExercice />}
+          {/* Module Collectes seulement : dans la zone qui défile, même largeur utile que le tableau, et reste en haut. */}
+          {!bandeauIntegre && estModuleCollectes(pathname) && <BandeExercice />}
           {/* flex-1 plutôt que min-h-full (%) : une page courte remplit vraiment la hauteur restante. */}
           <main
             id="contenu"

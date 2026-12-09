@@ -1,0 +1,143 @@
+/*
+ * Tableau de bord du cabinet (docs/tableau-de-bord.md), sur la table de l'accueil (src/components/layout/tapis/tapis.css). Sur ordinateur
+ * la page tient dans la fenêtre : l'en-tête, la rangée « À faire maintenant », puis le tableau des dossiers, paginé à la hauteur restante.
+ */
+.tdb-alerte { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--tt-carte); color: var(--tt-encre); box-shadow: inset 4px 0 0 var(--tt-rouge); font-size: 14px; }
+.tdb-plan { display: grid; gap: 24px; margin-top: 22px; }
+.tdb-titre-afaire { margin-bottom: 12px; }
+
+/* ---------- Les trois cartes d'action ---------- */
+.tdb-cartes { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: clamp(12px, 1.6vw, 20px); }
+.tdb-carte { display: flex; min-width: 0; flex-direction: column; gap: 10px; padding: 18px 20px; animation: tt-donne 420ms var(--courbe) both; }
+.tdb-carte:nth-child(2) { animation-delay: 70ms; }
+.tdb-carte:nth-child(3) { animation-delay: 140ms; }
+.tdb-carte.is-retard { box-shadow: inset 0 4px 0 var(--tt-rouge), var(--tt-ombre); }
+.tdb-carte > header { display: flex; align-items: center; gap: 10px; color: var(--tt-gris); }
+.tdb-carte > header svg { width: 18px; height: 18px; flex: none; }
+.tdb-carte > header h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.tdb-carte > header .tt-compteur { margin-left: auto; }
+.tdb-carte__vide { margin: 0; color: var(--tt-gris); font-size: 14px; }
+.tdb-carte__chiffre { margin: 0; font: 800 24px/1.05 var(--cs-titre); }
+.tdb-carte > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: auto; padding-top: 6px; font-size: 13.5px; }
+.tdb-liste { min-height: 0; margin: 0; padding: 0; list-style: none; }
+.tdb-liste li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--tt-filet); }
+.tdb-liste li:last-child { border-bottom: 0; }
+.tdb-liste.is-compacte li { padding: 6px 0; }
+.tdb-liste a { display: grid; min-width: 0; flex: 1; color: inherit; text-decoration: none; }
+.tdb-liste a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.tdb-liste b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.tdb-liste small { overflow: hidden; color: var(--tt-gris); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.tdb-liste em { color: var(--tt-rouge); font: 800 22px var(--cs-titre); font-style: normal; font-variant-numeric: tabular-nums; }
+.tdb-liste__depuis { color: var(--tt-gris); font-size: 13px; white-space: nowrap; }
+.tdb-charge { display: grid; min-height: 0; gap: 7px; margin: 2px 0 0; padding: 0; list-style: none; }
+.tdb-charge li { display: grid; grid-template-columns: 70px minmax(0, 1fr) 24px; align-items: center; gap: 10px; font-size: 13.5px; }
+.tdb-charge span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tdb-charge i { height: 8px; min-width: 4px; border-radius: 4px; background: hsl(var(--primary) / 0.55); }
+.tdb-charge b { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Le tableau des dossiers ---------- */
+.tdb-zone { display: flex; min-width: 0; flex-direction: column; }
+.tdb-zone__tete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 12px; }
+.tdb-zone__tete h2:focus { outline: none; }
+.tdb-zone__recherche { margin-left: auto; }
+.tdb-table { overflow: hidden; }
+.tdb-table table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tdb-table th, .tdb-table td { padding: 11px 14px; border-bottom: 1px solid var(--tt-filet); text-align: left; vertical-align: middle; }
+.tdb-table thead th { padding: 10px 14px; background: var(--tt-pale); color: var(--tt-gris); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.tdb-table tbody th { font-weight: 400; }
+.tdb-table tbody th a { color: var(--tt-encre); font-weight: 600; text-decoration: none; }
+.tdb-table tbody th small { display: block; color: var(--tt-gris); font-size: 12.5px; }
+.tdb-table tbody tr:not(.is-vide) { cursor: pointer; transition: background var(--duree-rapide) var(--courbe); }
+.tdb-table tbody tr:not(.is-vide):hover { background: var(--tt-pale); }
+.tdb-table tbody tr:not(.is-vide):hover a { text-decoration: underline; text-underline-offset: 3px; }
+.tdb-table tbody tr:last-child > * { border-bottom: 0; }
+.tdb-table .is-num { text-align: right; }
+.tdb-table .is-fin { width: 36px; color: var(--tt-gris); }
+.tdb-table .is-fin svg { width: 16px; height: 16px; }
+.tdb-table .is-vide td { padding: 28px; color: var(--tt-gris); text-align: center; cursor: default; }
+.tdb-rouge { color: var(--tt-rouge); }
+.tdb-suivi { display: inline-flex; align-items: center; gap: 4px; }
+.tdb-ini { display: inline-grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: var(--tt-pale); color: var(--tt-encre); font-size: 12px; font-weight: 700; }
+.tdb-fiches { display: none; margin: 0; padding: 0; list-style: none; }
+.tdb-pagine { display: flex; height: 48px; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding: 0 14px; border-top: 1px solid var(--tt-filet); color: var(--tt-gris); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.tdb-pagine__pages { display: flex; gap: 4px; }
+.tdb-pagine__pages button { display: grid; min-width: 32px; height: 32px; place-items: center; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--tt-encre); font-weight: 600; cursor: pointer; }
+.tdb-pagine__pages button:hover:not(:disabled) { border-color: hsl(var(--input)); }
+.tdb-pagine__pages button[aria-current="page"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.tdb-pagine__pages button:disabled { cursor: default; opacity: 0.35; }
+.tdb-pagine__pages svg { width: 16px; height: 16px; }
+
+/* ---------- Écran fixe (ordinateur) : tout tient dans la fenêtre, le tableau est paginé à la hauteur restante ---------- */
+@media (min-width: 1024px) and (min-height: 680px) {
+  .tdb { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 20px; }
+  .tdb__cadre { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+  .tdb-plan { min-height: 0; flex: 1; grid-template-rows: auto minmax(0, 1fr); gap: 20px; }
+  .tdb-cartes { height: clamp(150px, 25vh, 290px); }
+  .tdb-carte { min-height: 0; overflow: hidden; padding: 16px 18px; gap: 8px; }
+  .tdb-carte .tdb-liste { overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+  .tdb-carte .tdb-charge { overflow: hidden; }
+  .tdb-zone { min-height: 0; }
+  .tdb-table { --pagine: 1; display: flex; min-height: 0; flex: 1; flex-direction: column; }
+  .tdb-table tbody tr { height: 45px; }
+  .tdb-table th, .tdb-table td { padding-top: 0; padding-bottom: 0; white-space: nowrap; }
+  .tdb-table tbody th { width: 26%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tdb-table tbody th small { display: inline; margin-left: 8px; }
+  .tdb-table .is-coupe { width: 30%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tdb-table tbody tr:last-child > * { border-bottom: 1px solid var(--tt-filet); }
+  .tdb-table .is-vide td { white-space: normal; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) { .tdb-table tbody th small { display: none; } }
+@media (min-width: 1024px) and (min-height: 680px) and (max-height: 900px) {
+  .tdb { padding-top: 14px; }
+  .tdb .tt-tete { margin-top: 8px; gap: 18px; }
+  .tdb .tt-jour { width: 60px; }
+  .tdb .tt-jour b { font-size: 32px; }
+  .tdb .tt-tete h1 { font-size: 40px; }
+  .tdb-plan { margin-top: 14px; gap: 16px; }
+  .tdb-titre-afaire { margin-bottom: 8px; font-size: 22px; }
+}
+
+@media (max-width: 1180px) and (max-height: 679px), (max-width: 1023px) {
+  .tdb-cartes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .tdb-cartes > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 1023px) {
+  .tdb-table table { display: none; }
+  .tdb-fiches { display: grid; }
+  .tdb-fiches a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 13px 16px; border-bottom: 1px solid var(--tt-filet); color: inherit; text-decoration: none; }
+  .tdb-fiches li:last-child a { border-bottom: 0; }
+  .tdb-fiches b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tdb-fiches small { grid-column: 1 / -1; color: var(--tt-gris); font-size: 13px; }
+  .tdb-fiches em { color: var(--tt-rouge); font-style: normal; }
+  .tdb-zone__recherche { margin-left: 0; }
+}
+@media (max-width: 767px) {
+  .tdb-cartes { grid-template-columns: minmax(0, 1fr); }
+  .tdb-cartes > :first-child { grid-column: auto; }
+}
+
+/* ---------- Accueil d'un compte de société ---------- */
+.tdb-carte__grand { margin: 0; font: 800 34px/1 var(--cs-titre); }
+.tdb-carte__texte { margin: 0; color: var(--tt-gris); font-size: 14px; }
+.tdb-ton { margin-left: auto; padding: 2px 10px; border-radius: 99px; background: var(--tt-pale); color: var(--tt-encre); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.tdb-ton { display: inline-flex; align-items: center; gap: 5px; }
+.tdb-ton svg { width: 13px; height: 13px; flex: none; }
+.tdb-ton.is-retard, .tdb-ton.is-reprendre { background: color-mix(in srgb, var(--cs-tampon) 12%, white); color: var(--cs-tampon); }
+.tdb-ton.is-transmise { background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); }
+.tdb-ton.is-validee { background: hsl(var(--success) / 0.12); color: hsl(var(--success)); }
+.tdb-historique { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.tdb-historique a { display: grid; height: 100%; grid-template-rows: auto 1fr auto; align-items: end; gap: 6px; padding: 12px 14px; color: var(--tt-encre); text-decoration: none; transition: transform var(--duree) var(--courbe), box-shadow var(--duree) var(--courbe); }
+.tdb-historique a:hover { transform: translateY(-2px); }
+.tdb-historique a:focus-visible { outline: 2px solid var(--tt-vif); outline-offset: 2px; }
+.tdb-historique .tdb-ton { justify-self: start; margin: 0; }
+.tdb-historique b { overflow: hidden; font: 800 22px/1.05 var(--cs-titre); text-overflow: ellipsis; white-space: nowrap; }
+.tdb-historique small { overflow: hidden; color: var(--tt-gris); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.tdb-historique .is-retard, .tdb-historique .is-reprendre { box-shadow: inset 0 3px 0 var(--tt-rouge), var(--tt-ombre); }
+.tdb-historique__vide { color: var(--tt-doux); }
+@media (min-width: 1024px) and (min-height: 680px) {
+  .tdb-client .tdb-historique { min-height: 0; flex: 1; grid-auto-rows: minmax(0, 1fr); overflow: hidden; }
+}
+@media (max-width: 1023px) { .tdb-historique { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .tdb-historique { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Le compte de société garde la barre du casier (son Sommaire) : la table occupe la hauteur sous la barre. */
+@media (min-width: 1024px) and (min-height: 680px) { .tdb.tdb-client { height: calc(100dvh - 58px); } }

@@ -25,14 +25,14 @@ Every token is an HSL triplet used as `hsl(var(--token))` in CSS, or as a Tailwi
 | Brand | `primary` (ink), `accent` (signal fill), `accent-foreground`, `accent-ink` (signal as readable text) |
 | Status | `success`, `warning`, `destructive`, `info` (+ `-foreground`). All four are AA as text on `card`, `muted` and `sheet` (warning sits at 30 % lightness for that reason) |
 | Lines | `border`, `input`, `rule-strong` (every 5th ledger row), `ring` (focus) |
-| Ink surfaces (Sommaire, cartouche) | `sidebar-background`, `sidebar-foreground`, `sidebar-muted`, `sidebar-primary`, `sidebar-accent`, `sidebar-border`, `sidebar-ring` |
+| Ink surfaces (Sommaire) | `sidebar-background`, `sidebar-foreground`, `sidebar-muted`, `sidebar-primary`, `sidebar-accent`, `sidebar-border`, `sidebar-ring` |
 | Charts | `chart-1` … `chart-5` |
 
 Text contrast rules:
 
 - Lighter text uses `text-faint`, never an opacity variant such as `text-muted-foreground/50`: opacity drops below 4.5:1 on paper.
 - `accent` (the signal lime) is a fill only. As text or an icon on a light surface use `accent-ink` or `primary`.
-- Ink (`primary` fill with `primary-foreground`) is reserved for the Sommaire, the cartouche, the main action and selected states. Panel and dialog headers are paper: `bg-muted` or `bg-card`, a bottom rule, a serif title in `foreground`.
+- Ink (`primary` fill with `primary-foreground`) is reserved for the Sommaire, the main action and selected states. Panel and dialog headers are paper: `bg-muted` or `bg-card`, a bottom rule, a serif title in `foreground`.
 
 Rule: no hex/rgb literal in components or stylesheets. A remaining literal is debt. List them with
 `grep -rnoE "#[0-9A-Fa-f]{6}\b" src --include=*.tsx --include=*.css`. Exports (PDF/Excel in `src/lib`) keep literal hex on purpose, because those files never see CSS.

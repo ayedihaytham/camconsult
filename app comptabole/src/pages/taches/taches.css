@@ -1,0 +1,145 @@
+/* « Mes tâches » (docs/taches-boite-a-fiches.md), sur la table de l'accueil (src/components/layout/tapis/tapis.css) : une ligne d'ajout,
+   trois piles de statut à la manière de l'accueil, une carte par tâche et la fiche sur le côté. */
+
+.kt-tete { align-items: flex-end; }
+.kt-tete__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.tt-b.kt-sombre { border-color: var(--tt-trait); background: var(--tt-dos); color: var(--tt-texte); }
+.tt-b.kt-sombre:hover:not(:disabled) { border-color: var(--tt-doux); }
+
+/* ---------- Ligne d'ajout : une ligne, qui se déplie sur place avec le reste de la tâche ---------- */
+.kt-ajout { margin-top: 22px; }
+.kt-ajout__ligne { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; }
+.kt-ajout__ligne > svg { width: 18px; height: 18px; flex: none; color: var(--tt-gris); }
+.kt-ajout__ligne > input { min-width: 0; height: 40px; flex: 1; border: 0; background: none; color: var(--tt-encre); font-size: 16px; outline: none; }
+.kt-ajout__ligne > input::placeholder { color: var(--tt-gris); }
+.kt-ajout__societe { width: 240px; flex: none; }
+.kt-ajout:focus-within { box-shadow: 0 0 0 2px hsl(var(--sidebar-ring)), var(--tt-ombre); }
+.kt-ajout__details { display: inline-flex; height: 40px; align-items: center; gap: 6px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--tt-encre); font: 600 14px var(--cs-texte); white-space: nowrap; cursor: pointer; }
+.kt-ajout__details:hover, .kt-ajout__details[aria-expanded="true"] { background: var(--tt-pale); }
+.kt-ajout__details svg { width: 16px; height: 16px; transition: transform var(--duree) var(--courbe); }
+.kt-ajout__details[aria-expanded="true"] svg { transform: rotate(180deg); }
+.kt-ajout__nb { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 6px; border-radius: 99px; background: var(--tt-encre); color: var(--tt-carte); font-size: 12px; }
+
+.kt-ajout__details-zone { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px 24px; margin: 0 16px; padding: 16px 0 18px; border-top: 1px dashed var(--tt-filet); }
+.kt-ajout__details-zone:not([hidden]) { animation: kt-deplie 220ms var(--courbe); }
+.kt-ajout__details-zone[hidden] { display: none; }
+@keyframes kt-deplie { from { opacity: 0; transform: translateY(-6px); } }
+.kt-ajout__col { display: grid; gap: 16px; align-content: start; }
+.kt-ajout__champ { display: grid; min-width: 0; gap: 6px; margin: 0; padding: 0; border: 0; color: var(--tt-encre); }
+.kt-ajout__champ > span, .kt-ajout__champ > label, .kt-ajout__champ > legend { padding: 0; color: var(--tt-gris); font-size: 13px; font-weight: 600; }
+.kt-ajout__champ > legend { margin-bottom: 6px; }
+.kt-ajout__champ .tt-choix { width: 100%; }
+.kt-ajout__champ textarea { width: 100%; min-height: 96px; padding: 10px 12px; border: 1px solid hsl(var(--input)); border-radius: 10px; background: var(--tt-carte); color: var(--tt-encre); font: 15px/1.5 var(--cs-texte); resize: vertical; }
+.kt-ajout__champ textarea:focus-visible, .kt-ajout__dates input:focus-visible { outline: none; border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.18); }
+.kt-ajout__dates { grid-column: 1 / -1; }
+.kt-ajout__dates-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--tt-gris); font-size: 14px; }
+.kt-ajout__dates input { height: 38px; padding: 0 10px; border: 1px solid hsl(var(--input)); border-radius: 10px; background: var(--tt-carte); color: var(--tt-encre); font: 14px var(--cs-texte); }
+.kt-ajout__dates input[aria-invalid="true"] { border-color: var(--tt-rouge); }
+.kt-ajout__effacer { margin-left: 4px; font-size: 13.5px; }
+.kt-ajout__aide { margin: 2px 0 0; color: hsl(var(--primary)); font-size: 13.5px; font-weight: 600; }
+.kt-ajout__aide.is-erreur { color: var(--tt-rouge); }
+
+/* Pastilles : module à choisir, raccourcis de dates. */
+.kt-ajout__modules { display: flex; flex-wrap: wrap; gap: 6px; }
+.kt-pastille { position: relative; display: inline-flex; }
+.kt-pastille input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.kt-pastille span, .kt-pastille.is-bouton { display: inline-flex; height: 32px; align-items: center; padding: 0 12px; border: 1px solid hsl(var(--input)); border-radius: 99px; background: var(--tt-carte); color: var(--tt-encre); font: 600 13px var(--cs-texte); cursor: pointer; }
+.kt-pastille:hover span, .kt-pastille.is-bouton:hover { border-color: var(--tt-encre); }
+.kt-pastille input:checked + span { border-color: hsl(var(--primary)); background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.kt-pastille input:focus-visible + span { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+
+/* ---------- Les trois piles ---------- */
+.kt-barre { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin-top: 28px; }
+.kt-piles { display: flex; gap: 16px; padding-top: 14px; }
+.kt-pile { position: relative; width: 190px; height: 80px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.kt-pile__dos { position: absolute; inset: 0; border: 1px solid var(--tt-trait); border-radius: 14px; background: var(--tt-dos); transform: translateY(-6px) rotate(-1.5deg); transition: transform var(--duree-lente) var(--courbe); }
+.kt-pile__dos.is-2 { transform: translateY(-12px) rotate(1.5deg); }
+.kt-pile__face { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 13px 15px; border: 1px solid var(--tt-trait); border-radius: 14px; background: hsl(var(--sidebar-background)); transition: background var(--duree) var(--courbe), transform var(--duree-lente) var(--courbe); }
+.kt-pile__face b { color: var(--tt-fort); font: 700 22px/1 var(--cs-titre); }
+.kt-pile__face i { align-self: flex-start; padding: 0 9px; border-radius: 99px; background: var(--tt-vif); color: var(--tt-vif-texte); font: 700 13px/24px var(--cs-texte); font-style: normal; font-variant-numeric: tabular-nums; }
+.kt-pile:hover .kt-pile__face { transform: translateY(-3px); }
+.kt-pile:hover .kt-pile__dos.is-2 { transform: translateY(-16px) rotate(2.5deg); }
+.kt-pile[aria-selected="true"] .kt-pile__face { border-color: var(--tt-carte); background: var(--tt-carte); }
+.kt-pile[aria-selected="true"] .kt-pile__face b { color: var(--tt-encre); }
+.kt-pile[aria-selected="true"] .kt-pile__face i { background: var(--tt-encre); color: var(--tt-carte); }
+.kt-pile:focus-visible { outline: none; }
+.kt-pile:focus-visible .kt-pile__face { outline: 2px solid hsl(var(--sidebar-ring)); outline-offset: 2px; }
+
+.kt-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-left: auto; }
+.kt-filtre { max-width: 220px; }
+.kt-recherche input { width: 180px; }
+.kt-vider { color: var(--tt-vif); }
+
+/* ---------- Les cartes ---------- */
+.kt-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin: 22px 0 0; padding: 0; list-style: none; }
+.kt-cartes > li { min-width: 0; animation: tt-donne 340ms var(--courbe) both; animation-delay: calc(var(--k, 0) * 40ms); }
+.kt-carte { display: flex; height: 100%; min-height: 172px; flex-direction: column; gap: 8px; padding: 18px; }
+.kt-carte.is-en_cours { box-shadow: inset 0 4px 0 hsl(var(--primary)), var(--tt-ombre); }
+.kt-carte.is-termine { background: color-mix(in srgb, var(--tt-carte) 92%, var(--tt-pale)); }
+.kt-carte.is-termine .kt-carte__titre { color: var(--tt-gris); text-decoration: line-through; text-decoration-color: hsl(var(--border)); }
+.kt-carte__titre { margin: 0; color: var(--tt-encre); font-size: 16.5px; font-weight: 600; line-height: 1.3; }
+/* En tête de carte : le dossier (un lien vers le dossier du client) et le menu « ⋯ ». */
+.kt-carte__haut { display: flex; min-width: 0; align-items: center; gap: 8px; min-height: 28px; }
+.kt-carte__societe { display: inline-flex; min-width: 0; align-items: center; gap: 6px; color: var(--tt-gris); font-size: 13px; font-weight: 600; text-decoration: none; }
+.kt-carte__societe span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kt-carte__societe:hover { color: var(--tt-encre); text-decoration: underline; text-underline-offset: 3px; }
+.kt-carte__menu { display: grid; width: 30px; height: 28px; flex: none; place-items: center; margin-left: auto; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--tt-gris); cursor: pointer; }
+.kt-carte__menu:hover, .kt-carte__menu[data-state="open"] { border-color: var(--tt-filet); background: var(--tt-pale); color: var(--tt-encre); }
+.kt-carte__menu svg { width: 18px; height: 18px; }
+.kt-carte__desc { display: -webkit-box; margin: 0; overflow: hidden; color: var(--tt-encre); font-size: 14px; line-height: 1.45; opacity: 0.8; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.kt-carte__societe svg { width: 15px; height: 15px; flex: none; color: var(--tt-gris); }
+.kt-origine { margin-left: 4px; padding: 0 8px; border-radius: 6px; background: color-mix(in srgb, var(--cs-kraft) 30%, white); color: #6b4d17; font-size: 12px; font-weight: 600; }
+.kt-carte__meta { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--tt-gris); font-size: 13px; }
+.kt-module { padding: 1px 8px; border-radius: 6px; background: var(--tt-pale); color: var(--tt-encre); font-weight: 600; }
+.kt-carte > footer { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--tt-filet); font-size: 12.5px; }
+.kt-carte__activite { min-width: 0; overflow: hidden; color: var(--tt-gris); text-overflow: ellipsis; white-space: nowrap; }
+.kt-carte > footer .tt-b { margin-left: auto; }
+.kt-carte__meta > span { display: inline-flex; align-items: center; gap: 5px; }
+.kt-carte__meta svg { width: 14px; height: 14px; }
+.kt-carte__haut .kt-origine { margin-left: 0; flex: none; }
+.kt-personne { display: inline-flex; align-items: center; gap: 8px; }
+.kt-personne.is-vide { color: var(--tt-gris); font-style: italic; }
+.kt-ini { position: relative; display: inline-grid; width: 28px; height: 28px; flex: none; place-items: center; border-radius: 50%; background: var(--tt-pale); color: var(--tt-encre); font-size: 11.5px; font-weight: 700; }
+.kt-ini.is-en-ligne::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border: 2px solid var(--tt-carte); border-radius: 50%; background: hsl(var(--success)); }
+.kt-vide { grid-column: 1 / -1; display: grid; justify-items: center; gap: 6px; padding: 44px 0; color: var(--tt-doux); text-align: center; }
+.kt-vide b { color: var(--tt-fort); font: 700 24px var(--cs-titre); }
+.kt-plus { grid-column: 1 / -1; display: flex; justify-content: center; animation: none !important; }
+
+/* ---------- Menu « ⋯ » d'une carte, et confirmation de suppression ---------- */
+.kt-menu { z-index: 70; min-width: 200px; padding: 6px; border: 1px solid var(--tt-filet); border-radius: 12px; background: var(--tt-carte); color: var(--tt-encre); font-family: var(--cs-texte); box-shadow: 0 18px 36px -16px hsl(var(--sidebar-deep) / 0.7); }
+.kt-menu[data-state="open"] { animation: kt-menu 140ms var(--courbe); }
+@keyframes kt-menu { from { opacity: 0; transform: translateY(-4px); } }
+.kt-menu__item { display: flex; height: 36px; align-items: center; gap: 10px; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; outline: none; user-select: none; }
+.kt-menu__item[data-highlighted] { background: var(--tt-pale); }
+.kt-menu__item[data-disabled] { opacity: 0.45; cursor: default; }
+.kt-menu__item svg { width: 16px; height: 16px; color: var(--tt-gris); }
+.kt-menu__item.is-rouge, .kt-menu__item.is-rouge svg { color: var(--tt-rouge); }
+.kt-voile { position: fixed; inset: 0; z-index: 60; background: hsl(var(--sidebar-deep) / 0.55); }
+.kt-voile[data-state="open"] { animation: tf-voile 180ms ease-out; }
+.kt-confirmer { position: fixed; z-index: 61; top: 50%; left: 50%; display: grid; width: min(440px, calc(100vw - 24px)); gap: 10px; padding: 22px 24px; border-radius: 16px; background: hsl(var(--card)); color: hsl(var(--card-foreground)); font-family: var(--cs-texte); transform: translate(-50%, -50%); box-shadow: 0 30px 60px -20px hsl(var(--sidebar-deep) / 0.8); }
+.kt-confirmer h2 { margin: 0; font: 800 26px var(--cs-titre); }
+.kt-confirmer p { margin: 0; color: hsl(var(--muted-foreground)); }
+.kt-confirmer__pied { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+
+@media (max-width: 1023px) {
+  .kt-outils { width: 100%; margin-left: 0; }
+}
+@media (max-width: 767px) {
+  .kt-tete__actions { margin-left: 0; }
+  .kt-ajout__ligne { flex-wrap: wrap; }
+  .kt-ajout__ligne > input { flex: 1 1 calc(100% - 40px); }
+  .kt-ajout__societe { width: auto; min-width: 0; flex: 1 1 100%; }
+  .kt-ajout__ligne > .tt-b { flex: 1; }
+  .kt-ajout__details-zone { grid-template-columns: minmax(0, 1fr); }
+  .kt-piles { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .kt-pile { width: auto; height: 72px; }
+  .kt-pile__face { padding: 10px 12px; }
+  .kt-pile__face b { font-size: 19px; }
+  .kt-outils > * { min-width: 0; flex: 1 1 140px; }
+  .kt-filtre { max-width: none; }
+  .kt-recherche input { width: 100%; }
+  .kt-cartes { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kt-menu[data-state="open"], .kt-voile[data-state="open"], .kt-ajout__details-zone:not([hidden]) { animation: none; }
+}

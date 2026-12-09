@@ -18,6 +18,11 @@ const CIRCUIT: Array<{ statut: Collecte["statut"]; label: string; classe: string
   { statut: "valide", label: "Validées", classe: "bande-statut--validees" },
 ];
 
+/** La bande ne sert qu'au module Collectes de pièces (/collectes et l'éditeur d'une collecte) ; ailleurs elle ne s'affiche pas. */
+export function estModuleCollectes(pathname: string): boolean {
+  return pathname === "/collectes" || pathname.startsWith("/collectes/") || /^\/dossiers\/[^/]+\/collectes\/[^/]+/.test(pathname);
+}
+
 /** Bande sous la barre du haut (maquette) : fil d'Ariane, exercice en cours (mois écoulés et mois courant) et circuit des collectes
  * (combien chez le client, transmises, à corriger, validées) ; un clic sur un statut ouvre la collecte de pièces. */
 export function BandeExercice({

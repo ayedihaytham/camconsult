@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Building2, CornerDownLeft, Search } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import * as Dialog from "@radix-ui/react-dialog";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useChoisirSociete } from "@/hooks/useSocieteActive";
 import { cheminPourSociete } from "@/lib/societeContext";
@@ -9,13 +8,13 @@ import { cn } from "@/lib/utils";
 import { useSocietes } from "@/store/data";
 import { useUi } from "@/store/ui";
 import { useNavigationGroups } from "./sidebar/useNavigationGroups";
+import "./casier/casier.css";
 
 interface Resultat {
   id: string;
   groupe: "Pages" | "Sociétés";
   libelle: string;
   detail?: string;
-  icone?: React.ComponentType<{ className?: string }>;
   ouvrir: () => void;
 }
 
@@ -31,7 +30,7 @@ export function correspond(texte: string, saisie: string): number | null {
   return t.startsWith(mots[0]) ? 0 : 1;
 }
 
-/** « Aller à… » (Ctrl K / ⌘ K) : une page ou une société, au clavier. Les pages sont celles du menu du compte connecté ; une société choisie devient la société active. */
+/** « Aller à… » (Ctrl K / ⌘ K), en fichier à tiroir du casier de tri (docs/casier-de-tri.md) : une page ou une société, au clavier. Les pages sont celles du menu du compte connecté ; une société choisie devient la société active. */
 export function CommandPalette() {
   const open = useUi((s) => s.paletteOpen);
   const setOpen = useUi((s) => s.setPaletteOpen);
@@ -71,9 +70,9 @@ export function CommandPalette() {
     const pages: Resultat[] = [];
     for (const g of groupes) {
       for (const item of g.items) {
-        if (item.to) pages.push({ id: `p-${item.to}`, groupe: "Pages", libelle: item.label, detail: g.label, icone: item.icon, ouvrir: fermerEt(() => navigate(item.to!)) });
+        if (item.to) pages.push({ id: `p-${item.to}`, groupe: "Pages", libelle: item.label, detail: g.label, ouvrir: fermerEt(() => navigate(item.to!)) });
         for (const c of item.children ?? [])
-          pages.push({ id: `p-${c.to}`, groupe: "Pages", libelle: c.label, detail: item.label, icone: item.icon, ouvrir: fermerEt(() => navigate(c.to)) });
+          pages.push({ id: `p-${c.to}`, groupe: "Pages", libelle: c.label, detail: item.label, ouvrir: fermerEt(() => navigate(c.to)) });
       }
     }
     const lignes: Resultat[] = lectureSeule
@@ -86,7 +85,6 @@ export function CommandPalette() {
             groupe: "Sociétés" as const,
             libelle: s.raisonSociale,
             detail: s.code,
-            icone: Building2,
             ouvrir: fermerEt(() => {
               choisir(s.id);
               if (!cheminPourSociete(pathname, s.id)) navigate("/");
@@ -127,64 +125,79 @@ export function CommandPalette() {
 
   let dernierGroupe = "";
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent
-        aria-describedby={undefined}
-        onInteractOutside={() => setOpen(false)}
-        className="top-[14%] max-w-xl translate-y-0 gap-0 overflow-hidden rounded-lg p-0 [&>button]:hidden"
-      >
-        <DialogTitle className="sr-only">Aller à…</DialogTitle>
-        <DialogDescription className="sr-only">Cherchez une page ou une société, puis validez avec Entrée.</DialogDescription>
-        <div className="flex items-center gap-2.5 border-b border-border px-4">
-          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <input
-            autoFocus
-            role="combobox"
-            aria-expanded="true"
-            aria-controls="palette-liste"
-            aria-activedescendant={resultats[actif] ? `palette-opt-${actif}` : undefined}
-            aria-label="Aller à"
-            value={saisie}
-            onChange={(e) => setSaisie(e.target.value)}
-            onKeyDown={surTouche}
-            placeholder="Une page, une société…"
-            className="h-12 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-          />
-          <kbd className="hidden rounded border border-border bg-muted px-1.5 text-[11px] font-semibold text-muted-foreground sm:block">Échap</kbd>
-        </div>
-        <ul id="palette-liste" role="listbox" ref={liste} aria-label="Résultats" className="max-h-[22rem] overflow-y-auto p-1.5">
-          {resultats.length === 0 && <li role="presentation" className="px-3 py-8 text-center text-sm text-muted-foreground">Aucun résultat pour « {saisie.trim()} ».</li>}
-          {resultats.map((r, i) => {
-            const entete = r.groupe !== dernierGroupe;
-            dernierGroupe = r.groupe;
-            const Icone = r.icone;
-            return (
-              <li key={r.id} role="presentation">
-                {entete && <p className="px-2.5 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{r.groupe}</p>}
-                <div
-                  id={`palette-opt-${i}`}
-                  role="option"
-                  aria-selected={i === actif}
-                  data-index={i}
-                  onMouseMove={() => setActif(i)}
-                  onClick={r.ouvrir}
-                  className={cn("flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-sm", i === actif ? "bg-primary text-primary-foreground" : "text-foreground")}
-                >
-                  {Icone && <Icone className={cn("size-4 shrink-0", i === actif ? "text-accent" : "text-muted-foreground")} />}
-                  <span className="min-w-0 flex-1 truncate font-medium">{r.libelle}</span>
-                  {r.detail && <span className={cn("shrink-0 truncate text-xs", i === actif ? "text-primary-foreground/70" : "text-muted-foreground")}>{r.detail}</span>}
-                  {i === actif && <CornerDownLeft className="size-3.5 shrink-0 text-primary-foreground/70" aria-hidden="true" />}
-                </div>
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="cs-palette-voile" />
+        <Dialog.Content className="cs-palette-tiroir" aria-describedby="palette-aide" onInteractOutside={() => setOpen(false)}>
+          <Dialog.Title className="sr-only">Aller à…</Dialog.Title>
+          <Dialog.Description id="palette-aide" className="sr-only">
+            Cherchez une page ou une société, puis validez avec Entrée.
+          </Dialog.Description>
+          <div className="cs-palette-face">
+            <span className="cs-palette-poignee" aria-hidden="true" />
+            <div className="cs-ruban cs-palette-ruban">
+              <input
+                autoFocus
+                role="combobox"
+                aria-expanded="true"
+                aria-controls="palette-liste"
+                aria-activedescendant={resultats[actif] ? `palette-opt-${actif}` : undefined}
+                aria-label="Aller à"
+                value={saisie}
+                onChange={(e) => setSaisie(e.target.value)}
+                onKeyDown={surTouche}
+                placeholder="Une page, une société…"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </div>
+          </div>
+          <ul id="palette-liste" role="listbox" ref={liste} aria-label="Résultats" className="cs-palette-fiches">
+            {resultats.length === 0 && (
+              <li role="presentation" className="cs-palette-vide">
+                Aucun résultat pour « {saisie.trim()} ». Essayez le nom d'un module ou d'une société.
               </li>
-            );
-          })}
-        </ul>
-        <p className="hidden items-center gap-3 border-t border-border bg-muted/50 px-4 py-2 text-[11px] text-muted-foreground sm:flex">
-          <span>↑ ↓ naviguer</span>
-          <span>Entrée ouvrir</span>
-          <span>Échap fermer</span>
-        </p>
-      </DialogContent>
-    </Dialog>
+            )}
+            {resultats.map((r, i) => {
+              const intercalaire = r.groupe !== dernierGroupe;
+              dernierGroupe = r.groupe;
+              return (
+                <li key={r.id} role="presentation">
+                  {intercalaire && (
+                    <p className="cs-palette-intercalaire" aria-hidden="true">
+                      <span>{r.groupe}</span>
+                    </p>
+                  )}
+                  <div
+                    id={`palette-opt-${i}`}
+                    role="option"
+                    aria-selected={i === actif}
+                    data-index={i}
+                    onMouseMove={() => setActif(i)}
+                    onClick={r.ouvrir}
+                    className={cn("cs-palette-fiche", r.groupe === "Sociétés" && "is-societe")}
+                  >
+                    <b>{r.libelle}</b>
+                    {r.detail && <small>{r.detail}</small>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="cs-palette-pied" aria-hidden="true">
+            <span>
+              <kbd>↑</kbd>
+              <kbd>↓</kbd> choisir
+            </span>
+            <span>
+              <kbd>Entrée</kbd> ouvrir
+            </span>
+            <span>
+              <kbd>Échap</kbd> fermer
+            </span>
+          </p>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

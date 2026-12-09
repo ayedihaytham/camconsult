@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Collecte, Societe, Tache } from "@/types";
-import { actionsDossier, collectesParAnnee, construirePortefeuille, fileCabinet } from "./portefeuille";
+import { actionsDossier, construirePortefeuille, fileCabinet } from "./portefeuille";
 import { cheminSection, sectionCourante, sectionsVisibles, SECTIONS_DOSSIER } from "./sections";
 
 const NOW = new Date("2026-12-07T10:00:00");
@@ -52,14 +52,6 @@ describe("portefeuille", () => {
     const actions = actionsDossier("b", liste, [tache({ id: "t3", societeId: "b", statut: "en_cours" })], NOW);
     expect(actions.map((a) => a.type)).toEqual(["retard", "valider", "tache"]);
     expect(actions[0]).toMatchObject({ chemin: "/dossiers/b/collectes/1", detail: "Échéance dépassée de 6 jours" });
-  });
-
-  it("regroupe les collectes par année de période, archivées exclues", () => {
-    const liste = [col({ id: "x", societeId: "a", statut: "valide", periode: "Décembre 2025" }), col({ id: "y", societeId: "a", statut: "brouillon" }), collectes[3]];
-    expect(collectesParAnnee("a", liste).map((g) => [g.annee, g.collectes.map((c) => c.id)])).toEqual([
-      ["2026", ["y"]],
-      ["2025", ["x"]],
-    ]);
   });
 
   it("file du cabinet : collectes en attente de tous les dossiers visibles, sans les tâches ni les dossiers masqués", () => {

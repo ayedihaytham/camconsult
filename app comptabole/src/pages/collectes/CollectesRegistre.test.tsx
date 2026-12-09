@@ -4,6 +4,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { Collecte } from "@/types";
 import { CollectesRegistre } from "./CollectesRegistre";
+/** Date AAAA-MM-JJ du jour local décalé (évite l'écart UTC autour de minuit). */
+const jourLocal = (decalage: number) => { const d = new Date(); d.setDate(d.getDate() + decalage); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
 
 afterEach(cleanup);
 
@@ -60,7 +63,7 @@ describe("registre des collectes du cabinet, par société", () => {
   });
 
   it("distingue deux collectes de même période, signale le retard et chiffre l'avancement", () => {
-    const echeanceDepassee = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
+    const echeanceDepassee = jourLocal(-3);
     rendre([
       collecte("1", "s1", "brouillon", { periode: "2026", creeLe: "2026-10-01T08:00:00Z", majLe: "2026-10-05T08:00:00Z", tableauxValides: 1, tableauxTransmis: 0 }),
       collecte("2", "s1", "brouillon", { periode: "2026", creeLe: "2026-10-02T08:00:00Z", majLe: "2026-10-06T08:00:00Z", echeance: echeanceDepassee }),
@@ -76,7 +79,7 @@ describe("registre des collectes du cabinet, par société", () => {
   });
 
   it("ne numérote pas une collecte dont la période est unique et ne signale pas de retard sur une collecte validée", () => {
-    const depassee = new Date(Date.now() - 5 * 86_400_000).toISOString().slice(0, 10);
+    const depassee = jourLocal(-5);
     rendre([collecte("1", "s1", "valide", { echeance: depassee })]);
     expect(screen.queryByText(/^collecte \d$/)).toBeNull();
     expect(screen.queryByText("En retard")).toBeNull();

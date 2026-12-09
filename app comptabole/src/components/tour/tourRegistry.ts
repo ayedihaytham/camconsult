@@ -81,29 +81,13 @@ function registry(
 const TOURS = {
   dashboard: {
     id: "dashboard",
-    version: 1,
-    title: "Tableau de bord",
+    version: 2,
+    title: "Accueil",
     steps: [
-      {
-        target: "page-workspace",
-        title: "Votre tableau de bord",
-        body: "Retrouvez ici les informations utiles à votre rôle et à votre périmètre.",
-      },
-      {
-        target: "dashboard-tabs",
-        title: "Choisir une vue",
-        body: "Changez de vue pour consulter le travail, les dossiers ou les messages disponibles pour vous.",
-      },
-      {
-        target: "dashboard-summary",
-        title: "Repérer l’essentiel",
-        body: "Ces indicateurs résument les éléments qui demandent votre attention.",
-      },
-      {
-        target: "dashboard-work",
-        title: "Passer à l’action",
-        body: "Ouvrez un élément du suivi pour poursuivre votre travail.",
-      },
+      { target: "client-tete", title: "Votre accueil", body: "En une phrase : ce que le cabinet attend de vous aujourd'hui." },
+      { target: "client-collecte", title: "La collecte à reprendre", body: "La collecte la plus urgente : renvoyée pour correction, en retard ou à compléter. Le bouton l'ouvre là où vous en étiez." },
+      { target: "client-pieces", title: "Les pièces demandées", body: "Le nombre de pièces que le cabinet attend encore dans vos collectes ouvertes." },
+      { target: "client-historique", title: "Vos collectes", body: "Toutes vos collectes récentes et leur état. Chacune s'ouvre d'un clic." },
     ],
   },
   societes: {
@@ -148,29 +132,13 @@ const TOURS = {
   },
   taches: {
     id: "taches",
-    version: 3,
+    version: 7,
     title: "Tâches",
     steps: [
-      {
-        target: "page-identity",
-        title: "Tâches",
-        body: "Suivez le travail qui vous concerne selon votre rôle.",
-      },
-      {
-        target: responsiveSearch,
-        title: "Trouver une tâche",
-        body: "La recherche et les filtres réduisent la liste des tâches affichées.",
-      },
-      {
-        target: "tasks-board",
-        title: "Suivre l’avancement",
-        body: "Déplacez une tâche par sa poignée ou utilisez ses actions. Votre rôle détermine les changements autorisés.",
-      },
-      {
-        target: "page-primary-action",
-        title: "Créer une tâche",
-        body: "Si vous y avez accès, créez une tâche depuis cette commande.",
-      },
+      { target: "page-identity", title: "Tâches", body: "Le nombre de tâches à faire, en cours et terminées. Les tâches n'ont pas de date limite." },
+      { target: "page-primary-action", title: "Ajouter une tâche", body: "Si vous y avez accès, tapez un titre, choisissez la société et appuyez sur Entrée. « Détails » déplie la ligne pour les précisions, la personne, le module et les dates prévues." },
+      { target: "tasks-board", title: "Trois piles", body: "À faire, En cours, Terminées : choisissez une pile pour voir ses tâches. Chaque carte porte son geste (Commencer, Terminer, Rouvrir) ; votre rôle détermine les gestes proposés." },
+      { target: responsiveSearch, title: "Trouver une tâche", body: "La recherche et les filtres ne laissent dans les piles que les tâches qui correspondent. Le menu « ⋯ » d'une carte propose de la modifier ou de la supprimer." },
     ],
   },
   collecteList: {
@@ -648,20 +616,31 @@ export function getPageTour(
   if (pathname === "/") {
     if (_session?.poste === "societe_employe") return TOURS.dashboard;
     return {
-      id: "accueil-cabinet", version: 1, title: "Accueil du cabinet",
+      id: "accueil-modules", version: 1, title: "Accueil",
       steps: [
-        { target: "accueil-chiffres", title: "L'état du cabinet", body: "La barre répartit vos dossiers par état : en retard, action requise, en cours, à jour. Choisir un état filtre le portefeuille plus bas." },
-        { target: "accueil-file", title: "Ce qui attend le cabinet", body: "Les collectes en retard, transmises ou à corriger, tous dossiers confondus, la plus urgente d'abord. Chaque ligne ouvre la collecte dans le dossier du client." },
-        { target: "accueil-taches", title: "Les tâches", body: "Les tâches ouvertes qui vous sont assignées. Les tâches n'ont pas de date limite." },
-        { target: "accueil-portefeuille", title: "Le portefeuille", body: "Une ligne par client avec son état et sa prochaine échéance. Ouvrez un dossier pour retrouver ses collectes, sa banque, ses états financiers et ses autres modules." },
+        { target: "accueil-priorites", title: "Vos priorités du jour", body: "Tâches ouvertes, messages non lus et collectes à examiner. Chaque carte ouvre son module." },
+        { target: "accueil-pioche", title: "Piocher une carte", body: "Tapez le nom d'un module, n'importe où sur la page : les cartes qui correspondent arrivent de toutes les piles." },
+        { target: "accueil-piles", title: "Une pile par domaine", body: "Appuyez sur une pile (ou sur son chiffre au clavier) : les piles se rangent en haut et ses modules sont distribués. Échap les ramasse." },
+        { target: "accueil-mes-cartes", title: "Mes cartes", body: "Glissez une carte ici, ou touchez son épingle, pour garder ce module sous la main." },
+      ],
+    };
+  }
+  if (pathname === "/tableau-de-bord") {
+    return {
+      id: "accueil-cabinet", version: 4, title: "Tableau de bord du cabinet",
+      steps: [
+        { target: "accueil-portefeuille", title: "Dossiers en retard", body: "Les clients dont une collecte a dépassé son échéance, le plus grand retard en premier. Le responsable relance d'un clic toutes les collectes en retard." },
+        { target: "accueil-file", title: "Collectes à valider", body: "Les collectes transmises par les clients, la plus ancienne d'abord. Chacune ouvre sa collecte." },
+        { target: "accueil-taches", title: "Les tâches", body: "Les tâches en cours et à faire ; pour l'équipe, le nombre de tâches ouvertes par personne." },
+        { target: "accueil-chiffres", title: "Tous les dossiers", body: "Le tableau de tous vos clients, le plus urgent en haut. Filtrez par état, cherchez un client ; un clic sur une ligne ouvre le dossier." },
       ],
     };
   }
   if (pathname === "/dossiers") return {
-    id: "dossiers", version: 1, title: "Dossiers clients",
+    id: "dossiers", version: 2, title: "Dossiers clients",
     steps: [
-      { target: "accueil-portefeuille", title: "Tous les dossiers", body: "Chaque client, son état et ce qui l'attend, le plus urgent d'abord. Filtrez par état ou cherchez un client." },
-      { target: "dossiers-etats", title: "Filtrer par état", body: "En retard, action requise, en suivi ou à jour : l'état découle des collectes et des tâches du dossier." },
+      { target: "page-identity", title: "Le registre des dossiers", body: "Une ligne par client : son état, ses collectes ouvertes, son plus grand retard et sa prochaine échéance, le plus urgent en haut." },
+      { target: "dossiers-etats", title: "Filtrer par état", body: "Les onglets sur la tranche du registre : en retard, à traiter, en cours, à jour. L'état découle des collectes et des tâches du dossier." },
       { target: "dossiers-recherche", title: "Retrouver un client", body: "La recherche porte sur la raison sociale et le code. Un clic sur une ligne ouvre le dossier." },
     ],
   };

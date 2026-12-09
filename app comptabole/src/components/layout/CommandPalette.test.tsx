@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { Building2, LayoutDashboard, ListChecks } from "lucide-react";
 import { CommandPalette, correspond, normaliser } from "./CommandPalette";
 import { useUi } from "@/store/ui";
+import { violationsAxe } from "@/test/axe";
 
 const choisir = vi.fn();
 const etat = vi.hoisted(() => ({ lectureSeule: false }));
@@ -124,5 +125,12 @@ describe("« Aller à… » (Ctrl K)", () => {
     useUi.setState({ paletteOpen: true });
     monter();
     expect(screen.queryByRole("option", { name: /Atlas Conseil/ })).toBeNull();
+  });
+
+  it("le tiroir ouvert n'a pas de défaut d'accessibilité détectable", async () => {
+    useUi.setState({ paletteOpen: true });
+    monter();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "a" } });
+    expect(await violationsAxe(document.body)).toEqual([]);
   });
 });

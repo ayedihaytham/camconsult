@@ -3,21 +3,24 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { toast, useSonner, type ToastT } from "sonner";
 import { cn } from "@/lib/utils";
+import "@/components/layout/casier/casier.css";
 import "./notification-modale.css";
 
 /**
- * Notifications du cabinet : chaque `toast.*()` du projet s'affiche dans une fenêtre centrée
- * (pastille animée, titre, message, « Compris » et barre de fermeture automatique).
- * Succès / information → coche ; erreur / avertissement → croix. Les notifications arrivées
- * pendant qu'une autre est affichée passent ensuite, dans l'ordre.
+ * Notifications du cabinet, en fiche du casier de tri (docs/casier-de-tri.md) : chaque `toast.*()` du projet s'affiche dans une fiche
+ * bristol centrée, avec un cachet qui dit l'issue (Fait, Note, Attention, Refusé), un titre, le message, « Compris » et un ruban kraft
+ * qui se consume jusqu'à la fermeture automatique. Les notifications arrivées pendant qu'une autre est affichée passent ensuite, dans l'ordre.
  */
 const TITRES: Record<string, string> = {
-  success: "Enregistrement confirmé",
+  success: "C'est fait",
   error: "Opération impossible",
   warning: "Attention",
-  info: "Information",
+  info: "Pour information",
   loading: "Traitement en cours",
 };
+
+/** Le mot du cachet, selon l'issue. */
+const CACHETS: Record<string, string> = { ok: "Fait", info: "Note", attention: "Attention", erreur: "Refusé" };
 
 const DUREE_PAR_DEFAUT = 4500;
 
@@ -38,6 +41,7 @@ const Toaster = () => {
   const type = courante?.type ?? "default";
   const echec = type === "error" || type === "warning";
   const chargement = type === "loading";
+  const issue = echec ? (type === "warning" ? "attention" : "erreur") : chargement ? "chargement" : type === "info" ? "info" : "ok";
   const duree = courante?.duration === Infinity ? null : courante?.duration ?? (echec ? 6000 : DUREE_PAR_DEFAUT);
 
   const fermer = () => {
@@ -55,7 +59,7 @@ const Toaster = () => {
         {courante && (
           <DialogPrimitive.Content
             key={courante.id}
-            className={cn("notif-modale", `is-${echec ? (type === "warning" ? "attention" : "erreur") : chargement ? "chargement" : "ok"}`)}
+            className={cn("notif-modale", `is-${issue}`)}
             aria-describedby={`notif-modale-${courante.id}`}
             onInteractOutside={(e) => chargement && e.preventDefault()}
           >
@@ -63,15 +67,7 @@ const Toaster = () => {
               <X aria-hidden="true" />
             </DialogPrimitive.Close>
             <div className="notif-modale__badge" aria-hidden="true">
-              {chargement ? (
-                <span className="notif-modale__roue" />
-              ) : (
-                <svg viewBox="0 0 52 52">
-                  {echec
-                    ? <><path className="notif-modale__trait" d="M18 18 L34 34" /><path className="notif-modale__trait notif-modale__trait--2" d="M34 18 L18 34" /></>
-                    : <path className="notif-modale__trait" d="M16 27 l7 7 l13 -15" />}
-                </svg>
-              )}
+              {chargement ? <span className="notif-modale__roue" /> : <span className="notif-modale__cachet">{CACHETS[issue]}</span>}
             </div>
             <DialogPrimitive.Title className="notif-modale__titre">
               {TITRES[type] ?? "Nouvelle notification"}

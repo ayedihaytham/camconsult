@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Eye, EyeOff, KeyRound, Lock, ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { AuthSolo, IconField } from "@/components/auth/LoginField";
+import { ChampAcces, FicheAcces } from "@/components/auth/FicheAcces";
 import { useAuth } from "@/store/auth";
 import { regleMotDePasse } from "../../shared/motDePasse.js";
 
@@ -38,15 +36,14 @@ export function ActivationPage() {
   }
 
   return (
-    <AuthSolo icon={KeyRound} eyebrow="Accès sécurisé" titre="Choisissez votre mot de passe" texte="Il restera connu de vous seul. Une fois enregistré, vous accédez à votre espace.">
-      <form onSubmit={handleSubmit} className="lx-form">
-        <IconField
+    <FicheAcces titre="Choisissez votre mot de passe" texte="Il restera connu de vous seul. Une fois enregistré, vous accédez à votre espace.">
+      <form onSubmit={handleSubmit} className="lc-form">
+        <ChampAcces
           label="Nouveau mot de passe"
           htmlFor="activation-mdp"
-          icon={Lock}
           trailing={
-            <button type="button" onClick={() => setVisible((v) => !v)} className="lx-eye" aria-label={visible ? "Masquer" : "Afficher"}>
-              {visible ? <EyeOff /> : <Eye />}
+            <button type="button" onClick={() => setVisible((v) => !v)} aria-label={visible ? "Masquer" : "Afficher"} aria-pressed={visible}>
+              {visible ? "Masquer" : "Afficher"}
             </button>
           }
         >
@@ -57,33 +54,28 @@ export function ActivationPage() {
             autoComplete="new-password"
             value={motDePasse}
             onChange={(e) => setMotDePasse(e.target.value)}
-            className="lx-input"
             placeholder="10 caractères minimum"
           />
-        </IconField>
-        <IconField label="Confirmer le mot de passe" htmlFor="activation-confirmation" icon={Lock}>
+        </ChampAcces>
+        <ChampAcces label="Confirmer le mot de passe" htmlFor="activation-confirmation">
           <input
             id="activation-confirmation"
             type={visible ? "text" : "password"}
             autoComplete="new-password"
             value={confirmation}
             onChange={(e) => setConfirmation(e.target.value)}
-            className="lx-input"
             placeholder="Retapez le mot de passe"
           />
-        </IconField>
+        </ChampAcces>
         {error && (
-          <p role="alert" className="lx-err">
-            <Lock aria-hidden="true" />
+          <p role="alert" className="lc-erreur">
             {error}
           </p>
         )}
-        <Button type="submit" className="lx-go" disabled={busy || !jeton}>
-          {busy ? <span className="lx-spin" aria-hidden="true" /> : null}
+        <button type="submit" className="lc-entrer" disabled={busy || !jeton}>
           {busy ? "Enregistrement…" : "Enregistrer et continuer"}
-          {!busy && <ShieldCheck aria-hidden="true" />}
-        </Button>
+        </button>
       </form>
-    </AuthSolo>
+    </FicheAcces>
   );
 }

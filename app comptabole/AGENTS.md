@@ -26,7 +26,8 @@ Backend: Node.js, Express 4, PostgreSQL (`pg`) and REST endpoints under `/api`.
 - Domain types: `src/types/index.ts`
 - API client: `src/lib/api.ts`
 - Layout: `src/components/layout/AppLayout.tsx`
-- Navigation shell (Sommaire, in-page header, cartouche): `src/components/layout/shell/`
+- Navigation shell (Sommaire, raccourcis, pioche search): `src/components/layout/shell/`
+- Module bar and tools (« casier de tri »): `src/components/layout/casier/`
 - Navigation data/permissions/counters: `src/components/layout/sidebar/`
 - Theme tokens and palettes: `src/index.css`, `src/lib/theme.ts`
 - Shared table: `src/components/common/DataTable.tsx`
@@ -87,7 +88,9 @@ horizontal scrolling.
 ### Navigation
 
 The sidebar and topbar were replaced (at the user's request, 2026-12) by the
-"Sommaire → plein écran" shell in `src/components/layout/shell/`. Do not
+"Sommaire → plein écran" shell in `src/components/layout/shell/`; modules sit
+under the « casier de tri » bar (2026-12-07, `docs/casier-de-tri.md`) and the
+cabinet home has no bar. Do not
 redesign the shell unless explicitly requested. Navigation data, permission
 filtering, active-route behavior and badges still live in
 `src/components/layout/sidebar/`. Preserve the 1024 px mobile breakpoint.
@@ -100,9 +103,23 @@ single-domain fetches.
 
 ## Dashboard
 
-The final Dashboard is documented in `docs/dashboard.md`. Its derived view
-model is centralized in `src/lib/dashboard/dashboardData.ts`; keep derivation out
-of page JSX and test pure rule changes there.
+The cabinet home (`/`) is documented in `docs/accueil-modules.md` and the cabinet
+dashboard (`/tableau-de-bord`) in `docs/tableau-de-bord.md`; its view model is
+`src/lib/dashboard/tableauDeBord.ts`, built on the shared rules in
+`src/lib/dashboard/dashboardData.ts`. Keep derivation out of page JSX and test
+pure rule changes there. The dashboard, Mes tâches and the company home share
+the home's card table (`src/components/layout/tapis/`); login uses
+`src/components/auth/EcranAcces.tsx`.
+
+The client file workspace (`/dossiers/:societeId`, « la case du client ») is
+documented in `docs/espace-dossier.md`; its view model is
+`src/lib/dossier/caseClient.ts`, which reuses the dashboard rules.
+The dossiers list (`/dossiers`) and its Collectes section are « le registre »,
+documented in `docs/dossiers-registre.md`; its calendar model is
+`src/lib/dossier/calendrier.ts`.
+
+Mes tâches (`/taches`, on the home's card table since 2026-12-09) is documented in
+`docs/taches-boite-a-fiches.md`; its view model is `src/lib/taches/boiteAFiches.ts`.
 
 ## Permissions
 

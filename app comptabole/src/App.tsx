@@ -39,6 +39,7 @@ const LoginPage = lazy(() =>
 const DashboardPage = lazy(() =>
   import("@/pages/DashboardPage").then((m) => ({ default: m.DashboardPage })),
 );
+const TableauDeBord = lazy(() => import("@/pages/tableauDeBord/TableauDeBord").then((m) => ({ default: m.TableauDeBord })));
 const SocietesListPage = lazy(() =>
   import("@/pages/societes/SocietesListPage").then((m) => ({
     default: m.SocietesListPage,
@@ -246,7 +247,7 @@ function DataBoundary({ children }: { children: React.ReactNode }) {
       toast.error("Impossible de charger les données du cabinet.");
     });
     // Signal temps réel (messages/notifications) — voir src/lib/liveEvents.ts.
-    // Le sondage 20s de la cloche (NotificationBell) reste en filet de sécurité.
+    // Le sondage 20s du courrier (OutilsCasier) reste en filet de sécurité.
     const stopLiveEvents = startLiveEvents({
       onMessage: () => void refreshMessages(),
       onNotification: () => void refreshNotifications(),
@@ -386,6 +387,8 @@ export default function App() {
                 }
               />
               <Route element={<RequireEquipe />}>
+                {/* Tableau de bord du cabinet (file à traiter, tâches, portefeuille) : l'accueil « / » présente désormais les modules. */}
+                <Route path="/tableau-de-bord" element={<Suspense fallback={<PageFallback />}><TableauDeBord /></Suspense>} />
                 <Route path="/apurement" element={<Suspense fallback={<PageFallback />}><ApurementPage /></Suspense>} />
                 <Route path="/apurement/:societeId" element={<Suspense fallback={<PageFallback />}><ApurementPage /></Suspense>} />
                 <Route path="/apurement/:societeId/bcs/:bcId" element={<Suspense fallback={<PageFallback />}><ApurementPage /></Suspense>} />

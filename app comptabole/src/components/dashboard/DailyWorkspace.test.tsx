@@ -117,7 +117,7 @@ describe("Daily Workspace UI contract", () => {
     expect(container.querySelectorAll(".dashboard-resume")).toHaveLength(1);
   });
   it("keeps the company-employee dashboard tour (the cabinet home has its own)", () => {
-    expect(getPageTour("/", session("societe_employe"))?.version).toBe(1);
+    expect(getPageTour("/", session("societe_employe"))?.version).toBe(2);
   });
   it("keeps empty bureau states distinct and completed work available", () => {
     const empty = buildDashboardData(dashboardInput({ role: "collaborateur", viewerEmployeId: "emp-1", taches: [], collectes: [] }));

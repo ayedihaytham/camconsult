@@ -4,6 +4,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { visibleNavigation } from "@/components/layout/sidebar/navigation";
 import { sectionsVisibles, type SectionDossier } from "@/lib/dossier/sections";
 import { construirePortefeuille, type ResumeDossier } from "@/lib/dossier/portefeuille";
+import type { VueCaseClient } from "@/lib/dossier/caseClient";
 import { useSocietes, useTaches } from "@/store/data";
 import { useCollectes } from "@/store/collectes";
 import type { Societe } from "@/types";
@@ -58,6 +59,8 @@ export function usePortefeuille({ siVide = false }: { siVide?: boolean } = {}): 
 export interface ContexteDossier {
   societe: Societe;
   resume: ResumeDossier | null;
+  /** La case du client : plis, parapheur et fiches du dossier (src/lib/dossier/caseClient.ts). */
+  vue: VueCaseClient;
 }
 
 /** Le dossier ouvert, pour une section rendue dans l'espace du dossier. */

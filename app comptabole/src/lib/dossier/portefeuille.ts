@@ -61,7 +61,8 @@ export function resumerDossier(societe: Societe, collectes: Collecte[], taches: 
     chezClient: ouvertes.filter((c) => c.statut === "brouillon").length,
     aValider: ouvertes.filter((c) => c.statut === "transmis").length,
     aCorriger: ouvertes.filter((c) => c.statut === "a_corriger").length,
-    enRetard: ouvertes.filter((c) => isOverdueCollection(c, now)).length,
+    // Une collecte transmise attend le cabinet : elle compte à valider, pas en retard, même après son échéance.
+    enRetard: ouvertes.filter((c) => c.statut !== "transmis" && isOverdueCollection(c, now)).length,
     tachesOuvertes,
     prochaine: aVenir[0] ?? null,
     derniereActivite: derniere,
@@ -104,7 +105,7 @@ export interface ActionDossier {
 function actionCollecte(c: Collecte, now: Date): ActionDossier | null {
   const libelle = collectionLabel(c);
   const chemin = `/dossiers/${c.societeId}/collectes/${c.id}`;
-  if (isOverdueCollection(c, now)) {
+  if (c.statut !== "transmis" && isOverdueCollection(c, now)) {
     const jours = -daysBetween(c.echeance!, now);
     return { id: `r-${c.id}`, type: "retard", titre: `Collecte ${libelle} en retard`, detail: `Échéance dépassée de ${jours} jour${jours > 1 ? "s" : ""}`, chemin, date: c.echeance };
   }
@@ -149,17 +150,4 @@ export function fileCabinet(societes: Societe[], collectes: Collecte[], now: Dat
     if (a) file.push({ ...a, societe });
   }
   return file.sort(parUrgence);
-}
-
-/** Collectes d'un dossier regroupées par année de période (la plus récente d'abord), archivées exclues. */
-export function collectesParAnnee(societeId: string, collectes: Collecte[]): Array<{ annee: string; collectes: Collecte[] }> {
-  const groupes = new Map<string, Collecte[]>();
-  for (const c of collectes) {
-    if (c.societeId !== societeId || c.statut === "archive") continue;
-    const annee = (c.periode.match(/\b(20\d{2})\b/)?.[1] ?? c.creeLe.slice(0, 4)) || "—";
-    groupes.set(annee, [...(groupes.get(annee) ?? []), c]);
-  }
-  return [...groupes.entries()]
-    .sort(([a], [b]) => b.localeCompare(a))
-    .map(([annee, liste]) => ({ annee, collectes: liste.sort((a, b) => (b.echeance ?? b.creeLe).localeCompare(a.echeance ?? a.creeLe)) }));
 }

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Accueil modules — quatre propositions</title>
+<style>
+  body { margin: 0; padding: 48px clamp(20px, 6vw, 96px); background: #EEF2EC; color: #123A31; font-family: "IBM Plex Sans Variable", sans-serif; }
+  h1 { margin: 0 0 8px; font: 500 36px "Source Serif 4 Variable", Georgia, serif; }
+  p { margin: 0 0 32px; color: #5F736B; max-width: 62ch; line-height: 1.5; }
+  ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+  a { display: block; height: 100%; padding: 22px; border-radius: 6px; background: #fff; color: inherit; text-decoration: none; box-shadow: 0 1px 0 #D5DDD2; }
+  a:hover { box-shadow: 0 0 0 2px #123A31; } a:focus-visible { outline: 3px solid #D3EB5E; outline-offset: 2px; }
+  b { display: block; margin-bottom: 6px; font: 600 21px "Source Serif 4 Variable", Georgia, serif; }
+  span { color: #4A5E57; font-size: 14px; line-height: 1.5; }
+</style>
+<script type="module">import "./modules.jsx";</script>
+</head>
+<body>
+  <h1>Quatre façons de présenter les modules après la connexion</h1>
+  <p>La première page après l'authentification : les modules de l'ancien menu latéral, en cartes. Quatre propositions interactives, avec des données de démonstration.</p>
+  <ol>
+    <li><a href="./a-bento.html"><b>A · Bento vivant</b><span>Chaque carte est une fenêtre sur son module : avancement des collectes, dernières tâches, messages non lus, courbe bancaire, compte à rebours de clôture. La taille suit l'importance ; les domaines se filtrent.</span></a></li>
+    <li><a href="./b-eventail.html"><b>B · Piles en éventail</b><span>Version 2. Au survol, les cartes dépassent de leur pile. Un clic ou une touche de 1 à 5 les distribue sur la table, et taper un mot fait venir les cartes de toutes les piles. On glisse une carte dans « Mes cartes » pour la garder. Une carte ouverte s'agrandit jusqu'au module.</span></a></li>
+    <li><a href="./c-raccourcis.html"><b>C · Cartes-raccourcis</b><span>Taper n'importe où filtre les cartes. Chaque carte révèle ses actions rapides au survol ; on épingle ses modules préférés en haut, avec une transition animée.</span></a></li>
+    <li><a href="./d-index.html"><b>D · Index typographique</b><span>Les domaines écrits en très grand, comme l'index d'un livre. Survoler un domaine le réduit et fait glisser ses cartes de modules ; ↑ ↓ au clavier.</span></a></li>
+  </ol>
+  <h1 style="margin-top:48px">Barres hautes</h1>
+  <p>Le Tableau de bord avec quatre styles de barre, et l'accueil en piles sans barre.</p>
+  <ol>
+    <li><a href="./e-entetes.html"><b>A à D · Styles de barre</b><span>Règle, Classeur, Îlot et Titre-barre sur le Tableau de bord ; le dernier onglet montre l'accueil sans barre.</span></a></li>
+    <li><a href="./f-barres-cartes.html"><b>1 à 3 · Barres en cartes</b><span>Le tapis de l'accueil devient la barre des modules : Bord de table, Main de cartes, Pioche.</span></a></li>
+  </ol>
+  <h1 style="margin-top:48px">Tableau de bord, sans l'ancien design</h1>
+  <p>Trois directions complètes, barre des modules comprise. Aucun composant, jeton ni police de l'ancienne application.</p>
+  <ol>
+    <li><a href="./g-tableau.html?d=1"><b>1 · Le casier de tri</b><span>Un casier métallique, une case par client ; les collectes y sont des enveloppes, le retard un cachet. Le parapheur pour valider, les fiches pour les tâches.</span></a></li>
+    <li><a href="./g-tableau.html?d=2"><b>2 · La partie</b><span>Le tapis de l'accueil devient la table : la pioche des retards, le tapis des collectes à traiter, la défausse des validées, et vos tâches en main.</span></a></li>
+    <li><a href="./g-tableau.html?d=3"><b>3 · Le compte à rebours</b><span>Tout est compté jusqu'à la clôture : une frise où chaque retard est une barre qui s'étire jusqu'à aujourd'hui, puis quatre listes chiffrées.</span></a></li>
+  </ol>
+  <h1 style="margin-top:48px">Connexion, dans le langage du casier</h1>
+  <p>Trois pages de connexion avec les mêmes matières que l'accueil, la barre et le tableau de bord. Connexion simulée : le code de démonstration est 123456.</p>
+  <ol>
+    <li><a href="./h-login.html?d=1"><b>1 · Le casier qui s'ouvre</b><span>Un casier fermé à clé : ses cases s'ouvrent à mesure que la fiche d'entrée se remplit, toutes à l'entrée.</span></a></li>
+    <li><a href="./h-login.html?d=2"><b>2 · La pointeuse</b><span>Une pointeuse à l'heure du jour ; on remplit la carte de pointage kraft et on pointe son arrivée.</span></a></li>
+    <li><a href="./h-login.html?d=3"><b>3 · Le registre des entrées</b><span>Un registre relié cuir : votre identifiant signe la ligne suivante, le code la contresigne.</span></a></li>
+  </ol>
+  <h1 style="margin-top:48px">Connexion : équilibre et place du logo</h1>
+  <p>Le casier qui s'ouvre, recomposé pour que le casier et la fiche se répondent.</p>
+  <ol>
+    <li><a href="./i-login.html?d=1"><b>1 · Un seul meuble</b><span>La fiche sort de la case « vous » ; le logo est gravé sur le fronton du casier.</span></a></li>
+    <li><a href="./i-login.html?d=2"><b>2 · Le comptoir</b><span>Le casier en mur du fond, la fiche posée à cheval sur un comptoir d'encre qui porte le logo et les étapes.</span></a></li>
+    <li><a href="./i-login.html?d=3"><b>3 · Même plan</b><span>Un seul fond, une ligne d'en-tête avec le logo, le casier et la fiche côte à côte à la même hauteur.</span></a></li>
+  </ol>
+  <h1 style="margin-top:48px">Espace dossier client</h1>
+  <p>L'espace d'un client (/dossiers/:id) : changer de client, ses sections, sa vue d'ensemble et la section Collectes. Les autres sections montrent où leur module s'ouvre.</p>
+  <ol>
+    <li><a href="./k-dossier.html?d=1"><b>1 · Le dossier suspendu</b><span>Le tiroir des dossiers à gauche, un onglet kraft par client. Le dossier ouvert est une chemise dont les sections sont des intercalaires de couleur.</span></a></li>
+    <li><a href="./k-dossier.html?d=2"><b>2 · La chemise ouverte</b><span>Deux pages reliées : à gauche la fiche et le sommaire du dossier, à droite la section ouverte, avec une frise des échéances. Une bande kraft passe au dossier précédent ou suivant.</span></a></li>
+    <li><a href="./k-dossier.html?d=3"><b>3 · La case du client</b><span>La case du tableau de bord agrandie : sa plaque, la colonne des cases voisines, et les sections en boîtes d'archives qu'on sort. Les plis, le parapheur et les fiches du client.</span></a></li>
+  </ol>
+  <h1 style="margin-top:48px">Mes tâches</h1>
+  <p>Trois statuts réels (à faire, en cours, terminé), sans priorité ni échéance ; dates prévues facultatives. Le bouton en bas permet de voir l'écran par une collaboratrice ou par le responsable.</p>
+  <ol>
+    <li><a href="./l-taches.html?d=1"><b>1 · La boîte à fiches</b><span>Un bac d'acier, trois intercalaires kraft et des fiches bristol. La fiche choisie sort sur le pupitre, où on la lit et la fait avancer.</span></a></li>
+    <li><a href="./l-taches.html?d=2"><b>2 · Le tableau de service</b><span>Une rangée par personne (ou par client pour la collaboratrice), trois casiers par rangée ; au-dessus, la semaine prévue en rubans.</span></a></li>
+    <li><a href="./l-taches.html?d=3"><b>3 · Le cahier du jour</b><span>Une page réglée : ce qui est sur la table en grand, le registre à cocher par client, les tâches faites tamponnées ; les jours prévus en marge.</span></a></li>
+  </ol>
+  <h1 style="margin-top:48px">Dossiers clients et collectes</h1>
+  <p>La liste des dossiers (/dossiers) et la section Collectes d'un dossier, dans la case du client retenue. Cliquer un client ouvre ses collectes ; le bouton en bas passe d'une vue à l'autre.</p>
+  <ol>
+    <li><a href="./m-portefeuille.html?d=1"><b>1 · Le mur des cases</b><span>Le casier en entier, une rangée par état : chaque client est une case d'où dépassent ses collectes ouvertes, le retard en cachet. Ses collectes sont des enveloppes rangées par année, avec leurs tableaux en vignettes.</span></a></li>
+    <li><a href="./m-portefeuille.html?d=2"><b>2 · Le registre</b><span>Un registre relié, une ligne par client, triable, avec des onglets d'état sur la tranche. Les collectes d'un client forment le calendrier de l'année : douze mois, une case par période.</span></a></li>
+    <li><a href="./m-portefeuille.html?d=3"><b>3 · La tournée</b><span>Les collectes ouvertes de tous les clients rangées par geste : à relancer, à examiner, à suivre. Chez un client, chaque collecte suit son circuit, du client à la validation.</span></a></li>
+  </ol>
+  <h1 style="margin-top:48px">Éditeur d'une collecte</h1>
+  <p>Une collecte ouverte dans la case du client : ses tableaux, leurs lignes, les pièces et l'historique. Le bouton en bas passe de la vue du cabinet à celle du client.</p>
+  <ol>
+    <li><a href="./n-collecte.html?d=1"><b>1 · Le classeur</b><span>Une page réglée, perforée, et les tableaux en intercalaires sur la tranche, colorés par étape. Le verdict (valider, renvoyer avec un motif) au pied de la page.</span></a></li>
+    <li><a href="./n-collecte.html?d=2"><b>2 · Le pupitre</b><span>Les tableaux en piles par geste (à examiner, renvoyés, chez le client, validés), la feuille au centre qu'on tamponne, le dossier de pièces et les mouvements à droite. Le parcours de la collecte en haut.</span></a></li>
+    <li><a href="./n-collecte.html?d=3"><b>3 · La chemise</b><span>La collecte en chemise kraft ouverte : à gauche le bordereau coché et les pièces agrafées, à droite la feuille avec le motif en papillon ; la fiche de suivi en bas.</span></a></li>
+    <li><a href="./n-collecte.html?d=4"><b>4 · Le pupitre facilité</b><span>Le pupitre retenu, avec moins de gestes : la file de travail ouvre le tableau suivant, motifs tout prêts, « Annuler » après chaque décision, saut direct aux « ? », raccourcis clavier.</span></a></li>
+  </ol>
+  <h1 style="margin-top:48px">Refonte depuis l'accueil (9 déc.)</h1>
+  <p>Connexion, tableau de bord et Mes tâches dans le langage de l'accueil (tapis encre, cartes blanches). Le bouton en bas passe d'un écran et d'un rôle à l'autre.</p>
+  <ol>
+    <li><a href="./o-refonte.html?e=login"><b>Connexion</b><span>La carte du dessus d'une petite pile ; le code de vérification arrive comme la carte suivante.</span></a></li>
+    <li><a href="./o-refonte.html?e=tableau&r=resp"><b>Tableau de bord</b><span>« À faire maintenant » en trois cartes d'action, puis les dossiers ; contenu propre à chaque rôle.</span></a></li>
+    <li><a href="./o-refonte.html?e=taches&r=collab"><b>Mes tâches</b><span>Ajout en une ligne, trois piles de statut, cartes avec leur geste, fiche latérale, « Annuler ».</span></a></li>
+  </ol>
+</body>
+</html>

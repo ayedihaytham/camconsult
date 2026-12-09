@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, MailCheck, Mail, Send } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { AuthSolo, IconField } from "@/components/auth/LoginField";
+import { ChampAcces, FicheAcces } from "@/components/auth/FicheAcces";
 import { api, ApiError } from "@/lib/api";
 
 const EMAIL_VALIDE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -33,29 +31,27 @@ export function MotDePasseOubliePage() {
 
   if (envoye) {
     return (
-      <AuthSolo icon={MailCheck} eyebrow="Accès sécurisé" titre="Vérifiez votre boîte email" texte={envoye}>
-        <div className="lx-form">
-          <p className="lx-ok" role="status">
+      <FicheAcces titre="Vérifiez votre boîte email" texte={envoye} cachet="Envoyé">
+        <div className="lc-form">
+          <p className="lc-note" role="status">
             Le lien ne fonctionne qu'une seule fois. Pensez à regarder dans vos courriers indésirables. Cette procédure concerne les comptes de société :
             pour un compte du cabinet, contactez votre administrateur.
           </p>
-          <Link to="/login" className="lx-back">
-            <ArrowLeft aria-hidden="true" /> Retour à la connexion
+          <Link to="/login" className="lc-lien">
+            Retour à la connexion
           </Link>
         </div>
-      </AuthSolo>
+      </FicheAcces>
     );
   }
 
   return (
-    <AuthSolo
-      icon={Mail}
-      eyebrow="Accès sécurisé"
+    <FicheAcces
       titre="Mot de passe oublié"
       texte="Saisissez l'adresse email de votre compte de société : vous recevrez un lien pour choisir un nouveau mot de passe."
     >
-      <form onSubmit={handleSubmit} className="lx-form" noValidate>
-        <IconField label="Adresse email" htmlFor="oubli-email" icon={Mail}>
+      <form onSubmit={handleSubmit} className="lc-form" noValidate>
+        <ChampAcces label="Adresse email" htmlFor="oubli-email">
           <input
             id="oubli-email"
             type="email"
@@ -64,25 +60,22 @@ export function MotDePasseOubliePage() {
             inputMode="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="lx-input"
             placeholder="vous@societe.tn"
             maxLength={254}
           />
-        </IconField>
+        </ChampAcces>
         {error && (
-          <p role="alert" className="lx-err">
+          <p role="alert" className="lc-erreur">
             {error}
           </p>
         )}
-        <Button type="submit" className="lx-go" disabled={busy || !email.trim()}>
-          {busy ? <span className="lx-spin" aria-hidden="true" /> : null}
+        <button type="submit" className="lc-entrer" disabled={busy || !email.trim()}>
           {busy ? "Envoi…" : "Envoyer le lien"}
-          {!busy && <Send aria-hidden="true" />}
-        </Button>
-        <Link to="/login" className="lx-back">
-          <ArrowLeft aria-hidden="true" /> Retour à la connexion
+        </button>
+        <Link to="/login" className="lc-lien">
+          Retour à la connexion
         </Link>
       </form>
-    </AuthSolo>
+    </FicheAcces>
   );
 }

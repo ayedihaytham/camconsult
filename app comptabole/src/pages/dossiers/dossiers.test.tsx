@@ -75,24 +75,57 @@ describe("dossiers clients", () => {
     expect(screen.queryByText("Hors périmètre")).toBeNull();
   });
 
-  it("l'espace d'un dossier montre le client, ses sections et ce qu'il y a à faire", () => {
+  it("la case du client montre sa plaque, ses sections, ses plis, son parapheur et ses fiches", () => {
     monter("/dossiers/s1");
     expect(screen.getByRole("heading", { level: 1, name: "Atlas Conseil" })).toBeTruthy();
+    expect(screen.getByText(/En retard/, { selector: ".cc-tampon" }).textContent).toMatch(/jusqu'à \d+ jours/);
     const sections = screen.getByRole("navigation", { name: "Sections du dossier" });
     expect(within(sections).getByRole("link", { name: /Collectes/ }).getAttribute("href")).toBe("/dossiers/s1/collectes");
-    const aFaire = screen.getByRole("region", { name: "À faire" });
-    expect(within(aFaire).getAllByRole("link").map((l) => l.textContent)).toEqual([
-      expect.stringContaining("Janvier 2020 en retard"),
-      expect.stringContaining("Octobre 2026 à valider"),
-      expect.stringContaining("Préparer la TVA"),
+    expect(within(sections).getByRole("link", { name: /Vue d'ensemble/ }).textContent).toContain("2 à traiter");
+
+    const plis = screen.getByRole("region", { name: /Les plis du dossier/ });
+    expect(within(plis).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/dossiers/s1/collectes/c1", "/dossiers/s1/collectes/c2", "/dossiers/s1/collectes"]);
+    expect(within(plis).getAllByRole("progressbar")[0].getAttribute("aria-valuenow")).toBe("50");
+
+    // Le parapheur : le retard d'abord (à relancer), puis la collecte transmise (à examiner).
+    const parapheur = screen.getByRole("region", { name: /Le parapheur du dossier/ });
+    expect(within(parapheur).getAllByRole("link").map((l) => l.getAttribute("aria-label"))).toEqual([
+      expect.stringMatching(/^Relancer : collecte .*Janvier 2020/),
+      expect.stringMatching(/^Examiner : collecte .*Octobre 2026/),
     ]);
+    expect(within(screen.getByRole("region", { name: /Les fiches du dossier/ })).getByText("Préparer la TVA")).toBeTruthy();
   });
 
   it("changer de dossier garde la section ouverte", () => {
     monter("/dossiers/s1/collectes");
-    const liste = screen.getByRole("complementary", { name: "Dossiers clients" });
+    const liste = screen.getByRole("navigation", { name: "Le casier des dossiers" });
     fireEvent.click(within(liste).getByRole("link", { name: /Delta SARL/ }));
     expect(screen.getByTestId("chemin").textContent).toBe("/dossiers/s2/collectes");
+  });
+
+  it("le registre filtre par onglet d'état et par recherche", () => {
+    monter("/dossiers");
+    expect(screen.getByRole("heading", { level: 1, name: "Le registre des dossiers" })).toBeTruthy();
+    const onglets = screen.getByRole("group", { name: "État des dossiers" });
+    fireEvent.click(within(onglets).getByRole("button", { name: /^En retard/ }));
+    expect(within(screen.getByRole("table")).getAllByRole("row").slice(1).map((l) => l.textContent)).toEqual([expect.stringContaining("Atlas Conseil")]);
+    fireEvent.click(within(onglets).getByRole("button", { name: /^Tous/ }));
+    fireEvent.change(screen.getByLabelText("Chercher un client"), { target: { value: "delta" } });
+    expect(within(screen.getByRole("table")).getAllByRole("row").slice(1).map((l) => l.textContent)).toEqual([expect.stringContaining("Delta SARL")]);
+  });
+
+  it("la section Collectes pose l'année en douze mois et ouvre la collecte choisie", () => {
+    monter("/dossiers/s1/collectes");
+    const annees = screen.getByRole("group", { name: "Année" });
+    expect(within(annees).getAllByRole("button").map((b) => b.textContent)).toEqual(["2026", "2020"]);
+    const cal = screen.getByRole("list", { name: "Les douze mois de 2026" });
+    expect(within(cal).getAllByRole("listitem")).toHaveLength(12);
+    fireEvent.click(within(cal).getByRole("button", { name: /^Octobre 2026 : À valider/ }));
+    const detail = screen.getByRole("region", { name: "Octobre 2026" });
+    expect(within(detail).getByRole("link", { name: "Examiner les tableaux" }).getAttribute("href")).toBe("/dossiers/s1/collectes/c2");
+    fireEvent.click(within(annees).getByRole("button", { name: "2020" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Janvier 2020 : Chez le client/ }));
+    expect(within(screen.getByRole("region", { name: "Janvier 2020" })).queryByRole("button", { name: "Relancer le client" })).toBeNull();
   });
 
   it("un dossier hors périmètre est introuvable", () => {

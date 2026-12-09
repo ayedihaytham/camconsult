@@ -7,6 +7,13 @@ import "@fontsource-variable/ibm-plex-sans/wght.css";
 import "@fontsource-variable/source-serif-4/opsz.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
+// Casier de tri (barre des modules, tableau de bord) : titres en Big Shoulders, texte en Familjen Grotesk.
+import "@fontsource/big-shoulders-display/700";
+import "@fontsource/big-shoulders-display/800";
+import "@fontsource/familjen-grotesk/400";
+import "@fontsource/familjen-grotesk/500";
+import "@fontsource/familjen-grotesk/600";
+import "@fontsource/familjen-grotesk/700";
 import "./index.css";
 
 // Après un redéploiement, l'index.html en cache peut pointer vers d'anciens

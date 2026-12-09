@@ -91,7 +91,11 @@ describe("page de connexion : double authentification", () => {
 });
 
 describe("page de connexion : accueil personnalisé", () => {
-  const titre = () => screen.getByRole("heading", { level: 1 }).textContent;
+  const titre = () => {
+    const h1 = screen.getByRole("heading", { level: 1 });
+    const ini = h1.querySelector(".ac-initiales")?.textContent ?? "";
+    return (h1.textContent ?? "").slice(ini.length);
+  };
 
   it("affiche « Connexion » tant que l'identifiant est vide, puis « Bon retour, Prénom » avec les initiales", () => {
     afficher();

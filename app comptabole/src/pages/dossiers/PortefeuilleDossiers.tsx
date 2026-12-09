@@ -1,81 +1,68 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search } from "lucide-react";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
-import { cn, formatDate, formatRelative } from "@/lib/utils";
+import { cn, formatRelative } from "@/lib/utils";
 import { LIBELLE_NIVEAU, type NiveauDossier, type ResumeDossier } from "@/lib/dossier/portefeuille";
-import { POINT_NIVEAU } from "./EspaceDossier";
 import { usePortefeuille } from "./useDossier";
+import "@/components/layout/casier/casier.css";
+import "./registre.css";
 
-const NIVEAUX: Array<NiveauDossier | "tous"> = ["tous", "retard", "action", "suivi", "calme"];
+const ONGLETS: Array<NiveauDossier | "tous"> = ["tous", "retard", "action", "suivi", "calme"];
+const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+const jourCourt = (iso: string) => {
+  const [, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return `${d} ${MOIS[m - 1]}`;
+};
+const sansAccent = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("fr");
+/** Le plus long retard du dossier, en jours : celui de sa plus ancienne échéance encore ouverte. */
+const retardDe = (d: ResumeDossier) => (d.prochaine && d.prochaine.jours < 0 ? -d.prochaine.jours : 0);
 
-function Etat({ niveau }: { niveau: NiveauDossier }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-foreground">
-      <span className={cn("size-2 rounded-full", POINT_NIVEAU[niveau])} aria-hidden="true" />
-      {LIBELLE_NIVEAU[niveau]}
-    </span>
-  );
+function Tampon({ niveau }: { niveau: NiveauDossier }) {
+  return <span className={cn("rg-tampon", `is-${niveau}`)}>{LIBELLE_NIVEAU[niveau]}</span>;
 }
 
 function Circuit({ d }: { d: ResumeDossier }) {
-  if (d.ouvertes === 0) return <span className="text-muted-foreground">Aucune en cours</span>;
-  const parts = [
-    d.chezClient && `${d.chezClient} chez le client`,
-    d.aValider && `${d.aValider} à valider`,
-    d.aCorriger && `${d.aCorriger} à corriger`,
-  ].filter(Boolean);
-  return <span className="text-foreground-soft">{parts.join(" · ")}</span>;
-}
-
-function Prochaine({ d }: { d: ResumeDossier }) {
-  if (!d.prochaine) return <span className="text-muted-foreground">—</span>;
-  const retard = d.prochaine.jours < 0;
+  if (d.ouvertes === 0) return <span className="rg-terne">Aucune</span>;
   return (
-    <span className={cn("tabular-nums", retard ? "font-semibold text-destructive" : "text-foreground")}>
-      {formatDate(d.prochaine.echeance)}
-      <span className="block text-xs font-normal text-muted-foreground">{d.prochaine.libelle}</span>
+    <span className="rg-circuit">
+      {d.chezClient > 0 && (
+        <span>
+          <b>{d.chezClient}</b> chez le client
+        </span>
+      )}
+      {d.aValider > 0 && (
+        <span>
+          <b>{d.aValider}</b> à valider
+        </span>
+      )}
+      {d.aCorriger > 0 && (
+        <span>
+          <b>{d.aCorriger}</b> à corriger
+        </span>
+      )}
     </span>
   );
 }
 
 /**
- * Portefeuille des dossiers clients : une ligne par client, la plus urgente d'abord. Filtre par état et recherche ; tableau dense
- * dès 1024 px, cartes en dessous. `limite` : nombre de lignes affichées (tableau de bord), avec un lien vers la liste complète.
+ * « Dossiers clients », le registre (docs/dossiers-registre.md) : un registre relié, une ligne dense par client, le plus urgent en haut.
+ * Les onglets d'état sur la tranche et la recherche filtrent ; les en-têtes trient. Tableau partagé dès 1024 px, une fiche par client
+ * en dessous. Les données viennent du portefeuille (une seule liste de collectes pour tout le cabinet).
  */
-export function PortefeuilleDossiers({
-  dossiers,
-  chargement,
-  limite,
-  titre = "Dossiers clients",
-  sousTitre,
-  niveau: niveauControle,
-  onNiveauChange,
-}: {
-  dossiers: ResumeDossier[];
-  chargement: boolean;
-  limite?: number;
-  titre?: string;
-  sousTitre?: string;
-  /** Filtre d'état piloté par la page (barre de répartition de l'accueil). */
-  niveau?: NiveauDossier | "tous";
-  onNiveauChange?: (n: NiveauDossier | "tous") => void;
-}) {
+export function DossiersPage() {
+  const { dossiers, chargement, erreur, recharger } = usePortefeuille();
   const navigate = useNavigate();
-  const [niveauLocal, setNiveauLocal] = useState<NiveauDossier | "tous">("tous");
-  const niveau = niveauControle ?? niveauLocal;
-  const setNiveau = onNiveauChange ?? setNiveauLocal;
+  const [niveau, setNiveau] = useState<NiveauDossier | "tous">("tous");
   const [recherche, setRecherche] = useState("");
 
   const filtres = useMemo(() => {
-    const q = recherche.trim().toLocaleLowerCase("fr");
+    const q = sansAccent(recherche.trim());
     return dossiers.filter(
-      (d) => (niveau === "tous" || d.niveau === niveau) && (!q || `${d.societe.raisonSociale} ${d.societe.code}`.toLocaleLowerCase("fr").includes(q)),
+      (d) => (niveau === "tous" || d.niveau === niveau) && (!q || sansAccent(`${d.societe.raisonSociale} ${d.societe.code ?? ""} ${d.societe.ville ?? ""}`).includes(q)),
     );
   }, [dossiers, niveau, recherche]);
-  const affiches = limite ? filtres.slice(0, limite) : filtres;
   const compte = (n: NiveauDossier | "tous") => (n === "tous" ? dossiers.length : dossiers.filter((d) => d.niveau === n).length);
-  const ouvrir = (d: ResumeDossier) => navigate(`/dossiers/${d.societe.id}`);
+  const identite = (d: ResumeDossier) => [d.societe.code, d.societe.ville].filter(Boolean).join(" · ");
 
   const colonnes: DataTableColumn<ResumeDossier>[] = [
     {
@@ -84,108 +71,115 @@ export function PortefeuilleDossiers({
       sortable: true,
       sortAccessor: (d) => d.societe.raisonSociale,
       cell: (d) => (
-        <Link to={`/dossiers/${d.societe.id}`} onClick={(e) => e.stopPropagation()} className="block min-w-0 hover:underline">
-          <span className="block truncate font-medium text-foreground">{d.societe.raisonSociale}</span>
-          {d.societe.code && <span className="font-mono text-xs text-muted-foreground">{d.societe.code}</span>}
+        <Link to={`/dossiers/${d.societe.id}`} onClick={(e) => e.stopPropagation()} className="rg-client">
+          <b>{d.societe.raisonSociale}</b>
+          {identite(d) && <small>{identite(d)}</small>}
         </Link>
       ),
     },
-    { id: "etat", header: "État", cell: (d) => <Etat niveau={d.niveau} /> },
-    { id: "collectes", header: "Collectes en cours", cell: (d) => <Circuit d={d} /> },
-    { id: "retard", header: "En retard", align: "right", sortable: true, sortAccessor: (d) => d.enRetard, cell: (d) => <span className={cn("tabular-nums", d.enRetard > 0 ? "font-semibold text-destructive" : "text-muted-foreground")}>{d.enRetard}</span> },
-    { id: "prochaine", header: "Prochaine échéance", sortable: true, sortAccessor: (d) => d.prochaine?.echeance ?? "9999", cell: (d) => <Prochaine d={d} /> },
-    { id: "taches", header: "Tâches", align: "right", sortable: true, sortAccessor: (d) => d.tachesOuvertes, cell: (d) => <span className="tabular-nums text-foreground">{d.tachesOuvertes}</span> },
-    { id: "activite", header: "Activité", sortable: true, sortAccessor: (d) => d.derniereActivite ?? "", cell: (d) => <span className="whitespace-nowrap text-muted-foreground">{d.derniereActivite ? formatRelative(d.derniereActivite) : "—"}</span> },
+    { id: "etat", header: "État", cell: (d) => <Tampon niveau={d.niveau} /> },
+    { id: "collectes", header: "Collectes ouvertes", cell: (d) => <Circuit d={d} /> },
+    {
+      id: "retard",
+      header: "Retard",
+      align: "right",
+      sortable: true,
+      sortAccessor: (d) => retardDe(d),
+      cell: (d) => (retardDe(d) ? <span className="rg-rouge">{retardDe(d)} j</span> : <span className="rg-terne">0</span>),
+    },
+    {
+      id: "prochaine",
+      header: "Prochaine échéance",
+      sortable: true,
+      sortAccessor: (d) => d.prochaine?.echeance ?? "9999",
+      cell: (d) =>
+        d.prochaine ? (
+          <span className="rg-date">
+            {jourCourt(d.prochaine.echeance)}
+            <small>{d.prochaine.libelle}</small>
+          </span>
+        ) : (
+          <span className="rg-terne">Aucune</span>
+        ),
+    },
+    { id: "taches", header: "Tâches", align: "right", sortable: true, sortAccessor: (d) => d.tachesOuvertes, cell: (d) => <span className="rg-nombre">{d.tachesOuvertes}</span> },
+    {
+      id: "activite",
+      header: "Activité",
+      sortable: true,
+      sortAccessor: (d) => d.derniereActivite ?? "",
+      cell: (d) => <span className="rg-terne rg-nowrap">{d.derniereActivite ? formatRelative(d.derniereActivite) : "Aucune"}</span>,
+    },
   ];
 
-  return (
-    <section id="portefeuille" className="bloc scroll-mt-20" aria-labelledby="portefeuille-titre" data-tour="accueil-portefeuille">
-      <div className="bloc__tete">
-        <div>
-          <h2 id="portefeuille-titre" className="bloc__titre">
-            {titre}
-          </h2>
-          <p className="bloc__sous-titre">{sousTitre ?? "Le plus urgent d'abord. Ouvrez un dossier pour tout voir du client."}</p>
-        </div>
-        <label className="dossier__recherche w-full sm:w-64" data-tour="dossiers-recherche">
-          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="sr-only">Rechercher un client</span>
-          <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher un client…" />
-        </label>
-      </div>
-      <div role="group" aria-label="État des dossiers" data-tour="dossiers-etats" className="flex flex-wrap gap-1 border-b border-border px-3 py-2">
-        {NIVEAUX.map((n) => (
-          <button
-            key={n}
-            type="button"
-            aria-pressed={n === niveau}
-            onClick={() => setNiveau(n)}
-            className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              n === niveau ? "bg-primary text-primary-foreground" : "text-foreground-soft hover:bg-muted",
-            )}
-          >
-            {n !== "tous" && <span className={cn("size-1.5 rounded-full", POINT_NIVEAU[n])} aria-hidden="true" />}
-            {n === "tous" ? "Tous" : LIBELLE_NIVEAU[n]}
-            <span className="tabular-nums opacity-80">{compte(n)}</span>
-          </button>
-        ))}
-      </div>
+  const vide = <p className="rg-vide">{dossiers.length === 0 ? "Aucun dossier dans votre périmètre." : "Aucun dossier ne correspond."}</p>;
 
-      <div className="hidden lg:block [&_.rounded-xl]:rounded-none [&_.rounded-xl]:border-0">
-        <DataTable columns={colonnes} data={affiches} getRowId={(d) => d.societe.id} onRowClick={ouvrir} isLoading={chargement} hidePagination={Boolean(limite) || affiches.length <= 25} pageSize={25} emptyState={<p className="py-6 text-sm text-muted-foreground">Aucun dossier dans cet état.</p>} />
-      </div>
-      <ul className="divide-y divide-border lg:hidden">
-        {affiches.map((d) => (
-          <li key={d.societe.id}>
-            <Link to={`/dossiers/${d.societe.id}`} className="block px-4 py-3 transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
-              <span className="flex items-start justify-between gap-3">
-                <span className="min-w-0 font-medium text-foreground">{d.societe.raisonSociale}</span>
-                <Etat niveau={d.niveau} />
-              </span>
-              <span className="mt-1.5 block text-sm">
-                <Circuit d={d} />
-              </span>
-              {d.prochaine && (
-                <span className={cn("mt-1 block text-xs", d.prochaine.jours < 0 ? "font-semibold text-destructive" : "text-muted-foreground")}>
-                  Échéance {formatDate(d.prochaine.echeance)} · {d.prochaine.libelle}
+  return (
+    <div className="rg">
+      <div className="rg-page">
+        <header className="rg-tete" data-tour="page-identity">
+          <div>
+            <h1>Le registre des dossiers</h1>
+            <p>Une ligne par client, le plus urgent en haut. Les onglets de la tranche ne gardent qu'un état.</p>
+          </div>
+          <div className="rg-recherche" role="search" data-tour="dossiers-recherche">
+            <label className="sr-only" htmlFor="rg-recherche">
+              Chercher un client
+            </label>
+            <input id="rg-recherche" type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher un client, un code, une ville" autoComplete="off" />
+          </div>
+        </header>
+
+        <div className="rg-onglets" role="group" aria-label="État des dossiers" data-tour="dossiers-etats">
+          {ONGLETS.map((n) => (
+            <button key={n} type="button" className={`is-${n}`} aria-pressed={n === niveau} onClick={() => setNiveau(n)}>
+              {n === "tous" ? "Tous" : LIBELLE_NIVEAU[n]}
+              <span>{compte(n)}</span>
+            </button>
+          ))}
+        </div>
+
+        {erreur && (
+          <p role="alert" className="rg-alerte">
+            Les collectes n'ont pas pu être chargées : les états des dossiers sont incomplets.{" "}
+            <button type="button" onClick={recharger}>
+              Réessayer
+            </button>
+          </p>
+        )}
+
+        <div className="rg-table">
+          <DataTable
+            columns={colonnes}
+            data={filtres}
+            getRowId={(d) => d.societe.id}
+            onRowClick={(d) => navigate(`/dossiers/${d.societe.id}`)}
+            isLoading={chargement}
+            hidePagination={filtres.length <= 25}
+            pageSize={25}
+            emptyState={vide}
+          />
+        </div>
+
+        <ul className="rg-fiches" aria-label="Dossiers clients">
+          {filtres.map((d) => (
+            <li key={d.societe.id}>
+              <Link to={`/dossiers/${d.societe.id}`}>
+                <b>{d.societe.raisonSociale}</b>
+                <span>
+                  <Tampon niveau={d.niveau} />
+                  {retardDe(d) > 0 && <span className="rg-rouge">{retardDe(d)} jours de retard</span>}
                 </span>
-              )}
-            </Link>
-          </li>
-        ))}
-        {!chargement && affiches.length === 0 && <li className="bloc__vide">Aucun dossier dans cet état.</li>}
-      </ul>
-      {limite && filtres.length > limite && (
-        <div className="border-t border-border px-4 py-2.5">
-          <Link to="/dossiers" className="text-sm font-semibold text-foreground underline-offset-4 hover:underline">
-            Voir les {filtres.length} dossiers
-          </Link>
-        </div>
-      )}
-    </section>
-  );
-}
-
-/** Page « Dossiers clients » : le portefeuille complet. */
-export function DossiersPage() {
-  const { dossiers, chargement, erreur, recharger } = usePortefeuille();
-  return (
-    <div className="grid gap-4">
-      <header>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Cabinet</p>
-        <h1 className="mt-1 font-display text-[28px] font-semibold leading-tight text-foreground">Dossiers clients</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Chaque client, son état et ce qui l'attend. Un dossier regroupe ses collectes, sa banque, ses états financiers et le reste.</p>
-      </header>
-      {erreur && (
-        <p role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-          Les collectes n'ont pas pu être chargées : les états des dossiers sont incomplets.
-          <button type="button" onClick={recharger} className="font-semibold underline underline-offset-4">
-            Réessayer
-          </button>
-        </p>
-      )}
-      <PortefeuilleDossiers dossiers={dossiers} chargement={chargement} />
+                <small>
+                  <Circuit d={d} />
+                </small>
+                {d.prochaine && <small>Prochaine échéance le {jourCourt(d.prochaine.echeance)}, {d.prochaine.libelle}</small>}
+              </Link>
+            </li>
+          ))}
+          {!chargement && filtres.length === 0 && <li>{vide}</li>}
+        </ul>
+      </div>
     </div>
   );
 }

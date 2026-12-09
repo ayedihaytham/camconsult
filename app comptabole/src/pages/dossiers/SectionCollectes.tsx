@@ -1,174 +1,171 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
-import { cn, formatDate, formatRelative } from "@/lib/utils";
-import { collectesParAnnee } from "@/lib/dossier/portefeuille";
-import { collectionLabel, collectionProgress, daysBetween, isOverdueCollection } from "@/lib/dashboard/dashboardData";
+import { cn } from "@/lib/utils";
+import { collectionLabel } from "@/lib/dashboard/dashboardData";
+import { anneesCollectes, calendrierAnnee, type CelluleCollecte } from "@/lib/dossier/calendrier";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useCollectes } from "@/store/collectes";
-import type { Collecte } from "@/types";
 import { CollecteFormDrawer } from "../collectes/CollecteFormDrawer";
 import { useCreerCollecte } from "../collectes/useCreerCollecte";
 import { useDossierCourant } from "./useDossier";
-import { AvancementCollecte, PastilleCollecte } from "./PastilleCollecte";
+import "@/components/layout/casier/casier.css";
+import "./registre.css";
 
-type Filtre = "toutes" | "en_cours" | "a_traiter" | "validees";
+const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${n} ${n > 1 ? motPluriel : mot}`;
 
-const FILTRES: Array<{ cle: Filtre; libelle: string; garde: (c: Collecte) => boolean }> = [
-  { cle: "toutes", libelle: "Toutes", garde: () => true },
-  { cle: "en_cours", libelle: "Chez le client", garde: (c) => c.statut === "brouillon" },
-  { cle: "a_traiter", libelle: "À traiter", garde: (c) => c.statut === "transmis" || c.statut === "a_corriger" },
-  { cle: "validees", libelle: "Validées", garde: (c) => c.statut === "valide" },
-];
-
-function detailTableaux(c: Collecte) {
-  const demandes = c.tableauxDemandes ?? 0;
-  if (!demandes) return undefined;
-  return `${(c.tableauxTransmis ?? 0) + (c.tableauxValides ?? 0)}/${demandes} tableaux`;
-}
-
-function Echeance({ collecte, now }: { collecte: Collecte; now: Date }) {
-  if (!collecte.echeance) return <span className="text-muted-foreground">—</span>;
-  const retard = isOverdueCollection(collecte, now);
-  const jours = daysBetween(collecte.echeance, now);
+/** Une collecte, dans la case de son mois ou dans « Autres périodes » : un clic l'ouvre en détail sous le calendrier. */
+function Pli({ c, ouverte, onChoisir }: { c: CelluleCollecte; ouverte: boolean; onChoisir: () => void }) {
+  const resume = [c.etape, c.tableaux, c.echeance].filter(Boolean).join(". ");
   return (
-    <span className={cn("tabular-nums", retard ? "font-semibold text-destructive" : "text-foreground")}>
-      {formatDate(collecte.echeance)}
-      {retard && <span className="block text-xs font-medium">{-jours} j de retard</span>}
-    </span>
+    <button type="button" className="rc-pli" aria-expanded={ouverte} aria-controls="rc-detail" aria-label={`${c.libelle} : ${resume}`} onClick={onChoisir}>
+      <b>{c.libelle}</b>
+      <span className={cn("rc-etape", `is-${c.collecte.statut}`)}>{c.etape}</span>
+      {c.avancement !== null && (
+        <span className="rc-barre">
+          <i className={cn(c.avancement === 100 && "is-plein")} style={{ width: `${c.avancement}%` }} />
+        </span>
+      )}
+      {c.tableaux && <small>{c.tableaux}</small>}
+      {c.echeance && c.collecte.statut !== "valide" && c.collecte.statut !== "archive" && <small className={cn(c.enRetard && "is-retard")}>{c.echeance}</small>}
+    </button>
   );
 }
 
-/** Section « Collectes » d'un dossier : les collectes du client par année, filtrées par étape, et la création d'une collecte pour lui. */
+/**
+ * Section « Collectes » d'un dossier, le registre (docs/dossiers-registre.md) : l'année du client en douze cases, une collecte par
+ * période mensuelle, les autres périodes en dessous. La collecte choisie s'ouvre sous le calendrier avec son geste : examiner ce qui est
+ * transmis, relancer ce qui traîne chez le client (administrateur et responsable des collaborateurs, comme le serveur), sinon ouvrir.
+ */
 export function SectionCollectes() {
   const { societe } = useDossierCourant();
   const navigate = useNavigate();
-  const { isCollaborateur: peutCreer } = usePermissions();
+  const { isCollaborateur: peutCreer, canManageCollaborateurs } = usePermissions();
   const collectes = useCollectes((s) => s.list);
+  const relanceNow = useCollectes((s) => s.relanceNow);
   const creerCollecte = useCreerCollecte();
   const [creation, setCreation] = useState(false);
-  const [filtre, setFiltre] = useState<Filtre>("toutes");
+  const [choisie, setChoisie] = useState<string | null>(null);
+  const [relance, setRelance] = useState<string | null>(null);
   const now = useMemo(() => new Date(), []);
 
-  const annees = useMemo(() => collectesParAnnee(societe.id, collectes), [societe.id, collectes]);
-  const [anneeChoisie, setAnneeChoisie] = useState<string | null>(null);
-  const annee = anneeChoisie && annees.some((a) => a.annee === anneeChoisie) ? anneeChoisie : (annees[0]?.annee ?? null);
-  const deLAnnee = annees.find((a) => a.annee === annee)?.collectes ?? [];
-  const garde = FILTRES.find((f) => f.cle === filtre)!.garde;
-  const lignes = deLAnnee.filter(garde);
-  const ouvrir = (c: Collecte) => navigate(`/dossiers/${societe.id}/collectes/${c.id}`);
+  const annees = useMemo(() => anneesCollectes(societe.id, collectes), [societe.id, collectes]);
+  const [anneeChoisie, setAnneeChoisie] = useState<number | null>(null);
+  const annee = anneeChoisie !== null && annees.includes(anneeChoisie) ? anneeChoisie : (annees[0] ?? now.getFullYear());
+  const cal = useMemo(
+    () => calendrierAnnee({ collectes, societeId: societe.id, annee, now, peutRelancer: canManageCollaborateurs }),
+    [collectes, societe.id, annee, now, canManageCollaborateurs],
+  );
+  const cellules = [...cal.mois.flatMap((m) => m.collectes), ...cal.autres];
+  const detail = cellules.find((c) => c.collecte.id === choisie) ?? null;
+  const chemin = (c: CelluleCollecte) => `/dossiers/${societe.id}/collectes/${c.collecte.id}`;
+  const choisir = (id: string) => setChoisie((x) => (x === id ? null : id));
 
-  const colonnes: DataTableColumn<Collecte>[] = [
-    {
-      id: "periode",
-      header: "Période",
-      cell: (c) => <span className="font-medium text-foreground">{collectionLabel(c)}</span>,
-      sortAccessor: (c) => c.echeance ?? c.creeLe,
-      sortable: true,
-    },
-    { id: "etat", header: "Étape", cell: (c) => <PastilleCollecte statut={c.statut} /> },
-    { id: "avancement", header: "Avancement", cell: (c) => <AvancementCollecte valeur={collectionProgress(c)} detail={detailTableaux(c)} /> },
-    { id: "echeance", header: "Échéance", cell: (c) => <Echeance collecte={c} now={now} />, sortAccessor: (c) => c.echeance ?? "9999", sortable: true },
-    { id: "relance", header: "Dernière relance", cell: (c) => <span className="text-muted-foreground">{c.derniereRelanceLe ? formatRelative(c.derniereRelanceLe) : "Jamais"}</span> },
-    {
-      id: "ouvrir",
-      header: <span className="sr-only">Ouvrir</span>,
-      align: "right",
-      fixed: true,
-      cell: (c) => (
-        <Link to={`/dossiers/${societe.id}/collectes/${c.id}`} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-sm font-semibold text-foreground hover:underline" aria-label={`Ouvrir la collecte ${collectionLabel(c)}`}>
-          Ouvrir
-          <ArrowRight className="size-3.5" aria-hidden="true" />
-        </Link>
-      ),
-    },
-  ];
+  async function relancer(c: CelluleCollecte) {
+    setRelance(c.collecte.id);
+    try {
+      await relanceNow(c.collecte.id);
+      toast.success("Relance envoyée au client", { description: `${societe.raisonSociale}, ${c.libelle}` });
+    } catch {
+      // Le magasin affiche l'erreur du serveur.
+    } finally {
+      setRelance(null);
+    }
+  }
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="rc">
+      <div className="rc-tete">
         <div>
-          <h2 className="font-display text-xl font-semibold text-foreground">Collectes de pièces</h2>
-          <p className="text-sm text-muted-foreground">Les pièces et tableaux demandés à {societe.raisonSociale}, période par période.</p>
+          <h2>Collectes de pièces</h2>
+          <p>Les pièces et tableaux demandés à {societe.raisonSociale}, mois par mois.</p>
         </div>
         {peutCreer && (
-          <Button onClick={() => setCreation(true)}>
-            <Plus className="size-4" aria-hidden="true" />
+          <button type="button" className="rc-bouton is-encre" onClick={() => setCreation(true)}>
             Nouvelle collecte
-          </Button>
+          </button>
         )}
       </div>
 
       {annees.length === 0 ? (
-        <div className="bloc bloc__vide text-center">
-          <p className="font-medium text-foreground">Aucune collecte pour ce dossier.</p>
-          {peutCreer && <p className="mt-1">Créez la première pour demander les pièces du mois au client.</p>}
+        <div className="rc-vide">
+          <b>Aucune collecte pour ce dossier.</b>
+          {peutCreer && <p>Créez la première pour demander les pièces du mois au client.</p>}
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <div role="group" aria-label="Année" className="flex flex-wrap gap-1">
+          <div className="rc-annees">
+            <div role="group" aria-label="Année">
               {annees.map((a) => (
-                <button
-                  key={a.annee}
-                  type="button"
-                  aria-pressed={a.annee === annee}
-                  onClick={() => setAnneeChoisie(a.annee)}
-                  className={cn(
-                    "h-8 rounded-md px-2.5 text-sm font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    a.annee === annee ? "bg-primary text-primary-foreground" : "text-foreground-soft hover:bg-muted",
-                  )}
-                >
-                  {a.annee}
-                  <span className="ml-1.5 text-xs font-medium opacity-80">{a.collectes.length}</span>
+                <button key={a} type="button" aria-pressed={a === annee} onClick={() => (setAnneeChoisie(a), setChoisie(null))}>
+                  {a}
                 </button>
               ))}
             </div>
-            <div role="group" aria-label="Étape" className="flex flex-wrap gap-1 border-l border-border pl-4">
-              {FILTRES.map((f) => {
-                const n = deLAnnee.filter(f.garde).length;
-                return (
-                  <button
-                    key={f.cle}
-                    type="button"
-                    aria-pressed={f.cle === filtre}
-                    onClick={() => setFiltre(f.cle)}
-                    className={cn(
-                      "h-8 rounded-md border px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      f.cle === filtre ? "border-primary bg-card text-foreground" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                  >
-                    {f.libelle} <span className="tabular-nums">{n}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <span>
+              {pluriel(cal.total, "collecte")} en {annee} : {pluriel(cal.validees, "close", "closes")}, {pluriel(cal.ouvertes, "ouverte")}
+            </span>
           </div>
 
-          {/* ≥ 1024 px : tableau dense ; en dessous, une carte par collecte (pas de défilement horizontal de la page). */}
-          <div className="hidden lg:block">
-            <DataTable columns={colonnes} data={lignes} getRowId={(c) => c.id} onRowClick={ouvrir} hidePagination={lignes.length <= 25} pageSize={25} emptyState={<p className="py-6 text-sm text-muted-foreground">Aucune collecte à cette étape.</p>} />
-          </div>
-          <ul className="grid gap-2 lg:hidden">
-            {lignes.map((c) => (
-              <li key={c.id}>
-                <Link to={`/dossiers/${societe.id}/collectes/${c.id}`} className="bloc block p-3.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <span className="flex items-start justify-between gap-3">
-                    <span className="font-medium text-foreground">{collectionLabel(c)}</span>
-                    <PastilleCollecte statut={c.statut} />
-                  </span>
-                  <span className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-sm">
-                    <AvancementCollecte valeur={collectionProgress(c)} detail={detailTableaux(c)} />
-                    <Echeance collecte={c} now={now} />
-                  </span>
-                </Link>
+          <ol className="rc-cal" aria-label={`Les douze mois de ${annee}`}>
+            {cal.mois.map((m) => (
+              <li key={m.mois} className={cn("rc-mois", m.maintenant && "is-maintenant", m.futur && "is-futur", m.collectes.length === 0 && "is-vide")}>
+                <h3>
+                  {m.nom}
+                  {m.maintenant && <span className="sr-only"> (ce mois)</span>}
+                </h3>
+                {m.collectes.length === 0 ? (
+                  <p>{m.futur ? "Pas encore demandée" : "Pas de collecte"}</p>
+                ) : (
+                  m.collectes.map((c) => <Pli key={c.collecte.id} c={c} ouverte={choisie === c.collecte.id} onChoisir={() => choisir(c.collecte.id)} />)
+                )}
               </li>
             ))}
-            {lignes.length === 0 && <li className="bloc bloc__vide">Aucune collecte à cette étape.</li>}
-          </ul>
+          </ol>
+
+          {cal.autres.length > 0 && (
+            <section className="rc-autres" aria-labelledby="rc-autres">
+              <h3 id="rc-autres">Autres périodes</h3>
+              <ul>
+                {cal.autres.map((c) => (
+                  <li key={c.collecte.id}>
+                    <Pli c={c} ouverte={choisie === c.collecte.id} onChoisir={() => choisir(c.collecte.id)} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <div id="rc-detail" aria-live="polite">
+            {detail && (
+              <section className="rc-detail" aria-labelledby="rc-detail-titre">
+                <h3 id="rc-detail-titre">{detail.libelle}</h3>
+                <p>
+                  {[
+                    detail.etape,
+                    detail.collecte.tableauxDemandes
+                      ? `${pluriel(detail.collecte.tableauxDemandes, "tableau demandé", "tableaux demandés")}, ${detail.collecte.tableauxTransmis ?? 0} transmis, ${detail.collecte.tableauxValides ?? 0} validés`
+                      : "Aucun tableau demandé",
+                    detail.echeance,
+                    detail.relance,
+                  ]
+                    .filter(Boolean)
+                    .join(". ")}
+                  .
+                </p>
+                <div className="rc-gestes">
+                  <Link to={chemin(detail)} className="rc-bouton is-encre">
+                    {detail.geste === "examiner" ? "Examiner les tableaux" : "Ouvrir la collecte"}
+                  </Link>
+                  {detail.geste === "relancer" && (
+                    <button type="button" className="rc-bouton is-rouge" disabled={relance === detail.collecte.id} onClick={() => void relancer(detail)}>
+                      {relance === detail.collecte.id ? "Envoi…" : "Relancer le client"}
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
+          </div>
         </>
       )}
 

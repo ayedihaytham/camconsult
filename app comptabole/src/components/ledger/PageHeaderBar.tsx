@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
-import { useInRouterContext } from "react-router-dom";
-import { BandeExercice } from "@/components/layout/BandeExercice";
+import { useInRouterContext, useLocation } from "react-router-dom";
+import { BandeExercice, estModuleCollectes } from "@/components/layout/BandeExercice";
 import { useUi } from "@/store/ui";
 import { Plus } from "lucide-react";
 import { SqueletteOr } from "./Chargement";
@@ -234,7 +234,18 @@ export function PageHeaderBar({
         )}
       </div>
       {complement && <div className="page-head-complement">{complement}</div>}
-      {avecExercice ? <div className="page-head-pied"><BandeExercice integree variante={cartes ? "pilules" : "standard"} societeId={exerciceSocieteId} /></div> : pied ? <div className="page-head-pied">{pied}</div> : null}
+      {avecExercice ? <PiedExercice variante={cartes ? "pilules" : "standard"} societeId={exerciceSocieteId} /> : pied ? <div className="page-head-pied">{pied}</div> : null}
     </header>
+  );
+}
+
+/** La rangée d'exercice du bandeau : seulement dans le module Collectes de pièces (rendue dans le routeur). */
+function PiedExercice({ variante, societeId }: { variante: "pilules" | "standard"; societeId?: string | null }) {
+  const { pathname } = useLocation();
+  if (!estModuleCollectes(pathname)) return null;
+  return (
+    <div className="page-head-pied">
+      <BandeExercice integree variante={variante} societeId={societeId} />
+    </div>
   );
 }

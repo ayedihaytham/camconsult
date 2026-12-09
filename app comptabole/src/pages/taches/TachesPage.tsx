@@ -1,28 +1,41 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+  type FormEvent,
+} from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { TasksKanban } from "@/components/uitripled/kanban-board-shadcnui";
-import { summarizeTasks } from "@/components/tasks/taskTypes";
-import { Button } from "@/components/ui/button";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Building2,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Pencil,
+  Play,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+  Users,
+  MoreHorizontal,
+} from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
-import { peutChangerStatut } from "@/lib/tachePermissions";
+import { actionTache, peutChangerStatut } from "@/lib/tachePermissions";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
+import { exportRows, type ExportFormat } from "@/lib/export";
 import { cn } from "@/lib/utils";
+import {
+  chercherFiches,
+  construireFiches,
+  rangerFiches,
+  type Fiche,
+} from "@/lib/taches/boiteAFiches";
 import {
   useCollaborateurs,
   useConversations,
@@ -31,11 +44,71 @@ import {
   useSocietes,
   useTaches,
 } from "@/store/data";
-import type { Tache, TacheModule, TacheStatut } from "@/types";
-import { TacheFormSheet } from "./TacheFormSheet";
+import type { Employe, Tache, TacheModule, TacheStatut } from "@/types";
+import { TACHE_MODULE_LABELS, TACHE_STATUT_LABELS } from "@/types";
+import { CoinTable } from "@/components/layout/tapis/CoinTable";
+import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
+import {
+  RACCOURCIS_DATES,
+  TITRE_MAX,
+  TacheFormSheet,
+  jourLocal,
+  resumePrevu,
+} from "./TacheFormSheet";
+import { taskPlanningError } from "../../../shared/taskPlanning.js";
+import "@/components/layout/casier/casier.css";
+import "@/components/layout/tapis/tapis.css";
+import "./taches.css";
 
-const ALL = "all";
+const TOUS = "tous";
+const REMETTRE = {
+  vers: "a_faire" as const,
+  libelle: "Remettre à faire",
+  message: "Tâche remise à faire",
+};
+/** Les trois piles, dans l'ordre du travail. */
+const PILES: TacheStatut[] = ["a_faire", "en_cours", "termine"];
+const LIBELLE_PILE: Record<TacheStatut, string> = {
+  a_faire: "À faire",
+  en_cours: "En cours",
+  termine: "Terminées",
+};
+/** Tâches terminées visibles avant « Afficher les autres ». */
+const TERMINEES_VISIBLES = 12;
+const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) =>
+  `${n} ${n > 1 ? motPluriel : mot}`;
 
+const VIDE: Record<TacheStatut, string> = {
+  a_faire: "Rien à faire.",
+  en_cours: "Rien en cours.",
+  termine: "Aucune tâche terminée.",
+};
+
+type Valeurs = {
+  titre: string;
+  description: string;
+  societeId: string;
+  assigneId: string | null;
+  module: TacheModule | null;
+  debutPrevu: string | null;
+  finPrevue: string | null;
+};
+
+const initiales = (nom: string) =>
+  nom
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((m) => m[0])
+    .join("")
+    .toLocaleUpperCase("fr-FR");
+
+/**
+ * « Mes tâches » (docs/taches-boite-a-fiches.md), sur la table de l'accueil : une ligne d'ajout, trois piles (À faire, En cours,
+ * Terminées) et une carte par tâche, qui porte son geste (Commencer, Terminer, Rouvrir). La carte se suffit : le reste est dans son menu « ⋯ ».
+ * Droits inchangés : le serveur reste seul juge (`PATCH /api/taches/:id`), et la page n'offre que les gestes que `peutChangerStatut`
+ * autorise.
+ */
 export function TachesPage() {
   const {
     isAdmin,
@@ -49,14 +122,16 @@ export function TachesPage() {
   const toutesLesTaches = useTaches();
   // Société active : seules les tâches de ce dossier.
   const taches = useMemo(
-    () => (societeActive ? toutesLesTaches.filter((t) => t.societeId === societeActive.id) : toutesLesTaches),
+    () =>
+      societeActive
+        ? toutesLesTaches.filter((t) => t.societeId === societeActive.id)
+        : toutesLesTaches,
     [toutesLesTaches, societeActive],
   );
   const societes = useSocietes();
   const collaborateurs = useCollaborateurs();
   const employes = useEmployes();
-  // Cabinet (admin ou responsable des collaborateurs) : tâches du cabinet.
-  // Responsable de société : tâches de ses délégués.
+  // Cabinet (admin ou responsable des collaborateurs) : tâches du cabinet. Responsable de société : tâches de ses délégués.
   const isManager = canManageCollaborateurs || isResponsableSociete;
   const ownSocieteId = isResponsableSociete ? (societeIds?.[0] ?? null) : null;
   const delegues = useMemo(
@@ -71,70 +146,119 @@ export function TachesPage() {
     [employes, ownSocieteId],
   );
   const conversations = useConversations(isAdmin ? "me" : (employeId ?? "me"));
-  const addTache = useData((state) => state.addTache);
-  const updateTache = useData((state) => state.updateTache);
-  const setTacheStatut = useData((state) => state.setTacheStatut);
-  const deleteTache = useData((state) => state.deleteTache);
+  const addTache = useData((s) => s.addTache);
+  const updateTache = useData((s) => s.updateTache);
+  const setTacheStatut = useData((s) => s.setTacheStatut);
+  const deleteTache = useData((s) => s.deleteTache);
 
-  const [societeFilter, setSocieteFilter] = useState(ALL);
-  useEffect(() => {
-    setSocieteFilter(ALL);
-  }, [societeActive?.id]);
-  const [assigneFilter, setAssigneFilter] = useState(ALL);
-  // « Ajouter pour cette société » : société proposée à la création.
-  const [societeCreation, setSocieteCreation] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
+  const [recherche, setRecherche] = useState("");
+  const [societeFiltre, setSocieteFiltre] = useState(TOUS);
+  useEffect(() => setSocieteFiltre(TOUS), [societeActive?.id]);
+  const [personneFiltre, setPersonneFiltre] = useState(TOUS);
+  const [origineFiltre, setOrigineFiltre] = useState(TOUS);
+  const [toutesTerminees, setToutesTerminees] = useState(false);
+  const [enAttente, setEnAttente] = useState<Set<string>>(() => new Set());
+
   const [editing, setEditing] = useState<Tache | null>(null);
   const [toDelete, setToDelete] = useState<Tache | null>(null);
   const [deletePending, setDeletePending] = useState(false);
 
-  const summary = useMemo(() => summarizeTasks(taches), [taches]);
-
-  const collaboratorPresence = useMemo(
+  const presence = useMemo(
     () =>
       new Map(
-        conversations.flatMap((conversation) =>
-          conversation.type === "direct" && conversation.employeId
-            ? [[conversation.employeId, conversation.enLigne] as const]
+        conversations.flatMap((c) =>
+          c.type === "direct" && c.employeId
+            ? [[c.employeId, c.enLigne] as const]
             : [],
         ),
       ),
     [conversations],
   );
-
-  const filteredTasks = useMemo(() => {
-    return taches.filter((task) => {
-      if (societeFilter !== ALL && task.societeId !== societeFilter) {
+  const fiches = useMemo(
+    () => construireFiches({ taches, societes, employes, presence }),
+    [taches, societes, employes, presence],
+  );
+  const voitOrigines =
+    canManageCollaborateurs && fiches.some((f) => f.deLaSociete);
+  const filtrees = useMemo(() => {
+    const parFiltres = fiches.filter((f) => {
+      const t = f.tache;
+      if (societeFiltre !== TOUS && t.societeId !== societeFiltre) return false;
+      if (
+        canManageCollaborateurs &&
+        personneFiltre !== TOUS &&
+        (personneFiltre === "personne"
+          ? t.assigneId
+          : t.assigneId !== personneFiltre)
+      )
         return false;
-      }
-      if (canManageCollaborateurs && assigneFilter !== ALL) {
-        const matchesAssignee = assigneFilter === "none"
-          ? !task.assigneId
-          : task.assigneId === assigneFilter;
-        if (!matchesAssignee) return false;
-      }
+      if (voitOrigines && origineFiltre !== TOUS && t.origine !== origineFiltre)
+        return false;
       return true;
     });
-  }, [assigneFilter, canManageCollaborateurs, societeFilter, taches]);
+    return chercherFiches(parFiltres, recherche);
+  }, [
+    fiches,
+    societeFiltre,
+    personneFiltre,
+    origineFiltre,
+    recherche,
+    canManageCollaborateurs,
+    voitOrigines,
+  ]);
+  const piles = useMemo(() => rangerFiches(filtrees), [filtrees]);
+  const totaux = useMemo(() => rangerFiches(fiches), [fiches]);
+  // La pile ouverte au départ : ce qui est en cours, sinon ce qui est à faire.
+  const [pile, setPile] = useState<TacheStatut>(() =>
+    totaux.en_cours.length > 0 ? "en_cours" : "a_faire",
+  );
+  const filtresActifs =
+    (societeFiltre !== TOUS ? 1 : 0) +
+    (canManageCollaborateurs && personneFiltre !== TOUS ? 1 : 0) +
+    (voitOrigines && origineFiltre !== TOUS ? 1 : 0) +
+    (recherche.trim() ? 1 : 0);
 
-  function canChangeStatus(task: Tache, status: TacheStatut) {
-    return peutChangerStatut(task, status, { isResponsableSociete, isDelegue, canManageCollaborateurs, employeId });
+  const droits = {
+    isResponsableSociete,
+    isDelegue,
+    canManageCollaborateurs,
+    employeId,
+  };
+  const peutStatut = (t: Tache, s: TacheStatut) =>
+    s !== t.statut && peutChangerStatut(t, s, droits);
+  const peutModifier = (t: Tache) =>
+    isManager && (t.origine === "societe") === isResponsableSociete;
+
+  async function changerStatut(t: Tache, statut: TacheStatut, message: string) {
+    if (enAttente.has(t.id) || !peutStatut(t, statut)) return;
+    const avant = t.statut;
+    setEnAttente((e) => new Set(e).add(t.id));
+    try {
+      await setTacheStatut(t.id, statut);
+      // « Annuler » remet le statut d'avant, seulement si ce retour est permis (l'assigné ne peut pas reculer).
+      const retourPermis = peutChangerStatut({ ...t, statut }, avant, droits);
+      toast.success(message, {
+        description: t.titre,
+        action: retourPermis
+          ? {
+              label: "Annuler",
+              onClick: () =>
+                void setTacheStatut(t.id, avant).catch(() => undefined),
+            }
+          : undefined,
+      });
+    } catch {
+      // Le magasin affiche l'erreur du serveur ; la tâche reste dans sa pile.
+    } finally {
+      setEnAttente((e) => {
+        const n = new Set(e);
+        n.delete(t.id);
+        return n;
+      });
+    }
   }
 
-  async function handleStatusChange(task: Tache, status: TacheStatut) {
-    if (!canChangeStatus(task, status) || status === task.statut) return;
-    await setTacheStatut(task.id, status);
-  }
-
-  async function handleSubmit(values: {
-    titre: string;
-    description: string;
-    societeId: string;
-    assigneId: string | null;
-    module: TacheModule | null;
-    debutPrevu: string | null;
-    finPrevue: string | null;
-  }) {
+  async function handleSubmit(values: Valeurs) {
     if (editing) {
       await updateTache(editing.id, values);
       toast.success("Tâche modifiée", { description: values.titre });
@@ -152,25 +276,20 @@ export function TachesPage() {
       toast.success("Tâche supprimée", { description: toDelete.titre });
       setToDelete(null);
     } catch {
-      // The store shows the API error; keep the confirmation and task visible.
+      // Le magasin affiche l'erreur ; la confirmation et la tâche restent visibles.
     } finally {
       setDeletePending(false);
     }
   }
 
+  const [ajoutDeplie, setAjoutDeplie] = useState(false);
+  const champAjout = useRef<HTMLInputElement>(null);
   function openCreate() {
-    setEditing(null);
-    setSocieteCreation(null);
-    setFormOpen(true);
+    setAjoutDeplie(true);
+    requestAnimationFrame(() => champAjout.current?.focus());
   }
 
-  function openCreateFor(societeId: string) {
-    setEditing(null);
-    setSocieteCreation(societeId);
-    setFormOpen(true);
-  }
-
-  // « Nouvelle tâche » du Dashboard : /taches?nouvelle=1 ouvre directement le formulaire de création.
+  // « Nouvelle tâche » d'un autre écran : /taches?nouvelle=1 déplie la ligne d'ajout et place le curseur sur le titre.
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
     if (searchParams.get("nouvelle") !== "1") return;
@@ -182,129 +301,732 @@ export function TachesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
-  function openEdit(task: Tache) {
-    setEditing(task);
-    setFormOpen(true);
+  function exporter(format: ExportFormat) {
+    exportRows(
+      "mes-taches",
+      filtrees,
+      [
+        { header: "Société", value: (f: Fiche) => f.societe },
+        { header: "Titre", value: (f: Fiche) => f.tache.titre },
+        { header: "Précisions", value: (f: Fiche) => f.tache.description },
+        { header: "Module", value: (f: Fiche) => f.module ?? "" },
+        { header: "Confiée à", value: (f: Fiche) => f.personne?.nom ?? "" },
+        {
+          header: "Statut",
+          value: (f: Fiche) => TACHE_STATUT_LABELS[f.tache.statut],
+        },
+        {
+          header: "Début prévu",
+          value: (f: Fiche) => f.tache.debutPrevu ?? "",
+        },
+        { header: "Fin prévue", value: (f: Fiche) => f.tache.finPrevue ?? "" },
+        {
+          header: "Mise à jour",
+          value: (f: Fiche) => f.tache.majLe.slice(0, 10),
+        },
+      ],
+      format,
+    );
   }
 
+  const titre = canManageCollaborateurs
+    ? "Les tâches de l'équipe"
+    : isResponsableSociete
+      ? "Les tâches de vos délégués"
+      : "Mes tâches";
+  const vider = () => {
+    setRecherche("");
+    setSocieteFiltre(TOUS);
+    setPersonneFiltre(TOUS);
+    setOrigineFiltre(TOUS);
+  };
+  const liste =
+    pile === "termine" && !toutesTerminees
+      ? piles.termine.slice(0, TERMINEES_VISIBLES)
+      : piles[pile];
+  const cachees = piles[pile].length - liste.length;
+
   return (
-    <div className={cn("min-w-0")}>
-      <TasksKanban
-        tasks={filteredTasks}
-        hasAnyTasks={taches.length > 0}
-        activeFilterCount={
-          (societeFilter !== ALL ? 1 : 0) +
-          (canManageCollaborateurs && assigneFilter !== ALL ? 1 : 0)
-        }
-        societes={societes}
-        collaborateurs={employes}
-        collaboratorPresence={collaboratorPresence}
-        description={
-          canManageCollaborateurs
-            ? "Travail confié aux collaborateurs, par société. Les tâches internes des sociétés sont en lecture seule."
-            : isResponsableSociete
-              ? "Travail confié à vos délégués. Suivez l'avancement."
-              : "Votre travail à faire. Faites avancer chaque tâche jusqu'à « Terminé »."
-        }
-        summary={summary}
-        canManage={isManager}
-        canEditTask={(task) => isManager && (task.origine === "societe") === isResponsableSociete}
-        canChangeStatus={canChangeStatus}
-        onStatusChange={handleStatusChange}
-        onCreate={openCreate}
-        onEdit={openEdit}
-        onDelete={setToDelete}
-        filterKey={`${societeFilter}:${assigneFilter}`}
-        onResetFilters={() => {
-          setSocieteFilter(ALL);
-          setAssigneFilter(ALL);
-        }}
-        onCreateFor={ownSocieteId ? undefined : openCreateFor}
-        exerciceSocieteId={societeActive?.id ?? null}
-        filterControls={
-          <div className="grid gap-2">
-            {!societeActive && (
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">Société</p>
-              <Select value={societeFilter} onValueChange={setSocieteFilter}>
-                <SelectTrigger aria-label="Filtrer par société">
-                  <SelectValue placeholder="Société" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>Toutes les sociétés</SelectItem>
-                  {societes.map((societe) => (
-                    <SelectItem key={societe.id} value={societe.id}>
-                      {societe.raisonSociale}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            )}
-
-              {canManageCollaborateurs && (
-                <div className="space-y-1">
-                  <p className="text-xs font-medium text-muted-foreground">Collaborateur</p>
-                  <Select value={assigneFilter} onValueChange={setAssigneFilter}>
-                    <SelectTrigger aria-label="Filtrer par collaborateur">
-                      <SelectValue placeholder="Collaborateur" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ALL}>Tous les collaborateurs</SelectItem>
-                      <SelectItem value="none">Non assignées</SelectItem>
-                      {collaborateurs.map((collaborateur) => (
-                        <SelectItem key={collaborateur.id} value={collaborateur.id}>
-                          {collaborateur.prenom} {collaborateur.nom}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
+    <div className="tt kt">
+      <div className="tt__large">
+        <CoinTable />
+        <header className="tt-tete kt-tete" data-tour="page-identity">
+          <div className="tt-tete__texte">
+            <h1>{titre}</h1>
+            <p>
+              {pluriel(totaux.a_faire.length, "tâche")} à faire,{" "}
+              {totaux.en_cours.length} en cours,{" "}
+              {pluriel(totaux.termine.length, "terminée")}
+              {societeActive && <> pour {societeActive.raisonSociale}</>}. Une
+              tâche avance d'un clic.
+            </p>
           </div>
-        }
-      />
+          <div className="kt-tete__actions">
+            <button
+              type="button"
+              className="tt-b is-petit kt-sombre"
+              disabled={filtrees.length === 0}
+              onClick={() => exporter("xlsx")}
+            >
+              Exporter (Excel)
+            </button>
+            <button
+              type="button"
+              className="tt-b is-petit kt-sombre"
+              disabled={filtrees.length === 0}
+              onClick={() => exporter("csv")}
+            >
+              CSV
+            </button>
+          </div>
+        </header>
+
+        {isManager && (
+          <AjoutRapide
+            societeParDefaut={
+              ownSocieteId ??
+              societeActive?.id ??
+              (societeFiltre !== TOUS ? societeFiltre : null)
+            }
+            verrouillee={Boolean(ownSocieteId)}
+            personnes={isResponsableSociete ? delegues : collaborateurs}
+            deplie={ajoutDeplie}
+            onDeplie={setAjoutDeplie}
+            champ={champAjout}
+            onCreer={addTache}
+          />
+        )}
+
+        <div className="kt-barre">
+          <div
+            className="kt-piles"
+            role="tablist"
+            aria-label="Statut des tâches"
+            data-tour="tasks-board"
+          >
+            {PILES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="tab"
+                id={`kt-pile-${s}`}
+                aria-controls="kt-cartes"
+                aria-selected={pile === s}
+                className={cn("kt-pile", `is-${s}`)}
+                onClick={() => setPile(s)}
+              >
+                <span className="kt-pile__dos" aria-hidden="true" />
+                <span className="kt-pile__dos is-2" aria-hidden="true" />
+                <span className="kt-pile__face">
+                  <b>{LIBELLE_PILE[s]}</b>
+                  <i>{piles[s].length}</i>
+                </span>
+              </button>
+            ))}
+          </div>
+          <div
+            className="kt-outils"
+            role="search"
+            data-tour="page-search-mobile"
+          >
+            {canManageCollaborateurs && (
+              <ChoixTable
+                ton="sombre"
+                aria-label="Filtrer par collaborateur"
+                icone={<Users aria-hidden="true" />}
+                className="kt-filtre"
+                value={personneFiltre}
+                onChange={setPersonneFiltre}
+                options={[
+                  { value: TOUS, label: "Toute l'équipe" },
+                  { value: "personne", label: "Sans personne" },
+                  ...collaborateurs.map((c) => ({
+                    value: c.id,
+                    label: `${c.prenom} ${c.nom}`,
+                  })),
+                ]}
+              />
+            )}
+            {!societeActive && !ownSocieteId && (
+              <ChoixTable
+                ton="sombre"
+                aria-label="Filtrer par société"
+                icone={<Building2 aria-hidden="true" />}
+                className="kt-filtre"
+                value={societeFiltre}
+                onChange={setSocieteFiltre}
+                options={[
+                  { value: TOUS, label: "Toutes les sociétés" },
+                  ...societes.map((x) => ({
+                    value: x.id,
+                    label: x.raisonSociale,
+                  })),
+                ]}
+              />
+            )}
+            {voitOrigines && (
+              <ChoixTable
+                ton="sombre"
+                aria-label="Filtrer par origine"
+                className="kt-filtre"
+                value={origineFiltre}
+                onChange={setOrigineFiltre}
+                options={[
+                  { value: TOUS, label: "Cabinet et sociétés" },
+                  { value: "cabinet", label: "Tâches du cabinet" },
+                  { value: "societe", label: "Tâches des sociétés" },
+                ]}
+              />
+            )}
+            <label
+              className="tt-recherche kt-recherche"
+              data-tour="page-search-desktop"
+            >
+              <Search aria-hidden="true" />
+              <span className="sr-only">Chercher une tâche</span>
+              <input
+                type="search"
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                placeholder="Chercher"
+                autoComplete="off"
+              />
+            </label>
+            {filtresActifs > 0 && (
+              <button
+                type="button"
+                className="tt-lien kt-vider"
+                onClick={vider}
+              >
+                Tout afficher
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div id="kt-cartes" role="tabpanel" aria-labelledby={`kt-pile-${pile}`}>
+          <ul className="kt-cartes">
+            {liste.map((f, i) => (
+              <li
+                key={f.tache.id}
+                style={{ "--k": Math.min(i, 8) } as CSSProperties}
+              >
+                <CarteTache
+                  fiche={f}
+                  montrerPersonne={isManager}
+                  enAttente={enAttente.has(f.tache.id)}
+                  geste={
+                    peutStatut(f.tache, actionTache(f.tache.statut).vers)
+                      ? actionTache(f.tache.statut)
+                      : null
+                  }
+                  retour={
+                    f.tache.statut === "en_cours" &&
+                    peutStatut(f.tache, "a_faire")
+                      ? REMETTRE
+                      : null
+                  }
+                  modifiable={peutModifier(f.tache)}
+                  onStatut={(g) =>
+                    void changerStatut(f.tache, g.vers, g.message)
+                  }
+                  onModifier={() => {
+                    setEditing(f.tache);
+                  }}
+                  onSupprimer={() => setToDelete(f.tache)}
+                />
+              </li>
+            ))}
+            {liste.length === 0 && (
+              <li className="kt-vide">
+                {taches.length === 0 ? (
+                  <b>
+                    {isManager
+                      ? "Aucune tâche pour l'instant. Ajoutez la première dans la ligne ci-dessus."
+                      : "Aucune tâche ne vous est confiée pour l'instant."}
+                  </b>
+                ) : filtrees.length === 0 ? (
+                  <>
+                    <b>Aucune tâche ne correspond.</b>
+                    <button type="button" className="tt-lien" onClick={vider}>
+                      Tout afficher
+                    </button>
+                  </>
+                ) : (
+                  <b>{VIDE[pile]}</b>
+                )}
+              </li>
+            )}
+            {cachees > 0 && (
+              <li className="kt-plus">
+                <button
+                  type="button"
+                  className="tt-b kt-sombre"
+                  onClick={() => setToutesTerminees(true)}
+                >
+                  Afficher{" "}
+                  {pluriel(
+                    cachees,
+                    "autre tâche terminée",
+                    "autres tâches terminées",
+                  )}
+                </button>
+              </li>
+            )}
+          </ul>
+        </div>
+      </div>
 
       {isManager && (
         <TacheFormSheet
-          open={formOpen}
-          onOpenChange={(open) => {
-            setFormOpen(open);
-            if (!open) {
-              setEditing(null);
-              setSocieteCreation(null);
-            }
-          }}
+          open={Boolean(editing)}
+          onOpenChange={(open) => !open && setEditing(null)}
           tache={editing}
-          defaultSocieteId={societeCreation ?? societeActive?.id ?? (societeFilter !== ALL ? societeFilter : null)}
           assignees={isResponsableSociete ? delegues : undefined}
           lockedSocieteId={ownSocieteId}
           onSubmit={handleSubmit}
         />
       )}
 
-      <Dialog
+      <DialogPrimitive.Root
         open={Boolean(toDelete)}
-        onOpenChange={(open) => {
-          if (!open && !deletePending) setToDelete(null);
-        }}
+        onOpenChange={(open) => !open && !deletePending && setToDelete(null)}
       >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Supprimer cette tâche ?</DialogTitle>
-            <DialogDescription>
-              La tâche <span className="font-medium text-foreground">{toDelete?.titre}</span> sera définitivement supprimée.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={deletePending} onClick={() => setToDelete(null)}>Annuler</Button>
-            <Button type="button" variant="destructive" disabled={deletePending} onClick={() => void handleDelete()}>
-              {deletePending ? "Suppression…" : "Supprimer"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="kt-voile" />
+          <DialogPrimitive.Content className="kt-confirmer" role="alertdialog">
+            <DialogPrimitive.Title>
+              Supprimer cette tâche ?
+            </DialogPrimitive.Title>
+            <DialogPrimitive.Description>
+              « {toDelete?.titre} » sera supprimée pour toute l'équipe. Ce n'est
+              pas réversible.
+            </DialogPrimitive.Description>
+            <div className="kt-confirmer__pied">
+              <DialogPrimitive.Close className="tt-b" disabled={deletePending}>
+                Garder la tâche
+              </DialogPrimitive.Close>
+              <button
+                type="button"
+                className="tt-b is-rouge"
+                disabled={deletePending}
+                onClick={() => void handleDelete()}
+              >
+                {deletePending ? "Suppression…" : "Supprimer la tâche"}
+              </button>
+            </div>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
     </div>
+  );
+}
+
+/**
+ * La ligne d'ajout : un titre, la société, Entrée. « Détails » la déplie sur place avec le reste de la tâche (précisions, personne,
+ * module, dates prévues) : il n'y a pas d'autre formulaire de création. Mêmes règles que le serveur : titre et société requis, dates
+ * prévues par paire (shared/taskPlanning.js), qui ne sont pas une échéance.
+ */
+function AjoutRapide({
+  societeParDefaut,
+  verrouillee,
+  personnes,
+  deplie,
+  onDeplie,
+  champ,
+  onCreer,
+}: {
+  societeParDefaut: string | null;
+  verrouillee: boolean;
+  personnes: Employe[];
+  deplie: boolean;
+  onDeplie: (ouvert: boolean) => void;
+  champ: RefObject<HTMLInputElement>;
+  onCreer: (values: Valeurs) => Promise<unknown>;
+}) {
+  const societes = useSocietes();
+  const [titre, setTitre] = useState("");
+  const [societe, setSociete] = useState(societeParDefaut ?? "");
+  const [description, setDescription] = useState("");
+  const [assigne, setAssigne] = useState("");
+  const [module, setModule] = useState<TacheModule | "">("");
+  const [debut, setDebut] = useState("");
+  const [fin, setFin] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  useEffect(() => {
+    if (societeParDefaut) setSociete(societeParDefaut);
+  }, [societeParDefaut]);
+
+  const erreurDates = taskPlanningError(debut, fin);
+  const pret =
+    titre.trim().length >= 2 && Boolean(societe) && !erreurDates && !envoi;
+  const plage = (jours: number) => {
+    const d = new Date();
+    const f = new Date(d.getFullYear(), d.getMonth(), d.getDate() + jours);
+    setDebut(jourLocal(d));
+    setFin(jourLocal(f));
+  };
+  const complements = [
+    description.trim() && "précisions",
+    assigne && "personne",
+    module && "module",
+    debut && fin && !erreurDates && "dates",
+  ].filter(Boolean).length;
+
+  async function creer(e: FormEvent) {
+    e.preventDefault();
+    if (!pret) return;
+    setEnvoi(true);
+    try {
+      await onCreer({
+        titre: titre.trim(),
+        description: description.trim(),
+        societeId: societe,
+        assigneId: assigne || null,
+        module: module || null,
+        debutPrevu: debut || null,
+        finPrevue: fin || null,
+      });
+      toast.success("Tâche créée", { description: titre.trim() });
+      setTitre("");
+      setDescription("");
+      setAssigne("");
+      setModule("");
+      setDebut("");
+      setFin("");
+      champ.current?.focus();
+    } catch {
+      // Le magasin affiche l'erreur du serveur ; la saisie reste en place.
+    } finally {
+      setEnvoi(false);
+    }
+  }
+
+  return (
+    <form
+      className={cn("tt-carte kt-ajout", deplie && "is-deplie")}
+      onSubmit={creer}
+      aria-label="Nouvelle tâche"
+      data-tour="page-primary-action"
+    >
+      <div className="kt-ajout__ligne">
+        <Plus aria-hidden="true" />
+        <label className="sr-only" htmlFor="kt-nouvelle">
+          Titre de la nouvelle tâche
+        </label>
+        <input
+          id="kt-nouvelle"
+          ref={champ}
+          value={titre}
+          maxLength={TITRE_MAX}
+          onChange={(e) => setTitre(e.target.value)}
+          placeholder="Nouvelle tâche, puis Entrée"
+          autoComplete="off"
+        />
+        {!verrouillee && (
+          <>
+            <label className="sr-only" htmlFor="kt-nouvelle-societe">
+              Société de la nouvelle tâche
+            </label>
+            <ChoixTable
+              id="kt-nouvelle-societe"
+              className="kt-ajout__societe"
+              value={societe}
+              onChange={setSociete}
+              placeholder="Choisir la société"
+              options={societes.map((x) => ({
+                value: x.id,
+                label: x.raisonSociale,
+              }))}
+            />
+          </>
+        )}
+        <button
+          type="button"
+          className="kt-ajout__details"
+          aria-expanded={deplie}
+          aria-controls="kt-ajout-details"
+          onClick={() => onDeplie(!deplie)}
+        >
+          Détails
+          {!deplie && complements > 0 && (
+            <span className="kt-ajout__nb">{complements}</span>
+          )}
+          <ChevronDown aria-hidden="true" />
+        </button>
+        <button type="submit" className="tt-b is-plein" disabled={!pret}>
+          {envoi ? "Création…" : "Créer"}
+        </button>
+      </div>
+
+      <div
+        className="kt-ajout__details-zone"
+        id="kt-ajout-details"
+        hidden={!deplie}
+      >
+        <label className="kt-ajout__champ kt-ajout__precisions">
+          <span>Précisions</span>
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={3}
+            placeholder="Ce qu'il faut savoir pour faire la tâche"
+          />
+        </label>
+        <div className="kt-ajout__col">
+          <div className="kt-ajout__champ">
+            <label htmlFor="kt-nouvelle-assigne">Confiée à</label>
+            <ChoixTable
+              id="kt-nouvelle-assigne"
+              value={assigne}
+              onChange={setAssigne}
+              placeholder="Personne pour l'instant"
+              options={personnes.map((p) => ({
+                value: p.id,
+                label: `${p.prenom} ${p.nom}`,
+              }))}
+            />
+          </div>
+          <fieldset className="kt-ajout__champ">
+            <legend>Module</legend>
+            <div className="kt-ajout__modules">
+              {(
+                ["", ...Object.keys(TACHE_MODULE_LABELS)] as (
+                  TacheModule | ""
+                )[]
+              ).map((m) => (
+                <label key={m || "aucun"} className="kt-pastille">
+                  <input
+                    type="radio"
+                    name="kt-module"
+                    value={m}
+                    checked={module === m}
+                    onChange={() => setModule(m)}
+                  />
+                  <span>{m ? TACHE_MODULE_LABELS[m] : "Aucun"}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+        <fieldset className="kt-ajout__champ kt-ajout__dates">
+          <legend>
+            Dates prévues (facultatives, ce n'est pas une échéance)
+          </legend>
+          <div className="kt-ajout__dates-ligne">
+            <label>
+              <span className="sr-only">Début prévu</span>
+              <input
+                type="date"
+                value={debut}
+                onChange={(e) => setDebut(e.target.value)}
+                aria-invalid={Boolean(erreurDates)}
+                aria-describedby="kt-ajout-dates-aide"
+              />
+            </label>
+            <span aria-hidden="true">au</span>
+            <label>
+              <span className="sr-only">Fin prévue</span>
+              <input
+                type="date"
+                value={fin}
+                min={debut || undefined}
+                onChange={(e) => setFin(e.target.value)}
+                aria-invalid={Boolean(erreurDates)}
+                aria-describedby="kt-ajout-dates-aide"
+              />
+            </label>
+            {RACCOURCIS_DATES.map((r) => (
+              <button
+                key={r.label}
+                type="button"
+                className="kt-pastille is-bouton"
+                onClick={() => plage(r.jours)}
+              >
+                {r.label}
+              </button>
+            ))}
+            {(debut || fin) && (
+              <button
+                type="button"
+                className="tt-lien kt-ajout__effacer"
+                onClick={() => (setDebut(""), setFin(""))}
+              >
+                Effacer les dates
+              </button>
+            )}
+          </div>
+          <p
+            id="kt-ajout-dates-aide"
+            className={cn("kt-ajout__aide", erreurDates && "is-erreur")}
+            role={erreurDates ? "alert" : undefined}
+          >
+            {erreurDates ??
+              (debut && fin
+                ? resumePrevu(debut, fin)
+                : "Un début et une fin, ou rien.")}
+          </p>
+        </fieldset>
+      </div>
+    </form>
+  );
+}
+
+function Personne({
+  personne,
+  court = false,
+}: {
+  personne: Fiche["personne"];
+  court?: boolean;
+}) {
+  if (!personne) return <span className="kt-personne is-vide">Personne</span>;
+  return (
+    <span className="kt-personne" title={personne.nom}>
+      <span
+        className={cn("kt-ini", personne.enLigne && "is-en-ligne")}
+        aria-hidden="true"
+      >
+        {initiales(personne.nom)}
+      </span>
+      {court ? <span className="sr-only">{personne.nom}</span> : personne.nom}
+      {personne.enLigne && <span className="sr-only">, en ligne</span>}
+    </span>
+  );
+}
+
+type Geste = { vers: TacheStatut; libelle: string; message: string };
+
+/**
+ * Une tâche, entière sur sa carte : le dossier (lien), le titre, les précisions, qui la porte, et ses gestes. Le geste principal
+ * (Commencer, Terminer, Rouvrir) est un bouton ; « Remettre à faire », « Modifier » et « Supprimer » sont dans le menu « ⋯ ».
+ */
+function CarteTache({
+  fiche,
+  montrerPersonne,
+  enAttente,
+  geste,
+  retour,
+  modifiable,
+  onStatut,
+  onModifier,
+  onSupprimer,
+}: {
+  fiche: Fiche;
+  montrerPersonne: boolean;
+  enAttente: boolean;
+  geste: Geste | null;
+  retour: Geste | null;
+  modifiable: boolean;
+  onStatut: (g: Geste) => void;
+  onModifier: () => void;
+  onSupprimer: () => void;
+}) {
+  const t = fiche.tache;
+  const menu = Boolean(retour) || modifiable;
+  return (
+    <article
+      className={cn("tt-carte kt-carte", `is-${t.statut}`)}
+      aria-labelledby={`kt-t-${t.id}`}
+    >
+      <header className="kt-carte__haut">
+        <Link className="kt-carte__societe" to={`/dossiers/${t.societeId}`}>
+          <Building2 aria-hidden="true" />
+          <span>{fiche.societe}</span>
+        </Link>
+        {fiche.deLaSociete && (
+          <span className="kt-origine">Tâche de la société</span>
+        )}
+        {menu && (
+          <DropdownMenuPrimitive.Root>
+            <DropdownMenuPrimitive.Trigger
+              className="kt-carte__menu"
+              aria-label={`Autres actions : ${t.titre}`}
+            >
+              <MoreHorizontal aria-hidden="true" />
+            </DropdownMenuPrimitive.Trigger>
+            <DropdownMenuPrimitive.Portal>
+              <DropdownMenuPrimitive.Content
+                className="tt-jetons kt-menu"
+                align="end"
+                sideOffset={6}
+              >
+                {retour && (
+                  <DropdownMenuPrimitive.Item
+                    className="kt-menu__item"
+                    disabled={enAttente}
+                    onSelect={() => onStatut(retour)}
+                  >
+                    <RotateCcw aria-hidden="true" />
+                    {retour.libelle}
+                  </DropdownMenuPrimitive.Item>
+                )}
+                {modifiable && (
+                  <DropdownMenuPrimitive.Item
+                    className="kt-menu__item"
+                    onSelect={onModifier}
+                  >
+                    <Pencil aria-hidden="true" />
+                    Modifier
+                  </DropdownMenuPrimitive.Item>
+                )}
+                {modifiable && (
+                  <DropdownMenuPrimitive.Item
+                    className="kt-menu__item is-rouge"
+                    onSelect={onSupprimer}
+                  >
+                    <Trash2 aria-hidden="true" />
+                    Supprimer
+                  </DropdownMenuPrimitive.Item>
+                )}
+              </DropdownMenuPrimitive.Content>
+            </DropdownMenuPrimitive.Portal>
+          </DropdownMenuPrimitive.Root>
+        )}
+      </header>
+      <h3 id={`kt-t-${t.id}`} className="kt-carte__titre">
+        {t.titre}
+      </h3>
+      {t.description && (
+        <p className="kt-carte__desc" title={t.description}>
+          {t.description}
+        </p>
+      )}
+      {(fiche.module || fiche.prevue) && (
+        <span className="kt-carte__meta">
+          {fiche.module && <span className="kt-module">{fiche.module}</span>}
+          {fiche.prevue && (
+            <span>
+              <CalendarDays aria-hidden="true" />
+              {fiche.prevue}
+            </span>
+          )}
+        </span>
+      )}
+      <footer>
+        {montrerPersonne && <Personne personne={fiche.personne} court />}
+        <span className="kt-carte__activite">{fiche.activite}</span>
+        {geste && (
+          <button
+            type="button"
+            className={cn(
+              "tt-b is-petit",
+              t.statut === "en_cours" && "is-plein",
+            )}
+            disabled={enAttente}
+            onClick={() => onStatut(geste)}
+            aria-label={`${geste.libelle} : ${t.titre}`}
+          >
+            {geste.vers === "termine" ? (
+              <Check aria-hidden="true" />
+            ) : geste.vers === "en_cours" ? (
+              <Play aria-hidden="true" />
+            ) : (
+              <RotateCcw aria-hidden="true" />
+            )}
+            {enAttente ? "…" : geste.libelle}
+          </button>
+        )}
+      </footer>
+    </article>
   );
 }

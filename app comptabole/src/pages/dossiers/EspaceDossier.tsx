@@ -1,212 +1,174 @@
 import { useMemo, useState } from "react";
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
-import { Building2, Mail, MapPin, Phone, Search } from "lucide-react";
+import { Link, Navigate, NavLink, Outlet, useLocation, useParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { cheminPourSociete } from "@/lib/societeContext";
 import { cheminSection, sectionCourante } from "@/lib/dossier/sections";
-import { LIBELLE_NIVEAU, type NiveauDossier, type ResumeDossier } from "@/lib/dossier/portefeuille";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { LIBELLE_NIVEAU, type ResumeDossier } from "@/lib/dossier/portefeuille";
+import { construireCaseClient } from "@/lib/dossier/caseClient";
+import type { CaseClient } from "@/lib/dashboard/tableauDeBord";
+import { useTaches } from "@/store/data";
+import { useCollectes } from "@/store/collectes";
 import { usePortefeuille, useSectionsDossier, type ContexteDossier } from "./useDossier";
-import "./dossier.css";
+import "@/components/layout/casier/casier.css";
+import "./espace-dossier.css";
 
-export const POINT_NIVEAU: Record<NiveauDossier, string> = {
-  retard: "bg-destructive",
-  action: "bg-warning",
-  suivi: "bg-info",
-  calme: "bg-success",
-};
+const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${n} ${n > 1 ? motPluriel : mot}`;
 
 /**
- * Espace d'un dossier client : la liste des dossiers à gauche (≥ 1024 px), l'identité du client, ses sections (les modules « par
- * société » de l'application) et la section ouverte. Les droits restent ceux des modules : une section n'apparaît que si le module est
+ * Espace d'un dossier client, « la case du client » (docs/espace-dossier.md) : la case du tableau de bord agrandie. Sa plaque porte
+ * l'identité du client, la colonne du casier mène aux autres dossiers, et les sections (les modules « par société ») sont des boîtes
+ * d'archives : celle qui est sortie s'ouvre dessous. Les droits restent ceux des modules : une section n'apparaît que si le module est
  * visible pour l'utilisateur, et chaque requête reste contrôlée par le serveur.
  */
 export function EspaceDossier() {
   const { societeId = "" } = useParams();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const sections = useSectionsDossier();
   const { dossiers, chargement } = usePortefeuille();
+  const collectes = useCollectes((s) => s.list);
+  const taches = useTaches();
+  const now = useMemo(() => new Date(), []);
+  const vue = useMemo(() => construireCaseClient({ dossiers, collectes, taches, societeId, now }), [dossiers, collectes, taches, societeId, now]);
   const resume = dossiers.find((d) => d.societe.id === societeId) ?? null;
   const section = sectionCourante(pathname, societeId, sections);
 
   if (!chargement && !resume) {
     return (
-      <div className="dossier-introuvable" role="alert">
-        <Building2 className="size-6 text-muted-foreground" aria-hidden="true" />
-        <h1 className="font-display text-xl font-semibold text-foreground">Dossier introuvable</h1>
-        <p className="text-sm text-muted-foreground">Ce dossier n'existe pas ou ne fait pas partie de vos sociétés.</p>
-        <Link to="/dossiers" className="text-sm font-semibold text-foreground underline underline-offset-4">
-          Voir tous les dossiers
-        </Link>
+      <div className="cc-introuvable" role="alert">
+        <h1>Dossier introuvable</h1>
+        <p>Ce dossier n'existe pas ou ne fait pas partie de vos sociétés.</p>
+        <Link to="/dossiers">Voir tous les dossiers</Link>
       </div>
     );
   }
   // Section inconnue ou non autorisée : retour à la vue d'ensemble du dossier.
   if (!section && pathname !== `/dossiers/${societeId}`) return <Navigate to={`/dossiers/${societeId}`} replace />;
 
-  const changerDossier = (id: string) => navigate(cheminPourSociete(pathname, id) ?? `/dossiers/${id}`);
-  const contexte: ContexteDossier | null = resume ? { societe: resume.societe, resume } : null;
+  const lien = (id: string) => cheminPourSociete(pathname, id) ?? `/dossiers/${id}`;
+  const contexte: ContexteDossier | null = resume ? { societe: resume.societe, resume, vue } : null;
+  const retard = vue.courante?.pireRetard ?? null;
 
   return (
-    <div className="dossier">
-      <ListeDossiers dossiers={dossiers} courant={societeId} lien={(id) => cheminPourSociete(pathname, id) ?? `/dossiers/${id}`} />
-      <section className="dossier__espace" aria-labelledby="dossier-titre">
-        <header className="dossier__entete">
-          <div className="min-w-0 flex-1" data-tour="dossier-identite">
-            <p className="dossier__surtitre">
-              Dossier client
-              {resume && (
-                <span className="dossier__etat">
-                  <span className={cn("size-1.5 rounded-full", POINT_NIVEAU[resume.niveau])} aria-hidden="true" />
-                  {LIBELLE_NIVEAU[resume.niveau]}
-                </span>
-              )}
-            </p>
-            <h1 id="dossier-titre" className="dossier__titre">
-              {resume?.societe.raisonSociale ?? "Chargement du dossier…"}
-            </h1>
-            {resume && <IdentiteDossier resume={resume} />}
+    <div className="cc">
+      <ColonneCasier casier={vue.casier} lien={lien} />
+
+      <section className="cc-case" aria-labelledby="cc-titre">
+        {(vue.precedente || vue.suivante) && (
+          <nav className="cc-voisines" aria-label="Dossiers voisins">
+            {vue.precedente ? <Link to={lien(vue.precedente.societeId)}>Case précédente</Link> : <span />}
+            {vue.suivante ? <Link to={lien(vue.suivante.societeId)}>Case suivante</Link> : <span />}
+          </nav>
+        )}
+
+        <header className="cc-plaque" data-tour="dossier-identite">
+          <div className="cc-plaque__nom">
+            <h1 id="cc-titre">{resume?.societe.raisonSociale ?? "Ouverture du dossier…"}</h1>
+            {resume && <Coordonnees resume={resume} />}
           </div>
-          {/* Sous 1024 px, la liste des dossiers devient ce sélecteur. */}
-          {dossiers.length > 1 && (
-            <div className="w-full lg:hidden">
-              <Select value={societeId} onValueChange={changerDossier}>
-                <SelectTrigger aria-label="Changer de dossier client" className="h-10">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {dossiers.map((d) => (
-                    <SelectItem key={d.societe.id} value={d.societe.id}>
-                      {d.societe.raisonSociale}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          {resume && (
+            <p className={cn("cc-tampon", `is-${resume.niveau}`)}>
+              {LIBELLE_NIVEAU[resume.niveau]}
+              {retard !== null && <span>, jusqu'à {pluriel(retard, "jour")}</span>}
+            </p>
           )}
+          {resume && <Identifiants resume={resume} />}
         </header>
 
-        <nav className="dossier__sections" aria-label="Sections du dossier" data-tour="dossier-sections">
+        <nav className="cc-boites" aria-label="Sections du dossier" data-tour="dossier-sections">
           {sections.map((s) => {
-            const Icone = s.icone;
+            const marque =
+              s.cle === "vue" && vue.parapheur.length > 0
+                ? { texte: `${vue.parapheur.length} à traiter`, rouge: retard !== null }
+                : s.cle === "collectes" && resume && resume.ouvertes > 0
+                  ? { texte: pluriel(resume.ouvertes, "ouverte"), rouge: false }
+                  : null;
             return (
-              <NavLink key={s.cle} to={cheminSection(societeId, s)} end={s.chemin === ""} className={({ isActive }) => cn("dossier__onglet", isActive && "is-actif")}>
-                <Icone className="size-4 shrink-0" aria-hidden="true" />
-                {s.libelle}
-                {s.cle === "collectes" && resume && resume.ouvertes > 0 && (
-                  <span className="dossier__compte" aria-label={`${resume.ouvertes} en cours`}>
-                    {resume.ouvertes}
-                  </span>
-                )}
+              <NavLink key={s.cle} to={cheminSection(societeId, s)} end={s.chemin === ""} className="cc-boite">
+                <b>{s.libelle}</b>
+                {marque && <small className={cn(marque.rouge && "is-rouge")}>{marque.texte}</small>}
               </NavLink>
             );
           })}
         </nav>
 
-        <div className="dossier__contenu">{contexte ? <Outlet context={contexte} /> : <div className="dossier__chargement" aria-busy="true" />}</div>
+        <div className="cc-ouverte">{contexte ? <Outlet context={contexte} /> : <div className="cc-chargement" aria-busy="true" />}</div>
       </section>
     </div>
   );
 }
 
-function IdentiteDossier({ resume }: { resume: ResumeDossier }) {
+function Coordonnees({ resume }: { resume: ResumeDossier }) {
   const s = resume.societe;
-  const ville = [s.ville, s.pays].filter(Boolean).join(", ");
+  const adresse = s.adresseRue || s.ville ? [s.adresseRue, [s.codePostal, s.ville].filter(Boolean).join(" "), s.pays].filter(Boolean).join(", ") : s.adresse;
+  if (!adresse && !s.telephone && !s.email) return null;
   return (
-    <dl className="dossier__identite">
-      {s.code && (
-        <div>
-          <dt className="sr-only">Code</dt>
-          <dd className="font-mono">{s.code}</dd>
+    <p className="cc-coordonnees">
+      {adresse && <span>{adresse}</span>}
+      {s.telephone && <a href={`tel:${s.telephone}`}>{s.telephone}</a>}
+      {s.email && <a href={`mailto:${s.email}`}>{s.email}</a>}
+    </p>
+  );
+}
+
+function Identifiants({ resume }: { resume: ResumeDossier }) {
+  const s = resume.societe;
+  const lignes = [
+    ["Code", s.code],
+    ["RNE", s.rne],
+    ["TVA", s.tva],
+  ].filter(([, v]) => v);
+  if (lignes.length === 0) return null;
+  return (
+    <dl className="cc-identifiants">
+      {lignes.map(([t, v]) => (
+        <div key={t}>
+          <dt>{t}</dt>
+          <dd>{v}</dd>
         </div>
-      )}
-      {s.rne && (
-        <div>
-          <dt>RNE</dt>
-          <dd className="font-mono">{s.rne}</dd>
-        </div>
-      )}
-      {s.tva && (
-        <div>
-          <dt>TVA</dt>
-          <dd className="font-mono">{s.tva}</dd>
-        </div>
-      )}
-      {ville && (
-        <div>
-          <dt className="sr-only">Ville</dt>
-          <dd>
-            <MapPin className="size-3.5" aria-hidden="true" />
-            {ville}
-          </dd>
-        </div>
-      )}
-      {s.telephone && (
-        <div>
-          <dt className="sr-only">Téléphone</dt>
-          <dd>
-            <Phone className="size-3.5" aria-hidden="true" />
-            <a href={`tel:${s.telephone}`}>{s.telephone}</a>
-          </dd>
-        </div>
-      )}
-      {s.email && (
-        <div>
-          <dt className="sr-only">E-mail</dt>
-          <dd className="min-w-0">
-            <Mail className="size-3.5 shrink-0" aria-hidden="true" />
-            <a href={`mailto:${s.email}`} className="truncate">
-              {s.email}
-            </a>
-          </dd>
-        </div>
-      )}
+      ))}
     </dl>
   );
 }
 
-/** Colonne des dossiers (≥ 1024 px) : recherche, puis chaque client avec son état. */
-function ListeDossiers({ dossiers, courant, lien }: { dossiers: ResumeDossier[]; courant: string; lien: (id: string) => string }) {
+/** La colonne du casier (≥ 1024 px) : une petite case par dossier, la vôtre sortie ; changer de case garde la section ouverte. */
+function ColonneCasier({ casier, lien }: { casier: CaseClient[]; lien: (id: string) => string }) {
   const [filtre, setFiltre] = useState("");
   const visibles = useMemo(() => {
-    const f = filtre.trim().toLocaleLowerCase("fr");
-    return f ? dossiers.filter((d) => `${d.societe.raisonSociale} ${d.societe.code}`.toLocaleLowerCase("fr").includes(f)) : dossiers;
-  }, [dossiers, filtre]);
+    const f = filtre.trim().toLocaleLowerCase("fr").normalize("NFD").replace(/[̀-ͯ]/g, "");
+    if (!f) return casier;
+    return casier.filter((c) => c.nom.toLocaleLowerCase("fr").normalize("NFD").replace(/[̀-ͯ]/g, "").includes(f));
+  }, [casier, filtre]);
 
   return (
-    <aside className="dossier__liste" aria-label="Dossiers clients" data-tour="dossier-liste">
-      <div className="dossier__liste-tete">
-        <Link to="/dossiers" className="dossier__liste-titre">
-          Dossiers <span>{dossiers.length}</span>
+    <nav className="cc-colonne" aria-label="Le casier des dossiers" data-tour="dossier-liste">
+      <div className="cc-colonne__tete">
+        <Link to="/dossiers">
+          Le casier <span>{casier.length}</span>
         </Link>
-        <label className="dossier__recherche">
-          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="sr-only">Rechercher un dossier</span>
-          <input type="search" value={filtre} onChange={(e) => setFiltre(e.target.value)} placeholder="Rechercher…" />
+        <label>
+          <span className="sr-only">Chercher un dossier</span>
+          <input type="search" value={filtre} onChange={(e) => setFiltre(e.target.value)} placeholder="Chercher" autoComplete="off" />
         </label>
       </div>
-      <ul className="dossier__liste-corps">
-        {visibles.map((d) => (
-          <li key={d.societe.id}>
-            <NavLink
-              to={lien(d.societe.id)}
-              aria-current={d.societe.id === courant ? "page" : undefined}
-              className={cn("dossier__client", d.societe.id === courant && "is-actif")}
-            >
-              <span className={cn("size-2 shrink-0 rounded-full", POINT_NIVEAU[d.niveau])} aria-hidden="true" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{d.societe.raisonSociale}</span>
-                <span className="dossier__client-detail">
-                  {LIBELLE_NIVEAU[d.niveau]}
-                  {d.ouvertes > 0 && ` · ${d.ouvertes} collecte${d.ouvertes > 1 ? "s" : ""}`}
+      <ul>
+        {visibles.map((c) => {
+          const nom = `${c.nom}, ${LIBELLE_NIVEAU[c.niveau]}, ${pluriel(c.plis.length, "collecte ouverte", "collectes ouvertes")}${c.pireRetard !== null ? `, jusqu'à ${pluriel(c.pireRetard, "jour")} de retard` : ""}`;
+          return (
+            <li key={c.societeId}>
+              <NavLink to={lien(c.societeId)} className={cn("cc-voisine", `is-${c.niveau}`)} aria-label={nom}>
+                <b>{c.nom}</b>
+                <span aria-hidden="true">
+                  {c.plis.slice(0, 4).map((p) => (
+                    <i key={p.id} className={`is-${p.etat}`} />
+                  ))}
                 </span>
-              </span>
-            </NavLink>
-          </li>
-        ))}
-        {visibles.length === 0 && <li className="px-3 py-4 text-sm text-muted-foreground">Aucun dossier ne correspond.</li>}
+                {c.pireRetard !== null && <em aria-hidden="true">{c.pireRetard} j</em>}
+              </NavLink>
+            </li>
+          );
+        })}
+        {visibles.length === 0 && <li className="cc-colonne__vide">Aucun dossier ne correspond.</li>}
       </ul>
-    </aside>
+    </nav>
   );
 }

@@ -118,6 +118,10 @@ The dossiers list (`/dossiers`) and its Collectes section are « le registre »,
 documented in `docs/dossiers-registre.md`; its calendar model is
 `src/lib/dossier/calendrier.ts`.
 
+Collectes (`/collectes`, « les enveloppes », 2026-12-10) is documented in
+`docs/collectes-enveloppes.md`; its view model is `src/lib/collecte/enveloppes.ts`.
+The collecte editor (`/collectes/:id`, « le classeur ») is documented in `docs/collectes-classeur.md`.
+
 Mes tâches (`/taches`, on the home's card table since 2026-12-09) is documented in
 `docs/taches-boite-a-fiches.md`; its view model is `src/lib/taches/boiteAFiches.ts`.
 

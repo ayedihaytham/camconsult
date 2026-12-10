@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Route, Routes, Navigate, useLocation } from "react-router-dom";
+import { Route, Routes, Navigate, useLocation, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -40,14 +40,14 @@ const DashboardPage = lazy(() =>
   import("@/pages/DashboardPage").then((m) => ({ default: m.DashboardPage })),
 );
 const TableauDeBord = lazy(() => import("@/pages/tableauDeBord/TableauDeBord").then((m) => ({ default: m.TableauDeBord })));
-const SocietesListPage = lazy(() =>
-  import("@/pages/societes/SocietesListPage").then((m) => ({
-    default: m.SocietesListPage,
+const SocietesPage = lazy(() =>
+  import("@/pages/societes/SocietesPage").then((m) => ({
+    default: m.SocietesPage,
   })),
 );
-const EmployesListPage = lazy(() =>
-  import("@/pages/employes/EmployesListPage").then((m) => ({
-    default: m.EmployesListPage,
+const EquipePage = lazy(() =>
+  import("@/pages/employes/EquipePage").then((m) => ({
+    default: m.EquipePage,
   })),
 );
 const TachesPage = lazy(() =>
@@ -55,18 +55,18 @@ const TachesPage = lazy(() =>
     default: m.TachesPage,
   })),
 );
-const CollectesListPage = lazy(() =>
-  import("@/pages/collectes/CollectesListPage").then((m) => ({
-    default: m.CollectesListPage,
+const EnveloppesPage = lazy(() =>
+  import("@/pages/collectes/enveloppes/EnveloppesPage").then((m) => ({
+    default: m.EnveloppesPage,
   })),
 );
 const EspaceDossier = lazy(() => import("@/pages/dossiers/EspaceDossier").then((m) => ({ default: m.EspaceDossier })));
 const VueDossier = lazy(() => import("@/pages/dossiers/VueDossier").then((m) => ({ default: m.VueDossier })));
 const SectionCollectes = lazy(() => import("@/pages/dossiers/SectionCollectes").then((m) => ({ default: m.SectionCollectes })));
 const DossiersPage = lazy(() => import("@/pages/dossiers/PortefeuilleDossiers").then((m) => ({ default: m.DossiersPage })));
-const CollecteEditorPage = lazy(() =>
-  import("@/pages/collectes/CollecteEditorPage").then((m) => ({
-    default: m.CollecteEditorPage,
+const ClasseurPage = lazy(() =>
+  import("@/pages/collectes/classeur/ClasseurPage").then((m) => ({
+    default: m.ClasseurPage,
   })),
 );
 const FacturationPage = lazy(() =>
@@ -183,9 +183,9 @@ const StructurationPage = lazy(() =>
     default: m.StructurationPage,
   })),
 );
-const MessageriePage = lazy(() =>
-  import("@/pages/messagerie/MessageriePage").then((m) => ({
-    default: m.MessageriePage,
+const CourrierPage = lazy(() =>
+  import("@/pages/messagerie/CourrierPage").then((m) => ({
+    default: m.CourrierPage,
   })),
 );
 const ParametresPage = lazy(() =>
@@ -203,6 +203,13 @@ const JournalPage = lazy(() =>
 const NotFoundPage = lazy(() =>
   import("@/pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })),
 );
+
+/** Ancienne adresse d'une collecte dans le dossier client : elle s'ouvre désormais dans le classeur (/collectes/:id). */
+function VersClasseur() {
+  const { id } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`/collectes/${id}${search}`} replace />;
+}
 
 function PageFallback() {
   return (
@@ -374,7 +381,7 @@ export default function App() {
                 path="/societes"
                 element={
                   <Suspense fallback={<PageFallback />}>
-                    <SocietesListPage />
+                    <SocietesPage />
                   </Suspense>
                 }
               />
@@ -489,7 +496,7 @@ export default function App() {
               <Route path="/dossiers/:societeId" element={<Suspense fallback={<PageFallback />}><EspaceDossier /></Suspense>}>
                 <Route index element={<Suspense fallback={<PageFallback />}><VueDossier /></Suspense>} />
                 <Route path="collectes" element={<Suspense fallback={<PageFallback />}><SectionCollectes /></Suspense>} />
-                <Route path="collectes/:id" element={<Suspense fallback={<PageFallback />}><CollecteEditorPage /></Suspense>} />
+                <Route path="collectes/:id" element={<VersClasseur />} />
                 <Route path="etat-swift" element={<Suspense fallback={<PageFallback />}><EtatSwiftSocietePage /></Suspense>} />
                 <Route element={<RequireEquipe />}>
                   <Route path="stock" element={<Suspense fallback={<PageFallback />}><StockSocietePage /></Suspense>} />
@@ -514,7 +521,7 @@ export default function App() {
                 path="/collectes"
                 element={
                   <Suspense fallback={<PageFallback />}>
-                    <CollectesListPage />
+                    <EnveloppesPage />
                   </Suspense>
                 }
               />
@@ -522,7 +529,7 @@ export default function App() {
                 path="/collectes/:id"
                 element={
                   <Suspense fallback={<PageFallback />}>
-                    <CollecteEditorPage />
+                    <ClasseurPage />
                   </Suspense>
                 }
               />
@@ -538,7 +545,7 @@ export default function App() {
                 path="/messagerie"
                 element={
                   <Suspense fallback={<PageFallback />}>
-                    <MessageriePage />
+                    <CourrierPage />
                   </Suspense>
                 }
               />
@@ -699,7 +706,7 @@ export default function App() {
                   path="/employes"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <EmployesListPage />
+                      <EquipePage />
                     </Suspense>
                   }
                 />

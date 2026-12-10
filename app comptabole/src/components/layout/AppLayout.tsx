@@ -17,7 +17,9 @@ import { useNavigationGroups } from "./sidebar/useNavigationGroups";
 
 const EDGE_TO_EDGE_REGISTERS = new Set(["/societes", "/employes", "/collectes", "/etats-financiers"]);
 /** Pages du cabinet posées sur la table de l'accueil : pas de barre, elles portent leur propre coin (src/components/layout/tapis). */
-const PAGES_TABLE = new Set(["/", "/tableau-de-bord", "/taches"]);
+const PAGES_TABLE = new Set(["/", "/tableau-de-bord", "/taches", "/societes", "/employes", "/messagerie", "/collectes"]);
+/** Le classeur d'une collecte (/collectes/:id) est posé sur la table, comme la liste des enveloppes. */
+const estClasseur = (pathname: string) => /^\/collectes\/[^/]+$/.test(pathname);
 /** Compte de société : le Sommaire s'ouvre seul une fois par session de navigateur, à l'arrivée sur son tableau de bord. */
 const CLE_SOMMAIRE_VU = "cabinet-sommaire-vu";
 
@@ -80,10 +82,10 @@ export function AppLayout() {
       )}
       <div className="shell flex h-full min-h-0 flex-col bg-[hsl(var(--sheet))] print:bg-card">
         {/* L'accueil, le tableau de bord et Mes tâches du cabinet n'ont pas de barre : la table porte son propre coin du compte. */}
-        {!(PAGES_TABLE.has(pathname) && !espaceSociete) && <BarreCasier />}
+        {!((PAGES_TABLE.has(pathname) || estClasseur(pathname)) && !espaceSociete) && <BarreCasier />}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto print-full">
           {/* Module Collectes seulement : dans la zone qui défile, même largeur utile que le tableau, et reste en haut. */}
-          {!bandeauIntegre && estModuleCollectes(pathname) && <BandeExercice />}
+          {!bandeauIntegre && estModuleCollectes(pathname) && pathname !== "/collectes" && !estClasseur(pathname) && <BandeExercice />}
           {/* flex-1 plutôt que min-h-full (%) : une page courte remplit vraiment la hauteur restante. */}
           <main
             id="contenu"

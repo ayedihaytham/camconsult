@@ -1,0 +1,99 @@
+/*
+ * Les cartes posées sur la table (Sociétés, Équipe, Messagerie) — docs/cartes-table.md. Jetons de tapis.css (--tt-*), aucune couleur
+ * propre : la teinte d'une carte (--ct-teinte) vient des catégories --chart-* et reste un repère, jamais un état.
+ */
+@keyframes ct-pose { from { opacity: 0; transform: translateY(14px) rotate(-1.2deg); } }
+@keyframes ct-fondu { from { opacity: 0; } }
+@keyframes ct-souleve { from { opacity: 0; transform: translate(-50%, -50%) scale(0.86) rotate(-2deg); } }
+@keyframes ct-retourne { from { opacity: 0; transform: perspective(900px) rotateY(-24deg); } }
+@keyframes ct-deroule { from { opacity: 0; transform: translateY(-8px); } }
+
+/* Rangs de cartes */
+.ct-rang { margin-top: 34px; }
+.ct-rang h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0 0 14px; color: var(--tt-fort); font: 800 28px var(--cs-titre); }
+.ct-rang h2 span { color: var(--tt-doux); font: 500 14.5px var(--cs-texte, inherit); }
+
+/* Carte ouverte en grand */
+.ct-voile { position: fixed; inset: 0; z-index: 60; background: hsl(var(--sidebar-deep) / 0.72); animation: ct-fondu 0.2s ease both; }
+.ct-grande {
+  position: fixed; top: 50%; left: 50%; z-index: 61; display: flex; width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 32px);
+  flex-direction: column; overflow: auto; border-radius: 18px; background: var(--tt-carte); color: var(--tt-encre);
+  box-shadow: 0 40px 80px -30px hsl(var(--sidebar-deep)); transform: translate(-50%, -50%); outline: none;
+  animation: ct-souleve 0.34s var(--cs-courbe, ease) both;
+}
+.ct-grande::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 10px; background: var(--ct-teinte, var(--tt-filet)); }
+.ct-grande :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.ct-grande svg { width: 18px; height: 18px; flex: none; }
+.ct-grande__tete { display: flex; align-items: center; gap: 8px; padding: 16px 18px 0 30px; }
+.ct-faces { display: flex; flex-wrap: wrap; gap: 4px; margin-right: auto; padding: 4px; border-radius: 11px; background: var(--tt-pale); }
+.ct-faces button { height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: none; color: var(--tt-gris); font-size: 14px; font-weight: 600; cursor: pointer; }
+.ct-faces button[aria-selected="true"] { background: var(--tt-carte); color: var(--tt-encre); box-shadow: 0 1px 4px hsl(var(--foreground) / 0.14); }
+.ct-fermer { display: grid; width: 36px; height: 36px; place-items: center; border: 0; border-radius: 9px; background: var(--tt-pale); color: var(--tt-encre); cursor: pointer; }
+.ct-face { display: grid; gap: 8px; min-height: 290px; align-content: start; padding: 24px 34px 18px 40px; animation: ct-retourne 0.36s var(--cs-courbe, ease) both; }
+.ct-grande__pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding: 14px 18px 16px 40px; border-top: 1px solid var(--tt-filet); }
+.ct-grande__pied small { color: var(--tt-gris); }
+
+/* Texte modifiable */
+.ct-ed { display: inline; margin: -1px -4px; padding: 1px 4px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; }
+button.ct-ed { cursor: text; }
+button.ct-ed:hover { background: hsl(var(--primary) / 0.08); box-shadow: inset 0 -2px 0 hsl(var(--primary)); }
+.ct-ed.is-vide { color: var(--tt-gris); font-style: italic; }
+.ct-ed__zone { display: inline-grid; gap: 4px; }
+.ct-ed__champ { min-width: 12ch; max-width: 100%; margin: -3px -7px; padding: 2px 6px; border: 1px solid hsl(var(--ring)); border-radius: 6px; background: var(--tt-carte); color: var(--tt-encre); font: inherit; outline: none; box-shadow: 0 0 0 3px hsl(var(--ring) / 0.18); }
+.ct-ed__champ[aria-invalid="true"] { border-color: var(--tt-rouge); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tt-rouge) 18%, transparent); }
+.ct-ed__erreur { color: var(--tt-rouge); font: 600 13px var(--cs-texte, inherit); }
+
+/* Menu « ⋯ » */
+.ct-menu { display: grid; width: 36px; height: 36px; flex: none; place-items: center; border: 0; border-radius: 9px; background: none; color: var(--tt-gris); cursor: pointer; }
+.ct-menu:hover, .ct-menu[data-state="open"] { background: var(--tt-pale); color: var(--tt-encre); }
+.ct-menu.is-sombre { color: var(--tt-doux); }
+.ct-menu.is-sombre:hover, .ct-menu.is-sombre[data-state="open"] { background: var(--tt-dos); color: var(--tt-texte); }
+.ct-menu svg { width: 18px; height: 18px; }
+.ct-menu__liste { z-index: 70; min-width: 230px; padding: 6px; border: 1px solid var(--tt-filet); border-radius: 12px; background: var(--tt-carte); color: var(--tt-encre); box-shadow: 0 22px 40px -18px hsl(var(--sidebar-deep) / 0.6); animation: ct-fondu 0.14s ease; }
+.ct-menu__choix { display: flex; min-height: 36px; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; font-size: 14px; cursor: pointer; outline: none; }
+.ct-menu__choix[data-highlighted] { background: var(--tt-pale); }
+.ct-menu__choix svg { width: 16px; height: 16px; color: var(--tt-gris); }
+.ct-menu__choix.is-rouge, .ct-menu__choix.is-rouge svg { color: var(--tt-rouge); }
+
+/* Confirmation dans la carte */
+.ct-confirme { display: grid; gap: 8px; margin: 0 18px 14px 40px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--tt-rouge) 40%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--tt-rouge) 6%, var(--tt-carte)); animation: ct-deroule 0.2s ease both; }
+.ct-confirme b { color: var(--tt-rouge); }
+.ct-confirme p { margin: 0; font-size: 14px; }
+.ct-confirme__boutons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.tt-b.is-rouge-plein { border-color: var(--tt-rouge); background: var(--tt-rouge); color: #fff; }
+
+/* Pièces communes des cartes */
+.ct-ini { display: inline-grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 50%; background: var(--tt-pale); color: var(--tt-encre); font-size: 12px; font-weight: 700; }
+.ct-acces { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.ct-acces.is-actif { color: hsl(var(--success)); }
+.ct-acces.is-lien { color: hsl(var(--warning)); }
+.ct-acces.is-inactif { color: var(--tt-gris); }
+.ct-pastilles { display: flex; flex-wrap: wrap; gap: 8px; }
+.ct-pastilles button { display: inline-flex; height: 34px; align-items: center; gap: 8px; padding: 0 13px; border: 1px solid var(--tt-filet); border-radius: 99px; background: var(--tt-carte); color: var(--tt-encre); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.ct-pastilles button i { width: 10px; height: 10px; border-radius: 50%; background: var(--ct-teinte); }
+.ct-pastilles button[aria-checked="true"], .ct-pastilles button[aria-pressed="true"] { border-color: var(--tt-encre); background: var(--tt-encre); color: var(--tt-carte); }
+.ct-pastilles button:disabled { cursor: default; opacity: 0.6; }
+.ct-champ { display: grid; gap: 4px; min-width: 0; font-size: 13px; color: var(--tt-gris); }
+.ct-champ input { height: 36px; min-width: 0; padding: 0 10px; border: 1px solid var(--tt-filet); border-radius: 8px; background: var(--tt-carte); color: var(--tt-encre); font: 15px var(--cs-texte, inherit); }
+.ct-champ input:focus { border-color: hsl(var(--ring)); outline: none; box-shadow: 0 0 0 3px hsl(var(--ring) / 0.18); }
+.ct-erreur { margin: 0; color: var(--tt-rouge); font-size: 13.5px; font-weight: 600; }
+
+@media (max-width: 767px) {
+  .ct-face { padding: 18px 18px 14px 26px; }
+  .ct-grande__tete { padding-left: 20px; }
+  .ct-grande__pied { padding-left: 26px; }
+  .ct-confirme { margin-left: 26px; }
+  .ct-faces button { padding: 0 9px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ct-grande, .ct-voile, .ct-face, .ct-confirme, .ct-menu__liste { animation: none; }
+}
+
+/* Lien d'accès prêt (affiché une seule fois) */
+.ct-lien { display: grid; gap: 8px; justify-items: start; padding: 14px 16px; border-radius: 12px; background: hsl(var(--success) / 0.08); color: var(--tt-encre); animation: ct-deroule 0.2s ease both; }
+.ct-lien b { display: flex; align-items: center; gap: 8px; }
+.ct-lien b svg { width: 17px; height: 17px; color: hsl(var(--success)); }
+.ct-lien p { margin: 0; font-size: 14px; }
+.ct-lien small { color: var(--tt-gris); font-size: 13px; }
+.ct-lien__ligne { display: flex; width: 100%; gap: 8px; }
+.ct-lien__ligne input { min-width: 0; flex: 1; height: 32px; padding: 0 10px; border: 1px solid var(--tt-filet); border-radius: 8px; background: var(--tt-carte); color: var(--tt-encre); font: 12.5px ui-monospace, monospace; }

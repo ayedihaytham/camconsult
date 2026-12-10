@@ -1,0 +1,379 @@
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { toast } from "sonner";
+import { Paperclip, Plus, Send, Trash2, X } from "lucide-react";
+import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
+import { pluriel } from "@/lib/collecte/enveloppes";
+import { ligneComplete } from "@/lib/collecte/manques";
+import { lignesSouchePourEtat, plageNumeros } from "@/lib/collecte/souche";
+import { cellNumber, estColonneMontant, repartitionGroupes, type TabColumn, type TabDef, type TabRow } from "@/lib/collecte/tabs";
+import { downloadDataUrl, fileExtension, formatFileSize, readFileAsDataUrl } from "@/lib/file";
+import { alleger, estImageDataUrl } from "@/lib/image";
+import { cn } from "@/lib/utils";
+import { useCollectes } from "@/store/collectes";
+import type { CollecteFull } from "@/types";
+
+const MAX_PIECE = 8 * 1024 * 1024;
+/** Pièce jointe d'une ligne quand le tableau n'a pas de colonne « pièce » : clés `_piece_fichier` et `_piece_fichier_nom`. */
+const CLE_PIECE = "_piece";
+/** Colonnes jamais demandées (même règle que les manques de la collecte). */
+const SANS_MANQUE: Record<string, string[]> = { etat_caisse: ["solde"] };
+const nf = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const vide = (v: unknown) => v === undefined || v === null || String(v).trim() === "";
+
+interface Ligne {
+  id?: string;
+  data: TabRow;
+  envoyeeLe?: string | null;
+}
+
+export interface GrilleRef {
+  /** Enregistre les modifications en cours ; sans effet si rien n'a changé. */
+  enregistrer: () => Promise<void>;
+}
+
+/** Une case telle qu'on la lit : montants groupés à trois décimales, dates en jj/mm/aaaa. */
+function lire(col: TabColumn, v: unknown): string {
+  if (vide(v)) return "";
+  if (col.type === "number") return estColonneMontant(col.key) ? nf.format(cellNumber(v)) : String(v);
+  if (col.type === "date") {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v);
+  }
+  return String(v);
+}
+
+/**
+ * La grille d'une page du classeur : dense, montants alignés, total en pied. Une case vide est une précision demandée au client (« ? »).
+ * Entrée ou ↓ descend (une ligne s'ajoute en bas), ↑ remonte, Ctrl+S enregistre. Les lignes saisies restent locales jusqu'à
+ * l'enregistrement (bouton, Ctrl+S, ou changement de page).
+ */
+export const GrilleClasseur = forwardRef<GrilleRef, {
+  c: CollecteFull;
+  def: TabDef;
+  editable: boolean;
+  client: boolean;
+  onModifie: (modifie: boolean) => void;
+}>(function GrilleClasseur({ c, def, editable, client, onModifie }, ref) {
+  const saveLignes = useCollectes((s) => s.saveLignes);
+  const joindreFichier = useCollectes((s) => s.joindreFichier);
+  const onglet = def.key;
+  const depart = (source: CollecteFull = c): Ligne[] =>
+    source.lignes
+      .filter((l) => l.onglet === onglet)
+      .sort((a, b) => a.ordre - b.ordre)
+      .map((l) => ({ id: l.id, data: { ...l.data } as TabRow, envoyeeLe: l.envoyeeLe ?? null }));
+  const [rows, setRows] = useState<Ligne[]>(() => depart());
+  const [modifie, setModifie] = useState(false);
+  const [occupe, setOccupe] = useState(false);
+  const [focus, setFocus] = useState<string | null>(null);
+  const [debut, setDebut] = useState("");
+  const [fin, setFin] = useState("");
+  const [commun, setCommun] = useState("");
+  const cadre = useRef<HTMLDivElement>(null);
+  const fichier = useRef<HTMLInputElement>(null);
+  const cible = useRef<{ i: number; col: string } | null>(null);
+
+  // La collecte change sur le serveur (enregistrement, import, autre poste) : on repart d'elle tant que rien n'est en cours de saisie.
+  useEffect(() => {
+    if (!modifie) setRows(depart());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.lignes, onglet]);
+  useEffect(() => onModifie(modifie), [modifie, onModifie]);
+  useEffect(() => {
+    if (!modifie) return undefined;
+    const avertir = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", avertir);
+    return () => window.removeEventListener("beforeunload", avertir);
+  }, [modifie]);
+
+  const colPiece = !def.columns.some((col) => col.piece);
+  const derivees = useMemo(() => (def.derive ? def.derive(rows.map((r) => r.data)) : rows.map((r) => r.data)), [rows, def]);
+  const groupes = useMemo(() => repartitionGroupes(def, derivees), [def, derivees]);
+  const total = def.totalKey ? derivees.reduce((s, r) => s + cellNumber(r[def.totalKey!]), 0) : null;
+  const sansManque = new Set(SANS_MANQUE[onglet] ?? []);
+  const figee = (r: Ligne) => client && Boolean(r.envoyeeLe);
+  /** Ligne de suite d'un bordereau : son montant annoncé est déjà sur la première ligne du groupe. */
+  const suites = useMemo(() => {
+    const g = def.groupe;
+    const vus = new Set<string>();
+    return rows.map((r) => {
+      const nom = g ? String(r.data[g.cle] ?? "").trim().toLowerCase() : "";
+      const suite = Boolean(nom) && vus.has(nom);
+      if (nom) vus.add(nom);
+      return suite;
+    });
+  }, [rows, def.groupe]);
+  const trou = (i: number, col: TabColumn) =>
+    !col.computed && !sansManque.has(col.key) && !(def.groupe && suites[i] && col.key === def.groupe.totalCol) &&
+    vide(rows[i]?.data[col.key]) && !(col.piece && !vide(rows[i]?.data[`${col.key}_fichier`]));
+  const nonVide = (r: Ligne) => def.columns.some((col) => !col.computed && !vide(r.data[col.key]) && r.data[col.key] !== col.defaut) || !vide(r.data[`${CLE_PIECE}_fichier`]);
+
+  const changer = (i: number, patch: TabRow) => {
+    setModifie(true);
+    setRows((l) => l.map((r, j) => (j === i ? { ...r, data: { ...r.data, ...patch } } : r)));
+  };
+  const nouvelle = (patch: TabRow = {}): Ligne => ({ data: { ...Object.fromEntries(def.columns.filter((col) => col.defaut).map((col) => [col.key, col.defaut!])), ...patch } });
+  const ajouter = (lignes: Ligne[], apres?: number) => {
+    setModifie(true);
+    setRows((l) => (apres === undefined ? [...l, ...lignes] : [...l.slice(0, apres + 1), ...lignes, ...l.slice(apres + 1)]));
+  };
+  // Case à atteindre au prochain rendu (la ligne visée peut ne pas exister encore).
+  const [viser, setViser] = useState<{ i: number; col: string } | null>(null);
+  const aller = (i: number, col: string) => setViser({ i, col });
+  useEffect(() => {
+    if (!viser) return;
+    cadre.current?.querySelector<HTMLElement>(`[data-i="${viser.i}"][data-c="${viser.col}"]`)?.focus();
+    setViser(null);
+  }, [viser, rows]);
+
+  async function enregistrer(envoyer = false) {
+    if (!modifie && !envoyer) return;
+    setOccupe(true);
+    try {
+      const garder = rows.filter(nonVide);
+      const donnees = def.derive ? def.derive(garder.map((r) => r.data)) : garder.map((r) => r.data);
+      await saveLignes(
+        c.id,
+        onglet,
+        garder.map((r, ordre) => ({
+          id: r.id,
+          data: donnees[ordre],
+          ordre,
+          ...(envoyer && !r.envoyeeLe && ligneComplete(def, donnees[ordre], false) ? { envoyee: true } : {}),
+        })),
+      );
+      // On repart de ce que le serveur a gardé (les lignes vides ne sont pas enregistrées).
+      const apres = useCollectes.getState().current;
+      if (apres?.id === c.id) setRows(depart(apres));
+      setModifie(false);
+    } finally {
+      setOccupe(false);
+    }
+  }
+  useImperativeHandle(ref, () => ({ enregistrer: () => enregistrer() }));
+
+  function clavier(e: KeyboardEvent<HTMLInputElement>, i: number, col: string) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      void enregistrer().then(() => toast.success(`« ${def.label} » enregistré`), () => undefined);
+    } else if (e.key === "Enter" || e.key === "ArrowDown") {
+      e.preventDefault();
+      if (i === rows.length - 1) ajouter([nouvelle(prefill(i))]);
+      aller(i + 1, col);
+    } else if (e.key === "ArrowUp" && i > 0) {
+      e.preventDefault();
+      aller(i - 1, col);
+    }
+  }
+  /** Dans un bordereau incomplet, la ligne suivante reprend sa date, son n° et sa banque. */
+  function prefill(i: number): TabRow {
+    const g = def.groupe;
+    if (!g) return {};
+    const r = rows[i]?.data ?? {};
+    const nom = String(r[g.cle] ?? "").trim().toLowerCase();
+    if (!nom || groupes.find((x) => x.id === nom)?.complet) return {};
+    return Object.fromEntries(g.prefill.map((k) => [k, r[k] ?? ""]));
+  }
+
+  async function joindre(f: File) {
+    const t = cible.current;
+    if (!t) return;
+    if (!f.type.startsWith("image/") && f.size > MAX_PIECE) return void toast.error(`Fichier trop volumineux (${formatFileSize(f.size)}) : 8 Mo au plus.`);
+    try {
+      let dataUrl = await readFileAsDataUrl(f);
+      if (estImageDataUrl(dataUrl)) dataUrl = await alleger(dataUrl);
+      const cree = await joindreFichier(c.id, { onglet, nom: f.name, format: fileExtension(f.name), taille: formatFileSize(f.size), dataUrl });
+      changer(t.i, { [`${t.col}_fichier`]: cree.id, [`${t.col}_fichier_nom`]: cree.nom });
+      toast.success("Pièce jointe : enregistrez le tableau pour la garder");
+    } catch {
+      // Le store affiche l'erreur.
+    }
+  }
+  const voir = (id: unknown) => {
+    const f = c.fichiers.find((x) => x.id === id);
+    if (f?.dataUrl) downloadDataUrl(f.dataUrl, f.nom);
+    else toast.info("Cette pièce n'est plus disponible.");
+  };
+  /** La pièce d'une ligne : la voir, la retirer, ou en joindre une. */
+  const piece = (r: Ligne, i: number, col: string) => {
+    const id = r.data[`${col}_fichier`];
+    const nom = String(r.data[`${col}_fichier_nom`] ?? "pièce");
+    if (!vide(id))
+      return (
+        <span className="cl-piece">
+          <button type="button" className="cl-mini is-piece" title={`Voir la pièce : ${nom}`} aria-label={`Voir la pièce : ${nom}`} onClick={() => voir(id)}><Paperclip aria-hidden="true" /></button>
+          {editable && <button type="button" className="cl-mini" aria-label={`Retirer la pièce de la ligne ${i + 1}`} onClick={() => changer(i, { [`${col}_fichier`]: "", [`${col}_fichier_nom`]: "" })}><X aria-hidden="true" /></button>}
+        </span>
+      );
+    if (!editable) return null;
+    return (
+      <button type="button" className="cl-mini" title="Joindre une pièce" aria-label={`Joindre une pièce à la ligne ${i + 1}`} onClick={() => ((cible.current = { i, col }), fichier.current?.click())}>
+        <Paperclip aria-hidden="true" />
+      </button>
+    );
+  };
+
+  const plage = def.plageNumeros && editable && rows.length === 0 ? plageNumeros(debut, fin) : null;
+  const reprises = onglet === "etat_cheques_emis" && editable && !client ? lignesSouchePourEtat(c) : [];
+  const aEnvoyer = client && c.envoiParLignes ? rows.filter((r, i) => !r.envoyeeLe && nonVide(r) && ligneComplete(def, derivees[i] ?? r.data, suites[i])).length : 0;
+  const nbColonnes = def.columns.length + 2 + (colPiece ? 1 : 0);
+
+  return (
+    <div className="cl-grille">
+      <input ref={fichier} type="file" hidden onChange={(e) => (e.target.files?.[0] && void joindre(e.target.files[0]), (e.target.value = ""))} />
+      {def.groupe && groupes.length > 0 && (
+        <ul className="cl-groupes" aria-label={`Avancement des ${def.groupe.libelle.toLowerCase()}s`}>
+          {groupes.map((g) => (
+            <li key={g.id} className={g.complet ? "is-ok" : ""}>
+              <b>{g.nom}</b>
+              <span className="cl-jauge" aria-hidden="true"><i style={{ width: `${Math.min(100, (g.reparti / (g.total || 1)) * 100)}%` }} /></span>
+              <small>{g.complet ? `${nf.format(g.reparti)} réparti, ${pluriel(g.nbLignes, "ligne")}` : `${nf.format(g.reparti)} sur ${nf.format(g.total)} ; reste ${nf.format(g.reste)}`}</small>
+              {!g.complet && editable && (
+                <button
+                  type="button"
+                  className="tt-lien"
+                  onClick={() => {
+                    const derniere = rows.map((r, i) => [r, i] as const).filter(([r]) => String(r.data[def.groupe!.cle] ?? "").trim().toLowerCase() === g.id).pop();
+                    if (derniere) ajouter([nouvelle(prefill(derniere[1]))], derniere[1]);
+                  }}
+                >
+                  {def.groupe!.ajout}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {plage && (
+        <form
+          className="cl-plage"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!plage.ok) return;
+            const p = def.plageNumeros!;
+            ajouter(plage.numeros.map((n) => nouvelle({ [p.col]: n, ...(p.commun && commun.trim() ? { [p.commun.col]: commun.trim() } : {}) })));
+          }}
+        >
+          <span>Les numéros de la souche : une ligne sera créée pour chaque {def.plageNumeros!.libelle}.</span>
+          <label>Premier n°<input value={debut} onChange={(e) => setDebut(e.target.value)} placeholder="4001001" /></label>
+          <label>Dernier n°<input value={fin} onChange={(e) => setFin(e.target.value)} placeholder="4001025" /></label>
+          {def.plageNumeros!.commun && (
+            <label>{def.plageNumeros!.commun.label}<input value={commun} onChange={(e) => setCommun(e.target.value)} placeholder={def.plageNumeros!.commun.placeholder} /></label>
+          )}
+          <button type="submit" className="tt-b is-petit is-plein" disabled={!plage.ok}>{plage.ok ? `Créer ${pluriel(plage.numeros.length, "ligne")}` : "Créer les lignes"}</button>
+          {debut && fin && !plage.ok && <p className="ct-erreur" role="alert">{plage.erreur}</p>}
+        </form>
+      )}
+      {reprises.length > 0 && (
+        <p className="cl-reprise">
+          La souche compte {pluriel(reprises.length, "chèque")} pas encore dans cet état.
+          <button type="button" className="tt-b is-petit" onClick={() => ajouter(reprises.map((d) => nouvelle(d)))}>Les reprendre</button>
+        </p>
+      )}
+      <div className="cl-cadre" ref={cadre}>
+        <table className="cl-table">
+          <caption className="sr-only">{def.label}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="cl-n">#</th>
+              {def.columns.map((col) => <th key={col.key} scope="col" className={cn(col.type === "number" && "is-nombre")}>{col.label}</th>)}
+              {colPiece && <th scope="col" className="cl-act">Pièce</th>}
+              <th scope="col" className="cl-act"><span className="sr-only">Supprimer</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 && <tr><td colSpan={nbColonnes} className="cl-vide">{editable ? "Aucune ligne : ajoutez la première." : "Aucune ligne saisie."}</td></tr>}
+            {rows.map((r, i) => {
+              const fige = figee(r);
+              const debutGroupe = def.groupe && i > 0 && !suites[i] && !vide(r.data[def.groupe.cle]);
+              return (
+                <tr key={r.id ?? `n${i}`} className={cn(debutGroupe && "is-groupe", r.envoyeeLe && "is-envoyee")}>
+                  <td className="cl-n" title={r.envoyeeLe ? "Ligne envoyée au cabinet" : undefined}>{i + 1}</td>
+                  {def.columns.map((col) => {
+                    const v = col.computed ? derivees[i]?.[col.key] : r.data[col.key];
+                    const q = trou(i, col);
+                    const suiteTotal = def.groupe && suites[i] && col.key === def.groupe.totalCol;
+                    const lib = `${col.label}, ligne ${i + 1}`;
+                    const cle = `${i}:${col.key}`;
+                    const saisie = editable && !fige && !col.computed && !suiteTotal;
+                    return (
+                      <td key={col.key} className={cn(col.type === "number" && "is-nombre", q && "is-trou", col.computed && "is-calcule")}>
+                        <span className="cl-case">
+                          {saisie ? (
+                            col.type === "select" && col.options ? (
+                              <ChoixTable aria-label={lib} value={String(v ?? "")} onChange={(x) => changer(i, { [col.key]: x })} placeholder="?" options={col.options.map((o) => ({ value: o, label: o }))} />
+                            ) : (
+                              <input
+                                data-i={i}
+                                data-c={col.key}
+                                aria-label={lib}
+                                type={col.type === "date" ? "date" : "text"}
+                                inputMode={col.type === "number" ? "decimal" : undefined}
+                                value={col.type === "number" && focus !== cle ? lire(col, v) : String(v ?? "")}
+                                placeholder={q ? "?" : undefined}
+                                onFocus={() => setFocus(cle)}
+                                onBlur={() => setFocus(null)}
+                                onChange={(e) => changer(i, { [col.key]: e.target.value })}
+                                onKeyDown={(e) => clavier(e, i, col.key)}
+                              />
+                            )
+                          ) : q && !client ? (
+                            <span className="cl-q" aria-label="À compléter par le client">?</span>
+                          ) : (
+                            lire(col, v)
+                          )}
+                          {col.piece && piece(r, i, col.key)}
+                        </span>
+                      </td>
+                    );
+                  })}
+                  {colPiece && <td className="cl-act">{piece(r, i, CLE_PIECE)}</td>}
+                  <td className="cl-act">
+                    {editable && !fige && (
+                      <button type="button" className="cl-mini" aria-label={`Supprimer la ligne ${i + 1}`} onClick={() => (setModifie(true), setRows((l) => l.filter((_, j) => j !== i)))}>
+                        <Trash2 aria-hidden="true" />
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+          {rows.length > 0 && (
+            <tfoot>
+              <tr>
+                <td className="cl-n" />
+                {def.columns.map((col, j) => (
+                  <td key={col.key} className={cn(col.type === "number" && "is-nombre")}>
+                    {j === 0 ? pluriel(rows.length, "ligne") : col.key === def.totalKey && total !== null ? nf.format(total) : ""}
+                  </td>
+                ))}
+                {colPiece && <td />}
+                <td />
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+      {editable && (
+        <div className="cl-sous">
+          {!(def.plageNumeros && rows.length === 0) && (
+            <button type="button" className="tt-lien" onClick={() => (ajouter([nouvelle(rows.length ? prefill(rows.length - 1) : {})]), aller(rows.length, def.columns.find((x) => !x.computed)?.key ?? ""))}>
+              <Plus aria-hidden="true" />Ajouter une ligne
+            </button>
+          )}
+          <span className="cl-reste" />
+          <span className="cl-etat" role="status">{occupe ? "Enregistrement…" : modifie ? "Modifications non enregistrées" : ""}</span>
+          {aEnvoyer > 0 && (
+            <button type="button" className="tt-b is-petit" disabled={occupe} onClick={() => void enregistrer(true).then(() => toast.success(`${pluriel(aEnvoyer, "ligne envoyée", "lignes envoyées")} au cabinet`), () => undefined)}>
+              <Send aria-hidden="true" />Envoyer {pluriel(aEnvoyer, "ligne complète", "lignes complètes")}
+            </button>
+          )}
+          <button type="button" className="tt-b is-petit is-plein" disabled={!modifie || occupe} onClick={() => void enregistrer().then(() => toast.success(`« ${def.label} » enregistré`), () => undefined)}>
+            Enregistrer
+          </button>
+        </div>
+      )}
+    </div>
+  );
+});

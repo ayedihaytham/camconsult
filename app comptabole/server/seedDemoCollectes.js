@@ -12,6 +12,7 @@ import { ENVIRONNEMENT } from "./modules.js";
  * de suivi, notes de récap, documents, demandes de pièces, historique, collaborateurs, tâches, mouvements de stock (achat, vente, douane, avec écarts) et arborescences de la Structuration pour toutes les sociétés de démonstration (armoires 2025 et 2026, dossier permanent, tiroirs, dossiers suspendus, fichiers de chaque mois, pièces réservées au cabinet, dossier « Commun » du cabinet), sans toucher aux autres données. Relançable : les lignes qu'il crée ont des identifiants fixes et sont recréées à chaque fois.
  *
  *   npm run db:seed:demo                                  (en développement)
+ *   npm run db:seed:demo -- --sans-retard                 (aucune collecte ouverte en retard : échéances passées repoussées dans le futur)
  *   docker exec app-comptable-test node server/seedDemoCollectes.js   (en test)
  */
 if (ENVIRONNEMENT === "production") {
@@ -19,6 +20,7 @@ if (ENVIRONNEMENT === "production") {
   process.exit(1);
 }
 
+const SANS_RETARD = process.argv.includes("--sans-retard");
 const uuid = (prefix, i) => `${prefix}-0000-4000-8000-${String(i).padStart(12, "0")}`;
 const jour = (decalage) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + decalage); return d.toISOString().slice(0, 10); };
 const heure = (heuresAvant) => { const d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() - heuresAvant); return d.toISOString(); };
@@ -96,7 +98,8 @@ const COLLECTES = [
   societeId: SOCIETES[s].id,
   periode,
   statut,
-  echeance: echeance === null ? null : jour(echeance),
+  // --sans-retard : une collecte encore ouverte (ni validée ni archivée) garde une échéance à venir.
+  echeance: echeance === null ? null : jour(SANS_RETARD && echeance < 0 && !["valide", "archive"].includes(statut) ? 4 + (-echeance % 20) : echeance),
   // Ordre de l'application, sans doublon.
   onglets: ONGLETS.filter((k) => onglets.includes(k)),
   recus,

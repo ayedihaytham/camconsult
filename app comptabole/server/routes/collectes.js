@@ -297,6 +297,7 @@ collectesRouter.get("/", async (req, res) => {
         `select collecte_id, count(*) filter (where statut = 'transmis')::int as transmis,
                 count(*) filter (where statut in ('valide','archive'))::int as valides,
                 count(*) filter (where statut = 'archive')::int as archives,
+                count(*) filter (where statut = 'a_corriger')::int as a_corriger,
                 count(*) filter (where recap_statut <> 'none' or statut <> 'brouillon')::int as demandes,
                 count(*) filter (where (recap_statut <> 'none' or statut <> 'brouillon') and onglet <> 'souche_cheques')::int as demandes_client
            from collecte_sections where collecte_id = any($1::uuid[]) and onglet <> all($2::text[]) group by collecte_id`,
@@ -318,6 +319,7 @@ collectesRouter.get("/", async (req, res) => {
       tableauxTransmis: comptes.get(r.id)?.transmis ?? 0,
       tableauxValides: comptes.get(r.id)?.valides ?? 0,
       tableauxArchives: comptes.get(r.id)?.archives ?? 0,
+      tableauxACorriger: comptes.get(r.id)?.a_corriger ?? 0,
       tableauxDemandes: comptes.get(r.id)?.demandes ?? 0,
       piecesDemandees: piecesParCollecte.get(r.id) ?? 0,
     })),

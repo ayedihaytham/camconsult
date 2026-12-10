@@ -1,0 +1,208 @@
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import { Bell, Plus, Search } from "lucide-react";
+import { CoinTable } from "@/components/layout/tapis/CoinTable";
+import { GrandeCarte, RangTable } from "@/components/layout/tapis/Cartes";
+import { usePermissions } from "@/hooks/usePermissions";
+import { dateCourte, pluriel, rangerEnveloppes, type Enveloppe, type TonEnveloppe } from "@/lib/collecte/enveloppes";
+import { useCollectes } from "@/store/collectes";
+import { useEmployes, useSocietes } from "@/store/data";
+import { EnveloppeOuverte } from "./EnveloppeOuverte";
+import { NouvelleEnveloppe } from "./NouvelleEnveloppe";
+import { PiecesClient } from "./PiecesClient";
+import "./enveloppes.css";
+
+/** Teinte du rabat : qui doit agir (catégorie), jamais une décoration. */
+export const TEINTE_ENVELOPPE: Record<TonEnveloppe, string> = {
+  examiner: "var(--tt-vif)",
+  client: "var(--cs-kraft)",
+  retard: "var(--tt-rouge)",
+  validee: "hsl(var(--success))",
+  archivee: "var(--tt-trait)",
+};
+
+/**
+ * Collectes de pièces : « les enveloppes » (docs/collectes-enveloppes.md). Une carte par collecte, rangée selon qui doit agir ;
+ * elle s'ouvre en grand sur ses tableaux. Le client de société voit à la place ses pièces à fournir au cabinet.
+ */
+export function EnveloppesPage() {
+  const { poste } = usePermissions();
+  return poste === "societe_employe" ? <PiecesClient /> : <Enveloppes />;
+}
+
+function Enveloppes() {
+  const { isAdmin, isCollaborateur, canManageCollaborateurs } = usePermissions();
+  const gere = isAdmin || canManageCollaborateurs;
+  const collectes = useCollectes((s) => s.list);
+  const chargement = useCollectes((s) => s.loadingList);
+  const fetchList = useCollectes((s) => s.fetchList);
+  const relanceNow = useCollectes((s) => s.relanceNow);
+  const societes = useSocietes();
+  const employes = useEmployes();
+  const [params, setParams] = useSearchParams();
+  const [recherche, setRecherche] = useState("");
+  const [ouverte, setOuverte] = useState<string | null>(null);
+  const [nouvelle, setNouvelle] = useState<{ societe?: string } | null>(null);
+  const [pile, setPile] = useState(false);
+  const [relance, setRelance] = useState<string | null>(null);
+
+  useEffect(() => {
+    void fetchList();
+  }, [fetchList]);
+  // Liens venus d'ailleurs : ?collecte=<id> ouvre l'enveloppe, ?nouvelle=<société> ouvre la création pour ce client, ?societe=<id> filtre.
+  useEffect(() => {
+    const id = params.get("collecte");
+    const pour = params.get("nouvelle");
+    if (!id && !pour) return;
+    if (id) setOuverte(id);
+    if (pour && isCollaborateur) setNouvelle({ societe: pour });
+    const reste = new URLSearchParams(params);
+    reste.delete("collecte");
+    reste.delete("nouvelle");
+    setParams(reste, { replace: true });
+  }, [params, setParams, isCollaborateur]);
+  const societeFiltre = params.get("societe");
+  const filtreNom = societeFiltre ? societes.find((s) => s.id === societeFiltre)?.raisonSociale : null;
+
+  const maintenant = useMemo(() => new Date(), []);
+  const { examiner, client, validees } = useMemo(
+    () => rangerEnveloppes({ collectes: societeFiltre ? collectes.filter((c) => c.societeId === societeFiltre) : collectes, societes, recherche, maintenant }),
+    [collectes, societes, recherche, maintenant, societeFiltre],
+  );
+  const enRetard = client.filter((e) => e.retard > 0).length;
+  const suiviPar = (societeId: string) => employes.find((e) => e.role !== "societe_employe" && e.statut !== "inactif" && e.societesAssignees.includes(societeId));
+
+  async function relancer(e: Enveloppe) {
+    if (relance) return;
+    setRelance(e.collecte.id);
+    try {
+      await relanceNow(e.collecte.id);
+      toast.success(`Relance envoyée à ${e.societe?.raisonSociale ?? "au client"}`);
+      void fetchList();
+    } catch {
+      // Le store affiche l'erreur.
+    } finally {
+      setRelance(null);
+    }
+  }
+
+  const carte = (e: Enveloppe, k: number) => {
+    const c = e.collecte;
+    const suivi = suiviPar(c.societeId);
+    const total = e.feuillets.valides + e.feuillets.transmis + e.feuillets.reste;
+    const aujourdhui = c.derniereRelanceLe?.slice(0, 10) === new Date().toISOString().slice(0, 10);
+    return (
+      <li key={c.id} style={{ "--k": k, "--ev-teinte": TEINTE_ENVELOPPE[e.ton] } as CSSProperties}>
+        <article className={`ev-env is-${e.ton}`}>
+          <button type="button" className="ev-env__ouvrir" onClick={() => setOuverte(c.id)} aria-label={`Ouvrir la collecte ${c.periode} de ${e.societe?.raisonSociale ?? "la société"}`} />
+          <header>
+            <b>{e.societe?.code || "—"}</b>
+            <span>{c.periode}</span>
+          </header>
+          <p className="ev-env__nom">{e.societe?.raisonSociale ?? "Société inconnue"}</p>
+          {total > 0 && (
+            <span className="ev-feuillets" role="img" aria-label={`${pluriel(e.feuillets.valides, "tableau validé", "tableaux validés")}, ${e.feuillets.transmis} à examiner, ${e.feuillets.reste} chez le client`}>
+              {Array.from({ length: Math.min(total, 14) }, (_, i) => (
+                <i key={i} className={i < e.feuillets.valides ? "is-valide" : i < e.feuillets.valides + e.feuillets.transmis ? "is-transmis" : ""} />
+              ))}
+            </span>
+          )}
+          <p className="ev-env__phrase">{e.phrase}</p>
+          <footer>
+            <span className={e.ton === "retard" ? "is-rouge" : ""}>
+              {e.phase === "validee" ? pluriel(c.onglets.length, "tableau") : c.echeance ? `Avant le ${dateCourte(c.echeance)}` : "Sans échéance"}
+            </span>
+            {e.phase === "client" && gere && c.statut !== "archive" && (
+              <button type="button" className="ev-env__relance" onClick={() => void relancer(e)} disabled={relance === c.id || aujourdhui}>
+                <Bell aria-hidden="true" />
+                {aujourdhui ? "Relancé" : "Relancer"}
+              </button>
+            )}
+            {suivi && <span className="ct-ini ev-env__suivi" title={`Suivie par ${suivi.prenom} ${suivi.nom}`}>{`${suivi.prenom[0] ?? ""}${suivi.nom[0] ?? ""}`}</span>}
+          </footer>
+        </article>
+      </li>
+    );
+  };
+
+  const vide = !chargement && collectes.length === 0;
+  return (
+    <div className="tt ev">
+      <div className="tt__large">
+        <CoinTable />
+        <header className="tt-tete ev-tete" data-tour="page-identity">
+          <div className="tt-tete__texte">
+            <h1>Les collectes de pièces</h1>
+            <p>
+              {chargement && collectes.length === 0
+                ? "Ouverture du courrier des collectes…"
+                : `${pluriel(examiner.length, "collecte attend", "collectes attendent")} votre examen ; ${pluriel(client.length, "est", "sont")} chez les clients${enRetard ? `, dont ${enRetard} en retard` : ""}.`}
+              {filtreNom && (
+                <>
+                  {" "}Seulement {filtreNom}.{" "}
+                  <button type="button" className="tt-lien" onClick={() => setParams({}, { replace: true })}>Voir tous les clients</button>
+                </>
+              )}
+            </p>
+          </div>
+          <label className="tt-recherche ev-recherche">
+            <Search aria-hidden="true" />
+            <span className="sr-only">Chercher une collecte</span>
+            <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher un client, une période" />
+          </label>
+        </header>
+
+        {examiner.length > 0 && (
+          <RangTable id="ev-examiner" titre="À examiner" aide="Le client a transmis ; c'est à vous.">
+            <ul className="ev-envs">{examiner.map(carte)}</ul>
+          </RangTable>
+        )}
+        <RangTable id="ev-client" titre="Chez le client" aide={client.length ? "Les plus en retard d'abord." : "Personne ne vous doit de pièces."}>
+          <ul className="ev-envs" data-tour="page-primary-action">
+            {isCollaborateur && !recherche && (
+              <li>
+                <button type="button" className="ev-env is-vierge" onClick={() => setNouvelle({ societe: societeFiltre ?? undefined })}>
+                  <Plus aria-hidden="true" />
+                  <b>Nouvelle collecte</b>
+                  <small>Un client, une période, les tableaux à remplir</small>
+                </button>
+              </li>
+            )}
+            {client.map(carte)}
+          </ul>
+          {vide && <p className="ev-doux">Aucune collecte pour l'instant. La première se crée ici.</p>}
+          {recherche && examiner.length + client.length + validees.length === 0 && <p className="ev-doux">Aucune collecte ne répond à « {recherche} ».</p>}
+        </RangTable>
+        {validees.length > 0 && (
+          <RangTable id="ev-validees" titre="Validées" aide={pluriel(validees.length, "collecte terminée", "collectes terminées")}>
+            {pile || recherche ? (
+              <ul className="ev-envs">{validees.map(carte)}</ul>
+            ) : (
+              <button type="button" className="ev-pile" onClick={() => setPile(true)}>
+                {[0, 1, 2].map((i) => <span key={i} style={{ "--i": i } as CSSProperties} aria-hidden="true" />)}
+                <b>{pluriel(validees.length, "enveloppe classée", "enveloppes classées")}</b>
+                <small>Étaler la pile</small>
+              </button>
+            )}
+          </RangTable>
+        )}
+      </div>
+
+      <GrandeCarte ouverte={Boolean(ouverte)} onFermer={() => setOuverte(null)} titre="Collecte" className="ev-grande">
+        {ouverte && <EnveloppeOuverte id={ouverte} onFermer={() => setOuverte(null)} />}
+      </GrandeCarte>
+      <GrandeCarte ouverte={Boolean(nouvelle)} onFermer={() => setNouvelle(null)} titre="Nouvelle collecte" teinte="var(--cs-kraft)" className="ev-grande">
+        {nouvelle && (
+          <NouvelleEnveloppe
+            societeInitiale={nouvelle.societe}
+            onCree={(id) => {
+              setNouvelle(null);
+              setOuverte(id);
+            }}
+          />
+        )}
+      </GrandeCarte>
+    </div>
+  );
+}

@@ -234,6 +234,8 @@ export interface Collecte {
   /** Pièces que le cabinet a demandées au client dans cette collecte (une collecte n'ayant que des pièces demandées existe aussi pour lui). */
   piecesDemandees?: number;
   tableauxArchives?: number;
+  /** Tableaux renvoyés au client pour correction (liste des collectes seulement). */
+  tableauxACorriger?: number;
   periode: string;
   statut: CollecteStatut;
   onglets: string[];

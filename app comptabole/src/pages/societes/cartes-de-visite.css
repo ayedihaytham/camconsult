@@ -1,0 +1,87 @@
+/* Sociétés : les cartes de visite (docs/cartes-table.md). Jetons de la table (tapis.css) et des cartes (cartes.css). */
+.cv-tete { flex-wrap: wrap; align-items: flex-end; justify-content: space-between; }
+.cv-recherche input { width: 280px; font-size: 16px; }
+
+.cv-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+.cv-carte {
+  position: relative; display: flex; width: 100%; height: 100%; min-height: 156px; flex-direction: column; gap: 2px; padding: 16px 18px 14px 22px;
+  overflow: hidden; border: 0; border-radius: 12px; background: var(--tt-carte); color: var(--tt-encre); text-align: left; box-shadow: var(--tt-ombre);
+  cursor: pointer; transition: transform 0.22s var(--cs-courbe, ease), box-shadow 0.22s var(--cs-courbe, ease);
+  animation: ct-pose 0.4s var(--cs-courbe, ease) both; animation-delay: calc(min(var(--k, 0), 12) * 35ms);
+}
+.cv-carte::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--ct-teinte); }
+.cv-carte:hover { transform: translateY(-4px) rotate(-0.6deg); }
+.cv-carte__haut { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cv-carte__code { font: 800 30px/1 var(--cs-titre); letter-spacing: 0.06em; }
+.cv-carte__libre { padding: 1px 8px; border: 1px dashed var(--tt-rouge); border-radius: 6px; color: var(--tt-rouge); font-size: 12px; font-weight: 600; }
+.cv-carte__nom { margin-top: auto; padding-top: 10px; font-size: 17px; font-weight: 700; line-height: 1.2; }
+.cv-carte__ou { color: var(--tt-gris); font-size: 13px; }
+.cv-carte__contact { display: grid; gap: 1px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--tt-filet); font-size: 13px; }
+.cv-carte__contact span { display: flex; align-items: center; gap: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-carte__contact svg { width: 13px; height: 13px; flex: none; color: var(--tt-gris); }
+.cv-carte__manque { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--tt-filet); color: var(--tt-rouge); font-size: 13px; font-weight: 600; }
+.cv-carte > .cv-ton { align-self: flex-start; margin-top: 8px; }
+.cv-carte.is-sommeil { background: var(--tt-pale); }
+.cv-carte.is-vierge { align-items: center; justify-content: center; gap: 6px; border: 2px dashed var(--tt-trait); background: none; color: var(--tt-texte); box-shadow: none; text-align: center; }
+.cv-carte.is-vierge::before { display: none; }
+.cv-carte.is-vierge:hover { border-color: var(--tt-vif); }
+.cv-carte.is-vierge svg { width: 28px; height: 28px; color: var(--tt-vif); }
+.cv-carte.is-vierge b { font: 800 24px var(--cs-titre); }
+.cv-carte.is-vierge small { color: var(--tt-doux); }
+.cv-vide { margin: 14px 0 0; color: var(--tt-doux); }
+
+/* État de la collecte du mois : toujours écrit, la couleur ne fait que doubler le mot. */
+.cv-ton { display: inline-block; padding: 1px 9px; border-radius: 6px; font-size: 12.5px; font-weight: 600; }
+.cv-ton.is-retard { background: var(--cs-tampon-pale, #fbeae6); color: var(--tt-rouge); }
+.cv-ton.is-corriger { background: hsl(var(--warning) / 0.12); color: hsl(var(--warning)); }
+.cv-ton.is-valider { background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); }
+.cv-ton.is-validee { background: hsl(var(--success) / 0.12); color: hsl(var(--success)); }
+.cv-ton.is-client { background: var(--tt-pale); color: var(--tt-gris); }
+
+/* Pile des sociétés en sommeil */
+.cv-pile { position: relative; display: flex; width: 270px; max-width: 100%; aspect-ratio: 1.75; flex-direction: column; justify-content: flex-end; padding: 18px; border: 0; background: none; color: var(--tt-fort); text-align: left; cursor: pointer; }
+.cv-pile span { position: absolute; inset: 0; border: 1px solid var(--tt-trait); border-radius: 12px; background: var(--tt-dos); transform: rotate(calc(var(--i) * 3deg - 3deg)) translateY(calc(var(--i) * -5px)); transition: transform 0.25s var(--cs-courbe, ease); }
+.cv-pile:hover span { transform: rotate(calc(var(--i) * 6deg - 6deg)) translateY(calc(var(--i) * -8px)); }
+.cv-pile b, .cv-pile small { position: relative; }
+.cv-pile b { font: 800 24px var(--cs-titre); }
+.cv-pile small { color: var(--tt-doux); }
+
+/* Carte ouverte */
+.cv-grande__code { font: 800 44px/1 var(--cs-titre); letter-spacing: 0.08em; }
+.cv-grande__nom { font: 800 clamp(32px, 4vw, 50px)/1 var(--cs-titre); }
+.cv-grande__depuis { margin: 0; color: var(--tt-gris); }
+.cv-grande__coord { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--tt-filet); font-size: 16px; }
+.cv-grande__coord span { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cv-grande__coord .is-large { grid-column: 1 / -1; flex-wrap: wrap; column-gap: 14px; }
+.cv-grande__coord svg { color: var(--tt-gris); }
+.cv-grande__suivi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0 0; }
+.cv-rouge { color: var(--tt-rouge); }
+.cv-fiscal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; margin: 0; }
+.cv-fiscal .is-large { grid-column: 1 / -1; }
+.cv-fiscal dt { color: var(--tt-gris); font-size: 13px; }
+.cv-fiscal dd { margin: 4px 0 0; font-size: 21px; font-weight: 700; }
+.cv-fiscal dd.ct-pastilles { font-size: inherit; font-weight: inherit; }
+.cv-comptes { display: grid; gap: 12px; }
+.cv-comptes ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.cv-comptes li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--tt-filet); }
+.cv-comptes li:last-child { border-bottom: 0; }
+.cv-comptes__qui { display: grid; min-width: min(180px, 100%); flex: 1; }
+.cv-comptes__qui small { color: var(--tt-gris); font-size: 13px; }
+.cv-comptes__lien { display: inline-flex; align-items: center; gap: 6px; justify-self: start; font-size: 14px; }
+.cv-comptes__lien svg { width: 15px; height: 15px; }
+.cv-doux { margin: 0; color: var(--tt-gris); }
+.cv-ajout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; padding: 14px; border: 1px solid var(--tt-filet); border-radius: 12px; animation: ct-deroule 0.2s ease both; }
+.cv-ajout__role, .cv-ajout .ct-erreur, .cv-ajout__boutons { grid-column: 1 / -1; }
+.cv-ajout__boutons { display: flex; justify-content: flex-end; gap: 8px; }
+.cv-nouvelle { display: contents; }
+.cv-nouvelle__titre { margin-right: auto; font: 800 26px var(--cs-titre); }
+.cv-nouvelle__code { max-width: 180px; }
+
+@media (max-width: 767px) {
+  .cv-recherche, .cv-recherche input { width: 100%; }
+  .cv-cartes { grid-template-columns: minmax(0, 1fr); }
+  .cv-grande__coord, .cv-fiscal, .cv-ajout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-carte { animation: none; transition: none; }
+}

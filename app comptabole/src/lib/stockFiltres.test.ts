@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { comptesSituation, CRITERES_VIDES, filtrerMouvements, norme, situationMouvement, valeursTiers } from "./stockFiltres";
 import { recapStock } from "./stockRecap";
-import { ecrirePrefsStock, lirePrefsStock, PREFS_PAR_DEFAUT } from "./stockPrefs";
 import type { StockLigne, StockMouvement } from "@/types";
 
 const ligne = (quantite: number, unite: string, montantDevise = quantite * 10): StockLigne => ({ designation: "HOT WASHED PET FLAKES", quantite, prixUnitaire: 10, montantDevise, montantTnd: montantDevise * 3, unite });
@@ -66,18 +65,5 @@ describe("totaux du stock", () => {
     const t = recapStock([base("x", { venteLignes: [ligne(5, "")], ecartUnite: "", ecart: -5 })]);
     expect(t.vente.quantite).toBe(5);
     expect(t.horsUnite).toBe(0);
-  });
-});
-
-describe("préférences d'affichage", () => {
-  afterEach(() => window.localStorage.clear());
-
-  it("la douane est masquée au départ, les préférences se gardent, et un stockage illisible ne casse rien", () => {
-    expect(lirePrefsStock()).toEqual(PREFS_PAR_DEFAUT);
-    expect(PREFS_PAR_DEFAUT.colonnes.douane).toBe(false);
-    ecrirePrefsStock({ colonnes: { ...PREFS_PAR_DEFAUT.colonnes, douane: true, cours: false }, densite: "aere" });
-    expect(lirePrefsStock()).toMatchObject({ densite: "aere", colonnes: { douane: true, cours: false, tnd: true } });
-    window.localStorage.setItem("cabinet.stock.tableau", "pas du json");
-    expect(lirePrefsStock()).toEqual(PREFS_PAR_DEFAUT);
   });
 });

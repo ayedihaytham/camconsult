@@ -1,0 +1,332 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  AlertTriangle, Check, ChevronDown, FileText, FolderInput, Loader2, Pencil, Receipt, Ship, ShoppingCart, Trash2, Truck, type LucideIcon,
+} from "lucide-react";
+import { montantCote } from "@/lib/coursStock";
+import type { StatutFacture } from "@/lib/fournisseurs";
+import { coteRenseigne, type CoteMouvement } from "@/lib/stockLot";
+import { changeDe, fmtMontant, fmtQuantite, fmtQuantiteUnite, montantTndLigne, totauxCote, uniteCommune } from "@/lib/stockRecap";
+import { bilanLot, manquesLot, NOM_COTE, PIECE_COTE, versSaisie, type Manque } from "@/lib/stock/fiches";
+import { cn, formatDate } from "@/lib/utils";
+import type { StockMouvementInput } from "@/store/stock";
+import type { StockLigne, StockMouvement } from "@/types";
+import { MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
+import { Circuit, Document } from "./pieces";
+import { EditeurLot } from "./saisie";
+
+/* Une fiche de lot (docs/stock-fiches.md) : achat, douane, vente en trois cases ; ce qui manque au pied ; la fiche s'ouvre sur place. */
+
+const ICONE: Record<CoteMouvement, LucideIcon> = { achat: ShoppingCart, douane: Ship, vente: Truck };
+const docDe = (m: StockMouvement, c: CoteMouvement) => (c === "achat" ? m.achatDocDataUrl : c === "vente" ? m.venteDocDataUrl : m.douaneDocDataUrl);
+const REGLEMENT: Record<StatutFacture, { texte: string; ton: string }> = {
+  reglee: { texte: "Payée", ton: "sk-ton-vert" },
+  partielle: { texte: "Payée en partie", ton: "is-ambre" },
+  impayee: { texte: "À payer", ton: "is-ambre" },
+};
+
+export interface FicheLotProps {
+  m: StockMouvement;
+  societeId: string;
+  ouverte: boolean;
+  onOuvrir: (ouvrir: boolean) => void;
+  base: "TND" | "USD";
+  doublons: { achat: ReadonlySet<string>; vente: ReadonlySet<string> };
+  reglement?: StatutFacture;
+  nouveau?: boolean;
+  classing: string | null;
+  onEnregistrer: (m: StockMouvement, saisie: StockMouvementInput) => Promise<void>;
+  onSupprimer: (m: StockMouvement) => void;
+  onRetirerCote: (m: StockMouvement, cote: CoteMouvement) => void;
+  onClasser: (m: StockMouvement, cote: CoteMouvement) => void;
+  onApurement: (m: StockMouvement) => void;
+}
+
+type Vue = "lot" | "pieces" | "argent";
+
+export function FicheLot(p: FicheLotProps) {
+  const { m, ouverte, doublons } = p;
+  const manques = manquesLot(m, doublons);
+  const b = bilanLot(m);
+  const racine = useRef<HTMLLIElement>(null);
+  const [vue, setVue] = useState<Vue>("lot");
+  const [edition, setEdition] = useState<CoteMouvement | "tout" | null>(null);
+  useEffect(() => {
+    if (!ouverte) {
+      setEdition(null);
+      setVue("lot");
+    }
+  }, [ouverte]);
+  useEffect(() => {
+    if (p.nouveau) racine.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [p.nouveau]);
+
+  /** Ouvre la fiche sur ce qu'il faut compléter. */
+  const completer = (x: Manque) => {
+    p.onOuvrir(true);
+    setVue("lot");
+    setEdition(x.cote ?? "tout");
+  };
+  const date = m.achatDate ?? m.venteDate ?? m.douaneDate;
+
+  return (
+    <li ref={racine} id={`lot-${m.id}`} className={cn("sk-fiche", ouverte && "is-ouverte", manques.length > 0 && "is-a-completer", p.nouveau && "is-nouveau")}>
+      <button type="button" className="sk-fiche__tete" aria-expanded={ouverte} onClick={() => p.onOuvrir(!ouverte)}>
+        <span className="sk-fiche__titre">
+          <small>{[date ? formatDate(date) : null, m.venteNumFacture || m.achatNumFacture].filter(Boolean).join(", ") || "Sans date ni numéro"}</small>
+          <b>{m.natureMarchandise || "Lot sans marchandise"}</b>
+        </span>
+        {b.ecart !== null && Math.abs(b.ecart) > 0.0005 && <span className="sk-tampon">Écart {b.ecart > 0 ? "+" : ""}{fmtQuantiteUnite(b.ecart, b.unite)}</span>}
+        <ChevronDown className="sk-fiche__fleche" aria-hidden="true" />
+      </button>
+
+      <ol className="sk-cases" aria-label="Achat, douane, vente">
+        {(["achat", "douane", "vente"] as const).map((c) => {
+          const present = coteRenseigne(m, c);
+          const faute = manques.some((x) => x.cote === c) || (c === "achat" && !present && coteRenseigne(m, "vente"));
+          const Icone = ICONE[c];
+          return (
+            <li key={c} className={!present ? "is-vide" : faute ? "is-faute" : "is-ok"}>
+              <Icone aria-hidden="true" />
+              <span>
+                <b>{NOM_COTE[c]}</b>
+                <small>{!present ? (c === "vente" ? "Pas encore vendu" : c === "douane" ? "Aucune déclaration" : "À saisir") : c === "douane" ? m.douaneNumDeclaration || "Sans n°" : c === "achat" ? m.fournisseur || "Fournisseur ?" : m.client || "Client ?"}</small>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
+      {!ouverte && (
+        <p className="sk-fiche__pied">
+          {manques.length ? (
+            <button type="button" className="sk-manque" onClick={() => completer(manques[0])}>
+              <AlertTriangle aria-hidden="true" />
+              {manques[0].libelle}
+              {manques.length > 1 && <span className="efq-doux">, et {manques.length - 1} autre{manques.length > 2 ? "s" : ""}</span>}
+            </button>
+          ) : b.marge !== null ? (
+            <span><Check aria-hidden="true" />Marge {b.marge > 0 ? "+" : ""}{fmtMontant(p.base === "USD" ? margeUsd(m) : b.marge)} {p.base}</span>
+          ) : b.achat && !b.vente ? (
+            <span className="efq-doux">En stock : {fmtQuantiteUnite(b.achat.quantite, b.unite || "u.")}</span>
+          ) : (
+            <span><Check aria-hidden="true" />Complet</span>
+          )}
+        </p>
+      )}
+
+      {ouverte && (
+        <div className="sk-ouverte">
+          {manques.length > 0 && (
+            <ul className="sk-manques" aria-label="À compléter">
+              {manques.map((x) => (
+                <li key={x.cle}>
+                  <button type="button" onClick={() => completer(x)}>
+                    <AlertTriangle aria-hidden="true" />
+                    {x.libelle}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="sk-ouverte__barre">
+            <div className="ef2-choix" role="group" aria-label="Contenu du lot">
+              {([["lot", "Le lot"], ["pieces", "Les pièces"], ["argent", "L'argent"]] as const).map(([k, t]) => (
+                <button key={k} type="button" aria-pressed={vue === k} onClick={() => (setVue(k), setEdition(null))}>
+                  {t}
+                </button>
+              ))}
+            </div>
+            <span className="sk-reste-place" />
+            {edition === null && (
+              <button type="button" className="efq-b is-petit" onClick={() => (setVue("lot"), setEdition("tout"))}>
+                <Pencil aria-hidden="true" />
+                Tout modifier
+              </button>
+            )}
+            <MenuEtats
+              libelle={`Plus d'actions sur le lot ${m.natureMarchandise}`}
+              choix={[
+                m.achatDate ? { libelle: "Voir dans l'apurement TVA", icone: Receipt, onChoisir: () => p.onApurement(m) } : null,
+                ...(["achat", "vente", "douane"] as const).map((c) => coteRenseigne(m, c) && { libelle: `Supprimer ${c === "douane" ? "la déclaration" : c === "achat" ? "l'achat" : "la vente"}`, icone: Trash2, rouge: true, onChoisir: () => p.onRetirerCote(m, c) }),
+                { libelle: "Supprimer le lot", icone: Trash2, rouge: true, onChoisir: () => p.onSupprimer(m) },
+              ]}
+            />
+          </div>
+
+          {vue === "lot" &&
+            (edition ? (
+              <EditeurLot
+                depart={versSaisie(m)}
+                portee={edition}
+                societeId={p.societeId}
+                titre={edition === "tout" ? "Modifier le lot" : `Modifier ${edition === "douane" ? "la déclaration" : edition === "achat" ? "l'achat" : "la vente"}`}
+                onAnnuler={() => setEdition(null)}
+                onEnregistrer={async (saisie) => {
+                  await p.onEnregistrer(m, saisie);
+                  setEdition(null);
+                }}
+              />
+            ) : (
+              <>
+                <div className="sk-trois">
+                  {(["achat", "douane", "vente"] as const).map((c) => (
+                    <Cote key={c} m={m} cote={c} base={p.base} reglement={c === "achat" ? p.reglement : undefined} onModifier={() => setEdition(c)} />
+                  ))}
+                </div>
+                {m.note && <p className="sk-note">{m.note}</p>}
+                <Bilan m={m} base={p.base} />
+              </>
+            ))}
+
+          {vue === "pieces" && <Pieces m={m} classing={p.classing} onClasser={(c) => p.onClasser(m, c)} />}
+          {vue === "argent" && <Circuit mouvementId={m.id} societeId={p.societeId} />}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function margeUsd(m: StockMouvement): number {
+  return montantCote(m.venteLignes, m.venteCoursUsd, "USD", changeDe(m, "vente")) - montantCote(m.achatLignes, m.achatCoursUsd, "USD", changeDe(m, "achat"));
+}
+
+function Cote({ m, cote, base, reglement, onModifier }: { m: StockMouvement; cote: CoteMouvement; base: "TND" | "USD"; reglement?: StatutFacture; onModifier: () => void }) {
+  const Icone = ICONE[cote];
+  const present = coteRenseigne(m, cote);
+  if (!present) {
+    return (
+      <section className="sk-cote is-vide" aria-label={PIECE_COTE[cote]}>
+        <h4><Icone aria-hidden="true" />{NOM_COTE[cote]}</h4>
+        <p>{cote === "vente" ? "Pas encore vendu." : cote === "douane" ? "Aucune déclaration." : "Achat à saisir."}</p>
+        <button type="button" className="efq-b is-petit" onClick={onModifier}>
+          {cote === "douane" ? "Ajouter la déclaration" : cote === "vente" ? "Saisir la vente" : "Saisir l'achat"}
+        </button>
+      </section>
+    );
+  }
+  const modifier = (
+    <button type="button" className="efq-menu__bouton" aria-label={`Modifier ${cote === "douane" ? "la déclaration" : cote === "achat" ? "l'achat" : "la vente"}`} onClick={onModifier}>
+      <Pencil aria-hidden="true" />
+    </button>
+  );
+  if (cote === "douane") {
+    return (
+      <section className="sk-cote" aria-label={PIECE_COTE.douane}>
+        <h4><Icone aria-hidden="true" />Douane{modifier}</h4>
+        <dl className="sk-dl">
+          <div><dt>Déclaration</dt><dd>{m.douaneNumDeclaration || "–"}{m.douaneTypeDeclaration && <small> type {m.douaneTypeDeclaration}</small>}</dd></div>
+          <div><dt>Date</dt><dd>{m.douaneDate ? formatDate(m.douaneDate) : "–"}</dd></div>
+          <div><dt>Taux de change</dt><dd>{m.douaneTauxChange ? m.douaneTauxChange.toLocaleString("fr-FR", { maximumFractionDigits: 5 }) : "–"}</dd></div>
+          <div><dt>Valeur en douane</dt><dd>{m.douaneValeurTnd ? `${fmtMontant(m.douaneValeurTnd)} TND` : "–"}</dd></div>
+          <div><dt>PTFN</dt><dd>{m.douanePtfn ? `${fmtMontant(m.douanePtfn)} TND` : "–"}</dd></div>
+          {(m.douaneExportateur || m.douaneImportateur) && <div><dt>Exportateur → importateur</dt><dd>{m.douaneExportateur || "?"} → {m.douaneImportateur || "?"}</dd></div>}
+        </dl>
+        <PieceEtat m={m} cote="douane" />
+      </section>
+    );
+  }
+  const a = cote === "achat";
+  const lignes = a ? m.achatLignes : m.venteLignes;
+  const devise = (a ? m.achatDevise : m.venteDevise) || "TND";
+  const cours = a ? m.achatCours : m.venteCours;
+  const change = changeDe(m, cote);
+  const total = base === "USD" ? montantCote(lignes, a ? m.achatCoursUsd : m.venteCoursUsd, "USD", change) : totauxCote(lignes, undefined, change).montantTnd;
+  const r = reglement ? REGLEMENT[reglement] : null;
+  return (
+    <section className="sk-cote" aria-label={PIECE_COTE[cote]}>
+      <h4><Icone aria-hidden="true" />{NOM_COTE[cote]}{r && <span className={cn("efq-ton", r.ton)}>{r.texte}</span>}{modifier}</h4>
+      <dl className="sk-dl">
+        <div><dt>{a ? "Fournisseur" : "Client"}</dt><dd>{(a ? m.fournisseur : m.client) || "–"}</dd></div>
+        <div><dt>Facture</dt><dd>{(a ? m.achatNumFacture : m.venteNumFacture) || "–"}{(a ? m.achatDate : m.venteDate) && <small> du {formatDate((a ? m.achatDate : m.venteDate) as string)}</small>}</dd></div>
+        <div><dt>Devise, cours</dt><dd>{devise === "TND" ? "Dinars" : cours ? `${devise}, ${cours.toLocaleString("fr-FR", { maximumFractionDigits: 5 })}` : <span className="efq-ton is-ambre">{devise}, cours manquant</span>}</dd></div>
+        <div><dt>Total {base}</dt><dd>{total ? fmtMontant(total) : "–"}</dd></div>
+      </dl>
+      <Produits lignes={lignes} devise={devise} change={change} />
+      <PieceEtat m={m} cote={cote} />
+    </section>
+  );
+}
+
+function Produits({ lignes, devise, change }: { lignes: StockLigne[]; devise: string; change: ReturnType<typeof changeDe> }) {
+  if (lignes.length === 0) return <p className="efq-doux">Aucun produit.</p>;
+  const unite = uniteCommune(lignes);
+  const t = totauxCote(lignes, undefined, change);
+  return (
+    <div className="sk-defile">
+      <table className="sk-produits">
+        <thead>
+          <tr><th scope="col">Produit</th><th scope="col" className="is-n">Qté</th><th scope="col" className="is-n">P.U. {devise}</th><th scope="col" className="is-n">TND</th></tr>
+        </thead>
+        <tbody>
+          {lignes.map((l, i) => (
+            <tr key={l.id ?? i}>
+              <th scope="row">{l.designation || "(sans désignation)"}</th>
+              <td className="is-n">{fmtQuantiteUnite(l.quantite, l.unite ?? "")}</td>
+              <td className="is-n">{l.prixUnitaire ? l.prixUnitaire.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 5 }) : "–"}</td>
+              <td className="is-n">{montantTndLigne(l, change) ? fmtMontant(montantTndLigne(l, change)) : "–"}</td>
+            </tr>
+          ))}
+        </tbody>
+        {lignes.length > 1 && (
+          <tfoot>
+            <tr><th scope="row">Total</th><td className="is-n">{fmtQuantiteUnite(t.quantite, unite)}</td><td /><td className="is-n">{t.montantTnd ? fmtMontant(t.montantTnd) : "–"}</td></tr>
+          </tfoot>
+        )}
+      </table>
+    </div>
+  );
+}
+
+function PieceEtat({ m, cote }: { m: StockMouvement; cote: CoteMouvement }) {
+  return docDe(m, cote) ? (
+    <p className="sk-piece-etat"><FileText aria-hidden="true" />Pièce jointe</p>
+  ) : (
+    <p className="sk-piece-etat is-manque"><FileText aria-hidden="true" />Pièce à joindre</p>
+  );
+}
+
+function Bilan({ m, base }: { m: StockMouvement; base: "TND" | "USD" }) {
+  const b = bilanLot(m);
+  const u = b.unite || "u.";
+  const marge = b.marge === null ? null : base === "USD" ? margeUsd(m) : b.marge;
+  return (
+    <dl className="sk-bilan" aria-label="Bilan du lot">
+      <div><dt>Acheté</dt><dd>{b.achat ? fmtQuantiteUnite(b.achat.quantite, u) : "–"}</dd></div>
+      <div><dt>Vendu</dt><dd>{b.vente ? fmtQuantiteUnite(b.vente.quantite, u) : "–"}</dd></div>
+      <div className={b.ecart !== null && Math.abs(b.ecart) > 0.0005 ? "is-alerte" : ""}>
+        <dt>Écart achat − vente</dt>
+        <dd>{b.ecart === null ? "–" : Math.abs(b.ecart) < 0.0005 ? "Soldé" : `${b.ecart > 0 ? "+" : ""}${fmtQuantite(b.ecart)} ${u}`}</dd>
+      </div>
+      <div className={marge !== null && marge < 0 ? "is-alerte" : ""}>
+        <dt>Marge</dt>
+        <dd>{marge === null ? "–" : `${marge > 0 ? "+" : ""}${fmtMontant(marge)} ${base}`}</dd>
+      </div>
+    </dl>
+  );
+}
+
+function Pieces({ m, classing, onClasser }: { m: StockMouvement; classing: string | null; onClasser: (c: CoteMouvement) => void }) {
+  const dispo = (["achat", "vente", "douane"] as const).filter((c) => docDe(m, c));
+  const [c, setC] = useState<CoteMouvement | null>(dispo[0] ?? null);
+  if (!c) return <p className="ef5-vide">Aucune pièce jointe à ce lot. Joignez-la en modifiant l'achat, la vente ou la déclaration.</p>;
+  const enCours = classing === `${m.id}-${c}`;
+  return (
+    <div className="sk-pieces">
+      <div className="sk-ouverte__barre">
+        <div className="ef2-choix" role="group" aria-label="Pièce affichée">
+          {(["achat", "vente", "douane"] as const).map((x) => (
+            <button key={x} type="button" aria-pressed={c === x} disabled={!docDe(m, x)} onClick={() => setC(x)}>
+              {NOM_COTE[x]}
+            </button>
+          ))}
+        </div>
+        <span className="sk-reste-place" />
+        <button type="button" className="efq-b is-petit" disabled={enCours} onClick={() => onClasser(c)}>
+          {enCours ? <Loader2 className="sk-tourne" aria-hidden="true" /> : <FolderInput aria-hidden="true" />}
+          Classer dans Structuration
+        </button>
+      </div>
+      <Document dataUrl={docDe(m, c) as string} titre={PIECE_COTE[c]} />
+    </div>
+  );
+}

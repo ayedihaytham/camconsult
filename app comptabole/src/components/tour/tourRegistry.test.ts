@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { financialViewTour, getPageTour } from "./tourRegistry";
+import { getPageTour } from "./tourRegistry";
 import { session } from "@/lib/dashboard/dashboardFixtures.test-support";
 
 describe("guided tour route coverage", () => {
@@ -30,13 +30,5 @@ describe("guided tour route coverage", () => {
     expect(getPageTour("/etats-financiers/1/imprimer", null)).toBeNull();
     expect(getPageTour("/etats-financiers/1/imprimer/actif", null)).toBeNull();
     expect(getPageTour("/unknown", null)).toBeNull();
-  });
-
-  it("reuses one statement tour configuration across formal views", () => {
-    for (const view of ["actif", "passif", "resultat", "flux"]) {
-      const tour = financialViewTour(view);
-      expect(tour?.steps.map((step) => step.title)).toEqual(financialViewTour("actif")?.steps.map((step) => step.title));
-    }
-    expect(financialViewTour("exercices")).toBeNull();
   });
 });

@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { AlertTriangle, Archive, KeyRound, ShieldCheck, UserCog, Users, type LucideIcon } from "lucide-react";
+import { listerAdministrateurs, type Administrateur } from "@/lib/administrateurs";
+import { statut2fa, type Statut2fa } from "@/lib/doubleAuth";
+import { cn, formatNumber } from "@/lib/utils";
+import { useAuth } from "@/store/auth";
+import { useData } from "@/store/data";
+import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
+import { Administrateurs, Donnees, Sensible } from "./cabinet";
+import { Connexion, DoubleAuth, Profil } from "./compte";
+import "@/components/layout/tapis/tapis.css";
+import "@/pages/etatsFinanciers/cloture/cloture.css";
+import "./carnet.css";
+
+type Sujet = "profil" | "connexion" | "double-authentification" | "administrateurs" | "donnees" | "zone-sensible";
+interface Entree {
+  k: Sujet;
+  libelle: string;
+  icone: LucideIcon;
+  resume: string;
+  aFaire?: boolean;
+}
+
+/** Paramètres, « le carnet » (docs/parametres-carnet.md) : l'index des sujets à gauche, la page du sujet à droite. */
+export function CarnetPage() {
+  const [params, setParams] = useSearchParams();
+  const session = useAuth((s) => s.session);
+  const fichiers = useData((s) => s.noeuds.filter((n) => n.type === "fichier").length);
+  const [verrou, setVerrou] = useState<string | null>(null);
+
+  const [statut, setStatut] = useState<Statut2fa | null>(null);
+  const [erreurStatut, setErreurStatut] = useState(false);
+  const chargerStatut = useCallback(() => void statut2fa().then((s) => (setStatut(s), setErreurStatut(false))).catch(() => setErreurStatut(true)), []);
+  const [admins, setAdmins] = useState<Administrateur[] | null>(null);
+  const [erreurAdmins, setErreurAdmins] = useState(false);
+  const chargerAdmins = useCallback(() => void listerAdministrateurs().then((l) => (setAdmins(l), setErreurAdmins(false))).catch(() => setErreurAdmins(true)), []);
+  useEffect(() => {
+    chargerStatut();
+    chargerAdmins();
+  }, [chargerStatut, chargerAdmins]);
+
+  const compte: Entree[] = [
+    { k: "profil", libelle: "Profil", icone: UserCog, resume: [session?.nom, session?.fonction].filter(Boolean).join(", ") || "Nom et fonction affichés" },
+    { k: "connexion", libelle: "Connexion", icone: KeyRound, resume: session?.identifiant ? `Identifiant ${session.identifiant}` : "Identifiant et mot de passe" },
+    {
+      k: "double-authentification",
+      libelle: "Double authentification",
+      icone: ShieldCheck,
+      resume: !statut ? "…" : statut.actif ? `Active, ${statut.codesSecoursRestants} code${statut.codesSecoursRestants > 1 ? "s" : ""} de secours` : "Inactive",
+      aFaire: statut ? !statut.actif || statut.codesSecoursRestants <= 3 : false,
+    },
+  ];
+  const actifs = admins?.filter((a) => a.statut === "actif").length ?? 0;
+  const cabinet: Entree[] = [
+    { k: "administrateurs", libelle: "Administrateurs", icone: Users, resume: admins ? `${actifs} actif${actifs > 1 ? "s" : ""} sur ${admins.length}` : "…" },
+    { k: "donnees", libelle: "Données du cabinet", icone: Archive, resume: `${formatNumber(fichiers)} fichier${fichiers > 1 ? "s" : ""}, sauvegarde et restauration` },
+  ];
+  const sensible: Entree = { k: "zone-sensible", libelle: "Zone sensible", icone: AlertTriangle, resume: "Effacer toutes les données métier" };
+  const toutes = [...compte, ...cabinet, sensible];
+  const demande = params.get("sujet") as Sujet | null;
+  const sujet = toutes.find((e) => e.k === demande) ?? compte[0];
+  const choisir = (k: Sujet) => !verrou && setParams(k === "profil" ? {} : { sujet: k });
+  // Le retour du navigateur peut changer de sujet malgré le verrou : la page qui l'avait posé n'est plus là.
+  useEffect(() => setVerrou(null), [sujet.k]);
+
+  const lien = (e: Entree) => (
+    <li key={e.k}>
+      <button
+        type="button"
+        aria-current={sujet.k === e.k ? "page" : undefined}
+        disabled={verrou !== null && sujet.k !== e.k}
+        className={cn(e.k === "zone-sensible" && "is-sensible")}
+        onClick={() => choisir(e.k)}
+      >
+        <e.icone aria-hidden="true" />
+        <span>
+          <b>{e.libelle}</b>
+          <small>{e.resume}</small>
+        </span>
+        {e.aFaire && <span className="efq-ton is-ambre">À faire</span>}
+      </button>
+    </li>
+  );
+
+  return (
+    <div className="tt ef pm">
+      <div className="tt__large">
+        <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
+        <header className="efu-tete" data-tour="page-identity">
+          <div>
+            <h1>Paramètres</h1>
+            <p>Votre compte et le cabinet, un sujet par page.</p>
+          </div>
+        </header>
+
+        <div className="pm-carnet">
+          <nav className="pm-index" aria-label="Sujets des paramètres" data-tour="parametres-account">
+            <h2>Votre compte</h2>
+            <ul>{compte.map(lien)}</ul>
+            <h2>Le cabinet</h2>
+            <ul>{cabinet.map(lien)}</ul>
+            <ul className="pm-index__sensible">{lien(sensible)}</ul>
+            {verrou && <p className="pm-verrou" role="status">{verrou}</p>}
+          </nav>
+
+          <section className={cn("pm-page", sujet.k === "zone-sensible" && "is-sensible")} aria-labelledby="pm-titre" data-tour="parametres-content">
+            <h2 id="pm-titre">
+              <sujet.icone aria-hidden="true" />
+              {sujet.libelle}
+            </h2>
+            {sujet.k === "profil" && <Profil />}
+            {sujet.k === "connexion" && <Connexion />}
+            {sujet.k === "double-authentification" && <DoubleAuth statut={statut} erreurStatut={erreurStatut} recharger={chargerStatut} verrouiller={setVerrou} />}
+            {sujet.k === "administrateurs" && <Administrateurs liste={admins} erreur={erreurAdmins} recharger={chargerAdmins} verrouiller={setVerrou} />}
+            {sujet.k === "donnees" && <Donnees />}
+            {sujet.k === "zone-sensible" && <Sensible />}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

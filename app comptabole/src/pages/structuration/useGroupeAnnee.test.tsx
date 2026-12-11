@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import type { Noeud, Societe } from "@/types";
 import { useSocieteActiveStore } from "@/store/societeActive";
 import { COMMUN, useGroupeAnnee } from "./useGroupeAnnee";
-import { VueGenerale } from "./VueGenerale";
 
 beforeAll(() => {
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() });
@@ -77,21 +76,5 @@ describe("société de la structuration = société de la barre du haut", () => 
     const { result } = hook();
     expect(result.current.groupe).toBeUndefined();
     expect(result.current.sansArborescence).toBe(true);
-  });
-});
-
-describe("vue générale suit la société active", () => {
-  it("montre l'armoire de la société active (et non celle de la première société)", () => {
-    useSocieteActiveStore.setState({ societeId: "cam" });
-    render(<VueGenerale nodes={NODES} roots={ROOTS} getSocieteById={getSocieteById} onOpenNode={vi.fn()} />);
-    expect(screen.getByRole("tab", { name: /Tiroir achat-cam/ })).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: /Tiroir banque-cargo/ })).toBeNull();
-  });
-
-  it("société active sans arborescence : message clair, aucun tiroir d'une autre société", () => {
-    useSocieteActiveStore.setState({ societeId: "vide" });
-    render(<VueGenerale nodes={NODES} roots={ROOTS} getSocieteById={getSocieteById} onOpenNode={vi.fn()} />);
-    expect(screen.getByText(/La société active n'a pas encore d'arborescence/)).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: /Tiroir/ })).toBeNull();
   });
 });

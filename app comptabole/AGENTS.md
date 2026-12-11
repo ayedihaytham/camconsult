@@ -111,16 +111,21 @@ pure rule changes there. The dashboard, Mes tâches and the company home share
 the home's card table (`src/components/layout/tapis/`); login uses
 `src/components/auth/EcranAcces.tsx`.
 
-The client file workspace (`/dossiers/:societeId`, « la case du client ») is
-documented in `docs/espace-dossier.md`; its view model is
-`src/lib/dossier/caseClient.ts`, which reuses the dashboard rules.
-The dossiers list (`/dossiers`) and its Collectes section are « le registre »,
-documented in `docs/dossiers-registre.md`; its calendar model is
-`src/lib/dossier/calendrier.ts`.
+The dossiers list (`/dossiers`) and each client file (`/dossiers/:societeId`, its sections included) are « le répertoire »,
+documented in `docs/dossiers-repertoire.md`; its models are `src/lib/dossier/repertoire.ts` and `src/lib/dossier/caseClient.ts`,
+which reuses the dashboard rules.
 
 Collectes (`/collectes`, « les enveloppes », 2026-12-10) is documented in
 `docs/collectes-enveloppes.md`; its view model is `src/lib/collecte/enveloppes.ts`.
 The collecte editor (`/collectes/:id`, « le classeur ») is documented in `docs/collectes-classeur.md`.
+Structuration (`/structuration`, « le meuble ») is documented in `docs/structuration-meuble.md`.
+États financiers (`/etats-financiers`, `/grille-affectat`, « la clôture », 2026-12-11) is documented in
+`docs/etats-financiers-cloture.md`; its view model is `src/lib/etatsFinanciers/cloture.ts`.
+Stock (`/stock`, `/stock/:societeId`, « les fiches de lot », 2026-12-11) is documented in
+`docs/stock-fiches.md`; its rules are `src/lib/stock/fiches.ts`.
+Conversions (`/conversions`, « l'établi », 2026-12-11) is documented in `docs/conversions-etabli.md`.
+Paramètres (`/parametres`, « le carnet », 2026-12-11) is documented in `docs/parametres-carnet.md`.
+Messagerie (`/messagerie`, « les correspondants », 2026-12-11: client card → responsable/délégué → conversation) is documented in `docs/messagerie-correspondants.md`.
 
 Mes tâches (`/taches`, on the home's card table since 2026-12-09) is documented in
 `docs/taches-boite-a-fiches.md`; its view model is `src/lib/taches/boiteAFiches.ts`.

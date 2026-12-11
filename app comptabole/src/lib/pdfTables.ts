@@ -76,7 +76,7 @@ function ligneGroupes(groupes: NonNullable<PdfSheet["groupes"]>, cols: number): 
 
 /** Construit le document sans le télécharger — pour un aperçu (iframe,
  * blob URL) avant de laisser l'utilisateur déclencher lui-même le
- * téléchargement (voir ConversionsPage.tsx). `downloadTablesPdf`
+ * téléchargement (voir src/pages/conversions/etabli/useConversions.ts). `downloadTablesPdf`
  * ci-dessous reste le raccourci "construire + télécharger" pour les
  * appelants qui n'ont pas besoin d'aperçu. */
 export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {

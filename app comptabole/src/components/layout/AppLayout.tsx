@@ -17,9 +17,15 @@ import { useNavigationGroups } from "./sidebar/useNavigationGroups";
 
 const EDGE_TO_EDGE_REGISTERS = new Set(["/societes", "/employes", "/collectes", "/etats-financiers"]);
 /** Pages du cabinet posées sur la table de l'accueil : pas de barre, elles portent leur propre coin (src/components/layout/tapis). */
-const PAGES_TABLE = new Set(["/", "/tableau-de-bord", "/taches", "/societes", "/employes", "/messagerie", "/collectes"]);
+const PAGES_TABLE = new Set(["/", "/tableau-de-bord", "/taches", "/societes", "/employes", "/messagerie", "/collectes", "/structuration", "/conversions", "/parametres"]);
 /** Le classeur d'une collecte (/collectes/:id) est posé sur la table, comme la liste des enveloppes. */
 const estClasseur = (pathname: string) => /^\/collectes\/[^/]+$/.test(pathname);
+/** Les dossiers clients (/dossiers et chaque dossier, sections comprises) sont posés sur la table : le répertoire porte son coin. */
+const estDossiers = (pathname: string) => pathname === "/dossiers" || pathname.startsWith("/dossiers/");
+/** Les États financiers (sociétés, clôture, liasse) et la grille AFFECTAT sont posés sur la table (docs/etats-financiers-cloture.md). */
+const estEtats = (pathname: string) => pathname === "/etats-financiers" || pathname.startsWith("/etats-financiers/") || pathname === "/grille-affectat";
+/** Le stock (sociétés et fiches de lot) est posé sur la table (docs/stock-fiches.md). */
+const estStock = (pathname: string) => pathname === "/stock" || pathname.startsWith("/stock/");
 /** Compte de société : le Sommaire s'ouvre seul une fois par session de navigateur, à l'arrivée sur son tableau de bord. */
 const CLE_SOMMAIRE_VU = "cabinet-sommaire-vu";
 
@@ -82,7 +88,7 @@ export function AppLayout() {
       )}
       <div className="shell flex h-full min-h-0 flex-col bg-[hsl(var(--sheet))] print:bg-card">
         {/* L'accueil, le tableau de bord et Mes tâches du cabinet n'ont pas de barre : la table porte son propre coin du compte. */}
-        {!((PAGES_TABLE.has(pathname) || estClasseur(pathname)) && !espaceSociete) && <BarreCasier />}
+        {!((PAGES_TABLE.has(pathname) || estClasseur(pathname) || estDossiers(pathname) || estEtats(pathname) || estStock(pathname)) && !espaceSociete) && <BarreCasier />}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto print-full">
           {/* Module Collectes seulement : dans la zone qui défile, même largeur utile que le tableau, et reste en haut. */}
           {!bandeauIntegre && estModuleCollectes(pathname) && pathname !== "/collectes" && !estClasseur(pathname) && <BandeExercice />}

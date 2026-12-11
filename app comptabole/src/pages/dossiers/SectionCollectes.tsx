@@ -1,16 +1,15 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { BellRing, Eye, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { collectionLabel } from "@/lib/dashboard/dashboardData";
+import { GrandeCarte } from "@/components/layout/tapis/Cartes";
 import { anneesCollectes, calendrierAnnee, type CelluleCollecte } from "@/lib/dossier/calendrier";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useCollectes } from "@/store/collectes";
-import { CollecteFormDrawer } from "../collectes/CollecteFormDrawer";
-import { useCreerCollecte } from "../collectes/useCreerCollecte";
+import { NouvelleEnveloppe } from "../collectes/enveloppes/NouvelleEnveloppe";
+import "../collectes/enveloppes/enveloppes.css";
 import { useDossierCourant } from "./useDossier";
-import "@/components/layout/casier/casier.css";
-import "./registre.css";
 
 const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${n} ${n > 1 ? motPluriel : mot}`;
 
@@ -18,22 +17,22 @@ const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${n} ${n > 
 function Pli({ c, ouverte, onChoisir }: { c: CelluleCollecte; ouverte: boolean; onChoisir: () => void }) {
   const resume = [c.etape, c.tableaux, c.echeance].filter(Boolean).join(". ");
   return (
-    <button type="button" className="rc-pli" aria-expanded={ouverte} aria-controls="rc-detail" aria-label={`${c.libelle} : ${resume}`} onClick={onChoisir}>
+    <button type="button" className={cn("rp-mpli", `is-${c.collecte.statut}`, c.enRetard && "is-retard")} aria-expanded={ouverte} aria-controls="rc-detail" aria-label={`${c.libelle} : ${resume}`} onClick={onChoisir}>
       <b>{c.libelle}</b>
-      <span className={cn("rc-etape", `is-${c.collecte.statut}`)}>{c.etape}</span>
+      <span className="rp-mpli__etape">{c.enRetard ? "En retard" : c.etape}</span>
       {c.avancement !== null && (
-        <span className="rc-barre">
-          <i className={cn(c.avancement === 100 && "is-plein")} style={{ width: `${c.avancement}%` }} />
+        <span className="rp-jauge" aria-hidden="true">
+          <i style={{ width: `${c.avancement}%` }} />
         </span>
       )}
       {c.tableaux && <small>{c.tableaux}</small>}
-      {c.echeance && c.collecte.statut !== "valide" && c.collecte.statut !== "archive" && <small className={cn(c.enRetard && "is-retard")}>{c.echeance}</small>}
+      {c.echeance && c.collecte.statut !== "valide" && c.collecte.statut !== "archive" && <small>{c.echeance}</small>}
     </button>
   );
 }
 
 /**
- * Section « Collectes » d'un dossier, le registre (docs/dossiers-registre.md) : l'année du client en douze cases, une collecte par
+ * Section « Collectes » d'un dossier dans le répertoire (docs/dossiers-repertoire.md) : l'année du client en douze cases, une collecte par
  * période mensuelle, les autres périodes en dessous. La collecte choisie s'ouvre sous le calendrier avec son geste : examiner ce qui est
  * transmis, relancer ce qui traîne chez le client (administrateur et responsable des collaborateurs, comme le serveur), sinon ouvrir.
  */
@@ -43,7 +42,6 @@ export function SectionCollectes() {
   const { isCollaborateur: peutCreer, canManageCollaborateurs } = usePermissions();
   const collectes = useCollectes((s) => s.list);
   const relanceNow = useCollectes((s) => s.relanceNow);
-  const creerCollecte = useCreerCollecte();
   const [creation, setCreation] = useState(false);
   const [choisie, setChoisie] = useState<string | null>(null);
   const [relance, setRelance] = useState<string | null>(null);
@@ -74,27 +72,25 @@ export function SectionCollectes() {
   }
 
   return (
-    <div className="rc">
-      <div className="rc-tete">
-        <div>
-          <h2>Collectes de pièces</h2>
-          <p>Les pièces et tableaux demandés à {societe.raisonSociale}, mois par mois.</p>
-        </div>
+    <div className="rp-collectes">
+      <div className="rp-collectes__tete">
+        <p>Les pièces et tableaux demandés à {societe.raisonSociale}, mois par mois.</p>
         {peutCreer && (
-          <button type="button" className="rc-bouton is-encre" onClick={() => setCreation(true)}>
+          <button type="button" className="tt-b is-petit is-plein" onClick={() => setCreation(true)}>
+            <Plus aria-hidden="true" />
             Nouvelle collecte
           </button>
         )}
       </div>
 
       {annees.length === 0 ? (
-        <div className="rc-vide">
+        <div className="rp-vide">
           <b>Aucune collecte pour ce dossier.</b>
           {peutCreer && <p>Créez la première pour demander les pièces du mois au client.</p>}
         </div>
       ) : (
         <>
-          <div className="rc-annees">
+          <div className="rp-annees">
             <div role="group" aria-label="Année">
               {annees.map((a) => (
                 <button key={a} type="button" aria-pressed={a === annee} onClick={() => (setAnneeChoisie(a), setChoisie(null))}>
@@ -107,9 +103,9 @@ export function SectionCollectes() {
             </span>
           </div>
 
-          <ol className="rc-cal" aria-label={`Les douze mois de ${annee}`}>
+          <ol className="rp-mois" aria-label={`Les douze mois de ${annee}`}>
             {cal.mois.map((m) => (
-              <li key={m.mois} className={cn("rc-mois", m.maintenant && "is-maintenant", m.futur && "is-futur", m.collectes.length === 0 && "is-vide")}>
+              <li key={m.mois} className={cn(m.maintenant && "is-maintenant", m.futur && "is-futur", m.collectes.length === 0 && "is-vide")}>
                 <h3>
                   {m.nom}
                   {m.maintenant && <span className="sr-only"> (ce mois)</span>}
@@ -124,7 +120,7 @@ export function SectionCollectes() {
           </ol>
 
           {cal.autres.length > 0 && (
-            <section className="rc-autres" aria-labelledby="rc-autres">
+            <section className="rp-autres" aria-labelledby="rc-autres">
               <h3 id="rc-autres">Autres périodes</h3>
               <ul>
                 {cal.autres.map((c) => (
@@ -138,7 +134,7 @@ export function SectionCollectes() {
 
           <div id="rc-detail" aria-live="polite">
             {detail && (
-              <section className="rc-detail" aria-labelledby="rc-detail-titre">
+              <section className="rp-detail" aria-labelledby="rc-detail-titre">
                 <h3 id="rc-detail-titre">{detail.libelle}</h3>
                 <p>
                   {[
@@ -153,12 +149,14 @@ export function SectionCollectes() {
                     .join(". ")}
                   .
                 </p>
-                <div className="rc-gestes">
-                  <Link to={chemin(detail)} className="rc-bouton is-encre">
+                <div className="rp-gestes">
+                  <Link to={chemin(detail)} className="tt-b is-petit is-plein">
+                    <Eye aria-hidden="true" />
                     {detail.geste === "examiner" ? "Examiner les tableaux" : "Ouvrir la collecte"}
                   </Link>
                   {detail.geste === "relancer" && (
-                    <button type="button" className="rc-bouton is-rouge" disabled={relance === detail.collecte.id} onClick={() => void relancer(detail)}>
+                    <button type="button" className="tt-b is-petit rp-b-alerte" disabled={relance === detail.collecte.id} onClick={() => void relancer(detail)}>
+                      <BellRing aria-hidden="true" />
                       {relance === detail.collecte.id ? "Envoi…" : "Relancer le client"}
                     </button>
                   )}
@@ -170,16 +168,17 @@ export function SectionCollectes() {
       )}
 
       {peutCreer && (
-        <CollecteFormDrawer
-          open={creation}
-          onOpenChange={setCreation}
-          defaultSocieteId={societe.id}
-          onCreate={async (data, prerempli) => {
-            const collecte = await creerCollecte(data, prerempli);
-            toast.success(`Nouvelle collecte créée — ${collectionLabel(collecte)}.`);
-            navigate(`/dossiers/${collecte.societeId}/collectes/${collecte.id}`);
-          }}
-        />
+        <GrandeCarte ouverte={creation} onFermer={() => setCreation(false)} titre="Nouvelle collecte" teinte="var(--cs-kraft)" className="ev-grande">
+          {creation && (
+            <NouvelleEnveloppe
+              societeInitiale={societe.id}
+              onCree={(id) => {
+                setCreation(false);
+                navigate(`/dossiers/${societe.id}/collectes/${id}`);
+              }}
+            />
+          )}
+        </GrandeCarte>
       )}
     </div>
   );

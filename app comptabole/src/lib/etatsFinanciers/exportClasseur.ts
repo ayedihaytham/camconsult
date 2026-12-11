@@ -17,7 +17,7 @@ import { computeBiensPourExercice, mergeImmoMouvements } from "./immobilisations
 import { computeFlux } from "./flux";
 import { computeTdrf } from "./tdrf";
 import { computeControle, computeControleMarge } from "./controle";
-import { substituteTokens } from "@/pages/etatsFinanciers/PrincipesComptablesSection";
+import { substituteTokens } from "@/lib/etatsFinanciers/notes";
 import type { PostesExercice } from "@/store/balances";
 import type {
   DetailCompteLigne,

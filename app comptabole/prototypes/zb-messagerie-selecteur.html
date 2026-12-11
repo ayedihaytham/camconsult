@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Messagerie : choisir « Vos clients » ou « Le cabinet » (trois propositions)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  /* Jetons de la table (palette « nuit » de l'écran actuel). */
+  :root {
+    --tapis: hsl(213 20% 13%); --profond: hsl(214 24% 8%); --dos: hsl(213 16% 20%); --trait: hsl(213 14% 22%);
+    --texte: hsl(216 20% 88%); --doux: hsl(216 10% 62%); --vif: hsl(229 90% 72%); --vif-texte: hsl(214 24% 8%);
+    --carte: #fff; --encre: hsl(213 20% 15%); --gris: hsl(220 9% 46%); --filet: hsl(220 13% 87%); --pale: hsl(220 14% 95%);
+    --kraft: #d8b878; --client: #c9a35f; --equipe: hsl(262 30% 48%); --groupe: hsl(229 60% 52%);
+    --titre: "Big Shoulders Display", "Arial Narrow", sans-serif; --corps: "Familjen Grotesk", "Segoe UI", sans-serif;
+    --ombre: 0 20px 32px -24px hsl(214 24% 8% / .95); --courbe: cubic-bezier(.2,.8,.2,1);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--profond); color: var(--texte); font: 15px/1.45 var(--corps); }
+  .guide { max-width: 1240px; margin: 0 auto; padding: 32px 24px 8px; }
+  .guide h1 { margin: 0; font: 800 44px/1 var(--titre); }
+  .guide p { max-width: 72ch; margin: 8px 0 0; color: var(--doux); }
+  .proposition { max-width: 1240px; margin: 28px auto 48px; padding: 0 24px; }
+  .proposition > header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 10px; }
+  .proposition > header b { font: 800 26px var(--titre); color: var(--vif); }
+  .proposition > header span { color: var(--doux); }
+  .table { padding: 28px 32px 36px; border-radius: 18px; background: var(--tapis); }
+  .tete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 22px; }
+  .tete h2 { margin: 0; font: 800 52px/.95 var(--titre); }
+  .tete p { margin: 6px 0 0; color: var(--doux); }
+  .cherche { width: 300px; padding: 10px 2px; border-bottom: 1px solid var(--trait); color: var(--doux); }
+
+  /* Les cartes (communes aux trois propositions). */
+  .cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .c { position: relative; display: flex; min-height: 160px; flex-direction: column; gap: 3px; padding: 16px 16px 12px 22px; overflow: hidden; border-radius: 12px; background: var(--carte); color: var(--encre); box-shadow: var(--ombre); animation: pose .32s var(--courbe) both; animation-delay: calc(var(--k, 0) * 30ms); }
+  .c::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--t, var(--client)); }
+  .c.nouveau { box-shadow: 0 0 0 3px var(--vif), var(--ombre); }
+  .c .h { display: flex; justify-content: space-between; align-items: center; }
+  .c .code { font: 800 26px/1 var(--titre); letter-spacing: .05em; }
+  .c .nom { margin-top: 6px; font-weight: 700; }
+  .c .qui { color: var(--gris); font-size: 13px; }
+  .c .der { margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--filet); color: var(--gris); font-size: 13px; }
+  .c.nouveau .der { color: var(--encre); font-weight: 600; }
+  .pastille { display: inline-grid; min-width: 22px; height: 22px; padding: 0 7px; place-items: center; border-radius: 99px; background: var(--vif); color: var(--vif-texte); font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  @keyframes pose { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  button { font: inherit; }
+  :focus-visible { outline: 3px solid var(--vif); outline-offset: 3px; }
+
+  /* ─── 1. Les intercalaires ─────────────────────────────────────────────
+     Deux onglets de classeur qui dépassent du bord du rangement ; l'onglet choisi est de la couleur du rangement et s'y fond. */
+  .p1 .rangement { position: relative; padding: 22px 20px 20px; border-radius: 0 14px 14px 14px; background: var(--dos); }
+  .p1 .onglets { display: flex; gap: 6px; align-items: flex-end; }
+  .p1 .onglet { position: relative; display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 22px; border: 0; border-radius: 12px 12px 0 0; background: hsl(213 18% 17%); color: var(--doux); cursor: pointer; transition: height .2s var(--courbe), color .2s; }
+  .p1 .onglet b { font: 800 24px var(--titre); }
+  .p1 .onglet small { font-size: 13px; }
+  .p1 .onglet[aria-selected="true"] { height: 60px; background: var(--dos); color: var(--texte); }
+  .p1 .onglet[aria-selected="true"]::after { content: ""; position: absolute; left: 18px; right: 18px; top: 8px; height: 3px; border-radius: 3px; background: var(--t); }
+  .p1 .onglet:hover:not([aria-selected="true"]) { color: var(--texte); height: 56px; }
+
+  /* ─── 2. Le titre qui choisit ───────────────────────────────────────────
+     Les deux mots en grand, côte à côte ; le choisi reste plein et souligné au marqueur, l'autre s'efface. */
+  .p2 .titres { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 34px; margin: 4px 0 22px; }
+  .p2 .titre { position: relative; display: inline-flex; align-items: baseline; gap: 10px; padding: 0 0 8px; border: 0; background: none; color: hsl(216 10% 42%); cursor: pointer; transition: color .2s; }
+  .p2 .titre b { font: 800 40px/1 var(--titre); transition: font-size .25s var(--courbe); }
+  .p2 .titre small { color: var(--doux); font-size: 13.5px; }
+  .p2 .titre:hover { color: var(--doux); }
+  .p2 .titre[aria-selected="true"] { color: var(--texte); }
+  .p2 .titre[aria-selected="true"] b { font-size: 56px; }
+  .p2 .titre::after { content: ""; position: absolute; left: -4px; right: 30%; bottom: 0; height: 9px; border-radius: 2px 8px 3px 6px; background: var(--t); opacity: 0; transform: scaleX(.2) rotate(-1deg); transform-origin: left; transition: transform .3s var(--courbe), opacity .2s; }
+  .p2 .titre[aria-selected="true"]::after { opacity: 1; transform: scaleX(1) rotate(-1deg); }
+
+  /* ─── 3. Les deux piles ─────────────────────────────────────────────────
+     À gauche, deux paquets de cartes ; on prend un paquet, ses cartes s'étalent à droite. Rappelle les piles en éventail de l'accueil. */
+  .p3 .disposition { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .p3 .piles { display: grid; gap: 22px; position: sticky; top: 16px; }
+  .p3 .pile { position: relative; display: grid; gap: 2px; min-height: 128px; padding: 16px 16px 14px 22px; border: 0; border-radius: 12px; background: var(--carte); color: var(--encre); text-align: left; cursor: pointer; box-shadow: 5px 5px 0 -1px hsl(220 14% 86%), 10px 10px 0 -2px hsl(220 12% 76%), var(--ombre); transition: transform .25s var(--courbe), box-shadow .25s; }
+  .p3 .pile::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; border-radius: 12px 0 0 12px; background: var(--t); }
+  .p3 .pile b { font: 800 28px/1 var(--titre); }
+  .p3 .pile small { color: var(--gris); font-size: 13px; }
+  .p3 .pile .pastille { position: absolute; top: -9px; right: -9px; }
+  .p3 .pile[aria-selected="false"] { opacity: .62; transform: scale(.96); }
+  .p3 .pile[aria-selected="false"]:hover { opacity: .9; transform: scale(.98) rotate(-1deg); }
+  .p3 .pile[aria-selected="true"] { transform: translateX(6px) rotate(-1.5deg); box-shadow: 0 0 0 3px var(--t), 5px 5px 0 -1px hsl(220 14% 86%), 10px 10px 0 -2px hsl(220 12% 76%), var(--ombre); }
+  .p3 .etale h3 { margin: 0 0 12px; font: 800 26px var(--titre); }
+
+  @media (max-width: 767px) {
+    .table { padding: 20px 14px 24px; }
+    .cherche { width: 100%; }
+    .p1 .onglet { padding: 0 14px; } .p1 .onglet b { font-size: 20px; }
+    .p2 .titre b { font-size: 30px; } .p2 .titre[aria-selected="true"] b { font-size: 40px; }
+    .p3 .disposition { grid-template-columns: minmax(0, 1fr); }
+    .p3 .piles { position: static; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .p3 .pile { min-height: 96px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="guide">
+  <h1>Messagerie : choisir entre vos clients et le cabinet</h1>
+  <p>Trois façons de remplacer les deux rangées superposées par un seul choix. Chaque proposition est cliquable (souris, ou flèches gauche/droite au clavier).
+     Le nombre de messages non lus reste visible des deux côtés, pour savoir où regarder sans changer de vue.</p>
+</div>
+
+<section class="proposition p1" aria-labelledby="t1">
+  <header><b id="t1">1. Les intercalaires</b><span>Des onglets de classeur qui dépassent du rangement ; celui qu'on choisit s'y fond.</span></header>
+  <div class="table">
+    <div class="tete"><div><h2>Messagerie</h2><p>Choisissez un client, puis la personne à qui écrire. <b>5 messages non lus.</b></p></div><div class="cherche">Chercher un client, une personne, un mot</div></div>
+    <div class="onglets" role="tablist" aria-label="Vos clients ou le cabinet" data-groupe="1"></div>
+    <div class="rangement" role="tabpanel" data-panneau="1"></div>
+  </div>
+</section>
+
+<section class="proposition p2" aria-labelledby="t2">
+  <header><b id="t2">2. Le titre qui choisit</b><span>Les deux mots en grand ; celui qu'on lit est souligné au marqueur, l'autre s'efface.</span></header>
+  <div class="table">
+    <div class="tete"><div><h2>Messagerie</h2><p>Choisissez un client, puis la personne à qui écrire.</p></div><div class="cherche">Chercher un client, une personne, un mot</div></div>
+    <div class="titres" role="tablist" aria-label="Vos clients ou le cabinet" data-groupe="2"></div>
+    <div role="tabpanel" data-panneau="2"></div>
+  </div>
+</section>
+
+<section class="proposition p3" aria-labelledby="t3">
+  <header><b id="t3">3. Les deux piles</b><span>Deux paquets de cartes à gauche ; on en prend un, ses cartes s'étalent à droite.</span></header>
+  <div class="table">
+    <div class="tete"><div><h2>Messagerie</h2><p>Prenez une pile, puis la carte de la personne à qui écrire.</p></div><div class="cherche">Chercher un client, une personne, un mot</div></div>
+    <div class="disposition">
+      <div class="piles" role="tablist" aria-orientation="vertical" aria-label="Vos clients ou le cabinet" data-groupe="3"></div>
+      <div class="etale" role="tabpanel" data-panneau="3"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const CLIENTS = [
+    { code: "DEMO-01", nom: "Carthage Digital", qui: "Karim Ben Youssef, et 1 délégué", der: "Karim : Il manque le relevé BIAT, je le dépose demain.", n: 1 },
+    { code: "DEV-003", nom: "Carthage Digital", qui: "Olfa Ben Hmida, et 1 délégué", der: "Olfa : Avez-vous reçu les relevés de décembre ?", n: 1 },
+    { code: "DEMO-04", nom: "Olivier & Fils", qui: "Sami Ouertani, et 1 délégué", der: "Sami : Les droits de douane entrent-ils dans la base ?", n: 2 },
+    { code: "DEMO-02", nom: "Amilcar Conseil", qui: "Mehdi Jaziri, et 2 délégués", der: "Mehdi : Deux comptes clients me semblent à revoir.", n: 1 },
+    { code: "DEMO-07", nom: "Nour Logistique", qui: "Fares Zouari, et 1 délégué", der: "Fares : Le contrat de location est signé.", n: 0 },
+    { code: "DEMO-05", nom: "Sahel Export", qui: "Tarek Khelifi", der: "Vous : Les déclarations de novembre sont déposées.", n: 0 },
+    { code: "DEMO-03", nom: "Medina Textile", qui: "Hela Mabrouk", der: "Vous : Merci, envoyez-nous la feuille signée.", n: 0 },
+    { code: "DEV-001", nom: "Atlas Conseil SARL", qui: "Anis Gharbi", der: "Anis : C'est noté, à jeudi.", n: 0 },
+  ];
+  const CABINET = [
+    { code: "ÉQUIPE", nom: "L'équipe du cabinet", qui: "8 personnes", der: "Sana : Je vérifie les pièces avant midi.", n: 0, t: "var(--equipe)" },
+    { code: "GROUPES", nom: "Les groupes", qui: "5 groupes", der: "Préparation Reporting : Le client a envoyé les justificatifs.", n: 2, t: "var(--groupe)" },
+  ];
+  const COTES = [
+    { id: "clients", libelle: "Vos clients", aide: `${CLIENTS.length} sociétés`, cartes: CLIENTS, t: "var(--client)" },
+    { id: "cabinet", libelle: "Le cabinet", aide: "L'équipe et les groupes", cartes: CABINET, t: "var(--equipe)" },
+  ];
+  const nonLus = (c) => c.cartes.reduce((s, x) => s + x.n, 0);
+  const pastille = (n) => (n ? `<span class="pastille" aria-label="${n} non lu${n > 1 ? "s" : ""}">${n}</span>` : "");
+  const carte = (x, k) => `<li class="c ${x.n ? "nouveau" : ""}" style="--k:${k};${x.t ? `--t:${x.t}` : ""}"><span class="h"><b class="code">${x.code}</b>${pastille(x.n)}</span><span class="nom">${x.nom}</span><span class="qui">${x.qui}</span><span class="der">${x.der}</span></li>`;
+  const liste = (c) => `<ul class="cartes">${c.cartes.map(carte).join("")}</ul>`;
+
+  const rendus = {
+    1: (c, actif) => `<button role="tab" class="onglet" style="--t:${c.t}" aria-selected="${actif}"><b>${c.libelle}</b><small>${c.aide}</small>${pastille(nonLus(c))}</button>`,
+    2: (c, actif) => `<button role="tab" class="titre" style="--t:${c.t}" aria-selected="${actif}"><b>${c.libelle}</b>${pastille(nonLus(c))}</button>`,
+    3: (c, actif) => `<button role="tab" class="pile" style="--t:${c.t}" aria-selected="${actif}">${pastille(nonLus(c))}<b>${c.libelle}</b><small>${c.aide}</small><small>${nonLus(c) ? `${nonLus(c)} non lu${nonLus(c) > 1 ? "s" : ""}` : "Tout est lu"}</small></button>`,
+  };
+  const panneaux = { 1: liste, 2: liste, 3: (c) => `<h3>${c.libelle}</h3>${liste(c)}` };
+
+  function monter(g) {
+    const barre = document.querySelector(`[data-groupe="${g}"]`);
+    const panneau = document.querySelector(`[data-panneau="${g}"]`);
+    let choisi = 0;
+    const dessiner = (focus) => {
+      barre.innerHTML = COTES.map((c, i) => rendus[g](c, i === choisi)).join("");
+      [...barre.children].forEach((b, i) => {
+        b.id = `onglet-${g}-${i}`; b.tabIndex = i === choisi ? 0 : -1; b.setAttribute("aria-controls", `panneau-${g}`);
+        b.onclick = () => { choisi = i; dessiner(true); };
+        b.onkeydown = (e) => {
+          const pas = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+          if (pas) { e.preventDefault(); choisi = (choisi + pas + COTES.length) % COTES.length; dessiner(true); }
+        };
+      });
+      panneau.id = `panneau-${g}`; panneau.setAttribute("aria-labelledby", `onglet-${g}-${choisi}`);
+      panneau.innerHTML = panneaux[g](COTES[choisi]);
+      if (focus) barre.children[choisi].focus();
+    };
+    dessiner(false);
+  }
+  [1, 2, 3].forEach(monter);
+</script>
+</body>
+</html>

@@ -138,13 +138,13 @@ export function EquipePage() {
                   }`}
             </p>
           </div>
-          <label className="tt-recherche bd-recherche">
+          <label className="tt-recherche bd-recherche" data-tour="page-recherche">
             <Search aria-hidden="true" />
             <span className="sr-only">Trouver quelqu'un</span>
             <input type="search" value={recherche} onChange={(ev) => setRecherche(ev.target.value)} placeholder="Trouver quelqu'un" />
           </label>
         </header>
-        <div className="bd-onglets" role="tablist" aria-label="Badges">
+        <div className="bd-onglets" data-tour="equipe-onglets" role="tablist" aria-label="Badges">
           <button type="button" role="tab" aria-selected={pile === "cabinet"} onClick={() => setPile("cabinet")}>
             Le cabinet <b>{cabinet.length}</b>
           </button>
@@ -164,7 +164,7 @@ export function EquipePage() {
               <ul className="bd-badges" data-tour="page-primary-action">
                 {!recherche && (
                   <li>
-                    <button type="button" className="bd-badge is-nouveau" onClick={() => setNouveau(true)}>
+                    <button type="button" data-tour="page-nouveau" className="bd-badge is-nouveau" onClick={() => setNouveau(true)}>
                       <span className="bd-badge__fente" aria-hidden="true" />
                       <Plus aria-hidden="true" />
                       <b>Nouveau badge</b>

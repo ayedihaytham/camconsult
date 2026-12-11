@@ -4,7 +4,7 @@
  * Disponibles en développement seulement (jamais dans un build de production) : un bouton « Fichiers de démonstration »
  * apparaît sous la zone de dépôt. Les fichiers sont fabriqués dans le navigateur puis passent par la même conversion
  * que des fichiers déposés : rien n'est envoyé au serveur.
- * Suppression définitive : effacer ce fichier et les lignes marquées « [mock] » dans ExcelVersPdf.tsx et PdfVersExcel.tsx.
+ * Suppression définitive : effacer ce fichier et les lignes marquées « [mock] » dans src/pages/conversions/etabli/EtabliPage.tsx.
  */
 import type { PdfCell } from "@/lib/pdfTables";
 

@@ -1,0 +1,289 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
+import { ArrowLeft, Download, FileSpreadsheet, FileText, MoreHorizontal, Plus, Printer, X, type LucideIcon } from "lucide-react";
+import { OutilsCasier } from "@/components/layout/casier/OutilsCasier";
+import { GrandeCarte } from "@/components/layout/tapis/Cartes";
+import { lireMontant, montant } from "@/lib/etatsFinanciers/cloture";
+import { cn } from "@/lib/utils";
+import "@/components/layout/tapis/tapis.css";
+import "./cloture.css";
+
+/* Les pièces communes de l'écran des états financiers (docs/etats-financiers-cloture.md). */
+
+/** Le coin de la page : retour à gauche, outils du compte à droite (le même coin que la table de l'accueil). */
+export function CoinEtats({ retour }: { retour: { libelle: string; to: string } }) {
+  return (
+    <div className="tt-coin">
+      <Link className="tt-retour" to={retour.to}>
+        <ArrowLeft aria-hidden="true" />
+        {retour.libelle}
+      </Link>
+      <div className="cs-coin">
+        <OutilsCasier />
+      </div>
+    </div>
+  );
+}
+
+export interface ChoixMenu {
+  libelle: string;
+  icone: LucideIcon;
+  onChoisir: () => void;
+  rouge?: boolean;
+  desactive?: boolean;
+}
+
+/** Un menu de carte : bouton « ⋯ », ou bouton titré (« Exporter », « Affecter »). */
+export function MenuEtats({
+  libelle,
+  texte,
+  icone: Icone = MoreHorizontal,
+  sombre,
+  choix,
+  inverse,
+}: {
+  libelle: string;
+  texte?: string;
+  icone?: LucideIcon;
+  sombre?: boolean;
+  choix: (ChoixMenu | false | null | undefined)[];
+  /** Icône après le texte (menus de choix, chevron). */
+  inverse?: boolean;
+}) {
+  const liste = choix.filter(Boolean) as ChoixMenu[];
+  if (liste.length === 0) return null;
+  return (
+    <MenuPrimitive.Root modal={false}>
+      <MenuPrimitive.Trigger
+        className={texte ? cn("efq-b is-petit", sombre && "is-clair", inverse && "is-inverse") : cn("efq-menu__bouton", sombre && "is-sombre")}
+        aria-label={texte ? (libelle.startsWith(texte) ? libelle : `${libelle} : ${texte}`) : libelle}
+      >
+        <Icone aria-hidden="true" />
+        {texte}
+      </MenuPrimitive.Trigger>
+      <MenuPrimitive.Portal>
+        <MenuPrimitive.Content align="end" sideOffset={6} collisionPadding={12} className="ct-menu__liste tt-jetons ef-menu">
+          {liste.map((c) => (
+            <MenuPrimitive.Item
+              key={c.libelle}
+              className={cn("ct-menu__choix", c.rouge && "is-rouge")}
+              disabled={c.desactive}
+              onSelect={c.onChoisir}
+            >
+              <c.icone aria-hidden="true" />
+              {c.libelle}
+            </MenuPrimitive.Item>
+          ))}
+        </MenuPrimitive.Content>
+      </MenuPrimitive.Portal>
+    </MenuPrimitive.Root>
+  );
+}
+
+/** Les exercices de la société, en onglets ; « + » en crée un. */
+export function ChoixExercice({
+  exercices,
+  courant,
+  onChoisir,
+  onNouveau,
+  sombre,
+}: {
+  exercices: string[];
+  courant: string;
+  onChoisir: (exercice: string) => void;
+  onNouveau?: () => void;
+  sombre?: boolean;
+}) {
+  return (
+    <div className={cn("ef-exercices", sombre && "is-sombre")} role="group" aria-label="Exercice">
+      {exercices.map((a) => (
+        <button key={a} type="button" aria-pressed={courant === a} onClick={() => onChoisir(a)}>
+          {a}
+        </button>
+      ))}
+      {onNouveau && (
+        <button type="button" className="ef-exercices__plus" aria-label="Nouvel exercice" onClick={onNouveau}>
+          <Plus aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Exporter une section (Excel, PDF), le classeur entier, ou préparer la liasse. */
+export function Exporter({
+  section,
+  sombre,
+  onExcel,
+  onPdf,
+  onClasseur,
+  onImprimer,
+}: {
+  section: string;
+  sombre?: boolean;
+  onExcel?: () => void;
+  onPdf?: () => void;
+  onClasseur?: () => void;
+  onImprimer?: () => void;
+}) {
+  return (
+    <MenuEtats
+      sombre={sombre}
+      libelle={`Exporter ${section}`}
+      texte="Exporter"
+      icone={Download}
+      choix={[
+        onExcel && { libelle: `${section} en Excel`, icone: FileSpreadsheet, onChoisir: onExcel },
+        onPdf && { libelle: `${section} en PDF`, icone: FileText, onChoisir: onPdf },
+        onClasseur && { libelle: "Tout le classeur en Excel", icone: FileSpreadsheet, onChoisir: onClasseur },
+        onImprimer && { libelle: "Imprimer la liasse", icone: Printer, onChoisir: onImprimer },
+      ]}
+    />
+  );
+}
+
+export const Vide = ({ children }: { children: ReactNode }) => <p className="ef5-vide">{children}</p>;
+
+/** Une carte de saisie posée au-dessus de la table : titre, corps, pied d'actions. */
+export function CarteSaisie({
+  titre,
+  sous,
+  onFermer,
+  pied,
+  large,
+  children,
+}: {
+  titre: string;
+  sous?: ReactNode;
+  onFermer: () => void;
+  pied?: ReactNode;
+  large?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <GrandeCarte ouverte onFermer={onFermer} titre={titre} teinte="var(--cs-kraft)" className={cn("ef-jetons ef-grande", large && "is-large")}>
+      <div className="ef5-carte">
+        <header>
+          <div>
+            <h2 aria-hidden="true">{titre}</h2>
+            {sous && <p>{sous}</p>}
+          </div>
+          <DialogPrimitive.Close className="efq-fermer" aria-label="Fermer">
+            <X aria-hidden="true" />
+          </DialogPrimitive.Close>
+        </header>
+        <div className="ef5-carte__corps">{children}</div>
+        {pied && <footer>{pied}</footer>}
+      </div>
+    </GrandeCarte>
+  );
+}
+
+export function Champ({ libelle, aide, erreur, large, children }: { libelle: string; aide?: ReactNode; erreur?: string | null; large?: boolean; children: ReactNode }) {
+  return (
+    <label className={cn("ef5-champ", large && "is-large")}>
+      <span>{libelle}</span>
+      {children}
+      {erreur ? <small className="is-erreur">{erreur}</small> : aide ? <small>{aide}</small> : null}
+    </label>
+  );
+}
+
+/** Confirmation d'un geste qui ne s'annule pas : ce qui va disparaître, puis les deux réponses. */
+export function Confirmer({
+  titre,
+  texte,
+  action,
+  onOui,
+  onFermer,
+}: {
+  titre: string;
+  texte: ReactNode;
+  action: string;
+  onOui: () => Promise<unknown> | void;
+  onFermer: () => void;
+}) {
+  const [occupe, setOccupe] = useState(false);
+  return (
+    <CarteSaisie
+      titre={titre}
+      onFermer={onFermer}
+      pied={
+        <>
+          <button type="button" className="efq-b" onClick={onFermer} autoFocus>
+            Annuler
+          </button>
+          <button
+            type="button"
+            className="efq-b ef5-danger"
+            disabled={occupe}
+            onClick={async () => {
+              setOccupe(true);
+              try {
+                await onOui();
+                onFermer();
+              } catch {
+                setOccupe(false);
+              }
+            }}
+          >
+            {action}
+          </button>
+        </>
+      }
+    >
+      <p className="ef5-texte-carte">{texte}</p>
+    </CarteSaisie>
+  );
+}
+
+/** Un montant modifiable dans une feuille : il s'enregistre en sortant du champ, Échap annule. */
+export function ChampMontant({
+  valeur,
+  libelle,
+  onEnregistrer,
+  lecture,
+}: {
+  valeur: number;
+  libelle: string;
+  onEnregistrer: (n: number) => Promise<unknown> | void;
+  lecture?: boolean;
+}) {
+  const affiche = (n: number) => (Math.abs(n) < 0.0005 ? "" : montant(n));
+  const [v, setV] = useState(affiche(valeur));
+  const [erreur, setErreur] = useState(false);
+  useEffect(() => setV(affiche(valeur)), [valeur]);
+  if (lecture) return <span className="ef5-montant is-lecture">{montant(valeur)}</span>;
+  return (
+    <input
+      className={cn("ef5-montant", erreur && "is-erreur")}
+      inputMode="decimal"
+      aria-label={libelle}
+      aria-invalid={erreur}
+      value={v}
+      placeholder="0,000"
+      onChange={(e) => setV(e.target.value)}
+      onFocus={(e) => e.target.select()}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          setV(affiche(valeur));
+          setErreur(false);
+          e.currentTarget.blur();
+        }
+      }}
+      onBlur={() => {
+        const n = lireMontant(v);
+        if (n === null) {
+          setErreur(true);
+          return;
+        }
+        setErreur(false);
+        setV(affiche(n));
+        if (Math.abs(n - valeur) > 0.0005) void onEnregistrer(n);
+      }}
+    />
+  );
+}

@@ -4,7 +4,7 @@ import { collectionProgress } from "@/lib/dashboard/dashboardData";
 import { construireTableauDeBord, type CaseClient, type Fiche, type Pli } from "@/lib/dashboard/tableauDeBord";
 
 /**
- * Modèle de l'espace d'un dossier client, « la case du client » (docs/espace-dossier.md) : la case du tableau de bord agrandie. Mêmes
+ * Modèle de l'espace d'un dossier client, « la case du client » (docs/dossiers-repertoire.md) : la case du tableau de bord agrandie. Mêmes
  * règles que le casier du tableau de bord (plis, retards, parapheur, fiches), calculées sur les données déjà chargées, sans requête par
  * société. La page ne fait qu'afficher ce modèle.
  */

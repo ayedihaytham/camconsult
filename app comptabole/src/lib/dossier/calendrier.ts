@@ -3,7 +3,7 @@ import { collectionLabel, collectionProgress, daysBetween, isClosedCollection, i
 import { MOIS_LONGS } from "@/lib/collecte/moisExercice";
 
 /**
- * La section Collectes d'un dossier, « le registre » (docs/dossiers-registre.md) : les collectes d'un client posées sur les douze mois
+ * La section Collectes d'un dossier, « le registre » (docs/dossiers-repertoire.md) : les collectes d'un client posées sur les douze mois
  * de l'année. Une période mensuelle (« Octobre 2026 », « 2026-10 ») tombe dans son mois ; une autre période (« T3 2026 »,
  * « Exercice 2025 ») va sous le calendrier, dans « Autres périodes ». Les collectes archivées restent visibles, comme Archivée.
  */

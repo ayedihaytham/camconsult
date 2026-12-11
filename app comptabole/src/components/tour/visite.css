@@ -1,0 +1,32 @@
+/* La visite guidée posée sur la table : une carte blanche à onglet kraft, la table assombrie à l'encre, la zone montrée cerclée de kraft.
+   Jetons de tapis.css (.tt-jetons) et casier.css ; aucune couleur propre. */
+.visite-voile { position: fixed; inset: 0; z-index: 50; }
+.visite-cercle {
+  position: absolute; border-radius: 12px; outline: 3px solid var(--cs-kraft); outline-offset: 0; pointer-events: none;
+  box-shadow: 0 0 0 200vmax hsl(var(--sidebar-deep) / 0.72);
+  transition: left 0.22s var(--cs-courbe), top 0.22s var(--cs-courbe), width 0.22s var(--cs-courbe), height 0.22s var(--cs-courbe);
+}
+.visite {
+  position: fixed; z-index: 60; max-height: calc(100dvh - 2rem); overflow-y: auto; padding: 18px 20px 16px; border-radius: 16px;
+  background: var(--tt-carte); color: var(--tt-encre); font-family: var(--cs-texte); box-shadow: 0 24px 48px -20px hsl(var(--sidebar-deep) / 0.9);
+  animation: visite-pose 0.2s var(--cs-courbe) both;
+}
+.visite:focus { outline: none; }
+@keyframes visite-pose { from { opacity: 0; transform: translateY(6px); } }
+.visite::before { content: ""; position: absolute; top: 0; left: 20px; width: 56px; height: 5px; border-radius: 0 0 4px 4px; background: var(--cs-kraft); }
+.visite__pas { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--tt-gris); font-size: 13px; }
+.visite__barres { display: flex; gap: 4px; }
+.visite__barres i { width: 18px; height: 4px; border-radius: 99px; background: var(--tt-filet); }
+.visite__barres i.is-fait { background: var(--tt-encre); }
+.visite__titre { margin: 8px 0 0; font: 800 26px/1.05 var(--cs-titre); }
+.visite__texte { margin: 6px 0 0; color: var(--tt-gris); font-size: 14.5px; line-height: 1.5; }
+.visite__pied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.visite__quitter { margin-right: auto; padding: 6px 2px; border: 0; background: none; color: var(--tt-gris); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.visite__quitter:hover { color: var(--tt-encre); text-decoration: underline; }
+.visite button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+@media (max-width: 1023px) {
+  .visite { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 2rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .visite, .visite-cercle { animation: none; transition: none; }
+}

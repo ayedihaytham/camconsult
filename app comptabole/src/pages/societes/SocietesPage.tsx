@@ -140,7 +140,7 @@ export function SocietesPage() {
                   }`}
             </p>
           </div>
-          <label className="tt-recherche cv-recherche">
+          <label className="tt-recherche cv-recherche" data-tour="page-recherche">
             <Search aria-hidden="true" />
             <span className="sr-only">Trouver un client</span>
             <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Trouver un client" />
@@ -156,7 +156,7 @@ export function SocietesPage() {
           <ul className="cv-cartes" data-tour="page-primary-action">
             {droits.creer && !recherche && (
               <li>
-                <button type="button" className="cv-carte is-vierge" onClick={() => setNouvelle(true)}>
+                <button type="button" data-tour="page-nouveau" className="cv-carte is-vierge" onClick={() => setNouvelle(true)}>
                   <Plus aria-hidden="true" />
                   <b>Nouvelle société</b>
                   <small>Une carte vierge, à remplir sur place</small>

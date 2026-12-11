@@ -146,7 +146,7 @@ function Enveloppes() {
               )}
             </p>
           </div>
-          <label className="tt-recherche ev-recherche">
+          <label className="tt-recherche ev-recherche" data-tour="page-recherche">
             <Search aria-hidden="true" />
             <span className="sr-only">Chercher une collecte</span>
             <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher un client, une période" />
@@ -162,7 +162,7 @@ function Enveloppes() {
           <ul className="ev-envs" data-tour="page-primary-action">
             {isCollaborateur && !recherche && (
               <li>
-                <button type="button" className="ev-env is-vierge" onClick={() => setNouvelle({ societe: societeFiltre ?? undefined })}>
+                <button type="button" data-tour="page-nouveau" className="ev-env is-vierge" onClick={() => setNouvelle({ societe: societeFiltre ?? undefined })}>
                   <Plus aria-hidden="true" />
                   <b>Nouvelle collecte</b>
                   <small>Un client, une période, les tableaux à remplir</small>

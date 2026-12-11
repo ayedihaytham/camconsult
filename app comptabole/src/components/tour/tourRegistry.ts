@@ -13,24 +13,6 @@ export type Tour = {
   steps: TourStep[];
 };
 
-const STATEMENT_VIEWS = new Set(["actif", "passif", "resultat", "flux"]);
-
-/** One walkthrough for the shared statement reading pattern. */
-export function financialViewTour(view: string): Tour | null {
-  if (!STATEMENT_VIEWS.has(view)) return null;
-  return {
-    id: `finance-statement-${view}`,
-    version: 1,
-    title: "Lire cet état financier",
-    steps: [
-      { target: "finance-identity", title: "Vérifier le dossier", body: "Vérifiez la société et l’exercice avant de lire cet état." },
-      { target: { desktop: "finance-navigation-desktop", mobile: "finance-navigation-mobile" }, title: "Changer de document", body: "Choisissez un autre état ou une note depuis la navigation du dossier." },
-      { target: "finance-surface", title: "Lire les montants", body: "Parcourez les rubriques, sous-totaux et totaux de cet état. La comparaison avec un autre exercice apparaît si elle est disponible." },
-      { target: "finance-tools", title: "Conserver une copie", body: "Les outils proposent les exports et impressions disponibles. La visite ne lance aucune action." },
-    ],
-  };
-}
-
 const responsiveSearch = {
   desktop: "page-search-desktop",
   mobile: "page-search-mobile",
@@ -92,42 +74,25 @@ const TOURS = {
   },
   societes: {
     id: "societes",
-    version: 5,
+    version: 3,
     title: "Sociétés",
     steps: [
-      { target: "page-identity", title: "Sociétés", body: "Consultez les sociétés accessibles et leur situation." },
-      {
-        target: responsiveSearch,
-        title: "Rechercher et filtrer",
-        body: "Saisissez un terme dans la recherche. Les filtres affinent la liste.",
-      },
-      { target: responsiveRows, title: "Ouvrir une société", body: "Ouvrez la fiche ou les dossiers d'une société depuis les boutons de sa ligne." },
-      {
-        target: responsivePagination,
-        title: "Parcourir la liste",
-        body: "Passez aux pages suivantes pour parcourir les autres résultats.",
-      },
-      { target: "page-primary-action", title: "Ajouter", body: "Si vous avez les droits nécessaires, ajoutez une société depuis cette commande." },
+      { target: "page-identity", title: "Les cartes de visite", body: "Une carte par client : son code, son activité et ce qui est en cours." },
+      { target: "page-recherche", title: "Retrouver un client", body: "Tapez une raison sociale ou un code : seules les cartes qui correspondent restent." },
+      { target: "page-primary-action", title: "Ouvrir une carte", body: "Un clic retourne la carte : coordonnées, identifiants fiscaux, comptes de la société et accès à son dossier." },
+      { target: "page-nouveau", title: "Nouvelle société", body: "Si votre rôle le permet, créez une société depuis cette carte vierge." },
     ],
   },
   employes: {
     id: "collaborateurs",
-    version: 2,
-    title: "Collaborateurs",
+    version: 3,
+    title: "Équipe",
     steps: [
-      { target: "page-identity", title: "Collaborateurs", body: "Retrouvez les membres du cabinet et leur périmètre." },
-      {
-        target: responsiveSearch,
-        title: "Rechercher et filtrer",
-        body: "Saisissez un terme dans la recherche. Les filtres affinent la liste.",
-      },
-      { target: responsiveRows, title: "Ouvrir un collaborateur", body: "Ouvrez la fiche ou les accès d'un collaborateur depuis les boutons de sa ligne." },
-      {
-        target: responsivePagination,
-        title: "Parcourir la liste",
-        body: "Passez aux pages suivantes pour parcourir les autres résultats.",
-      },
-      { target: "page-primary-action", title: "Ajouter", body: "Ajoutez un collaborateur depuis cette commande si votre rôle le permet." },
+      { target: "page-identity", title: "L'équipe en badges", body: "Un badge par personne : sa fonction, ses sociétés et son activité." },
+      { target: "equipe-onglets", title: "Cabinet ou clients", body: "Passez des badges du cabinet aux comptes des sociétés clientes." },
+      { target: "page-recherche", title: "Trouver quelqu’un", body: "La recherche porte sur le nom, la fonction et les sociétés suivies." },
+      { target: "page-primary-action", title: "Ouvrir un badge", body: "Un clic ouvre le badge : fonction, sociétés assignées et accès, selon vos droits." },
+      { target: "page-nouveau", title: "Nouveau badge", body: "Ajoutez une personne au cabinet si votre rôle le permet." },
     ],
   },
   taches: {
@@ -143,197 +108,81 @@ const TOURS = {
   },
   collecteList: {
     id: "collecte-list",
-    version: 1,
-    title: "Collecte de pièces",
+    version: 3,
+    title: "Collectes de pièces",
     steps: [
-      {
-        target: "page-identity",
-        title: "Collectes",
-        body: "Suivez les dossiers de pièces et leur état.",
-      },
-      {
-        target: "collecte-lenses",
-        title: "Dossiers actifs et archives",
-        body: "Changez de vue pour retrouver les dossiers en cours ou archivés.",
-      },
-      {
-        target: responsiveSearch,
-        title: "Rechercher",
-        body: "Cherchez une collecte et utilisez les filtres pour affiner la liste.",
-      },
-      {
-        target: responsiveRows,
-        title: "Ouvrir un dossier",
-        body: "Chaque ligne donne accès à la collecte, à son statut et à son échéance si elle existe.",
-      },
-      {
-        target: responsivePagination,
-        title: "Parcourir",
-        body: "Utilisez la pagination pour voir les autres dossiers.",
-      },
+      { target: "page-identity", title: "Les enveloppes", body: "Une enveloppe par collecte, rangée selon ce qu’elle attend : votre examen, le client, ou rien." },
+      { target: "page-recherche", title: "Retrouver une collecte", body: "Cherchez par client ou par période." },
+      { target: "page-primary-action", title: "Ouvrir une enveloppe", body: "Elle s’ouvre sur ses tableaux : validez, renvoyez ou demandez au client sans quitter la liste." },
+      { target: "page-nouveau", title: "Nouvelle collecte", body: "Choisissez la société, la période et les tableaux, puis demandez-les au client." },
     ],
   },
   collecteWorkspace: {
     id: "collecte-workspace",
-    version: 2,
-    title: "Dossier de collecte",
+    version: 3,
+    title: "Le classeur de la collecte",
     steps: [
-      {
-        target: "collecte-identity",
-        title: "Votre dossier",
-        body: "Le titre et le statut indiquent la collecte que vous consultez.",
-      },
-      {
-        target: "collecte-navigation",
-        title: "Parcourir le dossier",
-        body: "Choisissez le tableau dans le sélecteur au-dessus de la saisie. Les autres sections disponibles dépendent de votre rôle ; le Récap est réservé à l'administrateur.",
-      },
-      {
-        target: "collecte-content",
-        title: "Compléter les informations",
-        body: "Ajoutez ou modifiez les lignes dans la section ouverte.",
-      },
-      {
-        target: "collecte-save",
-        title: "Enregistrer",
-        body: "Enregistrer conserve votre saisie. L'administrateur revient ensuite au Récap pour transmettre ou clôturer une demande. Le client transfère chaque tableau depuis sa barre fixe.",
-      },
-      {
-        target: "collecte-tools",
-        title: "Actions du dossier",
-        body: "Le menu Outils regroupe l'export Excel, l'aperçu client, la modification et la relance selon vos droits.",
-      },
+      { target: "page-identity", title: "La collecte", body: "Le client, la période et où en est chaque tableau, en une phrase." },
+      { target: "classeur-intercalaires", title: "Les intercalaires", body: "La page de garde puis un intercalaire par tableau ; la couleur du bord dit son état." },
+      { target: "classeur-page", title: "La page ouverte", body: "Saisissez au clavier : Entrée passe à la ligne suivante, Ctrl+S enregistre. Les cases à compléter sont marquées." },
+      { target: "classeur-pied", title: "Le verdict", body: "Validez, renvoyez avec un motif ou demandez le tableau au client ; côté client, transmettez-le au cabinet." },
+    ],
+  },
+  stockRegistry: {
+    id: "stock-registry",
+    version: 2,
+    title: "Stock",
+    steps: [
+      { target: "page-identity", title: "Le stock des sociétés", body: "Une boîte par société qui a des lots ; celles qui ont un cours manquant ou un lot non soldé passent devant." },
+      { target: "page-recherche", title: "Retrouver une société", body: "Tapez une raison sociale ou un code ; « Toutes » montre aussi les sociétés sans lot." },
+      { target: "stock-actions", title: "Nouveau lot, cours de change", body: "Choisissez la société du nouveau lot ; les cours de change manquants se saisissent à part." },
+      { target: "stock-register", title: "Ouvrir une société", body: "Un clic ouvre ses fiches de lot." },
     ],
   },
   stockDetail: {
     id: "stock-workspace",
-    version: 1,
-    title: "Gestion de stock",
+    version: 2,
+    title: "Les fiches de lot",
     steps: [
-      {
-        target: "page-workspace",
-        title: "Stock de la société",
-        body: "Consultez les mouvements et les écarts de stock de ce dossier.",
-      },
-      {
-        target: "stock-summary",
-        title: "Lire les écarts",
-        body: "Vérifiez les montants et les écarts calculés pour la société.",
-      },
-      {
-        target: "stock-register",
-        title: "Mouvements",
-        body: "La liste détaille les achats et ventes enregistrés.",
-      },
-      {
-        target: "stock-actions",
-        title: "Poursuivre",
-        body: "Les commandes autorisées permettent d’ajouter ou d’exporter des mouvements.",
-      },
+      { target: "page-identity", title: "Le stock de la société", body: "Une fiche par lot : la facture d'achat, la déclaration douanière et la facture de vente." },
+      { target: "stock-summary", title: "Ce qui est dû", body: "Le reste à payer aux fournisseurs, la marge des lots vendus et les cours de change à saisir." },
+      { target: "stock-register", title: "Deux piles", body: "Les fiches à compléter passent devant, avec ce qui leur manque. Un clic sur ce qui manque ouvre la fiche à cet endroit." },
+      { target: "stock-actions", title: "Ajouter, exporter", body: "Saisissez un lot, créez-en plusieurs depuis des pièces, ou exportez les lots et le récapitulatif." },
+    ],
+  },
+  financeRegistry: {
+    id: "finance-registry",
+    version: 2,
+    title: "États financiers",
+    steps: [
+      { target: "page-identity", title: "Les dossiers à clôturer", body: "Une chemise par société de votre périmètre, rangée par statut." },
+      { target: "page-recherche", title: "Retrouver un dossier", body: "Tapez une raison sociale ou un code ; les choix limitent aux actives, en attente ou inactives." },
+      { target: "page-primary-action", title: "Ouvrir un dossier", body: "Un clic ouvre l'exercice le plus récent de la société et ses étapes de clôture." },
     ],
   },
   financeDossier: {
-    id: "finance-dossier",
-    version: 1,
-    title: "Dossier financier",
+    id: "finance-cloture",
+    version: 2,
+    title: "Clôture de l'exercice",
     steps: [
-      {
-        target: "finance-identity",
-        title: "Dossier financier",
-        body: "Vérifiez la société et l’exercice affichés avant de lire les états.",
-      },
-      {
-        target: {
-          desktop: "finance-navigation-desktop",
-          mobile: "finance-navigation-mobile",
-        },
-        title: "Changer de vue",
-        body: "Choisissez un groupe puis un état, une note ou un contrôle.",
-      },
-      {
-        target: "finance-tools",
-        title: "Outils",
-        body: "Les exports et impressions disponibles se trouvent ici.",
-      },
-      {
-        target: "finance-surface",
-        title: "Lire le document",
-        body: "La zone centrale présente la vue financière sélectionnée.",
-      },
+      { target: "finance-identity", title: "Le dossier et son exercice", body: "La société, l'exercice ouvert et la prochaine étape de la clôture." },
+      { target: "finance-tools", title: "Changer d'exercice, exporter", body: "Passez d'un exercice à l'autre, créez le suivant, exportez le classeur ou préparez la liasse." },
+      { target: "finance-etapes", title: "Cinq étapes", body: "Importer la balance, affecter les comptes, compléter les annexes, contrôler, imprimer. Chaque étape s'ouvre sur place." },
     ],
   },
-  balanceEditor: {
-    id: "balance-editor",
-    version: 1,
-    title: "Éditeur de balance",
-    steps: [
-      {
-        target: "balance-identity",
-        title: "Balance de l’exercice",
-        body: "Vérifiez la société et l’exercice avant de modifier des lignes.",
-      },
-      {
-        target: "balance-indicators",
-        title: "Contrôler la balance",
-        body: "L’écart, le nombre de comptes et les codes AFFECTAT manquants aident à repérer ce qui reste à traiter.",
-      },
-      {
-        target: "balance-grid",
-        title: "Saisir les lignes",
-        body: "Renseignez Compte, Libellé, Débit, Crédit et AFFECTAT. Le Solde est calculé.",
-      },
-      {
-        target: "balance-actions",
-        title: "Ajouter ou importer",
-        body: "Ajoutez une ligne ou importez une balance depuis les commandes disponibles.",
-      },
-      {
-        target: "balance-tools",
-        title: "Enregistrer et exporter",
-        body: "Utilisez les commandes de sauvegarde et les outils d’export lorsque votre travail est prêt.",
-      },
-    ],
-  },
+
+
   affectat: {
     id: "grille-affectat",
-    version: 1,
+    version: 2,
     title: "Grille AFFECTAT",
     steps: [
-      {
-        target: "page-identity",
-        title: "Référentiel global",
-        body: "Cette grille définit les codes et postes utilisés dans les états financiers du cabinet.",
-      },
-      {
-        target: "affectat-search",
-        title: "Trouver un code",
-        body: "Cherchez par code, libellé ou poste. Les filtres limitent ensuite les résultats.",
-      },
-      {
-        target: "affectat-register",
-        title: "Lire le registre",
-        body: "Chaque ligne montre un code, son libellé, son poste et ses comptes globaux rattachés.",
-      },
-      {
-        target: {
-          desktop: "affectat-rows-desktop",
-          mobile: "affectat-rows-mobile",
-        },
-        title: "Modifier un poste",
-        body: "Le poste global se modifie dans la ligne. Un avertissement explique son effet sur les états financiers.",
-      },
-      {
-        target: "affectat-actions",
-        title: "Autres actions",
-        body: "Le menu de ligne permet de renommer ou retirer un code avec les confirmations nécessaires.",
-      },
-      {
-        target: responsivePagination,
-        title: "Parcourir les codes",
-        body: "La pagination montre sept codes par page.",
-      },
+      { target: "page-identity", title: "Référentiel du cabinet", body: "Chaque code de balance renvoie à un poste des états financiers, pour toutes les sociétés." },
+      { target: "page-recherche", title: "Trouver un code", body: "Cherchez par code, libellé ou poste ; les filtres isolent les codes sans poste ou sans compte." },
+      { target: "page-primary-action", title: "Choisir le poste", body: "Le poste se choisit dans la ligne du code. Si des comptes l'utilisent déjà, une carte explique l'effet avant de confirmer." },
     ],
   },
+
   bordereaux: {
     id: "bordereaux",
     version: 1,
@@ -476,78 +325,32 @@ const TOURS = {
   },
   structuration: {
     id: "structuration",
-    version: 1,
-    title: "Structuration",
+    version: 2,
+    title: "Les archives",
     steps: [
-      {
-        target: "page-workspace",
-        title: "Structuration",
-        body: "Organisez et retrouvez les documents du périmètre accessible.",
-      },
-      {
-        target: "structuration-lenses",
-        title: "Changer de vue",
-        body: "Passez de l’organigramme aux documents (arbre et liste réunis), puis à la vue générale.",
-      },
-      {
-        target: "structuration-search",
-        title: "Retrouver un élément",
-        body: "La recherche et les filtres réduisent les résultats.",
-      },
-      {
-        target: "structuration-content",
-        title: "Parcourir le contenu",
-        body: "Ouvrez les dossiers et fichiers depuis la zone de travail.",
-      },
+      { target: "page-identity", title: "Les archives", body: "Les dossiers de la société choisie : un meuble par exercice, un tiroir par dossier." },
+      { target: "structuration-meuble", title: "Les tiroirs", body: "Chaque tiroir montre ses douze mois ; les mois hachurés n’ont encore aucune pièce. Un clic le tire ; on peut aussi y glisser des fichiers sans l’ouvrir." },
+      { target: "page-recherche", title: "Retrouver un document", body: "La recherche porte sur toutes vos sociétés ; un résultat ouvre son tiroir." },
     ],
   },
   messagerie: {
     id: "messagerie",
-    version: 1,
+    version: 3,
     title: "Messagerie",
     steps: [
-      {
-        target: "page-workspace",
-        title: "Messagerie",
-        body: "Échangez avec les personnes et groupes de votre périmètre.",
-      },
-      {
-        target: "messages-list",
-        title: "Choisir une conversation",
-        body: "La liste montre les échanges et les messages non lus.",
-      },
-      {
-        target: "messages-thread",
-        title: "Lire les messages",
-        body: "La conversation sélectionnée apparaît dans cette zone.",
-      },
-      {
-        target: "messages-composer",
-        title: "Rédiger",
-        body: "Écrivez votre message ici. La visite n’envoie rien.",
-      },
+      { target: "page-identity", title: "Messagerie", body: "Un client, puis la personne à qui écrire, puis la conversation." },
+      { target: "page-recherche", title: "Chercher", body: "Retrouvez un client, une personne ou un mot d’un message." },
+      { target: "page-primary-action", title: "Ouvrir un client", body: "La carte se déplie sur place sur son responsable et ses délégués ; un clic sur une personne ouvre la conversation." },
     ],
   },
   conversions: {
     id: "conversions",
-    version: 1,
+    version: 2,
     title: "Conversions",
     steps: [
-      {
-        target: "page-workspace",
-        title: "Conversions",
-        body: "Convertissez les fichiers pris en charge depuis cet outil.",
-      },
-      {
-        target: "conversions-upload",
-        title: "Choisir un fichier",
-        body: "Sélectionnez le fichier à convertir, puis lancez la conversion vous-même.",
-      },
-      {
-        target: "conversions-results",
-        title: "Voir le résultat",
-        body: "Les fichiers produits et les options de téléchargement apparaissent ici.",
-      },
+      { target: "page-identity", title: "L'établi", body: "Un PDF devient un classeur Excel, un classeur devient un PDF. Rien ne quitte votre navigateur." },
+      { target: "conversions-upload", title: "Déposer", body: "Glissez des PDF ou des classeurs, ensemble si vous voulez : chacun devient une fiche." },
+      { target: "conversions-results", title: "Régler et télécharger", body: "Une fiche ouverte montre ses réglages, l'aperçu du résultat à côté de l'original, et le téléchargement." },
     ],
   },
   journal: {
@@ -579,23 +382,23 @@ const TOURS = {
   },
   parametres: {
     id: "parametres",
-    version: 2,
+    version: 3,
     title: "Paramètres",
     steps: [
       {
-        target: "page-workspace",
-        title: "Paramètres",
-        body: "Gérez les réglages du cabinet depuis cette page réservée à l’administration.",
+        target: "page-identity",
+        title: "Le carnet des paramètres",
+        body: "Les réglages du cabinet, réservés à l’administration, tenus comme un carnet : un sujet à la fois.",
       },
       {
         target: "parametres-account",
-        title: "Profil, sécurité et données",
-        body: "Trois onglets : le profil affiché, les identifiants de connexion, puis les données du cabinet.",
+        title: "Votre compte, puis le cabinet",
+        body: "L’index sépare ce qui vous concerne (profil, connexion, double authentification) de ce qui concerne le cabinet (administrateurs, données). La zone sensible est rangée à part, en bas.",
       },
       {
         target: "parametres-content",
-        title: "Un formulaire, une action",
-        body: "Chaque onglet n'a qu'un bouton d'enregistrement. Sauvegarde, import et réinitialisation se trouvent dans l'onglet Données : la visite ne les lance jamais.",
+        title: "Tout se fait sur place",
+        body: "Le sujet choisi s’ouvre ici, avec une seule action par formulaire. Les gestes sensibles demandent votre mot de passe ; la visite n’en lance aucun.",
       },
     ],
   },
@@ -637,21 +440,21 @@ export function getPageTour(
     };
   }
   if (pathname === "/dossiers") return {
-    id: "dossiers", version: 2, title: "Dossiers clients",
+    id: "dossiers", version: 3, title: "Les dossiers",
     steps: [
-      { target: "page-identity", title: "Le registre des dossiers", body: "Une ligne par client : son état, ses collectes ouvertes, son plus grand retard et sa prochaine échéance, le plus urgent en haut." },
-      { target: "dossiers-etats", title: "Filtrer par état", body: "Les onglets sur la tranche du registre : en retard, à traiter, en cours, à jour. L'état découle des collectes et des tâches du dossier." },
-      { target: "dossiers-recherche", title: "Retrouver un client", body: "La recherche porte sur la raison sociale et le code. Un clic sur une ligne ouvre le dossier." },
+      { target: "dossier-liste", title: "Le répertoire", body: "Tous vos clients, rangés par urgence (en retard, à traiter, en cours, à jour) ou de A à Z. Chaque ligne dit ce qui presse ; un clic ouvre le dossier." },
+      { target: "page-recherche", title: "Retrouver un client", body: "La recherche porte sur la raison sociale et le code, sans tenir compte des accents." },
+      { target: "page-identity", title: "Le dossier", body: "Le client choisi s'ouvre ici, avec ses intercalaires : vue d'ensemble, collectes et les autres modules du client." },
     ],
   };
   if (/^\/dossiers\/[^/]+\/collectes\/[^/]+$/.test(pathname)) return TOURS.collecteWorkspace;
   if (/^\/dossiers\/[^/]+\/collectes\/[^/]+$/.test(pathname)) return TOURS.collecteWorkspace;
   if (/^\/dossiers\/[^/]+/.test(pathname)) return {
-    id: "dossier-client", version: 1, title: "Dossier client",
+    id: "dossier-client", version: 2, title: "Dossier client",
     steps: [
-      { target: "dossier-liste", title: "Changer de dossier", body: "La liste des clients reste à portée : passer d'un client à l'autre garde la section ouverte." },
-      { target: "dossier-identite", title: "Le client", body: "Son état, son code, ses identifiants fiscaux et ses coordonnées." },
-      { target: "dossier-sections", title: "Les espaces du dossier", body: "Collectes, banque, états financiers et les autres modules de ce client. Seuls ceux que vos droits ouvrent apparaissent." },
+      { target: "dossier-identite", title: "Le client", body: "Son état, ce qui presse, son code, ses coordonnées et ses identifiants fiscaux." },
+      { target: "dossier-sections", title: "Les intercalaires", body: "Vue d'ensemble, collectes, banque, états financiers et les autres modules de ce client. Seuls ceux que vos droits ouvrent apparaissent." },
+      { target: "dossier-liste", title: "Changer de client", body: "Le répertoire reste à portée : passer d'un client à l'autre garde l'intercalaire ouvert." },
     ],
   };
   if (pathname === "/societes") return TOURS.societes;
@@ -659,27 +462,10 @@ export function getPageTour(
   if (pathname === "/taches") return TOURS.taches;
   if (pathname === "/collectes") return TOURS.collecteList;
   if (/^\/collectes\/[^/]+$/.test(pathname)) return TOURS.collecteWorkspace;
-  if (pathname === "/stock")
-    return registry(
-      "stock-registry",
-      "Gestion de stock",
-      "Choisissez une société pour consulter ses mouvements de stock.",
-      "Ouvrez une société pour accéder à ses achats, ventes et écarts.",
-    );
+  if (pathname === "/stock") return TOURS.stockRegistry;
   if (/^\/stock\/[^/]+$/.test(pathname)) return TOURS.stockDetail;
-  if (pathname === "/etats-financiers")
-    return registry(
-      "finance-registry",
-      "États financiers",
-      "Choisissez une société accessible pour consulter ses états.",
-      "Ouvrez la société pour parcourir ses exercices et documents financiers.",
-    );
-  if (/^\/etats-financiers\/[^/]+$/.test(pathname)) return TOURS.financeDossier;
-  if (
-    /^\/etats-financiers\/[^/]+\/[^/]+$/.test(pathname) &&
-    !pathname.endsWith("/imprimer")
-  )
-    return TOURS.balanceEditor;
+  if (pathname === "/etats-financiers") return TOURS.financeRegistry;
+  if (/^\/etats-financiers\/[^/]+(\/[^/]+)?$/.test(pathname) && !pathname.endsWith("/imprimer")) return TOURS.financeDossier;
   if (pathname === "/grille-affectat") return TOURS.affectat;
   if (pathname === "/bordereaux") return TOURS.bordereaux;
   if (pathname === "/honoraires")

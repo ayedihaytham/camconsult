@@ -18,6 +18,7 @@ const SOCIETES = [
 const TACHES = [{ id: "t1", societeId: "s1", titre: "Préparer la TVA", statut: "a_faire", assigneId: null, majLe: "2026-12-01T00:00:00Z" }] as Tache[];
 
 vi.mock("@/store/data", () => ({ useSocietes: () => SOCIETES, useTaches: () => TACHES }));
+vi.mock("@/components/layout/tapis/CoinTable", () => ({ CoinTable: () => null }));
 vi.mock("@/hooks/usePermissions", () => ({
   usePermissions: () => ({
     isAdmin: false,
@@ -67,51 +68,51 @@ beforeAll(() => {
 });
 afterEach(cleanup);
 
-describe("dossiers clients", () => {
-  it("le portefeuille liste les dossiers du périmètre, le plus urgent d'abord", () => {
+describe("dossiers clients : le répertoire", () => {
+  it("le répertoire liste les dossiers du périmètre, le plus urgent d'abord", () => {
     monter("/dossiers");
-    const lignes = within(screen.getByRole("table")).getAllByRole("row").slice(1);
-    expect(lignes.map((l) => l.textContent)).toEqual([expect.stringContaining("Atlas Conseil"), expect.stringContaining("Delta SARL")]);
+    const index = screen.getByRole("navigation", { name: "Répertoire des clients" });
+    expect(within(index).getAllByRole("link").map((l) => l.textContent)).toEqual([expect.stringContaining("Atlas Conseil"), expect.stringContaining("Delta SARL")]);
     expect(screen.queryByText("Hors périmètre")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Les dossiers" })).toBeTruthy();
   });
 
-  it("la case du client montre sa plaque, ses sections, ses plis, son parapheur et ses fiches", () => {
+  it("le répertoire se range de A à Z et filtre par recherche", () => {
+    monter("/dossiers");
+    const index = screen.getByRole("navigation", { name: "Répertoire des clients" });
+    fireEvent.click(within(index).getByRole("button", { name: "De A à Z" }));
+    expect(within(index).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Les dossiers", "A", "D"]);
+    fireEvent.change(screen.getByLabelText("Chercher un client"), { target: { value: "delta" } });
+    expect(within(index).getAllByRole("link").map((l) => l.textContent)).toEqual([expect.stringContaining("Delta SARL")]);
+  });
+
+  it("le dossier montre son identité, ses intercalaires, ce qui est à faire, ses collectes et ses tâches", () => {
     monter("/dossiers/s1");
     expect(screen.getByRole("heading", { level: 1, name: "Atlas Conseil" })).toBeTruthy();
-    expect(screen.getByText(/En retard/, { selector: ".cc-tampon" }).textContent).toMatch(/jusqu'à \d+ jours/);
+    expect(document.querySelector(".rp-etat")?.textContent).toMatch(/^En retard · \d+ jours/);
     const sections = screen.getByRole("navigation", { name: "Sections du dossier" });
-    expect(within(sections).getByRole("link", { name: /Collectes/ }).getAttribute("href")).toBe("/dossiers/s1/collectes");
-    expect(within(sections).getByRole("link", { name: /Vue d'ensemble/ }).textContent).toContain("2 à traiter");
+    expect(within(sections).getByRole("link", { name: /^Collectes/ }).getAttribute("href")).toBe("/dossiers/s1/collectes");
+    expect(within(sections).getByRole("link", { name: /Vue d'ensemble/ }).getAttribute("aria-label")).toBe("Vue d'ensemble, 2 à traiter");
 
-    const plis = screen.getByRole("region", { name: /Les plis du dossier/ });
-    expect(within(plis).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/dossiers/s1/collectes/c1", "/dossiers/s1/collectes/c2", "/dossiers/s1/collectes"]);
-    expect(within(plis).getAllByRole("progressbar")[0].getAttribute("aria-valuenow")).toBe("50");
-
-    // Le parapheur : le retard d'abord (à relancer), puis la collecte transmise (à examiner).
-    const parapheur = screen.getByRole("region", { name: /Le parapheur du dossier/ });
-    expect(within(parapheur).getAllByRole("link").map((l) => l.getAttribute("aria-label"))).toEqual([
+    const afaire = screen.getByRole("region", { name: /À faire par le cabinet/ });
+    expect(within(afaire).getAllByRole("link").map((l) => l.getAttribute("aria-label"))).toEqual([
       expect.stringMatching(/^Relancer : collecte .*Janvier 2020/),
       expect.stringMatching(/^Examiner : collecte .*Octobre 2026/),
     ]);
-    expect(within(screen.getByRole("region", { name: /Les fiches du dossier/ })).getByText("Préparer la TVA")).toBeTruthy();
+    const plis = screen.getByRole("region", { name: /Collectes ouvertes/ });
+    expect(within(plis).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/dossiers/s1/collectes/c1", "/dossiers/s1/collectes/c2", "/dossiers/s1/collectes"]);
+    expect(within(plis).getAllByRole("progressbar")[0].getAttribute("aria-valuenow")).toBe("50");
+    expect(within(screen.getByRole("region", { name: /Tâches ouvertes/ })).getByText("Préparer la TVA")).toBeTruthy();
+    // Le dossier ouvert est marqué dans le répertoire.
+    const index = screen.getByRole("navigation", { name: "Répertoire des clients" });
+    expect(within(index).getByRole("link", { current: "page" }).textContent).toContain("Atlas Conseil");
   });
 
   it("changer de dossier garde la section ouverte", () => {
     monter("/dossiers/s1/collectes");
-    const liste = screen.getByRole("navigation", { name: "Le casier des dossiers" });
-    fireEvent.click(within(liste).getByRole("link", { name: /Delta SARL/ }));
+    const index = screen.getByRole("navigation", { name: "Répertoire des clients" });
+    fireEvent.click(within(index).getByRole("link", { name: /Delta SARL/ }));
     expect(screen.getByTestId("chemin").textContent).toBe("/dossiers/s2/collectes");
-  });
-
-  it("le registre filtre par onglet d'état et par recherche", () => {
-    monter("/dossiers");
-    expect(screen.getByRole("heading", { level: 1, name: "Le registre des dossiers" })).toBeTruthy();
-    const onglets = screen.getByRole("group", { name: "État des dossiers" });
-    fireEvent.click(within(onglets).getByRole("button", { name: /^En retard/ }));
-    expect(within(screen.getByRole("table")).getAllByRole("row").slice(1).map((l) => l.textContent)).toEqual([expect.stringContaining("Atlas Conseil")]);
-    fireEvent.click(within(onglets).getByRole("button", { name: /^Tous/ }));
-    fireEvent.change(screen.getByLabelText("Chercher un client"), { target: { value: "delta" } });
-    expect(within(screen.getByRole("table")).getAllByRole("row").slice(1).map((l) => l.textContent)).toEqual([expect.stringContaining("Delta SARL")]);
   });
 
   it("la section Collectes pose l'année en douze mois et ouvre la collecte choisie", () => {
@@ -133,7 +134,7 @@ describe("dossiers clients", () => {
     expect(screen.getByRole("alert").textContent).toContain("Dossier introuvable");
   });
 
-  it("aucune violation d'accessibilité : vue d'ensemble, collectes et portefeuille", async () => {
+  it("aucune violation d'accessibilité : vue d'ensemble, collectes et répertoire", async () => {
     monter("/dossiers/s1");
     expect(await violationsAxe()).toEqual([]);
     cleanup();

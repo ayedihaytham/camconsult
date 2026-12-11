@@ -61,10 +61,10 @@ describe("dateCalendrier : ancien comportement démontré fautif", () => {
   });
 });
 
-describe("ImportBiensDialog (vérification statique)", () => {
+describe("import des biens (vérification statique)", () => {
   it("utilise dateCalendrier et ne convertit plus les dates par toISOString()", async () => {
     const { readFileSync } = await import("node:fs");
-    const source = readFileSync(new URL("../pages/etatsFinanciers/ImportBiensDialog.tsx", import.meta.url), "utf-8");
+    const source = readFileSync(new URL("./etatsFinanciers/importBiens.ts", import.meta.url), "utf-8");
     expect(source).toContain("dateCalendrier(");
     expect(source).not.toContain("toISOString");
   });

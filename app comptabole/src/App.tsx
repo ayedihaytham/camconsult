@@ -92,13 +92,11 @@ const SoucheClientPage = lazy(() =>
   import("@/pages/soucheCheques/SoucheClientPage").then((m) => ({ default: m.SoucheClientPage })),
 );
 const ApurementPage = lazy(() => import("@/pages/apurement/ApurementPage").then(m => ({ default: m.ApurementPage })));
-const StockPage = lazy(() =>
-  import("@/pages/stock/StockPage").then((m) => ({ default: m.StockPage })),
+const SocietesStock = lazy(() =>
+  import("@/pages/stock/fiches/SocietesStock").then((m) => ({ default: m.SocietesStock })),
 );
-const StockSocietePage = lazy(() =>
-  import("@/pages/stock/StockSocietePage").then((m) => ({
-    default: m.StockSocietePage,
-  })),
+const LotsPage = lazy(() =>
+  import("@/pages/stock/fiches/LotsPage").then((m) => ({ default: m.LotsPage })),
 );
 const FournisseursPage = lazy(() =>
   import("@/pages/fournisseurs/FournisseursPage").then((m) => ({
@@ -138,9 +136,9 @@ const SoucheChequesSocietePage = lazy(() =>
     default: m.SoucheChequesSocietePage,
   })),
 );
-const EtatsFinanciersPage = lazy(() =>
-  import("@/pages/etatsFinanciers/EtatsFinanciersPage").then((m) => ({
-    default: m.EtatsFinanciersPage,
+const SocietesEtatsPage = lazy(() =>
+  import("@/pages/etatsFinanciers/cloture/SocietesEtats").then((m) => ({
+    default: m.SocietesEtats,
   })),
 );
 const SuiviDeviseSocietesPage = lazy(() =>
@@ -158,29 +156,24 @@ const SuiviDeviseEditorPage = lazy(() =>
     default: m.SuiviDeviseEditorPage,
   })),
 );
-const BalancesListPage = lazy(() =>
-  import("@/pages/etatsFinanciers/BalancesListPage").then((m) => ({
-    default: m.BalancesListPage,
+const ClotureEtatsPage = lazy(() =>
+  import("@/pages/etatsFinanciers/cloture/CloturePage").then((m) => ({
+    default: m.CloturePage,
   })),
 );
-const BalanceEditorPage = lazy(() =>
-  import("@/pages/etatsFinanciers/BalanceEditorPage").then((m) => ({
-    default: m.BalanceEditorPage,
+const GrillePage = lazy(() =>
+  import("@/pages/etatsFinanciers/cloture/GrillePage").then((m) => ({
+    default: m.default,
   })),
 );
-const GrilleAffectatPage = lazy(() =>
-  import("@/pages/etatsFinanciers/GrilleAffectatPage").then((m) => ({
-    default: m.GrilleAffectatPage,
-  })),
-);
-const PrintClasseurPage = lazy(() =>
-  import("@/pages/etatsFinanciers/PrintClasseurPage").then((m) => ({
-    default: m.PrintClasseurPage,
+const LiassePage = lazy(() =>
+  import("@/pages/etatsFinanciers/cloture/LiassePage").then((m) => ({
+    default: m.default,
   })),
 );
 const StructurationPage = lazy(() =>
-  import("@/pages/structuration/StructurationPage").then((m) => ({
-    default: m.StructurationPage,
+  import("@/pages/structuration/meuble/MeublePage").then((m) => ({
+    default: m.MeublePage,
   })),
 );
 const CourrierPage = lazy(() =>
@@ -188,14 +181,14 @@ const CourrierPage = lazy(() =>
     default: m.CourrierPage,
   })),
 );
-const ParametresPage = lazy(() =>
-  import("@/pages/ParametresPage").then((m) => ({ default: m.ParametresPage })),
+const CarnetPage = lazy(() =>
+  import("@/pages/parametres/carnet/CarnetPage").then((m) => ({ default: m.CarnetPage })),
 );
 const SimulationPaiePage = lazy(() =>
   import("@/pages/SimulationPaiePage").then((m) => ({ default: m.SimulationPaiePage })),
 );
-const ConversionsPage = lazy(() =>
-  import("@/pages/ConversionsPage").then((m) => ({ default: m.ConversionsPage })),
+const EtabliPage = lazy(() =>
+  import("@/pages/conversions/etabli/EtabliPage").then((m) => ({ default: m.EtabliPage })),
 );
 const JournalPage = lazy(() =>
   import("@/pages/JournalPage").then((m) => ({ default: m.JournalPage })),
@@ -414,7 +407,7 @@ export default function App() {
                   path="/stock"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <StockPage />
+                      <SocietesStock />
                     </Suspense>
                   }
                 />
@@ -422,7 +415,7 @@ export default function App() {
                   path="/stock/:societeId"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <StockSocietePage />
+                      <LotsPage />
                     </Suspense>
                   }
                 />
@@ -430,7 +423,7 @@ export default function App() {
                   path="/etats-financiers"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <EtatsFinanciersPage />
+                      <SocietesEtatsPage />
                     </Suspense>
                   }
                 />
@@ -438,7 +431,7 @@ export default function App() {
                   path="/etats-financiers/:societeId"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <BalancesListPage />
+                      <ClotureEtatsPage />
                     </Suspense>
                   }
                 />
@@ -446,7 +439,7 @@ export default function App() {
                   path="/etats-financiers/:societeId/imprimer"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <PrintClasseurPage />
+                      <LiassePage />
                     </Suspense>
                   }
                 />
@@ -454,7 +447,7 @@ export default function App() {
                   path="/etats-financiers/:societeId/imprimer/:section"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <PrintClasseurPage />
+                      <LiassePage />
                     </Suspense>
                   }
                 />
@@ -462,7 +455,7 @@ export default function App() {
                   path="/etats-financiers/:societeId/:balanceId"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <BalanceEditorPage />
+                      <ClotureEtatsPage />
                     </Suspense>
                   }
                 />
@@ -499,9 +492,9 @@ export default function App() {
                 <Route path="collectes/:id" element={<VersClasseur />} />
                 <Route path="etat-swift" element={<Suspense fallback={<PageFallback />}><EtatSwiftSocietePage /></Suspense>} />
                 <Route element={<RequireEquipe />}>
-                  <Route path="stock" element={<Suspense fallback={<PageFallback />}><StockSocietePage /></Suspense>} />
-                  <Route path="etats-financiers" element={<Suspense fallback={<PageFallback />}><BalancesListPage /></Suspense>} />
-                  <Route path="etats-financiers/:balanceId" element={<Suspense fallback={<PageFallback />}><BalanceEditorPage /></Suspense>} />
+                  <Route path="stock" element={<Suspense fallback={<PageFallback />}><LotsPage integre /></Suspense>} />
+                  <Route path="etats-financiers" element={<Suspense fallback={<PageFallback />}><ClotureEtatsPage integre /></Suspense>} />
+                  <Route path="etats-financiers/:balanceId" element={<Suspense fallback={<PageFallback />}><ClotureEtatsPage integre /></Suspense>} />
                   <Route path="suivi-devise" element={<Suspense fallback={<PageFallback />}><SuiviDeviseListPage /></Suspense>} />
                   <Route path="suivi-devise/:suiviId" element={<Suspense fallback={<PageFallback />}><SuiviDeviseEditorPage /></Suspense>} />
                   <Route path="apurement" element={<Suspense fallback={<PageFallback />}><ApurementPage /></Suspense>} />
@@ -553,7 +546,7 @@ export default function App() {
                 path="/conversions"
                 element={
                   <Suspense fallback={<PageFallback />}>
-                    <ConversionsPage />
+                    <EtabliPage />
                   </Suspense>
                 }
               />
@@ -680,7 +673,7 @@ export default function App() {
                   path="/parametres"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <ParametresPage />
+                      <CarnetPage />
                     </Suspense>
                   }
                 />
@@ -696,7 +689,7 @@ export default function App() {
                   path="/grille-affectat"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <GrilleAffectatPage />
+                      <GrillePage />
                     </Suspense>
                   }
                 />

@@ -67,7 +67,8 @@ interface BalancesState {
   postesParExercice: PostesExercice[];
   loadingPostes: boolean;
   postesError: string | null;
-  fetchPostes: (societeId: string) => Promise<void>;
+  /** `silencieux` : garde les postes affichés pendant le rechargement (après une affectation, un import). */
+  fetchPostes: (societeId: string, options?: { silencieux?: boolean }) => Promise<void>;
   clearPostes: () => void;
 
   fetchList: (societeId: string) => Promise<void>;
@@ -170,8 +171,8 @@ export const useBalances = create<BalancesState>((set, get) => ({
   loadingPostes: false,
   postesError: null,
 
-  fetchPostes: async (societeId) => {
-    set({ loadingPostes: true, postesError: null, postesParExercice: [] });
+  fetchPostes: async (societeId, options) => {
+    if (!options?.silencieux) set({ loadingPostes: true, postesError: null, postesParExercice: [] });
     try {
       const postesParExercice = await api.get<PostesExercice[]>(
         `/balances/postes?societeId=${societeId}`,

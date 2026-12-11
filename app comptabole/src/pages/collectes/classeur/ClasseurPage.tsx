@@ -201,7 +201,7 @@ function Classeur({ c }: { c: CollecteFull }) {
       )}
 
       <div className="cl-classeur">
-        <nav className="cl-intercalaires" aria-label="Pages du classeur">
+        <nav className="cl-intercalaires" data-tour="classeur-intercalaires" aria-label="Pages du classeur">
           <button type="button" className="is-garde" aria-current={page === GARDE ? "page" : undefined} onClick={() => void aller(GARDE)}>
             <b>Page de garde</b>
             <small>{client ? "Le mot du cabinet, vos pièces" : "Récap, consigne, pièces"}</small>
@@ -225,7 +225,7 @@ function Classeur({ c }: { c: CollecteFull }) {
           })}
         </nav>
 
-        <section className="cl-page" key={page} aria-label={def?.label ?? "Page de garde"}>
+        <section className="cl-page" data-tour="classeur-page" key={page} aria-label={def?.label ?? "Page de garde"}>
           {def && etat ? (
             <>
               <header className="cl-page__tete">
@@ -262,7 +262,7 @@ function Classeur({ c }: { c: CollecteFull }) {
               ) : (
                 <GrilleClasseur ref={grille} c={c} def={def} editable={modifiable(page)} client={client} onModifie={setModifie} />
               )}
-              <footer className="cl-page__pied">
+              <footer className="cl-page__pied" data-tour="classeur-pied">
                 {client ? (
                   <Transmettre c={c} onglet={page} actif={modifiable(page)} grille={grille} />
                 ) : (

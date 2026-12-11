@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
+  Building2,
   Check,
   CheckCheck,
   Download,
@@ -17,6 +18,7 @@ import {
   SmilePlus,
   Trash2,
   Users,
+  UsersRound,
   X,
 } from "lucide-react";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
@@ -26,26 +28,28 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { RACINE_SOCIETE_DESCRIPTION } from "@/lib/classement";
 import { contenuNoeud, contenuPieceJointe, noeudADuContenu } from "@/lib/contenus";
 import { downloadDataUrl, fileExtension, formatFileSize, readFileAsDataUrl } from "@/lib/file";
-import { estDeMoi, jourDuFil, trierCourrier, type LettreCourrier } from "@/lib/messagerie/courrier";
+import { estDeMoi, jourDuFil } from "@/lib/messagerie/courrier";
+import { rangerClients, rangerEquipe, rangerGroupes, type CarteClient, type Correspondant } from "@/lib/messagerie/correspondants";
+import { TEINTE_TYPE } from "@/lib/societes/cartesVisite";
 import { cn, formatRelative, formatTime, initials, toTitleCase } from "@/lib/utils";
 import { useAuth } from "@/store/auth";
 import { useConversations, useData, useEmployes, useNoeuds, useSocietes } from "@/store/data";
-import type { Conversation, Employe, Message, Noeud } from "@/types";
+import type { Conversation, Message, Noeud } from "@/types";
 import "./courrier.css";
 
 const pluriel = (n: number, mot: string, pl = `${mot}s`) => `${n} ${n > 1 ? pl : mot}`;
 const MAX_OCTETS = 8 * 1024 * 1024;
 const REACTIONS = ["👍", "✅", "🙏"];
-const sansAccent = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 /** Teinte de repère : client, équipe ou groupe (catégories, jamais un état). */
 const TEINTE = { client: "var(--cs-kraft)", equipe: "hsl(var(--chart-4))", groupe: "hsl(var(--chart-2))" };
 type Genre = keyof typeof TEINTE;
+type Cote = "clients" | "cabinet";
 
 type PieceJointe = NonNullable<Message["pieceJointe"]>;
 
 /**
- * Messagerie : « le courrier » (docs/cartes-table.md). Chaque conversation est une carte posée sur la table ; celles où le dernier mot
- * est à l'autre passent devant. La carte s'ouvre en grand sur le fil ; une pièce jointe s'y agrafe et se classe dans le dossier du client.
+ * Messagerie : « les correspondants » (docs/messagerie-correspondants.md). Une carte par client ; elle se déplie sur place sur son
+ * responsable et ses délégués, puis la conversation s'ouvre en grand ; une pièce jointe s'y agrafe et se classe dans le dossier du client.
  * Les données restent celles de src/store/data.ts (conversations, non-lus, présence, statut lu).
  */
 export function CourrierPage() {
@@ -66,8 +70,10 @@ export function CourrierPage() {
   const [recherche, setRecherche] = useState("");
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [brouillon, setBrouillon] = useState("");
-  const [nouvelle, setNouvelle] = useState(false);
+  const [nouveauGroupe, setNouveauGroupe] = useState(false);
+  const [deplie, setDepliee] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
+  const cote: Cote = params.get("cote") === "cabinet" ? "cabinet" : "clients";
 
   // Lien venu d'ailleurs (tableau de bord…) : ouvre la conversation demandée, avec un message déjà préparé, une seule fois.
   useEffect(() => {
@@ -75,7 +81,7 @@ export function CourrierPage() {
     if (!cible || !conversations.some((c) => c.id === cible)) return;
     setOuverte(cible);
     setBrouillon(params.get("brouillon") ?? "");
-    setParams({}, { replace: true });
+    setParams(params.get("cote") === "cabinet" ? { cote: "cabinet" } : {}, { replace: true });
   }, [params, conversations, setParams]);
 
   const empById = (id: string | null) => (id ? (employes.find((e) => e.id === id) ?? null) : null);
@@ -107,13 +113,35 @@ export function CourrierPage() {
     return e ? `${e.prenom} ${e.nom}` : "—";
   };
 
-  const q = sansAccent(recherche.trim());
-  const trouvees = conversations.filter(
-    (c) => !q || sansAccent([nomDe(c), quiDe(c), c.dernierMessage, societeDe(c)?.raisonSociale ?? ""].join(" ")).includes(q),
+  const clients = useMemo(
+    () =>
+      isAdmin
+        ? rangerClients({
+            societes,
+            employes,
+            conversations,
+            messages,
+            recherche,
+          })
+        : [],
+    [isAdmin, societes, employes, conversations, messages, recherche],
   );
-  const { aRepondre, repondu, vierges } = trierCourrier(trouvees, messages, moi);
+  const equipe = isAdmin ? rangerEquipe({ employes, conversations, messages, recherche }) : [];
+  const groupes = rangerGroupes(conversations, messages, recherche);
   const nonLus = conversations.reduce((n, c) => n + (c.nonLus ?? 0), 0);
   const choisie = conversations.find((c) => c.id === ouverte) ?? null;
+  const avecCabinet = isAdmin ? null : (conversations.find((c) => c.type === "direct" && c.employeId === employeId) ?? null);
+  const basculer = (id: string) => setDepliee((d) => (d === id ? null : id));
+  const choisirCote = (c: Cote) => {
+    setDepliee(null);
+    setParams(c === "cabinet" ? { cote: "cabinet" } : {}, { replace: true });
+  };
+  const nonLusEquipe = equipe.reduce((n, p) => n + p.conversation.nonLus, 0);
+  const nonLusGroupesTous = groupes.reduce((n, g) => n + g.conversation.nonLus, 0);
+  const cotes: { id: Cote; libelle: string; aide: string; nonLus: number; teinte: string }[] = [
+    { id: "clients", libelle: "Vos clients", aide: pluriel(clients.length, "société"), nonLus: clients.reduce((n, c) => n + c.nonLus, 0), teinte: TEINTE.client },
+    { id: "cabinet", libelle: "Le cabinet", aide: "L'équipe et les groupes", nonLus: nonLusEquipe + nonLusGroupesTous, teinte: TEINTE.equipe },
+  ];
 
   if (!(isAdmin || can("messagerie")))
     return (
@@ -122,7 +150,7 @@ export function CourrierPage() {
           <CoinTable />
           <header className="tt-tete">
             <div className="tt-tete__texte">
-              <h1>Le courrier</h1>
+              <h1>Messagerie</h1>
               <p>Votre compte n'a pas accès à la messagerie. Demandez ce droit au responsable du cabinet.</p>
             </div>
           </header>
@@ -130,43 +158,180 @@ export function CourrierPage() {
       </div>
     );
 
-  const carte = (l: LettreCourrier, k: number) => {
-    const c = l.conversation;
-    const m = l.dernier!;
-    const soc = societeDe(c);
-    const deMoi = estDeMoi(m, moi, isAdmin, monAdminId);
+  const apercu = (m: Message | null, deQui: string | null) =>
+    m ? `${estDeMoi(m, moi, isAdmin, monAdminId) ? "Vous : " : deQui ? `${deQui.split(" ")[0]} : ` : ""}${m.contenu || m.pieceJointe?.libelle || ""}` : null;
+  const quand = (m: Message) => (jourDuFil(m.envoyeLe) === "Aujourd'hui" ? formatTime(m.envoyeLe) : `${jourDuFil(m.envoyeLe)}, ${formatTime(m.envoyeLe)}`);
+  const ligne = (p: Correspondant): LignePersonne => ({
+    id: p.conversation.id,
+    nom: `${p.employe.prenom} ${p.employe.nom}`,
+    qui: `${p.role}, ${p.conversation.enLigne ? "en ligne" : p.employe.derniereConnexion ? `vu ${formatRelative(p.employe.derniereConnexion)}` : "jamais connecté"}`,
+    conversation: p.conversation,
+    enLigne: p.conversation.enLigne,
+    apercu: apercu(p.dernier, p.dernier?.auteurId === p.employe.id ? `${p.employe.prenom}` : null),
+    quand: p.dernier ? quand(p.dernier) : null,
+  });
+
+  const carteClient = (c: CarteClient, k: number) => {
+    const id = c.societe.id;
+    const depliee = deplie === id;
+    const responsable = c.personnes.find((p) => p.role === "Responsable");
+    const delegues = c.personnes.filter((p) => p.role === "Délégué").length;
+    const texte = apercu(c.dernier, c.dernierDe ? c.dernierDe.employe.prenom : null);
     return (
-      <li key={c.id} style={{ "--k": k, "--ct-teinte": TEINTE[genre(c)] } as CSSProperties}>
-        <button type="button" className={cn("sc-lettre", c.nonLus > 0 && "is-nouveau")} onClick={() => setOuverte(c.id)}>
-          <span className="sc-lettre__tete">
-            <Visage c={c} nom={nomDe(c)} enLigne={enLigne(c)} />
-            <span className="sc-lettre__qui">
-              <b>{nomDe(c)}</b>
-              <small>{c.type === "groupe" ? "Groupe" : soc ? soc.code || soc.raisonSociale : isAdmin ? "Équipe" : "Cabinet"}</small>
+      <Fragment key={id}>
+        <li
+          style={
+            {
+              "--k": k,
+              "--ct-teinte": TEINTE_TYPE[c.societe.theme],
+            } as CSSProperties
+          }
+        >
+          <button
+            type="button"
+            className={cn("sc-client", depliee && "is-depliee", c.nonLus > 0 && "is-nouveau")}
+            aria-expanded={depliee}
+            aria-controls={depliee ? `sc-depli-${id}` : undefined}
+            onClick={() => basculer(id)}
+          >
+            <span className="sc-client__haut">
+              <b className="sc-client__code">{c.societe.code || "···"}</b>
+              {c.nonLus > 0 && (
+                <span className="sc-compte" aria-label={pluriel(c.nonLus, "message non lu", "messages non lus")}>
+                  {c.nonLus}
+                </span>
+              )}
             </span>
-            {c.nonLus > 0 && (
-              <span className="sc-compte" aria-label={pluriel(c.nonLus, "message non lu", "messages non lus")}>
-                {c.nonLus}
-              </span>
-            )}
-          </span>
-          <span className="sc-lettre__texte">
-            {deMoi ? "Vous : " : c.type === "groupe" ? `${auteurDe(m).split(" ")[0]} : ` : ""}
-            {m.contenu || m.pieceJointe?.libelle}
-          </span>
-          <span className="sc-lettre__pied">
-            {m.pieceJointe && (
-              <span className="sc-trombone">
-                <Paperclip aria-hidden="true" />1 pièce
-              </span>
-            )}
-            <span>{jourDuFil(m.envoyeLe) === "Aujourd'hui" ? formatTime(m.envoyeLe) : `${jourDuFil(m.envoyeLe)}, ${formatTime(m.envoyeLe)}`}</span>
-            {deMoi && <span>{m.statut === "lu" ? "Lu" : "Pas encore lu"}</span>}
-          </span>
-        </button>
-      </li>
+            <span className="sc-client__nom">{c.societe.raisonSociale}</span>
+            <span className="sc-client__qui">
+              {c.enLigne && <i className="sc-present is-ligne" aria-hidden="true" />}
+              {responsable
+                ? `${responsable.employe.prenom} ${responsable.employe.nom}${delegues ? `, et ${pluriel(delegues, "délégué")}` : ""}`
+                : c.personnes.length
+                  ? pluriel(c.personnes.length, "délégué")
+                  : "Aucun compte client"}
+            </span>
+            <span className={cn("sc-client__dernier", !texte && "is-vide")}>{texte ?? "Aucun échange pour l'instant"}</span>
+            {c.dernier && <span className="sc-client__quand">{quand(c.dernier)}</span>}
+          </button>
+        </li>
+        {depliee && (
+          <Depli
+            id={`sc-depli-${id}`}
+            titre={c.societe.raisonSociale}
+            aide="À qui écrire ?"
+            teinte={TEINTE_TYPE[c.societe.theme]}
+            lien={{
+              vers: `/dossiers/${id}`,
+              libelle: `Dossier ${c.societe.code || c.societe.raisonSociale}`,
+            }}
+            personnes={c.personnes.map(ligne)}
+            vide={
+              <>
+                Cette société n'a pas encore de compte client. Créez celui du responsable depuis sa carte, dans{" "}
+                <Link to="/societes" className="tt-lien">
+                  Sociétés
+                </Link>
+                .
+              </>
+            }
+            onEcrire={setOuverte}
+            onFermer={() => setDepliee(null)}
+          />
+        )}
+      </Fragment>
     );
   };
+
+  const carteRegroupee = ({
+    id,
+    titre,
+    sous,
+    texte,
+    nonLu,
+    icone: Icone,
+    teinte,
+    k,
+    onClick,
+  }: {
+    id: string;
+    titre: string;
+    sous: string;
+    texte: string | null;
+    nonLu: number;
+    icone: typeof Users;
+    teinte: string;
+    k: number;
+    onClick?: () => void;
+  }) => (
+    <li key={id} style={{ "--k": k, "--ct-teinte": teinte } as CSSProperties}>
+      <button
+        type="button"
+        className={cn("sc-client is-cabinet", deplie === id && "is-depliee", nonLu > 0 && "is-nouveau")}
+        aria-expanded={onClick ? undefined : deplie === id}
+        aria-controls={!onClick && deplie === id ? `sc-depli-${id}` : undefined}
+        onClick={onClick ?? (() => basculer(id))}
+      >
+        <span className="sc-client__haut">
+          <Icone className="sc-client__icone" aria-hidden="true" />
+          {nonLu > 0 && (
+            <span className="sc-compte" aria-label={pluriel(nonLu, "message non lu", "messages non lus")}>
+              {nonLu}
+            </span>
+          )}
+        </span>
+        <span className="sc-client__nom">{titre}</span>
+        <span className="sc-client__qui">{sous}</span>
+        <span className={cn("sc-client__dernier", !texte && "is-vide")}>{texte ?? "Aucun échange pour l'instant"}</span>
+      </button>
+    </li>
+  );
+
+  const depliGroupes = deplie === "groupes" && (
+    <Depli
+      key="depli-groupes"
+      id="sc-depli-groupes"
+      titre="Les groupes"
+      aide={isAdmin ? "Choisissez un groupe, ou créez-en un." : "Choisissez un groupe."}
+      teinte={TEINTE.groupe}
+      personnes={groupes.map((g) => ({
+        id: g.conversation.id,
+        nom: toTitleCase(g.conversation.titre ?? "Groupe"),
+        qui: pluriel(g.conversation.membreIds?.length ?? 0, "membre"),
+        conversation: g.conversation,
+        enLigne: false,
+        apercu: apercu(g.dernier, g.dernier ? auteurDe(g.dernier) : null),
+        quand: g.dernier ? quand(g.dernier) : null,
+      }))}
+      vide="Aucun groupe pour l'instant."
+      enPlus={
+        isAdmin ? (
+          <button type="button" className="tt-b is-petit" onClick={() => setNouveauGroupe(true)}>
+            <Plus aria-hidden="true" />
+            Créer un groupe
+          </button>
+        ) : null
+      }
+      onEcrire={setOuverte}
+      onFermer={() => setDepliee(null)}
+    />
+  );
+  const nonLusGroupes = groupes.reduce((n, g) => n + g.conversation.nonLus, 0);
+  const dernierGroupe = groupes.find((g) => g.dernier);
+  const carteGroupes = (k: number) =>
+    carteRegroupee({
+      id: "groupes",
+      titre: "Les groupes",
+      sous: groupes.length ? pluriel(groupes.length, "groupe") : "Aucun groupe",
+      texte: dernierGroupe
+        ? `${toTitleCase(dernierGroupe.conversation.titre ?? "Groupe")} : ${dernierGroupe.dernier!.contenu || dernierGroupe.dernier!.pieceJointe?.libelle || ""}`
+        : null,
+      nonLu: nonLusGroupes,
+      icone: Users,
+      teinte: TEINTE.groupe,
+      k,
+    });
+  const rien = recherche.trim() && clients.length + equipe.length + groupes.length === 0;
 
   return (
     <div className="tt sc">
@@ -174,42 +339,122 @@ export function CourrierPage() {
         <CoinTable />
         <header className="tt-tete sc-tete" data-tour="page-identity">
           <div className="tt-tete__texte">
-            <h1>Le courrier</h1>
+            <h1>Messagerie</h1>
             <p>
-              {nonLus
-                ? `${pluriel(nonLus, "message non lu", "messages non lus")}, ${pluriel(aRepondre.length, "conversation attend", "conversations attendent")} votre réponse.`
-                : aRepondre.length
-                  ? `Tout est lu ; ${pluriel(aRepondre.length, "conversation attend", "conversations attendent")} encore une réponse.`
-                  : "Tout est lu, personne n'attend de réponse."}
+              {isAdmin ? "Choisissez un client, puis la personne à qui écrire." : "Écrivez au cabinet, ou à un groupe dont vous faites partie."}
+              {nonLus > 0 && <b className="sc-tete__nonlus"> {pluriel(nonLus, "message non lu", "messages non lus")}.</b>}
             </p>
           </div>
-          <label className="tt-recherche sc-recherche">
+          <label className="tt-recherche sc-recherche" data-tour="page-recherche">
             <Search aria-hidden="true" />
-            <span className="sr-only">Chercher dans le courrier</span>
-            <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher une personne, un mot" />
+            <span className="sr-only">Chercher dans la messagerie</span>
+            <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher un client, une personne, un mot" />
           </label>
         </header>
 
-        {aRepondre.length > 0 && (
-          <RangTable id="sc-repondre" titre="À répondre" aide="Le dernier mot est à l'autre.">
-            <ul className="sc-lettres">{aRepondre.map(carte)}</ul>
+        {isAdmin ? (
+          <>
+            <div className="sc-onglets" role="tablist" aria-label="Vos clients ou le cabinet">
+              {cotes.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  role="tab"
+                  id={`sc-onglet-${o.id}`}
+                  aria-selected={cote === o.id}
+                  aria-controls="sc-rangement"
+                  tabIndex={cote === o.id ? 0 : -1}
+                  className="sc-onglet"
+                  style={{ "--ct-teinte": o.teinte } as CSSProperties}
+                  onClick={() => choisirCote(o.id)}
+                  onKeyDown={(e) => {
+                    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+                    e.preventDefault();
+                    const autre = cotes.find((x) => x.id !== o.id)!;
+                    choisirCote(autre.id);
+                    document.getElementById(`sc-onglet-${autre.id}`)?.focus();
+                  }}
+                >
+                  <b>{o.libelle}</b>
+                  <small>{o.aide}</small>
+                  {o.nonLus > 0 && (
+                    <span className="sc-compte" aria-label={pluriel(o.nonLus, "message non lu", "messages non lus")}>
+                      {o.nonLus}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+            <div className="sc-rangement" role="tabpanel" id="sc-rangement" aria-labelledby={`sc-onglet-${cote}`}>
+              {cote === "clients" ? (
+                clients.length > 0 ? (
+                  <ul className="sc-clients" data-tour="page-primary-action">
+                    {clients.map(carteClient)}
+                  </ul>
+                ) : (
+                  <Ailleurs recherche={recherche} trouves={equipe.length + groupes.length} libelle="Le cabinet" onVoir={() => choisirCote("cabinet")} vide="Aucun client pour l'instant." />
+                )
+              ) : equipe.length > 0 || groupes.length > 0 || !recherche.trim() ? (
+                <ul className="sc-clients">
+                  {(equipe.length > 0 || !recherche.trim()) &&
+                    carteRegroupee({
+                      id: "equipe",
+                      titre: "L'équipe du cabinet",
+                      sous: pluriel(equipe.length, "personne"),
+                      texte: (() => {
+                        const d = [...equipe].filter((p) => p.dernier).sort((a, b) => b.dernier!.envoyeLe.localeCompare(a.dernier!.envoyeLe))[0];
+                        return d ? apercu(d.dernier, d.dernier!.auteurId === d.employe.id ? d.employe.prenom : null) : null;
+                      })(),
+                      nonLu: nonLusEquipe,
+                      icone: UsersRound,
+                      teinte: TEINTE.equipe,
+                      k: 0,
+                    })}
+                  {deplie === "equipe" && (
+                    <Depli
+                      key="depli-equipe"
+                      id="sc-depli-equipe"
+                      titre="L'équipe du cabinet"
+                      aide="À qui écrire ?"
+                      teinte={TEINTE.equipe}
+                      personnes={equipe.map(ligne)}
+                      vide="Personne dans l'équipe pour l'instant."
+                      onEcrire={setOuverte}
+                      onFermer={() => setDepliee(null)}
+                    />
+                  )}
+                  {(groupes.length > 0 || !recherche.trim()) && carteGroupes(1)}
+                  {depliGroupes}
+                </ul>
+              ) : (
+                <Ailleurs recherche={recherche} trouves={clients.length} libelle="Vos clients" onVoir={() => choisirCote("clients")} vide="" />
+              )}
+            </div>
+          </>
+        ) : (
+          <RangTable id="sc-cabinet" titre="Vos conversations">
+            <ul className="sc-clients" data-tour="page-primary-action">
+              {avecCabinet &&
+                carteRegroupee({
+                  id: "cabinet",
+                  titre: cabinetNom,
+                  sous: `Le cabinet, ${cabinetEnLigne ? "en ligne" : `vu ${formatRelative(cabinetVu)}`}`,
+                  texte: apercu(
+                    messages.filter((m) => m.conversationId === avecCabinet.id).sort((a, b) => b.envoyeLe.localeCompare(a.envoyeLe))[0] ?? null,
+                    "Cabinet",
+                  ),
+                  nonLu: avecCabinet.nonLus,
+                  icone: Building2,
+                  teinte: TEINTE.client,
+                  k: 0,
+                  onClick: () => setOuverte(avecCabinet.id),
+                })}
+              {(groupes.length > 0 || !recherche.trim()) && carteGroupes(1)}
+              {depliGroupes}
+            </ul>
           </RangTable>
         )}
-        <RangTable id="sc-repondu" titre="Vous avez répondu" aide={pluriel(repondu.length, "conversation")}>
-          <ul className="sc-lettres" data-tour="page-primary-action">
-            {!recherche && (isAdmin || vierges.length > 0) && (
-              <li>
-                <button type="button" className="sc-lettre is-vierge" onClick={() => setNouvelle(true)}>
-                  <Plus aria-hidden="true" />
-                  <b>Nouvelle conversation</b>
-                  <small>{isAdmin ? "À une personne de l'équipe, à un client, ou à un groupe" : "Écrire au cabinet"}</small>
-                </button>
-              </li>
-            )}
-            {repondu.map(carte)}
-          </ul>
-          {recherche && aRepondre.length + repondu.length === 0 && <p className="sc-vide">Aucune conversation ne répond à « {recherche} ».</p>}
-        </RangTable>
+        {!isAdmin && rien && <p className="sc-vide">Aucun client, aucune personne ni aucun message ne répond à « {recherche.trim()} ».</p>}
       </div>
 
       <GrandeCarte
@@ -239,22 +484,136 @@ export function CourrierPage() {
           />
         )}
       </GrandeCarte>
-      <GrandeCarte ouverte={nouvelle} onFermer={() => setNouvelle(false)} titre="Nouvelle conversation">
-        {nouvelle && (
-          <NouvelleConversation
-            vierges={vierges}
-            admin={isAdmin}
-            employes={employes}
-            nomDe={nomDe}
-            quiDe={quiDe}
-            onChoisir={(id) => {
-              setNouvelle(false);
-              setOuverte(id);
-            }}
-          />
+      <GrandeCarte ouverte={nouveauGroupe} onFermer={() => setNouveauGroupe(false)} titre="Nouveau groupe">
+        {nouveauGroupe && (
+          <>
+            <header className="ct-grande__tete">
+              <b className="sc-nouvelle__titre">Un nouveau groupe</b>
+              <ReposerCarte libelle="Fermer" />
+            </header>
+            <FormGroupe
+              onFini={(id) => {
+                setNouveauGroupe(false);
+                if (id) setOuverte(id);
+              }}
+            />
+          </>
         )}
       </GrandeCarte>
     </div>
+  );
+}
+
+/** Rien de ce côté-ci pour la recherche : on dit combien il y en a de l'autre côté, et on y mène. */
+function Ailleurs({ recherche, trouves, libelle, onVoir, vide }: { recherche: string; trouves: number; libelle: string; onVoir: () => void; vide: string }) {
+  if (!recherche.trim()) return vide ? <p className="sc-vide">{vide}</p> : null;
+  return (
+    <p className="sc-vide">
+      Rien ici pour « {recherche.trim()} ».{" "}
+      {trouves > 0 && (
+        <button type="button" className="tt-lien" onClick={onVoir}>
+          {pluriel(trouves, "résultat")} dans « {libelle} »
+        </button>
+      )}
+    </p>
+  );
+}
+
+interface LignePersonne {
+  id: string;
+  nom: string;
+  qui: string;
+  conversation: Conversation;
+  enLigne: boolean;
+  apercu: string | null;
+  quand: string | null;
+}
+
+/** Une carte dépliée sur place, sous sa rangée : les personnes à qui écrire ; un clic ouvre la conversation. */
+function Depli({
+  id,
+  titre,
+  aide,
+  teinte,
+  lien,
+  personnes,
+  vide,
+  enPlus,
+  onEcrire,
+  onFermer,
+}: {
+  id: string;
+  titre: string;
+  aide: string;
+  teinte: string;
+  lien?: { vers: string; libelle: string };
+  personnes: LignePersonne[];
+  vide: ReactNode;
+  enPlus?: ReactNode;
+  onEcrire: (conversationId: string) => void;
+  onFermer: () => void;
+}) {
+  const premier = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    premier.current?.focus({ preventScroll: true });
+    premier.current?.closest("li")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, []);
+  return (
+    <li id={id} className="sc-depli" style={{ "--ct-teinte": teinte } as CSSProperties}>
+      <section aria-label={`${titre} : ${aide}`} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onFermer())}>
+        <header className="sc-depli__tete">
+          <div>
+            <h3>{titre}</h3>
+            <p>{aide}</p>
+          </div>
+          {lien && (
+            <Link className="sc-etiquette" to={lien.vers}>
+              <FolderOpen aria-hidden="true" />
+              {lien.libelle}
+            </Link>
+          )}
+          {enPlus}
+          <button type="button" className="ct-fermer" aria-label={`Refermer ${titre}`} onClick={onFermer}>
+            <X aria-hidden="true" />
+          </button>
+        </header>
+        {personnes.length === 0 ? (
+          <p className="sc-depli__vide">{vide}</p>
+        ) : (
+          <ul className="sc-depli__liste">
+            {personnes.map((p, i) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  ref={i === 0 ? premier : undefined}
+                  className={cn("sc-personne", p.conversation.nonLus > 0 && "is-nouveau")}
+                  onClick={() => onEcrire(p.id)}
+                >
+                  <Visage c={p.conversation} nom={p.nom} enLigne={p.enLigne} />
+                  <span className="sc-personne__qui">
+                    <b>{p.nom}</b>
+                    <small>{p.qui}</small>
+                  </span>
+                  <span className="sc-personne__dernier">
+                    {p.apercu ?? <em>Aucun message : écrivez le premier.</em>}
+                    {p.quand && <small>{p.quand}</small>}
+                  </span>
+                  {p.conversation.nonLus > 0 && (
+                    <span className="sc-compte" aria-label={pluriel(p.conversation.nonLus, "message non lu", "messages non lus")}>
+                      {p.conversation.nonLus}
+                    </span>
+                  )}
+                  <span className="sc-personne__ecrire" aria-hidden="true">
+                    <Send />
+                    Écrire
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </li>
   );
 }
 
@@ -673,74 +1032,5 @@ function FormGroupe({ groupe, onFini }: { groupe?: Conversation; onFini: (id?: s
         </button>
       </div>
     </form>
-  );
-}
-
-/** Choisir à qui écrire : une personne sans conversation encore, ou un nouveau groupe (administrateur). */
-function NouvelleConversation({
-  vierges,
-  admin,
-  employes,
-  nomDe,
-  quiDe,
-  onChoisir,
-}: {
-  vierges: Conversation[];
-  admin: boolean;
-  employes: Employe[];
-  nomDe: (c: Conversation) => string;
-  quiDe: (c: Conversation) => string;
-  onChoisir: (id: string) => void;
-}) {
-  const [groupe, setGroupe] = useState(false);
-  const [q, setQ] = useState("");
-  const actifs = new Set(employes.filter((e) => e.statut !== "inactif").map((e) => e.id));
-  const liste = vierges
-    .filter((c) => c.type !== "groupe" && (!admin || (c.employeId && actifs.has(c.employeId))))
-    .filter((c) => !q || sansAccent(`${nomDe(c)} ${quiDe(c)}`).includes(sansAccent(q)))
-    .sort((a, b) => nomDe(a).localeCompare(nomDe(b), "fr"));
-  return (
-    <>
-      <header className="ct-grande__tete">
-        <b className="sc-nouvelle__titre">{groupe ? "Un nouveau groupe" : "À qui écrire ?"}</b>
-        <ReposerCarte libelle="Fermer" />
-      </header>
-      {groupe ? (
-        <FormGroupe onFini={(id) => (id ? onChoisir(id) : setGroupe(false))} />
-      ) : (
-        <div className="ct-face sc-nouvelle">
-          {admin && (
-            <button type="button" className="tt-b is-petit sc-nouvelle__groupe" onClick={() => setGroupe(true)}>
-              <Users aria-hidden="true" />
-              Créer un groupe
-            </button>
-          )}
-          {liste.length > 0 ? (
-            <>
-              <label className="sc-chercher">
-                <Search aria-hidden="true" />
-                <span className="sr-only">Chercher une personne</span>
-                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher une personne" />
-              </label>
-              <ul className="sc-personnes">
-                {liste.map((c) => (
-                  <li key={c.id}>
-                    <button type="button" onClick={() => onChoisir(c.id)}>
-                      <span className="ct-ini">{initials(nomDe(c))}</span>
-                      <span>
-                        <b>{nomDe(c)}</b>
-                        <small>{quiDe(c)}</small>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p className="sc-doux">Vous avez déjà une conversation avec chacun : retrouvez-la sur la table.</p>
-          )}
-        </div>
-      )}
-    </>
   );
 }

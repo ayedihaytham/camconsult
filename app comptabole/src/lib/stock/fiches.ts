@@ -1,0 +1,180 @@
+import { completerCours, type CoursAuto } from "@/lib/coursStock";
+import { coteRenseigne, type CoteMouvement } from "@/lib/stockLot";
+import { changeDe, totauxCote, uniteCommune } from "@/lib/stockRecap";
+import type { StockMouvementInput } from "@/store/stock";
+import type { CoursChange, DeviseChange, StockChamps, StockDocType, StockLigne, StockMouvement } from "@/types";
+
+/*
+ * Stock, « les fiches de lot » (docs/stock-fiches.md) : ce qui manque à un lot, son bilan, et la saisie d'un lot
+ * (champs lus sur une pièce, cours de repli, taux de la douane). Aucune requête ici.
+ */
+
+export const NOM_COTE: Record<CoteMouvement, string> = { achat: "Achat", douane: "Douane", vente: "Vente" };
+export const PIECE_COTE: Record<CoteMouvement, string> = { achat: "Facture d'achat", vente: "Facture de vente", douane: "Déclaration douanière" };
+
+const arrondi3 = (n: number) => Math.round((n || 0) * 1000) / 1000;
+const montantTnd = (montantDevise: number, cours: number) => arrondi3((montantDevise || 0) * (cours || 0));
+
+/** Montant en devise = quantité × P.U. (un montant saisi sans P.U. est gardé) ; en dinars = montant en devise × cours, quand il est connu. */
+export function recalculerLigne(l: StockLigne, cours: number): StockLigne {
+  const montantDevise = l.prixUnitaire ? arrondi3(l.quantite * l.prixUnitaire) : l.montantDevise;
+  return { ...l, montantDevise, montantTnd: cours ? arrondi3(montantDevise * cours) : l.montantTnd };
+}
+
+/** Recalcule le montant en dinars de toutes les lignes avec le cours donné. */
+export const avecMontantsTnd = (lignes: StockLigne[], cours: number): StockLigne[] => lignes.map((l) => ({ ...l, montantTnd: montantTnd(l.montantDevise, cours) }));
+
+/** Le taux de la douane s'applique aux cours de l'achat et de la vente (et donc aux montants en dinars), sauf si l'un d'eux a été saisi
+ * à la main avec une autre valeur : un cours vide, « automatique » ou qui suivait déjà l'ancien taux est mis à jour. */
+export function avecTauxDouane<T extends StockMouvementInput>(prev: T, taux: number, auto?: CoursAuto): T {
+  if (!taux) return { ...prev, douaneTauxChange: taux };
+  const suit = (cours: number, automatique: boolean | undefined) => !cours || cours === prev.douaneTauxChange || Boolean(automatique);
+  const achatCours = suit(prev.achatCours, auto?.achat) ? taux : prev.achatCours;
+  const venteCours = suit(prev.venteCours, auto?.vente) ? taux : prev.venteCours;
+  return {
+    ...prev,
+    douaneTauxChange: taux,
+    achatCours,
+    achatLignes: avecMontantsTnd(prev.achatLignes, achatCours),
+    venteCours,
+    venteLignes: avecMontantsTnd(prev.venteLignes, venteCours),
+  };
+}
+
+export interface TablesCours {
+  cours: CoursChange[];
+  devises: DeviseChange[];
+  coursUsd?: CoursChange[];
+}
+
+/** Les deux côtés complétés : cours en dinars puis en dollar (facture, sinon douane, sinon cours moyen du mois). */
+export function avecCoursDeRepli<T extends StockMouvementInput>(m: T, auto: CoursAuto, t: TablesCours): T {
+  return completerCours(completerCours(m, "achat", auto, t), "vente", auto, t);
+}
+
+/** Les champs lus sur une pièce appliqués à la saisie du lot : ce qui est lu remplace, ce qui manque est gardé. */
+export function appliquerChamps<T extends StockMouvementInput>(prev: T, type: StockDocType, champs: StockChamps, auto: CoursAuto, t: TablesCours): T {
+  if (type === "douane") {
+    const lu = {
+      ...prev,
+      douaneNumDeclaration: champs.numDeclaration || prev.douaneNumDeclaration,
+      douaneDate: champs.date || prev.douaneDate,
+      douaneTypeDeclaration: champs.typeDeclaration || prev.douaneTypeDeclaration,
+      douaneReference: champs.reference || prev.douaneReference,
+      douaneValeurTnd: champs.valeurTnd || prev.douaneValeurTnd,
+      douanePtfn: champs.ptfn || prev.douanePtfn,
+      douaneExportateur: champs.exportateur || prev.douaneExportateur,
+      douaneImportateur: champs.importateur || prev.douaneImportateur,
+    };
+    return avecCoursDeRepli(avecTauxDouane(lu, champs.tauxChange || prev.douaneTauxChange, auto), auto, t);
+  }
+  const achat = type === "achat";
+  const lignes = champs.lignes && champs.lignes.length > 0 ? champs.lignes : null;
+  const cours = achat ? prev.achatCours : prev.venteCours;
+  const suite = achat
+    ? {
+        ...prev,
+        achatDate: champs.date || prev.achatDate,
+        achatNumFacture: champs.numFacture || prev.achatNumFacture,
+        fournisseur: champs.fournisseur || prev.fournisseur,
+        achatDevise: champs.devise || prev.achatDevise,
+        achatLignes: lignes ? avecMontantsTnd(lignes, cours) : prev.achatLignes,
+      }
+    : {
+        ...prev,
+        venteDate: champs.date || prev.venteDate,
+        venteNumFacture: champs.numFacture || prev.venteNumFacture,
+        client: champs.client || prev.client,
+        venteDevise: champs.devise || prev.venteDevise,
+        venteLignes: lignes ? avecMontantsTnd(lignes, cours) : prev.venteLignes,
+      };
+  // La marchandise du lot reprend le premier produit lu, seulement si elle est encore vide.
+  return avecCoursDeRepli({ ...suite, natureMarchandise: prev.natureMarchandise || lignes?.[0]?.designation || "" }, auto, t);
+}
+
+/** Champs d'un lot que l'on renvoie au serveur (le reste est calculé par lui). */
+export function versSaisie(m: StockMouvement): StockMouvementInput {
+  const { id: _id, ordre: _ordre, ecart: _ecart, ecartUnite: _ecartUnite, ecartParDesignation: _parDesignation, creeLe: _creeLe, majLe: _majLe, ...saisie } = m;
+  return saisie;
+}
+
+/** Une saisie (brouillon) relue comme un lot, pour les règles qui lisent un mouvement. */
+export const commeLot = (m: StockMouvementInput): StockMouvement =>
+  ({ id: "", ordre: 0, ecart: 0, ecartUnite: "", ecartParDesignation: [], creeLe: "", majLe: "", ...m }) as StockMouvement;
+
+export interface Manque {
+  cle: string;
+  cote: CoteMouvement | null;
+  libelle: string;
+}
+
+const enDevise = (devise: string) => Boolean(devise) && devise.trim().toUpperCase() !== "TND";
+const pieceDe = (m: StockMouvement, c: CoteMouvement) => (c === "achat" ? m.achatDocDataUrl : c === "vente" ? m.venteDocDataUrl : m.douaneDocDataUrl);
+
+/** Ce qui manque à un lot, dans l'ordre où on le complète. Un lot acheté et pas encore vendu n'est pas incomplet : il attend. */
+export function manquesLot(m: StockMouvement, doublons?: { achat: ReadonlySet<string>; vente: ReadonlySet<string> }): Manque[] {
+  const manques: Manque[] = [];
+  const achat = coteRenseigne(m, "achat");
+  const vente = coteRenseigne(m, "vente");
+  const douane = coteRenseigne(m, "douane");
+  if (!m.natureMarchandise.trim()) manques.push({ cle: "nature", cote: null, libelle: "Marchandise à nommer" });
+  if (!achat && vente) manques.push({ cle: "achat", cote: "achat", libelle: "Achat à saisir" });
+  for (const c of ["achat", "vente"] as const) {
+    if (c === "achat" ? !achat : !vente) continue;
+    const numero = c === "achat" ? m.achatNumFacture : m.venteNumFacture;
+    const devise = c === "achat" ? m.achatDevise : m.venteDevise;
+    const cours = c === "achat" ? m.achatCours : m.venteCours;
+    const lignes = c === "achat" ? m.achatLignes : m.venteLignes;
+    if (!numero.trim()) manques.push({ cle: `numero-${c}`, cote: c, libelle: `N° de la facture ${c === "achat" ? "d'achat" : "de vente"} manquant` });
+    else if (doublons?.[c].has(numero.trim())) manques.push({ cle: `doublon-${c}`, cote: c, libelle: `Facture ${c === "achat" ? "d'achat" : "de vente"} ${numero} en double` });
+    if (lignes.length === 0) manques.push({ cle: `produits-${c}`, cote: c, libelle: `Produits ${c === "achat" ? "de l'achat" : "de la vente"} à saisir` });
+    if (enDevise(devise) && !cours) manques.push({ cle: `cours-${c}`, cote: c, libelle: `Cours ${devise} ${c === "achat" ? "de l'achat" : "de la vente"} manquant` });
+  }
+  if (douane && !m.douaneNumDeclaration.trim()) manques.push({ cle: "numero-douane", cote: "douane", libelle: "N° de déclaration manquant" });
+  const sans = (["achat", "vente", "douane"] as const).filter((c) => coteRenseigne(m, c) && !pieceDe(m, c));
+  if (sans.length) manques.push({ cle: "pieces", cote: sans[0], libelle: `Pièce ${sans.map((c) => NOM_COTE[c].toLowerCase()).join(", ")} à joindre` });
+  return manques;
+}
+
+export interface BilanLot {
+  achat: { quantite: number; montantTnd: number } | null;
+  vente: { quantite: number; montantTnd: number } | null;
+  unite: string;
+  /** Écart de quantité achat − vente (serveur) : seulement quand les deux côtés existent. */
+  ecart: number | null;
+  /** Vente − achat en dinars : seulement quand les deux montants sont connus. */
+  marge: number | null;
+}
+
+export function bilanLot(m: StockMouvement): BilanLot {
+  const a = coteRenseigne(m, "achat") ? totauxCote(m.achatLignes, undefined, changeDe(m, "achat")) : null;
+  const v = coteRenseigne(m, "vente") ? totauxCote(m.venteLignes, undefined, changeDe(m, "vente")) : null;
+  const unite = m.ecartUnite || uniteCommune([...m.achatLignes, ...m.venteLignes]);
+  return {
+    achat: a && { quantite: a.quantite, montantTnd: a.montantTnd },
+    vente: v && { quantite: v.quantite, montantTnd: v.montantTnd },
+    unite,
+    ecart: a && v ? m.ecart : null,
+    marge: a && v && a.montantTnd && v.montantTnd ? arrondi3(v.montantTnd - a.montantTnd) : null,
+  };
+}
+
+/** Les deux piles de la page : les lots à compléter passent devant, dans l'ordre des lots. */
+export function piles<T extends StockMouvement>(lots: T[], doublons?: { achat: ReadonlySet<string>; vente: ReadonlySet<string> }) {
+  const aCompleter: T[] = [];
+  const complets: T[] = [];
+  for (const l of lots) (manquesLot(l, doublons).length ? aCompleter : complets).push(l);
+  return { aCompleter, complets };
+}
+
+/** Marge des lots dont l'achat et la vente sont chiffrés, et nombre de lots dont la marge reste inconnue. */
+export function margeTotale(lots: StockMouvement[]): { marge: number; inconnus: number } {
+  let marge = 0;
+  let inconnus = 0;
+  for (const l of lots) {
+    const b = bilanLot(l);
+    if (b.marge !== null) marge += b.marge;
+    else if (b.achat && b.vente) inconnus++;
+  }
+  return { marge: arrondi3(marge), inconnus };
+}

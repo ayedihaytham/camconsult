@@ -18,6 +18,9 @@ import {
   tourStorageKey,
   visibleTourTarget,
 } from "./tourCore";
+import "@/components/layout/casier/casier.css";
+import "@/components/layout/tapis/tapis.css";
+import "./visite.css";
 
 type TourContextValue = {
   tour: Tour | null;
@@ -174,6 +177,12 @@ export function TourProvider({ children }: { children: ReactNode }) {
     else if (direction === 1) close();
   };
 
+  // Seules les étapes dont la zone est à l'écran comptent : « Étape 1 sur 4 » ne doit pas finir sur « Terminer ».
+  const presentes =
+    open && activeTour
+      ? activeTour.steps.flatMap((s, i) => (i === stepIndex || visibleTourTarget(s, mobile) ? [i] : []))
+      : [];
+
   const viewportWidth =
     typeof window === "undefined" ? 1024 : window.innerWidth;
   const viewportHeight =
@@ -199,78 +208,36 @@ export function TourProvider({ children }: { children: ReactNode }) {
       >
         {open && activeTour && step && rect && (
           <DialogPrimitive.Portal>
-            <DialogPrimitive.Overlay
-              className="fixed inset-0 z-50"
-              onPointerDown={(event) => event.preventDefault()}
-            >
+            <DialogPrimitive.Overlay className="visite-voile tt-jetons" onPointerDown={(event) => event.preventDefault()}>
               <span
-                className="pointer-events-none absolute rounded-md border-2 border-accent"
+                className="visite-cercle"
                 aria-hidden="true"
-                style={{
-                  left: Math.max(0, rect.left - 4),
-                  top: Math.max(0, rect.top - 4),
-                  width: rect.width + 8,
-                  height: rect.height + 8,
-                  boxShadow: "0 0 0 200vmax hsl(var(--primary) / 0.62)",
-                }}
+                style={{ left: Math.max(0, rect.left - 6), top: Math.max(0, rect.top - 6), width: rect.width + 12, height: rect.height + 12 }}
               />
             </DialogPrimitive.Overlay>
             <DialogPrimitive.Content
-              className="fixed z-[60] max-h-[calc(100dvh-2rem)] w-[min(22.5rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-border bg-card p-4 text-foreground shadow-pop focus:outline-none max-lg:bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]"
-              style={
-                mobile
-                  ? { left: 16 }
-                  : { left: cardLeft, top: cardTop, width: cardWidth }
-              }
+              className="visite tt-jetons"
+              style={mobile ? { left: 16 } : { left: cardLeft, top: cardTop, width: cardWidth }}
               aria-describedby="tour-description"
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
                 returnFocus.current?.focus();
               }}
             >
-              <p
-                className="text-[11px] font-semibold uppercase tracking-[0.08em] text-primary"
-                aria-live="polite"
-              >
-                Étape {stepIndex + 1} sur {activeTour.steps.length}
+              <p className="visite__pas" aria-live="polite">
+                <span className="visite__barres" aria-hidden="true">
+                  {presentes.map((i) => <i key={i} className={i <= stepIndex ? "is-fait" : undefined} />)}
+                </span>
+                Étape {Math.max(1, presentes.indexOf(stepIndex) + 1)} sur {presentes.length}
               </p>
-              <DialogPrimitive.Title className="mt-1 text-base font-semibold">
-                {step.title}
-              </DialogPrimitive.Title>
-              <DialogPrimitive.Description
-                id="tour-description"
-                className="mt-1.5 text-sm leading-relaxed text-muted-foreground"
-              >
-                {step.body}
-              </DialogPrimitive.Description>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                <button
-                  type="button"
-                  className="min-h-11 rounded px-2 text-xs text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onClick={close}
-                >
-                  Quitter
+              <DialogPrimitive.Title className="visite__titre">{step.title}</DialogPrimitive.Title>
+              <DialogPrimitive.Description id="tour-description" className="visite__texte">{step.body}</DialogPrimitive.Description>
+              <div className="visite__pied">
+                <button type="button" className="visite__quitter" onClick={close}>Quitter la visite</button>
+                {stepIndex > 0 && <button type="button" className="tt-b is-petit" onClick={() => move(-1)}>Précédent</button>}
+                <button type="button" className="tt-b is-petit is-plein" onClick={() => move(1)}>
+                  {nextAvailableStep(activeTour.steps, stepIndex + 1, mobile, 1) ? "Suivant" : "Terminer"}
                 </button>
-                <div className="flex gap-2">
-                  {stepIndex > 0 && (
-                    <button
-                      type="button"
-                      className="min-h-11 rounded border border-input px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      onClick={() => move(-1)}
-                    >
-                      Précédent
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="min-h-11 rounded bg-primary px-3 text-sm font-medium text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => move(1)}
-                  >
-                    {nextAvailableStep(activeTour.steps, stepIndex + 1, mobile, 1)
-                      ? "Suivant"
-                      : "Terminer"}
-                  </button>
-                </div>
               </div>
             </DialogPrimitive.Content>
           </DialogPrimitive.Portal>

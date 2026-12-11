@@ -1,0 +1,464 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
+import {
+  AlertTriangle, ArrowRight, Check, ChevronDown, Coins, Download, FileSpreadsheet, FileText, Layers, Plus, Search, type LucideIcon,
+} from "lucide-react";
+import { api } from "@/lib/api";
+import { classerDansStructuration } from "@/lib/classement";
+import { doublonsStock } from "@/lib/facturesDoublons";
+import { soldesFactures, type StatutFacture } from "@/lib/fournisseurs";
+import { mouvementVide, champsVidesCote, type CoteMouvement } from "@/lib/stockLot";
+import { CRITERES_VIDES, filtrerMouvements, valeursTiers, type CriteresStock, type FiltreSituation } from "@/lib/stockFiltres";
+import { fmtMontant, trierParNumero } from "@/lib/stockRecap";
+import { margeTotale, piles } from "@/lib/stock/fiches";
+import { cn } from "@/lib/utils";
+import { useData, useNoeuds, useSocieteById, useSocietes } from "@/store/data";
+import { useStock, type StockMouvementInput } from "@/store/stock";
+import { usePermissions } from "@/hooks/usePermissions";
+import { useIdentiteCabinet } from "@/pages/conversions/useIdentiteCabinet";
+import type { EtatFournisseurs, StockMouvement } from "@/types";
+import { CoinEtats, Confirmer, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
+import { FicheLot } from "./FicheLot";
+import { ImportPieces } from "./ImportPieces";
+import { EditeurLot } from "./saisie";
+import { exporterLots, exporterRecap } from "./exports";
+import "@/components/layout/tapis/tapis.css";
+import "@/pages/etatsFinanciers/cloture/cloture.css";
+import "./fiches.css";
+
+const SITUATIONS: [FiltreSituation, string][] = [
+  ["tous", "Tous"],
+  ["ecart", "Avec écart"],
+  ["sans-vente", "Pas encore vendus"],
+  ["sans-achat", "Vendus sans achat"],
+  ["solde", "Soldés"],
+];
+
+interface InfoReglements {
+  nb: number;
+  montant: number;
+  devise: string;
+}
+
+/**
+ * Le stock d'une société, « les fiches de lot » (docs/stock-fiches.md) : un lot = une fiche à trois cases (achat, douane, vente).
+ * Les fiches à compléter passent devant ; une fiche s'ouvre sur place. `integre` : la même page dans le dossier du client.
+ */
+export function LotsPage({ integre = false }: { integre?: boolean }) {
+  const { societeId = "" } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const societe = useSocieteById(societeId);
+  const toutes = useSocietes();
+  const { canSeeSociete } = usePermissions();
+  const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr")), [toutes, canSeeSociete]);
+
+  const liste = useStock((s) => s.list);
+  const lots = useMemo(() => trierParNumero(liste), [liste]);
+  const loading = useStock((s) => s.loading);
+  const fetchList = useStock((s) => s.fetchList);
+  const clear = useStock((s) => s.clear);
+  const create = useStock((s) => s.create);
+  const update = useStock((s) => s.update);
+  const remove = useStock((s) => s.remove);
+  const fetchCounts = useStock((s) => s.fetchCounts);
+  const synthese = useStock((s) => s.synthese);
+  const fetchSynthese = useStock((s) => s.fetchSynthese);
+  const noeuds = useNoeuds();
+  const addNoeud = useData((s) => s.addNoeud);
+  const updateNoeud = useData((s) => s.updateNoeud);
+  const { logo, cabinet } = useIdentiteCabinet();
+
+  const [criteres, setCriteres] = useState<CriteresStock>(CRITERES_VIDES);
+  const [base, setBase] = useState<"TND" | "USD">("TND");
+  const [ouvert, setOuvert] = useState<string | null>(null);
+  const [nouveau, setNouveau] = useState(false);
+  const [import_, setImport] = useState(false);
+  const [recent, setRecent] = useState<string | null>(null);
+  const [classing, setClassing] = useState<string | null>(null);
+  const [aSupprimer, setASupprimer] = useState<StockMouvement | null>(null);
+  const [aRetirer, setARetirer] = useState<{ m: StockMouvement; cote: CoteMouvement } | null>(null);
+  const [reglements, setReglements] = useState<ReadonlyMap<string, StatutFacture>>(new Map());
+  const [reglesInfo, setReglesInfo] = useState<ReadonlyMap<string, InfoReglements>>(new Map());
+  const [resteAPayer, setResteAPayer] = useState<{ devise: string; montant: number }[] | null>(null);
+
+  useEffect(() => {
+    void fetchList(societeId).catch(() => undefined);
+    setOuvert(null);
+    setCriteres(CRITERES_VIDES);
+    return () => clear();
+  }, [societeId, fetchList, clear]);
+  useEffect(() => {
+    void fetchSynthese();
+  }, [fetchSynthese, liste]);
+
+  // « Nouveau lot » demandé depuis la liste des sociétés : la fiche vide s'ouvre une fois, puis l'adresse est nettoyée.
+  useEffect(() => {
+    if ((location.state as { nouveauLot?: boolean } | null)?.nouveauLot) {
+      setNouveau(true);
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.state, location.pathname, navigate]);
+
+  // Règlements des factures d'achat (Suivi fournisseur), en une lecture : statut par lot, reste à payer, et avertissement avant suppression.
+  useEffect(() => {
+    let actif = true;
+    api
+      .get<EtatFournisseurs>(`/fournisseurs?societeId=${societeId}`)
+      .then((etat) => {
+        if (!actif) return;
+        const soldes = soldesFactures(etat.factures, etat.reglements);
+        setReglements(new Map([...soldes].map(([id, s]) => [id, s.statut])));
+        const parDevise = new Map<string, number>();
+        for (const f of etat.factures) {
+          const s = soldes.get(f.id);
+          if (s && s.solde > 0.0005) parDevise.set(f.devise || "TND", (parDevise.get(f.devise || "TND") ?? 0) + s.solde);
+        }
+        setResteAPayer([...parDevise].map(([devise, montant]) => ({ devise, montant })));
+        const info = new Map<string, InfoReglements>();
+        for (const r of etat.reglements) {
+          for (const a of r.affectations) {
+            const f = etat.factures.find((x) => x.id === a.mouvementId);
+            const c = info.get(a.mouvementId) ?? { nb: 0, montant: 0, devise: f?.devise ?? r.devise };
+            info.set(a.mouvementId, { ...c, nb: c.nb + 1, montant: Math.round((c.montant + a.montant) * 1000) / 1000 });
+          }
+        }
+        setReglesInfo(info);
+      })
+      .catch(() => actif && setResteAPayer(null)); // sans droit sur le suivi fournisseur : pas de reste à payer
+    return () => {
+      actif = false;
+    };
+  }, [societeId, liste]);
+
+  const doublons = useMemo(() => {
+    const d = doublonsStock(lots);
+    return { achat: new Set(d.achat.keys()), vente: new Set(d.vente.keys()) };
+  }, [lots]);
+  const affiches = useMemo(() => filtrerMouvements(lots, criteres), [lots, criteres]);
+  const { aCompleter, complets } = useMemo(() => piles(affiches, doublons), [affiches, doublons]);
+  const marge = useMemo(() => margeTotale(lots), [lots]);
+  const clients = useMemo(() => valeursTiers(lots, "client"), [lots]);
+  const fournisseurs = useMemo(() => valeursTiers(lots, "fournisseur"), [lots]);
+  const coursManquants = synthese[societeId]?.coursManquants ?? 0;
+  const filtre = criteres.situation !== "tous" || criteres.clients.size > 0 || criteres.fournisseurs.size > 0 || criteres.recherche.trim() !== "";
+
+  useEffect(() => {
+    if (!recent) return;
+    const t = window.setTimeout(() => setRecent(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [recent]);
+
+  async function enregistrer(m: StockMouvement, saisie: StockMouvementInput) {
+    await update(m.id, { ...saisie, apurementRevision: m.apurementRevision });
+    toast.success("Lot enregistré");
+    void fetchCounts();
+  }
+
+  async function creer(saisie: StockMouvementInput) {
+    const m = await create(saisie);
+    toast.success("Lot créé");
+    setNouveau(false);
+    setCriteres(CRITERES_VIDES);
+    setOuvert(m.id);
+    setRecent(m.id);
+    void fetchCounts();
+  }
+
+  async function classer(m: StockMouvement, cote: CoteMouvement) {
+    const dataUrl = cote === "achat" ? m.achatDocDataUrl : cote === "vente" ? m.venteDocDataUrl : m.douaneDocDataUrl;
+    if (!dataUrl) return;
+    setClassing(`${m.id}-${cote}`);
+    try {
+      const { dejaClasse } = await classerDansStructuration({
+        noeuds,
+        addNoeud,
+        updateNoeud,
+        societeId,
+        societeLibelle: societe?.raisonSociale ?? "Société",
+        categorie: cote,
+        date: (cote === "achat" ? m.achatDate : cote === "vente" ? m.venteDate : m.douaneDate) ?? null,
+        nomBase: (cote === "achat" ? m.achatNumFacture : cote === "vente" ? m.venteNumFacture : m.douaneNumDeclaration) || m.natureMarchandise || "Document",
+        dataUrl,
+      });
+      toast.success(dejaClasse ? "Déjà classée dans Structuration" : "Pièce classée dans Structuration");
+    } catch {
+      // addNoeud affiche déjà son erreur.
+    } finally {
+      setClassing(null);
+    }
+  }
+
+  /** Retirer la seule pièce d'un lot revient à supprimer le lot. */
+  function demanderRetrait(m: StockMouvement, cote: CoteMouvement) {
+    const restantes = (["achat", "vente", "douane"] as const).filter((c) => c !== cote && (c === "douane" ? m.douaneNumDeclaration || m.douaneDocDataUrl : c === "achat" ? m.fournisseur || m.achatLignes.length : m.client || m.venteLignes.length));
+    if (restantes.length === 0) setASupprimer(m);
+    else setARetirer({ m, cote });
+  }
+
+  function apurement(m: StockMouvement) {
+    const d = m.achatDate;
+    const periode = d ? `&annee=${d.slice(0, 4)}&trimestre=T${Math.ceil(Number(d.slice(5, 7)) / 3)}` : "";
+    navigate(`/apurement/${societeId}?vue=registre&registre=factures&stockId=${m.id}${periode}`);
+  }
+
+  const exporter = (format: "csv" | "xlsx" | "recap-xlsx" | "recap-pdf") => {
+    const nom = societe?.raisonSociale ?? "Société";
+    const code = societe?.code || "societe";
+    const tache = format === "csv" || format === "xlsx" ? exporterLots(lots, nom, format) : exporterRecap(affiches, lots.length, { nom, code, logo, cabinet }, format === "recap-xlsx" ? "xlsx" : "pdf");
+    void tache.catch(() => toast.error("Export impossible"));
+  };
+
+  const fiche = (m: StockMouvement) => (
+    <FicheLot
+      key={m.id}
+      m={m}
+      societeId={societeId}
+      ouverte={ouvert === m.id}
+      onOuvrir={(o) => setOuvert(o ? m.id : null)}
+      base={base}
+      doublons={doublons}
+      reglement={reglements.get(m.id)}
+      nouveau={recent === m.id}
+      classing={classing}
+      onEnregistrer={enregistrer}
+      onSupprimer={setASupprimer}
+      onRetirerCote={demanderRetrait}
+      onClasser={(x, c) => void classer(x, c)}
+      onApurement={apurement}
+    />
+  );
+
+  const avertissement = (id: string | undefined) => {
+    const info = id ? reglesInfo.get(id) : undefined;
+    return info ? (
+      <span className="sk-avertissement">
+        Cette facture d'achat a {info.nb} règlement{info.nb > 1 ? "s" : ""} dans Suivi fournisseur, pour {fmtMontant(info.montant)} {info.devise}. Sa part est retirée de chaque règlement ; un règlement qui ne couvre plus aucune facture est supprimé. L'action est tracée au journal.
+      </span>
+    ) : null;
+  };
+
+  return (
+    <div className={cn(!integre && "tt", "ef sk", integre && "is-integre")}>
+      <div className={cn(!integre && "tt__large")}>
+        {!integre && <CoinEtats retour={{ libelle: "Stock", to: "/stock" }} />}
+        <header className={cn("efu-tete", integre && "is-integre")} data-tour="page-identity">
+          <div>
+            {!integre && <span className="efu-code">{societe?.code ? `${societe.code}, ` : ""}stock</span>}
+            {integre ? (
+              <h3 className="ef-titre-integre">Stock</h3>
+            ) : autres.length > 1 ? (
+              <h1>
+                <MenuEtats
+                  libelle="Changer de société"
+                  texte={societe?.raisonSociale ?? "Société"}
+                  icone={ChevronDown}
+                  inverse
+                  choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/stock/${s.id}`) }))}
+                />
+              </h1>
+            ) : (
+              <h1>{societe?.raisonSociale ?? "Stock"}</h1>
+            )}
+            <p>Une fiche par lot : achat, douane, vente. Ce qui manque se voit sur la fiche ; les fiches à compléter passent devant.</p>
+          </div>
+          <span className="efu-tete__actions" data-tour="stock-actions">
+            <button type="button" data-tour="page-primary-action" className={cn("efq-b is-petit", !integre && "is-clair", integre && "is-plein")} onClick={() => (setNouveau(true), setOuvert(null))}>
+              <Plus aria-hidden="true" />
+              Nouveau lot
+            </button>
+            <button type="button" className="efq-b is-petit" onClick={() => setImport(true)}>
+              <Layers aria-hidden="true" />
+              Depuis des pièces
+            </button>
+            <MenuEtats
+              sombre={!integre}
+              libelle="Exporter le stock"
+              texte="Exporter"
+              icone={Download}
+              choix={[
+                { libelle: "Lots en Excel", icone: FileSpreadsheet, onChoisir: () => exporter("xlsx") },
+                { libelle: "Lots en CSV", icone: Download, onChoisir: () => exporter("csv") },
+                { libelle: "Récapitulatif en Excel", icone: FileSpreadsheet, onChoisir: () => exporter("recap-xlsx") },
+                { libelle: "Récapitulatif en PDF", icone: FileText, onChoisir: () => exporter("recap-pdf") },
+              ]}
+            />
+          </span>
+        </header>
+
+        <dl className="sk-dus" data-tour="stock-summary">
+          <Du icone={Coins} libelle="Reste à payer aux fournisseurs">
+            {resteAPayer === null ? <span className="efq-doux">Suivi fournisseur indisponible</span> : resteAPayer.length === 0 ? "Rien" : resteAPayer.map((r) => <span key={r.devise}>{fmtMontant(r.montant)} <small>{r.devise}</small></span>)}
+          </Du>
+          <Du icone={Check} libelle="Marge des lots vendus">
+            <span>{marge.marge > 0 ? "+" : ""}{fmtMontant(marge.marge)} <small>TND</small></span>
+            {marge.inconnus > 0 && <small className="sk-dus__note">{marge.inconnus} lot{marge.inconnus > 1 ? "s" : ""} sans cours, non compté{marge.inconnus > 1 ? "s" : ""}</small>}
+          </Du>
+          <Du icone={AlertTriangle} libelle="Cours de change" alerte={coursManquants > 0}>
+            {coursManquants > 0 ? <span>{coursManquants} <small>à saisir</small></span> : <span>À jour</span>}
+            <Link className="sk-dus__lien" to="/cours-change">Cours de change<ArrowRight aria-hidden="true" /></Link>
+          </Du>
+        </dl>
+
+        <div className="ef5-filtres" data-tour="page-recherche">
+          <label className="ef5-cherche-sombre">
+            <Search aria-hidden="true" />
+            <span className="sr-only">Chercher un lot</span>
+            <input type="search" value={criteres.recherche} onChange={(e) => setCriteres((c) => ({ ...c, recherche: e.target.value }))} placeholder="Marchandise, facture, client, fournisseur" />
+          </label>
+          <MenuEtats
+            sombre={!integre}
+            inverse
+            libelle="Situation des lots"
+            texte={SITUATIONS.find(([k]) => k === criteres.situation)?.[1] ?? "Tous"}
+            icone={ChevronDown}
+            choix={SITUATIONS.map(([k, t]) => ({ libelle: t, icone: criteres.situation === k ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, situation: k })) }))}
+          />
+          {clients.length > 1 && (
+            <MenuEtats
+              sombre={!integre}
+              inverse
+              libelle="Client"
+              texte={criteres.clients.size ? clients.find((x) => criteres.clients.has(x.cle))?.nom ?? "Client" : "Tous les clients"}
+              icone={ChevronDown}
+              choix={[
+                { libelle: "Tous les clients", icone: criteres.clients.size ? ArrowRight : Check, onChoisir: () => setCriteres((c) => ({ ...c, clients: new Set() })) },
+                ...clients.map((x) => ({ libelle: x.nom, icone: criteres.clients.has(x.cle) ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, clients: new Set([x.cle]) })) })),
+              ]}
+            />
+          )}
+          {fournisseurs.length > 1 && (
+            <MenuEtats
+              sombre={!integre}
+              inverse
+              libelle="Fournisseur"
+              texte={criteres.fournisseurs.size ? fournisseurs.find((x) => criteres.fournisseurs.has(x.cle))?.nom ?? "Fournisseur" : "Tous les fournisseurs"}
+              icone={ChevronDown}
+              choix={[
+                { libelle: "Tous les fournisseurs", icone: criteres.fournisseurs.size ? ArrowRight : Check, onChoisir: () => setCriteres((c) => ({ ...c, fournisseurs: new Set() })) },
+                ...fournisseurs.map((x) => ({ libelle: x.nom, icone: criteres.fournisseurs.has(x.cle) ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, fournisseurs: new Set([x.cle]) })) })),
+              ]}
+            />
+          )}
+          <div className={cn("ef2-choix", !integre && "is-sombre")} role="group" aria-label="Monnaie des montants">
+            {(["TND", "USD"] as const).map((m) => (
+              <button key={m} type="button" aria-pressed={base === m} onClick={() => setBase(m)}>
+                En {m}
+              </button>
+            ))}
+          </div>
+          {filtre && (
+            <button type="button" className={integre ? "efq-lien" : "efq-lien-sombre"} onClick={() => setCriteres(CRITERES_VIDES)}>
+              Tout afficher
+            </button>
+          )}
+        </div>
+
+        {nouveau && (
+          <div className="sk-nouveau">
+            <EditeurLot
+              depart={mouvementVide(societeId)}
+              portee="tout"
+              societeId={societeId}
+              titre="Nouveau lot"
+              onAnnuler={() => setNouveau(false)}
+              onEnregistrer={creer}
+            />
+          </div>
+        )}
+
+        <div data-tour="stock-register">
+          {loading && lots.length === 0 ? (
+            <p className={cn("sk-attente", !integre && "is-sombre")}>Les lots arrivent sur la table…</p>
+          ) : lots.length === 0 ? (
+            <div className="sk-vide">
+              <h2>Aucun lot pour cette société</h2>
+              <p>Un lot réunit les pièces d'une même marchandise : la facture d'achat, la déclaration douanière et la facture de vente. L'écart et la marge se calculent dès que les quantités et les cours sont connus.</p>
+              <span className="efu-tete__actions">
+                <button type="button" className="efq-b is-plein" onClick={() => setNouveau(true)}><Plus aria-hidden="true" />Nouveau lot</button>
+                <button type="button" className="efq-b" onClick={() => setImport(true)}><Layers aria-hidden="true" />Depuis des pièces</button>
+              </span>
+            </div>
+          ) : affiches.length === 0 ? (
+            <p className={cn("ef5-vide sk-vide-filtre", !integre && "is-sombre")}>Aucun lot ne répond à ces critères.</p>
+          ) : (
+            <>
+              {aCompleter.length > 0 && (
+                <section className="sk-pile" aria-labelledby="sk-a-completer">
+                  <h2 id="sk-a-completer">À compléter <small>{aCompleter.length}</small></h2>
+                  <ul className="sk-fiches">{aCompleter.map(fiche)}</ul>
+                </section>
+              )}
+              {complets.length > 0 && (
+                <section className="sk-pile" aria-labelledby="sk-complets">
+                  <h2 id="sk-complets">Complets <small>{complets.length}</small></h2>
+                  <ul className="sk-fiches">{complets.map(fiche)}</ul>
+                </section>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      {import_ && (
+        <ImportPieces
+          societeId={societeId}
+          onFermer={() => setImport(false)}
+          onCrees={(faits) => {
+            const dernier = faits[faits.length - 1];
+            if (dernier) setRecent(dernier.id);
+            void fetchCounts();
+          }}
+        />
+      )}
+      {aSupprimer && (
+        <Confirmer
+          titre={`Supprimer le lot « ${aSupprimer.natureMarchandise || "sans marchandise"} » ?`}
+          action={reglesInfo.has(aSupprimer.id) ? "Supprimer avec les règlements" : "Supprimer le lot"}
+          onFermer={() => setASupprimer(null)}
+          onOui={async () => {
+            await remove(aSupprimer.id, { supprimerReglements: reglesInfo.has(aSupprimer.id) });
+            if (ouvert === aSupprimer.id) setOuvert(null);
+            toast.success("Lot supprimé");
+            void fetchCounts();
+          }}
+          texte={
+            <>
+              L'achat, la vente, la déclaration et leurs pièces jointes sont supprimés définitivement.
+              {avertissement(aSupprimer.id)}
+            </>
+          }
+        />
+      )}
+      {aRetirer && (
+        <Confirmer
+          titre={`Supprimer ${aRetirer.cote === "douane" ? "la déclaration" : aRetirer.cote === "achat" ? "l'achat" : "la vente"} du lot ?`}
+          action={aRetirer.cote === "achat" && reglesInfo.has(aRetirer.m.id) ? "Supprimer avec les règlements" : "Supprimer"}
+          onFermer={() => setARetirer(null)}
+          onOui={async () => {
+            const avec = aRetirer.cote === "achat" && reglesInfo.has(aRetirer.m.id);
+            await update(aRetirer.m.id, { ...champsVidesCote(aRetirer.cote), apurementRevision: aRetirer.m.apurementRevision, ...(avec ? { supprimerReglements: true } : {}) });
+            toast.success("Pièce retirée du lot");
+          }}
+          texte={
+            <>
+              Le lot garde ses autres pièces. Les informations de celle-ci, ses produits et son document joint sont effacés.
+              {aRetirer.cote === "achat" && avertissement(aRetirer.m.id)}
+            </>
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+function Du({ icone: Icone, libelle, alerte, children }: { icone: LucideIcon; libelle: string; alerte?: boolean; children: React.ReactNode }) {
+  return (
+    <div className={cn("sk-du", alerte && "is-alerte")}>
+      <Icone aria-hidden="true" />
+      <dt>{libelle}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}

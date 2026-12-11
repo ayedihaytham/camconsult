@@ -1,7 +1,7 @@
 import type { CollecteFull, RecapStatut } from "@/types";
 
 /** Statut de récap d'UN tableau précis — le récap s'envoie tableau par
- * tableau, indépendamment des autres (voir CollecteEditorPage/RecapTab). */
+ * tableau, indépendamment des autres. */
 export function sectionRecapStatut(collecte: CollecteFull, onglet: string): RecapStatut {
   return collecte.sections.find((s) => s.onglet === onglet)?.recapStatut ?? "none";
 }

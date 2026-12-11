@@ -101,12 +101,11 @@ describe("messageImport", () => {
 describe("les huit écrans d'import passent tous par le contrôle commun (vérification statique)", () => {
   const lire = (chemin: string) => readFileSync(new URL(`../${chemin}`, import.meta.url), "utf-8");
   const directs = [
-    "pages/etatsFinanciers/ImportBalanceDialog.tsx",
-    "pages/etatsFinanciers/ImportBiensDialog.tsx",
+    "pages/etatsFinanciers/cloture/saisies.tsx",
     "pages/honoraires/HonoraireImportDialog.tsx",
     "pages/soucheCheques/SoucheChequeImportDialog.tsx",
     "pages/suiviDevise/SuiviDeviseImportDialog.tsx",
-    "pages/conversions/ExcelVersPdf.tsx",
+    "pages/conversions/etabli/useConversions.ts",
   ];
 
   it.each(directs)("%s lit le classeur via lireTamponClasseur, jamais directement", (chemin) => {
@@ -127,7 +126,7 @@ describe("les huit écrans d'import passent tous par le contrôle commun (vérif
     const lecteurs = ["lib/classeurExcel.ts", ...directs];
     const autres = [
       "lib/pdfToTables.ts", "lib/banqueExport.ts", "lib/export.ts", "lib/fournisseursExport.ts",
-      "lib/etatsFinanciers/exportClasseur.ts", "pages/bordereaux/BordereauxPage.tsx", "pages/stock/StockSocietePage.tsx",
+      "lib/etatsFinanciers/exportClasseur.ts", "pages/bordereaux/BordereauxPage.tsx", "pages/stock/fiches/exports.ts",
     ];
     for (const chemin of autres) expect(lire(chemin), chemin).not.toMatch(/XLSX\.read\(/);
     for (const chemin of lecteurs) expect(lire(chemin), chemin).toContain("lireTamponClasseur");

@@ -1,4 +1,4 @@
-import type { PdfTextItem } from "@/lib/pdfToTables";
+import { qualiteReleve, type PdfTextItem } from "@/lib/pdfToTables";
 
 /** Mot reconnu par l'OCR : position en pixels de l'image de la page (origine en haut à gauche). */
 export interface MotOcr {
@@ -214,6 +214,46 @@ export function fusionnerMontantsRelus(items: PdfTextItem[], relus: PdfTextItem[
   return [...restants, ...valides];
 }
 
+type Zone = { x0: number; y0: number; x1: number; y1: number };
+
+/** Une date d'opération plausible (jour 1 à 31, mois 1 à 12) : « 09/14/26 » est une date mal lue. */
+export const dateLue = (texte: string) => /^(0?[1-9]|[12]\d|3[01])[-/.](0?[1-9]|1[0-2])[-/.](\d{2}|\d{4})$/.test(texte.trim());
+const DATE_A_PEU_PRES = /^\d{2}[-/.]\d{2}[-/.](\d{2}|\d{4})$/;
+const dansLaZone = (m: MotOcr, z: Zone) => {
+  const x = (m.bbox.x0 + m.bbox.x1) / 2;
+  const y = (m.bbox.y0 + m.bbox.y1) / 2;
+  return x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1;
+};
+
+/**
+ * Relevé à colonnes « Date · Libellé · Valeur » dont la date est écrite à mi-hauteur d'un libellé sur deux lignes : la lecture de la page
+ * mélange alors la date et le libellé, et l'opération entière serait perdue. La date de valeur, isolée, reste lisible : elle donne la place
+ * de chaque opération. Renvoie les cases « Date » à relire une à une et la colonne des libellés à relire seule ; null si tout est lisible.
+ */
+export function zonesARelire(mots: MotOcr[]): { dates: Zone[]; libelles: Zone } | null {
+  const titre = (modele: RegExp) => mots.find((m) => modele.test(m.text.trim()));
+  const date = titre(/^date$/i);
+  const libelle = titre(/^libell[ée]$/i);
+  const valeur = titre(/^valeur$/i);
+  if (!date || !libelle || !valeur) return null;
+  const cx = (m: MotOcr) => (m.bbox.x0 + m.bbox.x1) / 2;
+  const cy = (m: MotOcr) => (m.bbox.y0 + m.bbox.y1) / 2;
+  const hTitre = date.bbox.y1 - date.bbox.y0;
+  if (Math.abs(cy(libelle) - cy(date)) > hTitre * 2 || Math.abs(cy(valeur) - cy(date)) > hTitre * 2) return null;
+  const sous = mots.filter((m) => m.bbox.y0 > valeur.bbox.y1);
+  const valeurs = sous.filter((m) => DATE_A_PEU_PRES.test(m.text.trim()) && Math.abs(cx(m) - cx(valeur)) <= (valeur.bbox.x1 - valeur.bbox.x0));
+  if (valeurs.length < 3) return null;
+  const h = mediane(valeurs.map((m) => m.bbox.y1 - m.bbox.y0));
+  const dates = sous.filter((m) => dateLue(m.text) && Math.abs(cx(m) - cx(date)) < (cx(libelle) - cx(date)) / 2);
+  if (valeurs.every((v) => dates.some((d) => Math.abs(cy(d) - cy(v)) < h))) return null;
+  const x0 = Math.max(0, Math.min(date.bbox.x0, ...dates.map((m) => m.bbox.x0)) - h);
+  const x1 = Math.max(date.bbox.x1, ...dates.map((m) => m.bbox.x1)) + h * 0.5;
+  return {
+    dates: valeurs.map((v) => ({ x0, x1, y0: v.bbox.y0 - h * 0.5, y1: v.bbox.y1 + h * 0.5 })),
+    libelles: { x0: x1, x1: Math.min(...valeurs.map((m) => m.bbox.x0)) - h * 0.5, y0: Math.max(date.bbox.y1, libelle.bbox.y1, valeur.bbox.y1) + h, y1: Math.max(...valeurs.map((m) => m.bbox.y1)) + h * 3 },
+  };
+}
+
 export interface ProgressionOcr {
   page: number;
   pages: number;
@@ -234,6 +274,22 @@ export const nombreDeLecteurs = (pages: number, coeurs: number = typeof navigato
  * la forme d'un PDF avec texte. Plusieurs lecteurs travaillent en parallèle, chacun prenant la page suivante dès qu'il a fini la sienne.
  */
 export async function lirePdfParOcr(fichier: File, options: { onProgression?: (p: ProgressionOcr) => void; signal?: AbortSignal } = {}): Promise<PdfTextItem[][]> {
+  const premiere = await lireLesPages(fichier, options, false);
+  // Relevé dont des dates sont illisibles, et à qui il manque des dates ou dont les totaux ne tombent pas juste : relecture des dates et des
+  // libellés, colonne par colonne. Elle n'est gardée que si elle fait mieux sans rien perdre : une lecture complète et exacte n'est jamais touchée.
+  if (!premiere.datesIllisibles) return premiere.pages;
+  const avant = qualiteReleve(premiere.pages);
+  const ecart = (q: { ecart: number | null }) => q.ecart ?? 0;
+  if (avant.sansDate === 0 && ecart(avant) <= 0.005) return premiere.pages;
+  const seconde = await lireLesPages(fichier, options, true);
+  const apres = qualiteReleve(seconde.pages);
+  const rienDePerdu = apres.lignes >= avant.lignes && ecart(apres) <= ecart(avant) + 0.005 && apres.sansDate <= avant.sansDate;
+  const mieux = apres.lignes > avant.lignes || ecart(apres) < ecart(avant) - 0.005 || apres.sansDate < avant.sansDate;
+  return rienDePerdu && mieux ? seconde.pages : premiere.pages;
+}
+
+async function lireLesPages(fichier: File, options: { onProgression?: (p: ProgressionOcr) => void; signal?: AbortSignal }, relireLesColonnes: boolean): Promise<{ pages: PdfTextItem[][]; datesIllisibles: boolean }> {
+  let datesIllisibles = false;
   const [pdfjs, worker, tesseract] = await Promise.all([import("pdfjs-dist"), import("pdfjs-dist/build/pdf.worker.min.mjs?url"), import("tesseract.js")]);
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await fichier.arrayBuffer()) }).promise;
@@ -276,6 +332,34 @@ export async function lirePdfParOcr(fichier: File, options: { onProgression?: (p
             if (!rangeeComplete(lignesBande.map((l) => l.map((m) => m.text).join(" ")).join(" "))) continue;
             lignes = [...lignes.filter((l) => { const centre = l.reduce((t, m) => t + (m.bbox.y0 + m.bbox.y1) / 2, 0) / l.length; return centre < bande.y0 || centre > bande.y1; }), ...lignesBande];
           }
+          const zones = zonesARelire(lignes.flat());
+          if (zones) datesIllisibles = true;
+          if (zones && relireLesColonnes) {
+            // Une zone de la page, lue seule (agrandie), ses mots replacés aux coordonnées de la page.
+            const lireZone = async (z: Zone, agrandissement: number, mode: string, caracteres: string) => {
+              const decoupe = document.createElement("canvas");
+              decoupe.width = Math.round((z.x1 - z.x0) * agrandissement);
+              decoupe.height = Math.round((z.y1 - z.y0) * agrandissement);
+              decoupe.getContext("2d")?.drawImage(canevas, z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0, 0, 0, decoupe.width, decoupe.height);
+              await lecteur.setParameters({ tessedit_pageseg_mode: mode as never, tessedit_char_whitelist: caracteres });
+              const { data: relu } = await lecteur.recognize(decoupe, {}, { blocks: true });
+              return lignesDeResultat(relu).map((ligne) => ligne.map((mot) => ({ ...mot, bbox: { x0: mot.bbox.x0 / agrandissement + z.x0, x1: mot.bbox.x1 / agrandissement + z.x0, y0: mot.bbox.y0 / agrandissement + z.y0, y1: mot.bbox.y1 / agrandissement + z.y0 } })));
+            };
+            const sans = (z: Zone) => (lignes = lignes.map((l) => l.filter((m) => !dansLaZone(m, z))).filter((l) => l.length > 0));
+            const libelles = await lireZone(zones.libelles, 1, "6", "");
+            if (libelles.length) {
+              sans(zones.libelles);
+              lignes.push(...libelles);
+            }
+            for (const z of zones.dates) {
+              const mots = (await lireZone(z, 2, "7", "0123456789/")).flat();
+              const texte = mots.map((m) => m.text.trim()).join("");
+              if (!dateLue(texte)) continue;
+              sans(z);
+              lignes.push([{ text: texte, confidence: 100, bbox: { x0: Math.min(...mots.map((m) => m.bbox.x0)), x1: Math.max(...mots.map((m) => m.bbox.x1)), y0: Math.min(...mots.map((m) => m.bbox.y0)), y1: Math.max(...mots.map((m) => m.bbox.y1)) } }]);
+            }
+            await lecteur.setParameters({ tessedit_pageseg_mode: "3" as never, tessedit_char_whitelist: "" });
+          }
           pages[n - 1] = lignesVersItems(lignes, ECHELLE_OCR, vue.height / ECHELLE_OCR);
           canevas.width = 0;
           canevas.height = 0;
@@ -287,7 +371,7 @@ export async function lirePdfParOcr(fichier: File, options: { onProgression?: (p
     await Promise.all(lecteurs.map((l) => l.terminate()));
     await doc.destroy();
   }
-  return pages;
+  return { pages, datesIllisibles };
 }
 
 /**

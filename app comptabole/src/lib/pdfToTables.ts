@@ -1,6 +1,6 @@
 import type { PdfCell, PdfSheet } from "@/lib/pdfTables";
 import { detecterTableaux } from "@/lib/tableaux";
-import { controleReleve, feuilleControle, harmoniserLibelles } from "@/lib/controleReleve";
+import { controleReleve, debitsSansSigne, feuilleControle, harmoniserLibelles, soldesImprimes } from "@/lib/controleReleve";
 import { feuillesDeBalance } from "@/lib/balancePdf";
 
 /** Un morceau de texte d'une page PDF avec sa position (origine en bas à gauche, en points). */
@@ -346,10 +346,16 @@ export function extraireMouvements(pages: PdfTextItem[][]): string[][] | null {
         courantes.forEach((a, i) => {
           if (Math.abs(a.centre - centre) < Math.abs(courantes[k].centre - centre)) k = i;
         });
+        // Un mot sans aucun chiffre n'est pas une date : « VIREMENT », détaché du libellé par un double espace, tombe plus près du titre « Date ».
+        if (k === dateIdx && libelleIdx >= 0 && centre > courantes[k].centre && /^\p{L}{4,}/u.test(c.texte) && !/\d/.test(c.texte)) k = libelleIdx;
         r[k] = r[k] ? `${r[k]} ${c.texte}` : c.texte;
       }
       const daté = dateIdx >= 0 ? DATE.test(r[dateIdx]) : r.some((c) => DATE.test(c));
-      if (daté) operations.push({ y, h, r, suites: [] });
+      // Une opération dont la date est illisible mais qui porte une date de valeur et un montant n'est jamais jetée : elle sort sans date.
+      const iValeur = courantes.findIndex((a) => a.nom === COLONNES[0].nom);
+      const sansDate = !daté && iValeur >= 0 && DATE.test(r[iValeur]) && courantes.some((a, i) => /d[ée]bit|cr[ée]dit/i.test(a.nom) && /\d[,.]\d{2}/.test(r[i]));
+      if (sansDate && dateIdx >= 0) r[dateIdx] = "";
+      if (daté || sansDate) operations.push({ y, h, r, suites: [] });
       else if (libelleIdx >= 0 && r[libelleIdx] && r.filter(Boolean).length === 1 && r[libelleIdx].length <= 60) {
         orphelines.push({ y, h, texte: r[libelleIdx] });
       }
@@ -363,7 +369,7 @@ export function extraireMouvements(pages: PdfTextItem[][]): string[][] | null {
         const morceaux = [...op.suites, ...(op.r[libelleIdx] ? [{ y: op.y, texte: op.r[libelleIdx] }] : [])].sort((a, b) => b.y - a.y);
         op.r[libelleIdx] = morceaux.map((m) => m.texte).join(" ");
       }
-      if (dateIdx >= 0) op.r[dateIdx] = dateLisible(op.r[dateIdx]);
+      if (dateIdx >= 0 && op.r[dateIdx]) op.r[dateIdx] = dateLisible(op.r[dateIdx]);
       lignes.push(op.r);
     }
   }
@@ -465,7 +471,11 @@ function feuilleSoldes(pages: PdfTextItem[][], options: OptionsConversion): PdfS
   const lignes = pages.flatMap((p) => reconstruireTableau(p, { nombres: false })).flatMap((ligne) => {
     const cellules = ligne.map((c) => String(c).trim()).filter(Boolean);
     const montants = cellules.filter((c) => MONTANT_IMPRIME.test(c));
-    const libelle = cellules.filter((c) => !MONTANT_IMPRIME.test(c)).join(" ");
+    const libelle = cellules
+      .filter((c) => !MONTANT_IMPRIME.test(c))
+      .join(" ")
+      // entre la date et « CREDITEUR », la reconnaissance de caractères lit l'intitulé arabe en lettres sans suite
+      .replace(/^(solde au \d{2}\/\d{2}\/\d{4}) .*?(cr[ée]diteur|d[ée]biteur)$/i, "$1 $2");
     if (montants.length === 0 || DATE.test(cellules[0]) || !/\b(solde|total|totaux)\b/i.test(libelle)) return [];
     return [[libelle, ...montants.map((m) => (options.nombres ? (convertirNombre(m) ?? m) : m))]];
   });
@@ -486,7 +496,8 @@ function lireTableauxPdf(pages: PdfTextItem[][], options: OptionsFeuilles): { mo
     // Balance comptable : colonnes fixes, toutes les pages à la suite, contrôle des totaux imprimés.
     const balance = options.colonnes ? null : feuillesDeBalance(pages, options.nombres ? convertirNombre : null);
     if (balance) return { mode: "tableaux", feuilles: balance };
-    const lus = (options.colonnes ? extraireAvecColonnes(pages, options.colonnes) : null) ?? extraireMouvements(pages);
+    const bruts = (options.colonnes ? extraireAvecColonnes(pages, options.colonnes) : null) ?? extraireMouvements(pages);
+    const lus = bruts && debitsSansSigne(bruts, soldesImprimes(pages)?.depart);
     // Texte lu par OCR : les libellés abîmés sont ramenés au libellé que le relevé répète le plus souvent (jamais les montants).
     const mouvements = lus && options.harmoniserLibelles ? harmoniserLibelles(lus) : lus;
     if (mouvements) {
@@ -517,6 +528,30 @@ function lireTableauxPdf(pages: PdfTextItem[][], options: OptionsFeuilles): { mo
   }
   return { mode: "complet", feuilles };
 }
+
+export interface QualiteReleve {
+  /** Somme des écarts du contrôle (0 = les totaux imprimés tombent juste) ; null si le document n'imprime rien à comparer. */
+  ecart: number | null;
+  /** Nombre d'opérations lues, et parmi elles celles dont la date manque ou est abîmée. */
+  lignes: number;
+  sansDate: number;
+}
+
+/** Ce que vaut la lecture d'un relevé : sert à choisir entre deux lectures par reconnaissance de caractères. */
+export function qualiteReleve(pages: PdfTextItem[][]): QualiteReleve {
+  const { mode, feuilles } = lireTableauxPdf(pages, { tableauSeul: true, nombres: true, harmoniserLibelles: true });
+  const controle = feuilles.find((f) => f.name === "Contrôle");
+  const mouvements = mode === "mouvements" ? feuilles[0].rows.slice(1) : [];
+  return {
+    ecart: controle ? controle.rows.slice(1).reduce((somme, ligne) => somme + Math.abs(Number(ligne[3]) || 0), 0) : null,
+    lignes: mouvements.length,
+    // une date convertie en nombre Excel est une date lue
+    sansDate: mouvements.filter((l) => typeof l[0] !== "number" && !/\d{1,2}[ /.-](\d{1,2}|\p{L}{3,4})[ /.-]\d{2}/u.test(String(l[0]))).length,
+  };
+}
+
+/** Somme des écarts du contrôle d'un relevé ; null si le document n'imprime rien à comparer. */
+export const ecartDeControle = (pages: PdfTextItem[][]): number | null => qualiteReleve(pages).ecart;
 
 /** Comment « tableaux seulement » lit ce PDF (pour prévenir quand aucun tableau n'est reconnu). */
 export function modeDePdf(pages: PdfTextItem[][], options: OptionsFeuilles = {}): ModeDePdf {

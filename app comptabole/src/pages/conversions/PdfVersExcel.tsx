@@ -14,8 +14,7 @@ import {
   feuillesDePdf,
   lireFichierPdf,
   nombreDeCaracteres,
-  type PdfTextItem,
-} from "@/lib/pdfToTables";
+  type PdfTextItem, ecartDeControle } from "@/lib/pdfToTables";
 import { texteDepuisFeuilles } from "@/lib/texteBrut";
 import { detailPourCopie, diagnostic, diagnostiquerErreurPdf, type DiagnosticConversion } from "@/lib/diagnosticConversion";
 import { lirePdfParOcr, relireMontantsParColonnes } from "@/lib/ocrPdf";
@@ -49,12 +48,6 @@ const PARAMETRES_APERCU = "#navpanes=0&view=FitH";
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? (mot.endsWith("au") ? "x" : "s") : ""}`;
 /** Formats du téléchargement groupé de ce sens : l'Excel d'abord, puis le PDF et le texte brut. */
 const FORMATS_PDF_VERS_EXCEL: { valeur: FormatSortie; nom: string }[] = [{ valeur: "xlsx", nom: "Excel" }, { valeur: "pdf", nom: "PDF" }, { valeur: "txt", nom: "Texte brut (.txt)" }];
-
-/** Somme des écarts du contrôle de relevé (0 = les totaux du relevé tombent juste) ; null si le document n'imprime pas de totaux à comparer. */
-function ecartDeControle(pages: PdfTextItem[][]): number | null {
-  const controle = feuillesDePdf(pages, { tableauSeul: true, nombres: true, harmoniserLibelles: true }).find((f) => f.name === "Contrôle");
-  return controle ? controle.rows.slice(1).reduce((somme, ligne) => somme + Math.abs(Number(ligne[3]) || 0), 0) : null;
-}
 
 /** Conversion PDF vers Excel ou texte : lecture du texte du PDF dans le navigateur, reconstruction des lignes et
  * colonnes d'après la position du texte, puis export .xlsx ou .txt. Un PDF scanné (image) n'a pas de texte : il

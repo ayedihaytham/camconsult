@@ -1,6 +1,7 @@
 import type { PdfCell, PdfSheet } from "@/lib/pdfTables";
 import { detecterTableaux } from "@/lib/tableaux";
 import { controleReleve, feuilleControle, harmoniserLibelles } from "@/lib/controleReleve";
+import { feuillesDeBalance } from "@/lib/balancePdf";
 
 /** Un morceau de texte d'une page PDF avec sa position (origine en bas à gauche, en points). */
 export interface PdfTextItem {
@@ -146,6 +147,9 @@ function aUnConflit(ligne: Cellule[], bandes: Bande[]): boolean {
   return new Set(index).size < index.length;
 }
 
+/** Un montant tel qu'imprimé, avec ses décimales (« 50 000,000 », « 1.234,50 »). */
+const MONTANT_IMPRIME = /^[-−(]?\d[\d \u00a0\u202f.,]*[,.]\d{2,3}\)?$/;
+
 /** Colonnes d'un tableau : zones horizontales occupées par le texte, séparées par des vides.
  *
  *  - Seules les lignes qui ont à peu près autant de cellules que la plupart des lignes du tableau
@@ -162,11 +166,20 @@ function colonnes(lignes: Cellule[][]): Bande[] {
   const cellules = retenues.flat();
   const hauteur = cellules.reduce((s, c) => s + c.h, 0) / cellules.length;
 
-  for (const facteur of [1.8, 1.3, 0.9, 0.6, 0.35]) {
-    const bandes = fusionnerZones(retenues, facteur * hauteur);
-    if (!retenues.some((l) => aUnConflit(l, bandes))) return bandes;
-  }
-  return fusionnerZones(retenues, TOLERANCE_COLONNE);
+  const essayer = (corps: Cellule[][]) => {
+    for (const facteur of [1.8, 1.3, 0.9, 0.6, 0.35]) {
+      const bandes = fusionnerZones(corps, facteur * hauteur);
+      if (!corps.some((l) => aUnConflit(l, bandes))) return bandes;
+    }
+    return null;
+  };
+  const direct = essayer(retenues);
+  if (direct) return direct;
+  // Un en-tête qui chevauche plusieurs colonnes les ferait toutes coller (montants restés en texte) : le corps du tableau, c'est-à-dire
+  // les lignes qui portent des montants, fixe alors les colonnes ; les titres sont rangés ensuite dans la colonne la plus recouverte.
+  const chiffrees = retenues.filter((l) => l.some((c) => MONTANT_IMPRIME.test(c.texte)));
+  const corps = chiffrees.length >= 3 ? chiffrees : retenues;
+  return essayer(corps) ?? fusionnerZones(corps, TOLERANCE_COLONNE);
 }
 
 /** Colonne d'une cellule : celle qu'elle recouvre le plus, sinon la plus proche. */
@@ -446,6 +459,22 @@ export function feuillesDePdf(
   return lireTableauxPdf(pages, options).feuilles;
 }
 
+/** Les soldes et totaux imprimés autour des opérations d'un relevé (solde de départ, de fin, disponible) : ils ne sont pas des mouvements,
+ * mais ne doivent pas disparaître du classeur. */
+function feuilleSoldes(pages: PdfTextItem[][], options: OptionsConversion): PdfSheet | null {
+  const lignes = pages.flatMap((p) => reconstruireTableau(p, { nombres: false })).flatMap((ligne) => {
+    const cellules = ligne.map((c) => String(c).trim()).filter(Boolean);
+    const montants = cellules.filter((c) => MONTANT_IMPRIME.test(c));
+    const libelle = cellules.filter((c) => !MONTANT_IMPRIME.test(c)).join(" ");
+    if (montants.length === 0 || DATE.test(cellules[0]) || !/\b(solde|total|totaux)\b/i.test(libelle)) return [];
+    return [[libelle, ...montants.map((m) => (options.nombres ? (convertirNombre(m) ?? m) : m))]];
+  });
+  if (lignes.length === 0) return null;
+  const largeur = Math.max(...lignes.map((l) => l.length));
+  const entete = ["Mention du relevé", ...Array.from({ length: largeur - 1 }, (_, i) => (i === 0 ? "Montant" : `Montant ${i + 1}`))];
+  return { name: "Soldes", headerRow: true, rows: [entete, ...lignes.map((l) => [...l, ...Array<string>(largeur - l.length).fill("")])] };
+}
+
 /** Ce que « tableaux seulement » a retenu : les mouvements d'un relevé bancaire, des tableaux repérés dans les pages, ou (rien de reconnu)
  * le document complet. */
 export type ModeDePdf = "mouvements" | "tableaux" | "complet";
@@ -454,6 +483,9 @@ type OptionsFeuilles = OptionsConversion & { uneSeuleFeuille?: boolean; tableauS
 
 function lireTableauxPdf(pages: PdfTextItem[][], options: OptionsFeuilles): { mode: ModeDePdf; feuilles: PdfSheet[] } {
   if (options.tableauSeul) {
+    // Balance comptable : colonnes fixes, toutes les pages à la suite, contrôle des totaux imprimés.
+    const balance = options.colonnes ? null : feuillesDeBalance(pages, options.nombres ? convertirNombre : null);
+    if (balance) return { mode: "tableaux", feuilles: balance };
     const lus = (options.colonnes ? extraireAvecColonnes(pages, options.colonnes) : null) ?? extraireMouvements(pages);
     // Texte lu par OCR : les libellés abîmés sont ramenés au libellé que le relevé répète le plus souvent (jamais les montants).
     const mouvements = lus && options.harmoniserLibelles ? harmoniserLibelles(lus) : lus;
@@ -463,7 +495,8 @@ function lireTableauxPdf(pages: PdfTextItem[][], options: OptionsFeuilles): { mo
         : mouvements;
       // Contrôle d'un relevé qui imprime ses totaux : les sommes des colonnes doivent être celles du relevé.
       const controle = controleReleve(pages, mouvements);
-      return { mode: "mouvements", feuilles: [{ name: "Mouvements", rows, headerRow: true }, ...(controle ? [feuilleControle(controle)] : [])] };
+      const soldes = feuilleSoldes(pages, options);
+      return { mode: "mouvements", feuilles: [{ name: "Mouvements", rows, headerRow: true }, ...(controle ? [feuilleControle(controle)] : []), ...(soldes ? [soldes] : [])] };
     }
     // Pas un relevé bancaire : on cherche les tableaux de chaque page (au moins 3 colonnes et 3 lignes), le reste du texte est écarté.
     const trouves = pages.flatMap((p, i) => {

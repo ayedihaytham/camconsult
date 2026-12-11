@@ -19,6 +19,10 @@ export interface PdfSheet {
   totalRows?: number;
   /** Bandeaux de groupes posés au-dessus des en-têtes (ex. VENTE, ACHAT) : colonnes de `de` à `a` (indices à partir de 0, bornes comprises). */
   groupes?: { titre: string; de: number; a: number }[];
+  /** Écriture des nombres, case par case (même forme que `rows`) : reprise telle quelle à la place du format à 3 décimales. */
+  textes?: string[][];
+  /** En mode `plain`, un libellé seul sur sa ligne (titre, mention) s'étend jusqu'au bord droit au lieu d'être tassé dans sa colonne. */
+  etalerLignesSeules?: boolean;
 }
 
 
@@ -137,11 +141,14 @@ export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
       y += 20;
     }
     const cols = Math.max(1, ...sheet.rows.map((r) => r.length));
-    const pad = (r: PdfCell[]) =>
-      Array.from({ length: cols }, (_, i) => {
+    const pad = (r: PdfCell[]) => {
+      const textes = sheet.textes?.[sheet.rows.indexOf(r)];
+      return Array.from({ length: cols }, (_, i) => {
         const v = r[i];
-        return typeof v === "number" ? fmt(v) : clean(String(v ?? ""));
+        // espaces insécables : un montant ne doit pas se couper entre les milliers ni avant sa devise
+        return typeof v === "number" ? (textes?.[i] ? textes[i].replace(/[ \u202f]/g, "\u00a0") : fmt(v)) : clean(String(v ?? ""));
       });
+    };
     const src = sheet.headerRow ? sheet.rows.slice(1) : sheet.rows;
 
     // Styles de ligne déduits du contenu (mêmes tableaux que l'Excel) :
@@ -159,7 +166,8 @@ export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
       if (filled.length === 0) return;
       if (opts.plain) {
         kinds.push(i >= src.length - (sheet.totalRows ?? 0) ? "total" : "normal");
-        body.push(pad(r));
+        const seule = sheet.etalerLignesSeules && filled.length === 1 && typeof filled[0] === "string" ? r.indexOf(filled[0]) : -1;
+        body.push(seule >= 0 ? [...Array<string>(seule).fill(""), { content: clean(String(filled[0])), colSpan: cols - seule }] : pad(r));
         return;
       }
       const first = String(r[0] ?? "");

@@ -1,6 +1,9 @@
 import type { BalanceLigneInput } from "@/store/balances";
 
 import { reconstruireTableau, type PdfTextItem } from "@/lib/pdfToTables";
+import { ATTRIBUTS_BALANCE, EST_MONTANT, EST_NUMERO_COMPTE, rolesMontants } from "@/lib/balancePdf";
+
+export { ATTRIBUTS_BALANCE, lignesDeBalancePdf } from "@/lib/balancePdf";
 
 export type AmountField = "debit" | "credit";
 
@@ -234,23 +237,6 @@ export function parseBalanceRows(raw: unknown[][]): {
   return { headerFound: true, montantsTrouves: aDesMontants(col), rows };
 }
 
-/** Colonnes fixes de la balance (modèle Sage « Balance des comptes ») : tout import est ramené à ces attributs. */
-export const ATTRIBUTS_BALANCE = ["Numéro de compte", "Intitulé des comptes", "Mouvements Débit", "Mouvements Crédit", "Soldes Débit", "Soldes Crédit"] as const;
-
-const EST_NUMERO_COMPTE = /^\d{3,}[A-Za-z0-9]*$/;
-/** Montant tel qu'imprimé (« 50 000,000 », « 24,411 », « 1.234,500 ») ; sa valeur est lue ensuite avec le signe décimal du fichier. */
-const EST_MONTANT = /^[-−]?(\d{1,3}(?:[   .,]\d{3})*[,.]\d{1,3}|\d{1,3}(?:[   ]\d{3})+|\d+)$/;
-
-/** Rôle des colonnes de montants, de gauche à droite, selon leur nombre. */
-function rolesMontants(n: number): string[] | null {
-  if (n === 6) return ["A nouveau Débit", "A nouveau Crédit", "Mouvements Débit", "Mouvements Crédit", "Soldes Débit", "Soldes Crédit"];
-  if (n === 4) return ATTRIBUTS_BALANCE.slice(2);
-  if (n === 3) return ["Débit", "Crédit", "Solde"];
-  if (n === 2) return ["Débit", "Crédit"];
-  if (n === 1) return ["Solde"];
-  return null;
-}
-
 /** Classeur sans titres de colonnes : colonne du numéro de compte, intitulé (texte), puis colonnes de montants dans l'ordre. */
 function devinerEntete(raw: unknown[][]): string[] | null {
   const estCompte = (v: unknown) => (typeof v === "number" ? Number.isInteger(v) && v >= 100 : EST_NUMERO_COMPTE.test(String(v ?? "").trim()));
@@ -280,61 +266,6 @@ function devinerEntete(raw: unknown[][]): string[] | null {
   if (!roles) return null;
   montants.forEach((j, i) => (entete[j] = roles[i]));
   return entete;
-}
-
-/**
- * Balance imprimée en PDF (Sage « Balance des comptes » et équivalents) → lignes aux attributs fixes. Chaque ligne commence par un
- * numéro de compte ; les montants sont rangés dans leur colonne d'après leur bord droit (chiffres alignés à droite), sans dépendre des
- * titres de colonnes. Une cellule vide reste vide. Renvoie null si le document ne ressemble pas à une balance.
- */
-export function lignesDeBalancePdf(pages: PdfTextItem[][]): string[][] | null {
-  type Ligne = { compte: string; libelle: string[]; montants: { droite: number; texte: string }[] };
-  const lignes: Ligne[] = [];
-  for (const page of pages) {
-    const tries = page.filter((i) => i.str.trim() !== "").sort((a, b) => b.y - a.y || a.x - b.x);
-    const visuelles: PdfTextItem[][] = [];
-    for (const it of tries) {
-      const derniere = visuelles[visuelles.length - 1];
-      if (derniere && Math.abs(derniere[0].y - it.y) <= Math.max(1.5, 0.5 * (it.h || 8))) derniere.push(it);
-      else visuelles.push([it]);
-    }
-    for (const v of visuelles) {
-      const [premier, ...reste] = v.sort((a, b) => a.x - b.x);
-      const m = /^(\d{3,}[A-Za-z0-9]*)(?:\s+(.*))?$/.exec(premier.str.trim());
-      if (!m) continue;
-      const ligne: Ligne = { compte: m[1], libelle: m[2] ? [m[2].trim()] : [], montants: [] };
-      for (const it of reste) {
-        const t = it.str.trim();
-        if (EST_MONTANT.test(t) && /[,.\s  ]/.test(t)) ligne.montants.push({ droite: it.x + it.w, texte: t });
-        else if (t) ligne.libelle.push(t);
-      }
-      if (ligne.montants.length) lignes.push(ligne);
-    }
-  }
-  if (lignes.length < 2) return null;
-
-  const bords = lignes.flatMap((l) => l.montants.map((m) => m.droite)).sort((a, b) => a - b);
-  const groupes: number[][] = [];
-  for (const b of bords) {
-    const g = groupes[groupes.length - 1];
-    if (g && b - g[g.length - 1] <= 20) g.push(b);
-    else groupes.push([b]);
-  }
-  const colonnes = groupes.map((g) => g[Math.floor(g.length / 2)]);
-  const roles = rolesMontants(colonnes.length);
-  if (!roles) return null;
-
-  return [
-    [ATTRIBUTS_BALANCE[0], ATTRIBUTS_BALANCE[1], ...roles],
-    ...lignes.map((l) => {
-      const cellules = [l.compte, l.libelle.join(" "), ...roles.map(() => "")];
-      for (const m of l.montants) {
-        const j = colonnes.reduce((meilleur, c, i) => (Math.abs(c - m.droite) < Math.abs(colonnes[meilleur] - m.droite) ? i : meilleur), 0);
-        cellules[2 + j] = m.texte;
-      }
-      return cellules;
-    }),
-  ];
 }
 
 /** Fichier texte (CSV, ou export texte nommé .xls) : ni classeur Excel binaire, ni XML/HTML. */

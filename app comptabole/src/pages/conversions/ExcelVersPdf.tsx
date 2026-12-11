@@ -51,12 +51,13 @@ function construireTableaux(sheets: PdfSheet[]): PdfSheet[] {
       let nom = base;
       for (let i = 2; pris.has(nom); i++) nom = `${base} (${i})`;
       pris.add(nom);
-      return { name: nom, rows: t.rows, headerRow: true };
+      const textes = sheet.textes?.slice(t.debut, t.fin + 1).map((r) => t.colonnes.map((c) => r[c] ?? ""));
+      return { name: nom, rows: t.rows, headerRow: true, textes };
     }),
   );
 }
 
-const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? (mot.endsWith("au") ? "x" : "s") : ""}`;
 /** Ce qui peut être converti : les tableaux repérés, ou les feuilles entières (aucun tableau reconnu, ou mode « feuilles entières »). */
 const unites = (i: ConvItem, seulementTableaux: boolean) => (seulementTableaux && i.tableaux.length > 0 ? i.tableaux : i.sheets);
 const retenues = (i: ConvItem, seulementTableaux: boolean) => unites(i, seulementTableaux).filter((s) => !i.exclues.includes(s.name));
@@ -67,8 +68,8 @@ export function ExcelVersPdf({ onStats, demandeDemo = 0, demandeVider = 0 }: { o
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeSheet, setActiveSheet] = useState(0);
   const [mode, setMode] = useState<Mode>("both");
-  // En comptabilité on ne convertit que le nécessaire : les tableaux, pas les titres, adresses ni mentions qui les entourent.
-  const [seulementTableaux, setSeulementTableaux] = useState(true);
+  // Tout le classeur est converti ; « Tableaux seulement » reste un choix (sans les titres, adresses ni mentions autour des tableaux).
+  const [seulementTableaux, setSeulementTableaux] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [pdfErreur, setPdfErreur] = useState(false);
   const [formatGroupe, setFormatGroupe] = useState<FormatSortie>("pdf");
@@ -96,6 +97,7 @@ export function ExcelVersPdf({ onStats, demandeDemo = 0, demandeVider = 0 }: { o
       subtitle: `${pluriel(sheets.length, seulementTableaux ? "tableau" : "feuille")} · converti le ${new Date().toLocaleDateString("fr-FR")}`,
       enchainer: true,
       sheets,
+      format: sheets.some((s) => s.rows.some((r) => r.length > 14)) ? "a3" : "a4",
       fileName: `${multi ? "conversions" : entrees[0].baseName}.pdf`,
       plain: true,
       ...optionsPdf,
@@ -262,8 +264,8 @@ export function ExcelVersPdf({ onStats, demandeDemo = 0, demandeVider = 0 }: { o
     );
   }
 
-  /** Valeur lisible d'une cellule : les nombres en format français (espaces des milliers). */
-  const cellule = (v: unknown) => (typeof v === "number" ? v.toLocaleString("fr-FR", { maximumFractionDigits: 3 }) : String(v ?? ""));
+  /** Valeur lisible d'une cellule : les nombres comme le classeur les affiche, à défaut en format français. */
+  const cellule = (v: unknown, texte?: string) => (typeof v === "number" ? texte || v.toLocaleString("fr-FR", { maximumFractionDigits: 3 }) : String(v ?? ""));
   const estNombre = (v: unknown) => typeof v === "number";
   const entete = activeSheetData?.headerRow ? activeSheetData.rows[0] ?? [] : null;
   const lignesApercu = activeSheetData ? (activeSheetData.headerRow ? activeSheetData.rows.slice(1) : activeSheetData.rows) : [];
@@ -330,12 +332,12 @@ export function ExcelVersPdf({ onStats, demandeDemo = 0, demandeVider = 0 }: { o
       <section className="conv-carte" aria-labelledby="conv-options-titre">
         <header className="conv-carte__tete">
           <h2 id="conv-options-titre">Options de conversion</h2>
-          <span className="conv-carte__sous">Seul le nécessaire est converti : les tableaux, sans les titres, adresses et mentions qui les entourent.</span>
+          <span className="conv-carte__sous">Tout le contenu du classeur est converti, les nombres tels qu'Excel les affiche.</span>
         </header>
         <div className="conv-options">
           <label className="conv-option">
             <Checkbox checked={seulementTableaux} onCheckedChange={(c) => setSeulementTableaux(Boolean(c))} className="mt-0.5" />
-            <span>Tableaux seulement<small>Décochez pour convertir les feuilles entières, telles quelles.</small></span>
+            <span>Tableaux seulement<small>Cochez pour écarter les titres, adresses et mentions qui entourent les tableaux.</small></span>
           </label>
           <label className="conv-option">
             <Checkbox checked={modele} onCheckedChange={(c) => setModele(Boolean(c))} className="mt-0.5" />
@@ -412,7 +414,7 @@ export function ExcelVersPdf({ onStats, demandeDemo = 0, demandeVider = 0 }: { o
                           <thead>
                             <tr>
                               <th className="is-num">#</th>
-                              {Array.from({ length: nbColonnes }, (_, ci) => <th key={ci} className={lignesApercu.some((r) => estNombre(r[ci])) ? "is-droite" : undefined}>{cellule(entete[ci])}</th>)}
+                              {Array.from({ length: nbColonnes }, (_, ci) => <th key={ci} className={lignesApercu.some((r) => estNombre(r[ci])) ? "is-droite" : undefined}>{cellule(entete[ci], activeSheetData.textes?.[0]?.[ci])}</th>)}
                             </tr>
                           </thead>
                         )}
@@ -421,7 +423,7 @@ export function ExcelVersPdf({ onStats, demandeDemo = 0, demandeVider = 0 }: { o
                             <tr key={ri}>
                               <td className="is-num">{ri + 1}</td>
                               {Array.from({ length: nbColonnes }, (_, ci) => (
-                                <td key={ci} className={cn(estNombre(row[ci]) && "is-montant", ci === 0 && "is-cle")}>{cellule(row[ci])}</td>
+                                <td key={ci} className={cn(estNombre(row[ci]) && "is-montant", ci === 0 && "is-cle")}>{cellule(row[ci], activeSheetData.textes?.[ri + (activeSheetData.headerRow ? 1 : 0)]?.[ci])}</td>
                               ))}
                             </tr>
                           ))}

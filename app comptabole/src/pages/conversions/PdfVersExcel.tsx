@@ -46,7 +46,7 @@ interface PdfItem {
 }
 
 const PARAMETRES_APERCU = "#navpanes=0&view=FitH";
-const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? (mot.endsWith("au") ? "x" : "s") : ""}`;
 /** Formats du téléchargement groupé de ce sens : l'Excel d'abord, puis le PDF et le texte brut. */
 const FORMATS_PDF_VERS_EXCEL: { valeur: FormatSortie; nom: string }[] = [{ valeur: "xlsx", nom: "Excel" }, { valeur: "pdf", nom: "PDF" }, { valeur: "txt", nom: "Texte brut (.txt)" }];
 
@@ -459,12 +459,14 @@ export function PdfVersExcel({ onStats, demandeDemo = 0, demandeVider = 0 }: { o
             <div className="conv-alertes">
               {controle && (
                 <div className={cn("conv-alerte", controleOk ? "is-ok" : "is-erreur")} role="status">
-                  <p className="font-semibold">{controleOk ? "Relevé contrôlé : les totaux calculés sont exactement ceux du relevé" : "Les totaux calculés ne sont pas ceux du relevé : vérifiez les lignes concernées"}</p>
+                  <p className="font-semibold">{feuilles[0]?.name === "Balance"
+                    ? controleOk ? "Balance contrôlée : les totaux calculés sont exactement ceux imprimés" : "Les totaux calculés ne sont pas ceux imprimés : il manque une page ou une ligne"
+                    : controleOk ? "Relevé contrôlé : les totaux calculés sont exactement ceux du relevé" : "Les totaux calculés ne sont pas ceux du relevé : vérifiez les lignes concernées"}</p>
                   <ul>
                     {controle.rows.slice(1).map((l) => String(l[0]).startsWith("Lignes dont") ? (
                       <li key={String(l[0])}>{String(l[0])} : {Number(l[1]) === 0 ? "aucune ✓" : `${Number(l[1])} à vérifier`}</li>
                     ) : (
-                      <li key={String(l[0])}>{String(l[0])} : {Number(l[1]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })} {String(l[0]).startsWith("Ligne ") ? "attendu" : "calculé"}, {Number(l[2]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })} {String(l[0]).startsWith("Ligne ") ? "lu" : "au relevé"}{l[4] === "OK" ? " ✓" : ` — écart ${Number(l[3]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })}`}</li>
+                      <li key={String(l[0])}>{String(l[0])} : {Number(l[1]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })} {String(l[0]).startsWith("Ligne ") ? "attendu" : "calculé"}, {Number(l[2]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })} {String(l[0]).startsWith("Ligne ") ? "lu" : feuilles[0]?.name === "Balance" ? "imprimé" : "au relevé"}{l[4] === "OK" ? " ✓" : ` — écart ${Number(l[3]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })}`}</li>
                     ))}
                   </ul>
                 </div>

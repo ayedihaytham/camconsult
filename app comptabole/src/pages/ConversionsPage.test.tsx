@@ -33,7 +33,7 @@ describe("page Conversions", () => {
     );
     expect(screen.getByRole("heading", { name: "Conversions" })).toBeTruthy();
     expect(screen.getByText(/Traitement 100 % local/)).toBeTruthy();
-    for (const l of ["Fichiers", "Convertis", "Tableaux"]) expect(screen.getAllByText(l).length).toBeGreaterThan(0);
+    for (const l of ["Fichiers", "Convertis", "Feuilles"]) expect(screen.getAllByText(l).length).toBeGreaterThan(0);
     expect(screen.getByText("Dépôt & File de conversion")).toBeTruthy();
     // les options d'orientation, de format, d'en-tête et de fusion ont été retirées
     expect(screen.queryByRole("button", { name: "Paysage" })).toBeNull();

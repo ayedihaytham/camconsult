@@ -535,6 +535,8 @@ export interface QualiteReleve {
   /** Nombre d'opérations lues, et parmi elles celles dont la date manque ou est abîmée. */
   lignes: number;
   sansDate: number;
+  /** Opérations dont le solde imprimé ne suit pas ; null sans colonne « Solde ». */
+  suspectes: number | null;
 }
 
 /** Ce que vaut la lecture d'un relevé : sert à choisir entre deux lectures par reconnaissance de caractères. */
@@ -542,7 +544,9 @@ export function qualiteReleve(pages: PdfTextItem[][]): QualiteReleve {
   const { mode, feuilles } = lireTableauxPdf(pages, { tableauSeul: true, nombres: true, harmoniserLibelles: true });
   const controle = feuilles.find((f) => f.name === "Contrôle");
   const mouvements = mode === "mouvements" ? feuilles[0].rows.slice(1) : [];
+  const chaine = controle?.rows.find((l) => String(l[0]).startsWith("Lignes dont"));
   return {
+    suspectes: chaine ? Number(chaine[1]) : null,
     ecart: controle ? controle.rows.slice(1).reduce((somme, ligne) => somme + Math.abs(Number(ligne[3]) || 0), 0) : null,
     lignes: mouvements.length,
     // une date convertie en nombre Excel est une date lue

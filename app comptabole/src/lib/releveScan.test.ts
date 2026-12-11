@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { controleReleve, debitsSansSigne } from "@/lib/controleReleve";
-import { zonesARelire, type MotOcr } from "@/lib/ocrPdf";
+import { casesDeMontants, lignesVersItems, retenirCorrections, zonesARelire, type MotOcr } from "@/lib/ocrPdf";
 import { extraireMouvements, type PdfTextItem } from "@/lib/pdfToTables";
 
 // Relevé scanné à colonnes Date · Libellé · Valeur · Débit · Crédit · Solde, date à mi-hauteur d'un libellé sur deux lignes.
@@ -43,5 +43,21 @@ describe("relevé scanné", () => {
     expect(zones.dates).toHaveLength(4);
     expect(zones.libelles.x0).toBeGreaterThan(150 + 8 * 15);
     expect(zones.libelles.x1).toBeLessThan(860);
+  });
+
+  it("répare un montant dont le chiffre de tête est perdu, sans toucher aux montants justes", () => {
+    const abimee = [...page.filter((i) => i.str !== "- 100,00"), t("00,00", 262, 680)];
+    const cases = casesDeMontants([abimee]);
+    expect(cases).toHaveLength(6); // trois opérations, deux colonnes ; ni les totaux ni les soldes
+    const relue = (y: number, texte: string) => ({ ...cases.find((c) => c.y === y && c.x0 < 280)!, texte });
+    const [corrigee] = retenirCorrections([abimee], [relue(600, "70,00"), relue(680, "100,00")]);
+    const mouvements = debitsSansSigne(extraireMouvements([corrigee])!, 1000);
+    expect(mouvements.slice(1).map((l) => l[2])).toEqual(["100,00", "", "10,00"]);
+    expect(controleReleve([corrigee], mouvements)!.ok).toBe(true);
+  });
+
+  it("garde le chiffre de tête collé au signe moins, même lu avec peu de confiance", () => {
+    const m = (text: string, x0: number, confidence: number): MotOcr => ({ text, confidence, bbox: { x0, x1: x0 + text.length * 12, y0: 0, y1: 24 } });
+    expect(lignesVersItems([[m("-4", 100, 5), m("817,67", 132, 95)]], 1, 100).map((i) => i.str)).toEqual(["-4", "817,67"]);
   });
 });

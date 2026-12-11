@@ -103,7 +103,8 @@ function gardesDeLigne(ligne: MotOcr[]): MotOcr[] {
   const gardes = tries.filter((mot, i) => {
     if (motUtile(mot)) return true;
     const suivant = tries[i + 1]?.text.trim() ?? "";
-    return /^\d{1,2}$/.test(mot.text.trim()) && /^\d{3}(?:[,.]\d+)?$/.test(suivant) && (tries[i + 1].bbox.x0 - mot.bbox.x1) < (mot.bbox.y1 - mot.bbox.y0) * 1.5;
+    // le signe du débit peut être collé à ce chiffre de tête (« -4 817,67 »)
+    return /^[-−–—]?\d{1,2}$/.test(mot.text.trim()) && /^\d{3}(?:[,.]\d+)?$/.test(suivant) && (tries[i + 1].bbox.x0 - mot.bbox.x1) < (mot.bbox.y1 - mot.bbox.y0) * 1.5;
   });
   return gardes;
 }
@@ -254,6 +255,109 @@ export function zonesARelire(mots: MotOcr[]): { dates: Zone[]; libelles: Zone } 
   };
 }
 
+/** Une relecture d'un montant : la case (page et rectangle en points, origine en bas à gauche) et ce qui y a été lu. */
+export interface CaseRelue {
+  page: number;
+  x0: number;
+  x1: number;
+  y: number;
+  h: number;
+  texte: string;
+}
+
+const milieu = (i: PdfTextItem) => ({ x: i.x + i.w / 2, y: i.y + i.h / 2 });
+const dansLaCase = (i: PdfTextItem, c: CaseRelue) => milieu(i).x >= c.x0 && milieu(i).x <= c.x1 && Math.abs(milieu(i).y - (c.y + c.h / 2)) <= c.h * 0.8;
+
+/**
+ * Applique les relectures une par une. Une relecture n'est gardée que si le relevé la prouve : le solde d'une ligne se referme, ou les totaux
+ * tombent juste au centime. Réduire l'écart global ne suffit pas : un montant faux peut le réduire aussi.
+ */
+export function retenirCorrections(pages: PdfTextItem[][], relues: CaseRelue[]): PdfTextItem[][] {
+  let courantes = pages;
+  let qualite = qualiteReleve(courantes);
+  for (const c of relues) {
+    if (qualite.ecart === null || qualite.ecart <= 0.005) break;
+    const item: PdfTextItem = { str: c.texte, x: c.x0 + (c.x1 - c.x0) * 0.25, y: c.y, w: (c.x1 - c.x0) * 0.5, h: c.h };
+    const essai = courantes.map((items, i) => (i === c.page ? [...items.filter((it) => !dansLaCase(it, c)), item] : items));
+    const apres = qualiteReleve(essai);
+    const soldeReferme = apres.suspectes !== null && qualite.suspectes !== null && apres.suspectes < qualite.suspectes;
+    if (apres.ecart !== null && apres.lignes >= qualite.lignes && (soldeReferme || apres.ecart <= 0.005)) {
+      courantes = essai;
+      qualite = apres;
+    }
+  }
+  return courantes;
+}
+
+/** Cases « Débit » et « Crédit » de chaque rangée d'opération (repérée par son solde ou ses montants), hors lignes de totaux et de soldes. */
+export function casesDeMontants(pages: PdfTextItem[][]): Omit<CaseRelue, "texte">[] {
+  const colonnes = colonnesMontants(pages);
+  if (!colonnes) return [];
+  const solde = pages.flat().find((i) => /^solde$/i.test(i.str.trim()));
+  return pages.flatMap((items, page) => {
+    const titre = items.find((i) => /^d[ée]bit$/i.test(i.str.trim()));
+    const montants = items.filter((i) => {
+      if (!/\d[,.]\d{2,3}$/.test(i.str.trim()) || (titre && i.y >= titre.y)) return false;
+      const x = milieu(i).x;
+      const dansSolde = solde ? Math.abs(x - milieu(solde).x) <= colonnes.demi : false;
+      return dansSolde || Math.abs(x - colonnes.debit) <= colonnes.demi || Math.abs(x - colonnes.credit) <= colonnes.demi;
+    });
+    const rangees: PdfTextItem[] = [];
+    for (const m of montants) {
+      const ligne = items.filter((i) => Math.abs(i.y - m.y) <= m.h * 0.8).map((i) => i.str).join(" ");
+      if (!/\b(tota(l|ux)|solde)\b/i.test(ligne) && !rangees.some((r) => Math.abs(r.y - m.y) <= m.h * 0.8)) rangees.push(m);
+    }
+    return rangees.flatMap((r) => [colonnes.debit, colonnes.credit].map((centre) => ({ page, x0: centre - colonnes.demi * 0.95, x1: centre + colonnes.demi * 0.95, y: r.y, h: r.h })));
+  });
+}
+
+/** Relit seules, agrandies, les cases de montants d'un relevé dont les totaux ne tombent pas juste (un « 4 » de tête perdu change tout). */
+async function corrigerMontants(fichier: File, pages: PdfTextItem[][]): Promise<PdfTextItem[][]> {
+  const ecart = qualiteReleve(pages).ecart;
+  const cases = ecart !== null && ecart > 0.005 ? casesDeMontants(pages) : [];
+  if (!cases.length) return pages;
+  const [pdfjs, worker, tesseract] = await Promise.all([import("pdfjs-dist"), import("pdfjs-dist/build/pdf.worker.min.mjs?url"), import("tesseract.js")]);
+  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await fichier.arrayBuffer()) }).promise;
+  const lecteur = await tesseract.createWorker("fra", 1, ADRESSES());
+  const relues: CaseRelue[] = [];
+  try {
+    await lecteur.setParameters({ tessedit_pageseg_mode: "7" as never, tessedit_char_whitelist: "0123456789, -" });
+    for (const n of new Set(cases.map((c) => c.page))) {
+      const page = await doc.getPage(n + 1);
+      const vue = page.getViewport({ scale: ECHELLE_OCR });
+      const canevas = document.createElement("canvas");
+      canevas.width = Math.ceil(vue.width);
+      canevas.height = Math.ceil(vue.height);
+      const contexte = canevas.getContext("2d");
+      if (!contexte) continue;
+      await page.render({ canvasContext: contexte, viewport: vue }).promise;
+      const image = contexte.getImageData(0, 0, canevas.width, canevas.height);
+      preparerPourOcr(image.data, canevas.width, canevas.height);
+      contexte.putImageData(image, 0, 0);
+      for (const c of cases.filter((x) => x.page === n)) {
+        const x0 = c.x0 * ECHELLE_OCR;
+        const y0 = (vue.height / ECHELLE_OCR - c.y - c.h * 1.5) * ECHELLE_OCR;
+        const largeur = (c.x1 - c.x0) * ECHELLE_OCR;
+        const hauteur = c.h * 2 * ECHELLE_OCR;
+        const decoupe = document.createElement("canvas");
+        decoupe.width = Math.round(largeur * 2);
+        decoupe.height = Math.round(hauteur * 2);
+        decoupe.getContext("2d")?.drawImage(canevas, x0, y0, largeur, hauteur, 0, 0, decoupe.width, decoupe.height);
+        const { data } = await lecteur.recognize(decoupe, {}, { blocks: true });
+        const texte = lignesDeResultat(data).flat().map((m) => m.text.trim()).join(" ").replace(/^[-\s]+/, "").trim();
+        if (MONTANT_RELU.test(texte)) relues.push({ ...c, texte });
+      }
+      canevas.width = 0;
+      canevas.height = 0;
+    }
+  } finally {
+    await lecteur.terminate();
+    await doc.destroy();
+  }
+  return retenirCorrections(pages, relues);
+}
+
 export interface ProgressionOcr {
   page: number;
   pages: number;
@@ -274,6 +378,10 @@ export const nombreDeLecteurs = (pages: number, coeurs: number = typeof navigato
  * la forme d'un PDF avec texte. Plusieurs lecteurs travaillent en parallèle, chacun prenant la page suivante dès qu'il a fini la sienne.
  */
 export async function lirePdfParOcr(fichier: File, options: { onProgression?: (p: ProgressionOcr) => void; signal?: AbortSignal } = {}): Promise<PdfTextItem[][]> {
+  return corrigerMontants(fichier, await lireLeReleve(fichier, options));
+}
+
+async function lireLeReleve(fichier: File, options: { onProgression?: (p: ProgressionOcr) => void; signal?: AbortSignal }): Promise<PdfTextItem[][]> {
   const premiere = await lireLesPages(fichier, options, false);
   // Relevé dont des dates sont illisibles, et à qui il manque des dates ou dont les totaux ne tombent pas juste : relecture des dates et des
   // libellés, colonne par colonne. Elle n'est gardée que si elle fait mieux sans rien perdre : une lecture complète et exacte n'est jamais touchée.

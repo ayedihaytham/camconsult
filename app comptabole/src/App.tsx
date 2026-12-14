@@ -73,14 +73,14 @@ const CarnetFactures = lazy(() =>
 const BordereauxLiasse = lazy(() =>
   import("@/pages/bordereaux/liasse/BordereauxLiasse").then((m) => ({ default: m.BordereauxLiasse })),
 );
-const CoursChangePage = lazy(() =>
-  import("@/pages/coursChange/CoursChangePage").then((m) => ({ default: m.CoursChangePage })),
+const GrilleCours = lazy(() =>
+  import("@/pages/coursChange/grille/GrilleCours").then((m) => ({ default: m.GrilleCours })),
 );
-const EtatSwiftListPage = lazy(() =>
-  import("@/pages/etatSwift/EtatSwiftListPage").then((m) => ({ default: m.EtatSwiftListPage })),
+const SwiftSocietes = lazy(() =>
+  import("@/pages/etatSwift/balance/SwiftSocietes").then((m) => ({ default: m.SwiftSocietes })),
 );
-const EtatSwiftSocietePage = lazy(() =>
-  import("@/pages/etatSwift/EtatSwiftSocietePage").then((m) => ({ default: m.EtatSwiftSocietePage })),
+const BalanceSwift = lazy(() =>
+  import("@/pages/etatSwift/balance/BalanceSwift").then((m) => ({ default: m.BalanceSwift })),
 );
 const MaSouche = lazy(() =>
   import("@/pages/soucheCheques/carnets/MaSouche").then((m) => ({ default: m.MaSouche })),
@@ -352,7 +352,7 @@ export default function App() {
                   path="/cours-change"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <CoursChangePage />
+                      <GrilleCours />
                     </Suspense>
                   }
                 />
@@ -502,7 +502,7 @@ export default function App() {
                 path="/etat-swift"
                 element={
                   <Suspense fallback={<PageFallback />}>
-                    <EtatSwiftListPage />
+                    <SwiftSocietes />
                   </Suspense>
                 }
               />
@@ -510,7 +510,7 @@ export default function App() {
                 path="/etat-swift/:societeId"
                 element={
                   <Suspense fallback={<PageFallback />}>
-                    <EtatSwiftSocietePage />
+                    <BalanceSwift />
                   </Suspense>
                 }
               />

@@ -218,6 +218,37 @@ const TOURS = {
       { target: "devise-releve", title: "Lire une ligne", body: "La pièce ouvre son détail dessous : ce qui a été payé, le lien avec la banque, ou l'écart d'un lot." },
     ],
   },
+  swiftRegistry: {
+    id: "etat-swift-societes",
+    version: 1,
+    title: "État SWIFT",
+    steps: [
+      { target: "page-identity", title: "Les virements du cabinet", body: "Le montant viré, puis les virements qui attendent encore les factures des sociétés." },
+      { target: "page-recherche", title: "Chercher une société", body: "Par nom, code ou RNE. « Toutes » montre aussi les sociétés sans virement." },
+      { target: "swift-societes", title: "Ouvrir une société", body: "Celles qui ont des virements à justifier passent devant. Une chemise ouvre ses virements." },
+    ],
+  },
+  swiftBalance: {
+    id: "etat-swift-balance",
+    version: 1,
+    title: "État SWIFT",
+    steps: [
+      { target: "page-identity", title: "La balance", body: "Chaque virement est une jauge en devise que les factures d'achat remplissent. Les totaux sont des filtres : ce qui attend un geste, en cours, justifié." },
+      { target: { desktop: "swift-actions", mobile: "page-primary-action" }, title: "Nouveau virement", body: "La saisie s'ouvre sous la barre ; gardé en brouillon, la société ne le voit pas encore." },
+      { target: "swift-register", title: "Ouvrir un virement", body: "Le libellé ouvre le calcul sur place : le virement, moins les factures, égale le reste. Les factures se corrigent puis s'enregistrent d'un seul geste." },
+    ],
+  },
+  coursGrille: {
+    id: "cours-change-grille",
+    version: 1,
+    title: "Cours de change",
+    steps: [
+      { target: "page-identity", title: "La grille de l'année", body: "Les devises suivies, les cours saisis sur l'année et la moyenne de l'euro." },
+      { target: "page-recherche", title: "Année et tableau", body: "Les flèches changent d'année ; « En dinars » et « En dollars » changent de tableau." },
+      { target: "cours-grille", title: "Taper un cours", body: "Une case se tape directement ; la barre d'enregistrement apparaît en bas avec les cases changées." },
+      { target: { desktop: "cours-actions", mobile: "page-primary-action" }, title: "Coller, ajouter, exporter", body: "Un tableau copié s'écrit d'un coup après son aperçu ; une devise ajoutée prend une ligne pour toutes les années." },
+    ],
+  },
   honorairesDetail: {
     id: "etat-client-detail",
     version: 2,
@@ -420,6 +451,9 @@ export function getPageTour(
   if (/^\/souche-cheques\/[^/]+$/.test(pathname)) return TOURS.chequesDetail;
   if (pathname === "/suivi-devise") return TOURS.deviseRegistry;
   if (/^\/suivi-devise\/[^/]+(\/[^/]+)?$/.test(pathname)) return TOURS.deviseReleve;
+  if (pathname === "/etat-swift") return TOURS.swiftRegistry;
+  if (/^\/etat-swift\/[^/]+$/.test(pathname)) return TOURS.swiftBalance;
+  if (pathname === "/cours-change") return TOURS.coursGrille;
   if (pathname === "/structuration") return TOURS.structuration;
   if (pathname === "/messagerie") return TOURS.messagerie;
   if (pathname === "/conversions") return TOURS.conversions;

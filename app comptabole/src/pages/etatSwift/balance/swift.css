@@ -1,0 +1,161 @@
+/* État SWIFT, « la balance » (docs/etat-swift-balance.md) : chaque virement est une jauge en devise que ses factures d'achat remplissent ;
+   ouvert, le calcul virement − factures = reste, puis les factures. Les pièces communes (chemises, attente, vide) viennent de la banque
+   (releve.css) et de la clôture (cloture.css) ; aucune couleur propre. */
+
+.sw-mt { display:inline-flex; align-items:baseline; justify-content:flex-end; gap:5px; font:800 22px/1 var(--titre); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sw-mt small { color:var(--gris); font:600 12px var(--corps); }
+.sw-chiffre { text-align:right; font-variant-numeric:tabular-nums; }
+.sw-doux { color:var(--gris); }
+
+/* L'entrée : une chemise par société */
+.sw-chemise__mt { color:var(--encre); font:800 19px/1.1 var(--titre); font-variant-numeric:tabular-nums; }
+.sw-chemise__mt small { color:var(--gris); font:600 12px var(--corps); }
+
+/* Saisie d'un virement, posée à l'endroit du bouton */
+.sw-saisie { display:grid; gap:14px; padding:16px 18px; border-radius:14px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); animation:sw-fondu .2s ease-out; }
+.sw-ligne__corps > .sw-saisie { padding:14px 16px; border:2px solid var(--encre); box-shadow:none; }
+.sw-nouveau { margin-top:18px; }
+.sw-saisie h3 { margin:0; font:800 21px/1.1 var(--titre); }
+.sw-saisie__champs { display:grid; grid-template-columns:170px 200px minmax(0, 1fr) 200px; gap:12px; }
+.sw-saisie footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 12px; }
+.sw-saisie footer small { margin-right:auto; max-width:62ch; color:var(--gris); font-size:13px; }
+
+/* Bandeaux */
+.sw-doublons { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin:18px 0 0; padding:12px 16px; border-radius:12px; background:var(--carte); color:var(--encre); box-shadow:inset 4px 0 0 var(--ambre); }
+.sw-doublons > svg { color:var(--ambre); }
+.sw-doublons span { flex:1 1 360px; }
+.sw-bandeau { margin:18px 0 0; padding:10px 14px; border-radius:10px; background:var(--tapis-2); color:var(--texte); font-size:14px; }
+.sw-filtre { margin:18px 0 0; color:var(--doux); }
+
+/* Les virements */
+.sw-jauges { display:grid; gap:8px; margin:22px 0 0; padding:0; list-style:none; }
+.sw-jauges > li { border-radius:12px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); scroll-margin-top:90px; }
+.sw-ligne { position:relative; display:grid; grid-template-columns:104px minmax(180px, 1.1fr) minmax(200px, 1.4fr) 190px 22px; align-items:center; gap:16px; padding:12px 16px; }
+.sw-jauges > li.is-ouvert .sw-ligne { border-bottom:2px solid var(--encre); border-radius:12px 12px 0 0; background:linear-gradient(var(--kraft), var(--kraft)) top / 100% 5px no-repeat, var(--pale); }
+.sw-date { display:grid; font-weight:700; font-size:14px; font-variant-numeric:tabular-nums; }
+.sw-date small { color:var(--gris); font-weight:500; overflow-wrap:anywhere; }
+.sw-ligne h3 { display:grid; min-width:0; margin:0; font-size:15.5px; font-weight:700; }
+.sw-ligne h3 button { padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; overflow-wrap:anywhere; cursor:pointer; }
+.sw-ligne h3 button::after { content:""; position:absolute; inset:0; }
+.sw-ligne h3 button:focus-visible { outline:none; }
+.sw-ligne h3 button:focus-visible::after { outline:2px solid var(--bleu); outline-offset:-3px; border-radius:12px; }
+.sw-ligne:hover h3 button { text-decoration:underline; text-underline-offset:3px; }
+.sw-ligne h3 small { color:var(--gris); font-weight:500; font-size:13px; font-variant-numeric:tabular-nums; }
+.sw-ligne__etat { display:grid; justify-items:end; gap:3px; text-align:right; }
+.sw-reste { color:var(--ambre); font-size:13.5px; font-weight:600; }
+.sw-reste.ton-vert { display:inline-flex; align-items:center; gap:4px; color:var(--vert); }
+.sw-reste.ton-vert svg { width:14px; height:14px; }
+.sw-reste.ton-rouge { color:var(--rouge); }
+.sw-reste.ton-gris { color:var(--gris); font-weight:500; }
+.sw-fleche { color:var(--gris); transition:transform .18s ease; }
+.is-ouvert .sw-fleche { transform:rotate(180deg); }
+.sw-ligne__corps { display:grid; gap:14px; padding:14px 16px 16px; animation:sw-fondu .2s ease-out; }
+.sw-ligne__corps > .bq-attente { margin:0; }
+.efq-ton.is-vert { background:var(--vert-pale); color:var(--vert); }
+.sw-etat { display:inline-flex; align-items:center; gap:4px; }
+.sw-etat svg { width:13px; height:13px; }
+
+/* La jauge : l'équivalent en devise vaut la piste, chaque facture en est un segment */
+.sw-jauge { position:relative; height:12px; min-width:0; }
+.sw-jauge__piste { position:absolute; inset:0 auto 0 0; border-radius:4px; background:var(--filet); }
+.sw-jauge__segments { position:absolute; inset:0; display:flex; gap:2px; }
+.sw-jauge__segments span { display:flex; align-items:center; min-width:3px; padding:0 6px; border-radius:4px; background:var(--bleu); color:var(--carte); overflow:hidden; }
+.sw-jauge__segments span.ton-vert { background:var(--vert); }
+.sw-jauge__segments span.ton-rouge { background:var(--rouge); }
+.sw-jauge__segments small { font-size:12px; font-weight:600; white-space:nowrap; }
+.sw-jauge__borne { position:absolute; top:-4px; bottom:-4px; width:2px; margin-left:-1px; background:var(--encre); }
+.sw-jauge.is-grande { height:26px; }
+.sw-jauge.is-vide { display:flex; align-items:center; }
+.sw-jauge.is-vide span { color:var(--gris); font-size:13px; font-style:italic; }
+
+/* La balance : virement − factures = reste */
+.sw-balance { display:grid; grid-template-columns:minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(180px, .6fr); align-items:start; gap:12px; }
+.sw-balance > section { display:grid; gap:8px; min-width:0; padding:12px 14px; border-radius:10px; background:var(--pale); }
+.sw-balance h4 { margin:0; font:800 18px var(--titre); }
+.sw-balance h4 small { color:var(--gris); font:600 13px var(--corps); }
+.sw-balance dl { display:grid; gap:4px; margin:0; }
+.sw-balance dl > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px; font-size:14px; }
+.sw-balance dt { color:var(--gris); }
+.sw-balance dd { margin:0; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sw-balance dd small { color:var(--gris); font-weight:600; }
+.sw-balance__signe { align-self:center; color:var(--gris); font:800 28px var(--titre); }
+.sw-balance__reste { justify-items:start; }
+.sw-balance__reste b { font:800 30px/1 var(--titre); font-variant-numeric:tabular-nums; }
+.sw-balance__reste b small { color:var(--gris); font:600 13px var(--corps); }
+.sw-balance__reste.ton-vert { background:var(--vert-pale); }
+.sw-balance__reste.ton-rouge { background:var(--rouge-pale); }
+.sw-balance__reste.ton-ambre, .sw-balance__reste.ton-bleu { background:var(--ambre-pale); }
+
+/* L'équivalent en devise, indiqué par la société */
+.sw-equiv { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding-top:6px; border-top:1px solid var(--filet); }
+.sw-equiv > span { flex:1 1 100%; color:var(--gris); font-size:13px; }
+.sw-equiv input { width:140px; height:34px; padding:0 10px; border:1px solid var(--ligne); border-radius:8px; background:var(--carte); color:var(--encre); }
+.sw-devises { display:inline-flex; gap:3px; padding:3px; border-radius:9px; background:var(--carte); box-shadow:inset 0 0 0 1px var(--filet); }
+.sw-devises button { height:26px; padding:0 9px; border:0; border-radius:6px; background:none; color:var(--gris); font-weight:700; font-size:12.5px; }
+.sw-devises button[aria-pressed="true"] { background:var(--encre); color:var(--carte); }
+
+/* Les factures */
+.sw-factures { min-width:0; }
+.sw-factures table { width:100%; border-collapse:collapse; font-size:14px; }
+.sw-factures th, .sw-factures td { padding:5px 6px; border-bottom:1px solid var(--filet); text-align:left; vertical-align:middle; }
+.sw-factures thead th { color:var(--gris); font-size:12.5px; font-weight:600; }
+.sw-factures .is-n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sw-factures .is-fin { text-align:right; white-space:nowrap; }
+.sw-case { width:100%; min-width:0; height:32px; padding:0 8px; border:1px solid transparent; border-radius:7px; background:var(--pale); color:var(--encre); font:inherit; }
+.sw-case:hover { border-color:var(--ligne); }
+.sw-case:focus { border-color:var(--encre); background:var(--carte); outline:2px solid var(--bleu-voile); }
+.sw-case.is-n { text-align:right; font-variant-numeric:tabular-nums; }
+.sw-case.is-manuel { box-shadow:inset 0 -2px 0 var(--kraft); }
+.sw-case[aria-invalid="true"] { border-color:var(--rouge); background:var(--rouge-pale); }
+.sw-piece { display:inline-flex; max-width:12rem; align-items:center; gap:5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sw-piece span { overflow:hidden; text-overflow:ellipsis; }
+.sw-x { display:inline-grid; width:30px; height:30px; place-items:center; border:0; border-radius:7px; background:none; color:var(--gris); vertical-align:middle; }
+.sw-x:hover { background:var(--rouge-pale); color:var(--rouge); }
+.sw-x svg { width:15px; height:15px; }
+.sw-factures__pied { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-top:10px; }
+.sw-factures__pied p { margin:0; color:var(--gris); font-size:13.5px; }
+.sw-factures__vide { margin:0; color:var(--gris); }
+.sw-note { margin:0; color:var(--gris); font-size:13.5px; }
+.sw-note.is-alerte { color:var(--rouge); font-weight:600; }
+
+/* Enregistrer : n'apparaît qu'avec des changements */
+.sw-enregistrer { position:sticky; bottom:12px; z-index:5; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 12px; padding:10px 14px; border-radius:12px; background:var(--encre); color:var(--carte); box-shadow:0 18px 34px -18px hsl(var(--sidebar-deep) / .7); }
+.sw-enregistrer p { margin:0 auto 0 0; font-weight:600; }
+.sw-enregistrer p.is-erreur { color:var(--carte); text-decoration:underline wavy var(--rouge); text-underline-offset:4px; }
+.sw-enregistrer .efq-lien-sombre { color:var(--carte); }
+.sw-enregistrer .efq-b.is-plein { border-color:var(--carte); background:var(--carte); color:var(--encre); }
+
+/* Les gestes du cabinet */
+.sw-gestes { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-top:10px; border-top:1px solid var(--filet); }
+.sw-gestes > :last-child { margin-left:auto; }
+
+@keyframes sw-fondu { from { opacity:0; transform:translateY(-4px); } }
+
+@media (max-width: 1100px) {
+  .sw-saisie__champs { grid-template-columns:1fr 1fr; }
+  .sw-ligne { grid-template-columns:100px minmax(0, 1fr) 170px 22px; }
+  .sw-ligne > .sw-jauge { grid-column:2 / 4; grid-row:2; }
+  .sw-balance { grid-template-columns:minmax(0, 1fr); }
+  .sw-balance__signe { display:none; }
+}
+@media (max-width: 767px) {
+  .sw-saisie__champs { grid-template-columns:minmax(0, 1fr); }
+  .sw-ligne { grid-template-columns:minmax(0, 1fr) auto; gap:6px 10px; }
+  .sw-ligne .sw-date { display:flex; flex-wrap:wrap; gap:0 8px; }
+  .sw-ligne h3 { grid-column:1 / -1; grid-row:2; }
+  .sw-ligne > .sw-jauge { grid-column:1 / -1; grid-row:3; }
+  .sw-ligne__etat { grid-column:2; grid-row:1; }
+  .sw-ligne .sw-fleche { display:none; }
+  .sw-ligne__corps { padding:12px; }
+  /* Une facture par carte : n° et montant, puis fournisseur, devise, taux et dinars. */
+  .sw-factures table, .sw-factures tbody, .sw-factures tr, .sw-factures td, .sw-factures th { display:block; }
+  .sw-factures thead { display:none; }
+  .sw-factures tr { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:6px; padding:10px 0; border-bottom:1px solid var(--filet); }
+  .sw-factures td, .sw-factures th { padding:0; border:0; }
+  .sw-factures td[data-libelle]::before { content:attr(data-libelle); display:block; color:var(--gris); font-size:12px; text-align:left; }
+  .sw-factures .is-fin { grid-column:1 / -1; text-align:left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw-saisie, .sw-ligne__corps { animation:none; }
+  .sw-fleche { transition:none; }
+}

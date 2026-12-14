@@ -233,11 +233,11 @@ function Enveloppes() {
         {nouvelle && (
           <NouvelleEnveloppe
             societeInitiale={nouvelle.societe}
-            onCree={(id, envoyee) => {
+            onCree={(id, { envoyee, importer }) => {
               setNouvelle(null);
               // Envoyée aussitôt : l'enveloppe s'ouvre ; sinon le classeur, pour remplir les tableaux avant de les envoyer au client.
               if (envoyee) setOuverte(id);
-              else navigate(`/collectes/${id}`);
+              else navigate(`/collectes/${id}${importer ? "?import=1" : ""}`);
             }}
           />
         )}

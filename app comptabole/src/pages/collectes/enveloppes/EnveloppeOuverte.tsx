@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, Bell, ChevronDown, Download, ExternalLink, History, Paperclip, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Bell, ChevronDown, Download, ExternalLink, History, Paperclip, RefreshCw, Trash2, Upload } from "lucide-react";
 import { ConfirmationCarte, MenuCarte, ReposerCarte, TexteModifiable, type ActionCarte } from "@/components/layout/tapis/Cartes";
 import { usePermissions } from "@/hooks/usePermissions";
 import { LIBELLE_ETAT_TABLEAU, dateCourte, etatTableau, pluriel, point, type EtatTableau } from "@/lib/collecte/enveloppes";
 import { computeManques } from "@/lib/collecte/manques";
 import { TAB_BY_KEY, cellNumber, ordonnerTableaux } from "@/lib/collecte/tabs";
-import { downloadDataUrl } from "@/lib/file";
+import { downloadDataUrl, fileExtension, formatFileSize, readFileAsDataUrl } from "@/lib/file";
+import { alleger } from "@/lib/image";
 import { formatRelative } from "@/lib/utils";
 import { useCollectes } from "@/store/collectes";
 import { useEmployes, useSocietes } from "@/store/data";
@@ -202,7 +203,7 @@ export function EnveloppeOuverte({ id, onFermer }: { id: string; onFermer: () =>
           </ol>
         </section>
         <PiecesDemandees c={c} cabinet={cabinet} gere={gere} />
-        <Documents c={c} />
+        <Documents c={c} modifiable={cabinet} />
         <Historique id={c.id} />
       </div>
     </>
@@ -272,10 +273,56 @@ export function PiecesDemandees({ c, cabinet, gere }: { c: CollecteFull; cabinet
   );
 }
 
-export function Documents({ c }: { c: CollecteFull }) {
+const MAX_DOCUMENT = 8 * 1024 * 1024;
+
+/** Les documents de la collecte ; le cabinet en ajoute (scans, PDF), en remplace ou en retire tant qu'elle n'est pas archivée. */
+export function Documents({ c, modifiable = false }: { c: CollecteFull; modifiable?: boolean }) {
+  const uploadFichier = useCollectes((s) => s.uploadFichier);
+  const deleteFichier = useCollectes((s) => s.deleteFichier);
+  const entree = useRef<HTMLInputElement>(null);
+  const remplace = useRef<CollecteFull["fichiers"][number] | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  const [retrait, setRetrait] = useState<string | null>(null);
+  const actif = modifiable && c.statut !== "archive";
+
+  async function deposer(fichiers: File[]) {
+    if (occupe || fichiers.length === 0) return;
+    const ancien = remplace.current;
+    remplace.current = null;
+    setOccupe(true);
+    let ajoutes = 0;
+    try {
+      for (const f of fichiers) {
+        if (!f.type.startsWith("image/") && f.size > MAX_DOCUMENT) {
+          toast.error(`« ${f.name} » est trop volumineux (${formatFileSize(f.size)}) : 8 Mo au plus.`);
+          continue;
+        }
+        let dataUrl = await readFileAsDataUrl(f);
+        if (f.type.startsWith("image/")) dataUrl = await alleger(dataUrl);
+        await uploadFichier(c.id, { ...(ancien?.onglet ? { onglet: ancien.onglet } : {}), nom: f.name, format: fileExtension(f.name), taille: formatFileSize(f.size), dataUrl });
+        ajoutes++;
+      }
+      if (ancien && ajoutes > 0) await deleteFichier(c.id, ancien.id);
+      if (ajoutes > 0) toast.success(ancien ? "Document remplacé" : ajoutes > 1 ? `${ajoutes} documents ajoutés` : "Document ajouté");
+    } catch {
+      // Le store affiche l'erreur.
+    } finally {
+      setOccupe(false);
+    }
+  }
+
   return (
     <section className="ev-bloc" aria-labelledby="ev-docs">
-      <h3 id="ev-docs">Documents reçus</h3>
+      <h3 id="ev-docs">Documents</h3>
+      {actif && (
+        <>
+          <input ref={entree} type="file" multiple hidden accept=".pdf,image/*,.xlsx,.xls,.csv,.doc,.docx" onChange={(e) => (void deposer([...(e.target.files ?? [])]), (e.target.value = ""))} />
+          <button type="button" className="tt-b is-petit" disabled={occupe} onClick={() => ((remplace.current = null), entree.current?.click())}>
+            <Upload aria-hidden="true" />
+            {occupe ? "Envoi…" : "Ajouter des pièces"}
+          </button>
+        </>
+      )}
       {c.fichiers.length === 0 ? (
         <p className="ev-aide">Aucun document déposé.</p>
       ) : (
@@ -290,6 +337,22 @@ export function Documents({ c }: { c: CollecteFull }) {
                   <Download aria-hidden="true" />Télécharger
                 </button>
               )}
+              {actif &&
+                (retrait === f.id ? (
+                  <span className="ev-docs__confirme" role="group" aria-label={`Retirer ${f.nom} ?`}>
+                    <button type="button" className="tt-lien is-rouge" onClick={() => void deleteFichier(c.id, f.id).then(() => toast.success("Document retiré"), () => undefined).finally(() => setRetrait(null))}>Retirer</button>
+                    <button type="button" className="tt-lien" onClick={() => setRetrait(null)}>Annuler</button>
+                  </span>
+                ) : (
+                  <>
+                    <button type="button" className="tt-lien" disabled={occupe} onClick={() => ((remplace.current = f), entree.current?.click())}>
+                      <RefreshCw aria-hidden="true" />Remplacer
+                    </button>
+                    <button type="button" className="ev-retirer" aria-label={`Retirer le document ${f.nom}`} onClick={() => setRetrait(f.id)}>
+                      <Trash2 aria-hidden="true" />
+                    </button>
+                  </>
+                ))}
             </li>
           ))}
         </ul>

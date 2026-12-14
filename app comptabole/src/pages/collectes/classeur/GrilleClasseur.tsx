@@ -1,7 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
-import { Paperclip, Plus, Send, Trash2, X } from "lucide-react";
+import { BellRing, Paperclip, Plus, Send, Trash2, Undo2, X } from "lucide-react";
 import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
+import { ecrireBrouillon, effacerBrouillon, lireBrouillon } from "@/lib/brouillons";
 import { pluriel } from "@/lib/collecte/enveloppes";
 import { ligneComplete } from "@/lib/collecte/manques";
 import { lignesSouchePourEtat, plageNumeros } from "@/lib/collecte/souche";
@@ -56,14 +57,30 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
 }>(function GrilleClasseur({ c, def, editable, client, onModifie }, ref) {
   const saveLignes = useCollectes((s) => s.saveLignes);
   const joindreFichier = useCollectes((s) => s.joindreFichier);
+  const demanderPieceLigne = useCollectes((s) => s.demanderPieceLigne);
+  const reprendreLigne = useCollectes((s) => s.reprendreLigne);
   const onglet = def.key;
   const depart = (source: CollecteFull = c): Ligne[] =>
     source.lignes
       .filter((l) => l.onglet === onglet)
       .sort((a, b) => a.ordre - b.ordre)
       .map((l) => ({ id: l.id, data: { ...l.data } as TabRow, envoyeeLe: l.envoyeeLe ?? null }));
-  const [rows, setRows] = useState<Ligne[]>(() => depart());
-  const [modifie, setModifie] = useState(false);
+  const signature = (l: Ligne[]) => JSON.stringify(l.map((x) => [x.id ?? null, x.data]));
+  // Brouillon : la saisie non enregistrée survit à un changement de page ou à un rechargement de l'onglet. Il n'est repris que si le
+  // tableau enregistré n'a pas changé depuis ; sinon il écraserait le travail de quelqu'un d'autre.
+  const cleBrouillon = `collecte:${c.id}:${onglet}`;
+  const base = useRef<string>("");
+  const [restaure] = useState<Ligne[] | null>(() => {
+    const initial = depart();
+    base.current = signature(initial);
+    const b = editable ? lireBrouillon<{ rows: Ligne[]; base: string }>(cleBrouillon) : null;
+    if (b && b.base === base.current) return b.rows;
+    if (b) effacerBrouillon(cleBrouillon);
+    return null;
+  });
+  const [rows, setRows] = useState<Ligne[]>(() => restaure ?? depart());
+  const [modifie, setModifie] = useState(Boolean(restaure));
+  const [demande, setDemande] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
   const [debut, setDebut] = useState("");
@@ -75,9 +92,21 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
 
   // La collecte change sur le serveur (enregistrement, import, autre poste) : on repart d'elle tant que rien n'est en cours de saisie.
   useEffect(() => {
-    if (!modifie) setRows(depart());
+    if (modifie) return;
+    const l = depart();
+    base.current = signature(l);
+    setRows(l);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c.lignes, onglet]);
+  useEffect(() => {
+    if (restaure) toast.info("Modifications non enregistrées retrouvées : enregistrez-les ou quittez sans enregistrer.");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!editable) return;
+    if (modifie) ecrireBrouillon(cleBrouillon, { rows, base: base.current });
+    else effacerBrouillon(cleBrouillon);
+  }, [editable, modifie, rows, cleBrouillon]);
   useEffect(() => onModifie(modifie), [modifie, onModifie]);
   useEffect(() => {
     if (!modifie) return undefined;
@@ -144,8 +173,13 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
       );
       // On repart de ce que le serveur a gardé (les lignes vides ne sont pas enregistrées).
       const apres = useCollectes.getState().current;
-      if (apres?.id === c.id) setRows(depart(apres));
+      if (apres?.id === c.id) {
+        const l = depart(apres);
+        base.current = signature(l);
+        setRows(l);
+      }
       setModifie(false);
+      effacerBrouillon(cleBrouillon);
     } finally {
       setOccupe(false);
     }
@@ -205,11 +239,33 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
           {editable && <button type="button" className="cl-mini" aria-label={`Retirer la pièce de la ligne ${i + 1}`} onClick={() => changer(i, { [`${col}_fichier`]: "", [`${col}_fichier_nom`]: "" })}><X aria-hidden="true" /></button>}
         </span>
       );
-    if (!editable) return null;
-    return (
-      <button type="button" className="cl-mini" title="Joindre une pièce" aria-label={`Joindre une pièce à la ligne ${i + 1}`} onClick={() => ((cible.current = { i, col }), fichier.current?.click())}>
-        <Paperclip aria-hidden="true" />
+    const quand = vide(r.data._piece_demandee) ? null : new Date(String(r.data._piece_demandee)).toLocaleDateString("fr-FR");
+    // Pièce demandée par le cabinet : un repère pour le client ; pour le cabinet, le bouton qui la demande (ou la redemande).
+    const cloche = client ? (
+      quand && <span className="cl-mini is-demandee" title={`Le cabinet demande la pièce de cette ligne (le ${quand})`}><BellRing aria-hidden="true" /><span className="sr-only">Pièce demandée par le cabinet</span></span>
+    ) : r.id && editable && col === (def.columns.find((x) => x.piece)?.key ?? CLE_PIECE) ? (
+      <button
+        type="button"
+        className={cn("cl-mini", quand && "is-demandee")}
+        disabled={demande !== null}
+        title={quand ? `Pièce demandée le ${quand} : la redemander au client` : "Demander la pièce de cette ligne au client"}
+        aria-label={`Demander la pièce de la ligne ${i + 1} au client`}
+        onClick={() => {
+          setDemande(r.id!);
+          void demanderPieceLigne(c.id, onglet, r.id!).finally(() => setDemande(null));
+        }}
+      >
+        <BellRing aria-hidden="true" />
       </button>
+    ) : null;
+    if (!editable) return cloche || null;
+    return (
+      <span className="cl-piece">
+        <button type="button" className="cl-mini" title="Joindre une pièce" aria-label={`Joindre une pièce à la ligne ${i + 1}`} onClick={() => ((cible.current = { i, col }), fichier.current?.click())}>
+          <Paperclip aria-hidden="true" />
+        </button>
+        {cloche}
+      </span>
     );
   };
 
@@ -329,6 +385,21 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
                   })}
                   {colPiece && <td className="cl-act">{piece(r, i, CLE_PIECE)}</td>}
                   <td className="cl-act">
+                    {fige && editable && r.id && (
+                      <button
+                        type="button"
+                        className="cl-mini"
+                        disabled={demande !== null || modifie}
+                        title={modifie ? "Enregistrez d'abord vos modifications" : "Reprendre la ligne : elle redevient modifiable (en cas d'erreur)"}
+                        aria-label={`Reprendre la ligne ${i + 1}`}
+                        onClick={() => {
+                          setDemande(r.id!);
+                          void reprendreLigne(c.id, onglet, r.id!).then(() => toast.success("Ligne reprise : elle redevient modifiable"), () => undefined).finally(() => setDemande(null));
+                        }}
+                      >
+                        <Undo2 aria-hidden="true" />
+                      </button>
+                    )}
                     {editable && !fige && (
                       <button type="button" className="cl-mini" aria-label={`Supprimer la ligne ${i + 1}`} onClick={() => (setModifie(true), setRows((l) => l.filter((_, j) => j !== i)))}>
                         <Trash2 aria-hidden="true" />

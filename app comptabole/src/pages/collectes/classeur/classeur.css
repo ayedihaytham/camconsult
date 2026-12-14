@@ -57,12 +57,14 @@
 .cl-table tr.is-envoyee .cl-n { box-shadow: inset 3px 0 0 hsl(var(--success)); }
 .cl-table tfoot td { position: sticky; bottom: 0; border-bottom: 0; background: var(--tt-pale); font-weight: 700; }
 .cl-n { width: 34px; color: var(--tt-gris); font-size: 12px; text-align: right !important; }
-.cl-act { width: 46px; text-align: center !important; }
+.cl-act { width: 1%; min-width: 46px; white-space: nowrap; text-align: center !important; }
 .cl-q { display: inline-grid; width: 18px; height: 18px; place-items: center; border-radius: 50%; background: var(--cs-kraft); color: var(--tt-encre); font-size: 12px; font-weight: 800; }
 .cl-vide { padding: 22px 10px !important; color: var(--tt-gris); text-align: center !important; white-space: normal !important; }
 .cl-mini { display: inline-grid; width: 28px; height: 28px; flex: none; place-items: center; border: 0; border-radius: 7px; background: none; color: var(--tt-gris); cursor: pointer; }
 .cl-mini:hover { background: var(--tt-pale); color: var(--tt-encre); }
 .cl-mini.is-piece { color: hsl(var(--primary)); }
+.cl-mini.is-demandee { color: hsl(var(--warning)); }
+.cl-mini:disabled { opacity: .5; cursor: default; }
 .cl-mini svg { width: 15px; height: 15px; }
 .cl-piece { display: inline-flex; }
 .cl-sous { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -119,6 +121,70 @@
 .cl-libelle { white-space: normal !important; }
 .cl-libelle b { display: block; font-weight: 600; }
 .cl-libelle small { color: var(--tt-gris); }
+
+/* Le circuit de la collecte (vu du cabinet) et l'aperçu client */
+.cl-circuit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 18px 0 0; padding: 0; list-style: none; }
+.cl-circuit button { display: grid; width: 100%; gap: 2px; padding: 10px 14px; border: 0; border-radius: 10px; background: var(--tt-dos); color: var(--tt-fort); font: inherit; text-align: left; cursor: pointer; }
+.cl-circuit button:hover { background: color-mix(in srgb, var(--tt-vif) 18%, var(--tt-dos)); }
+.cl-circuit b { font-size: 13.5px; }
+.cl-circuit small { color: var(--tt-doux); font-size: 12.5px; }
+.cl-circuit [aria-current="step"] button { background: var(--tt-vif); color: hsl(var(--sidebar-primary-foreground)); }
+.cl-circuit [aria-current="step"] small { color: inherit; opacity: 0.85; }
+.cl-apercu { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cl-apercu > svg { width: 18px; height: 18px; flex: none; }
+.cl-apercu .tt-b { margin-left: auto; }
+
+/* La page de garde du cabinet : le tableau de suivi, la colonne de droite, la barre d'envoi */
+.cl-garde.is-cabinet { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); align-items: start; column-gap: 26px; padding-bottom: 0; }
+.cl-garde .cl-suivi { grid-column: 1; justify-items: stretch; gap: 12px; }
+.cl-suivi__tete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.cl-suivi__tete .ev-aide { margin: 4px 0 0; }
+.cl-suivi__cadre { max-height: none; }
+.cl-suivi__table td { height: 44px; }
+.cl-suivi__table tr.is-coche td { background: color-mix(in srgb, var(--tt-vif) 7%, transparent); }
+.cl-table input[type="checkbox"] { width: 18px; min-width: 0; height: 18px; padding: 0; accent-color: hsl(var(--primary)); cursor: pointer; }
+.cl-table input[type="checkbox"]:disabled { cursor: default; opacity: 0.7; }
+.cl-suivi__champ { min-width: 110px !important; }
+.cl-suivi__champ.is-large { min-width: 170px !important; }
+.cl-suivi__champ::placeholder { color: var(--tt-gris); }
+.cl-suivi__actions { display: inline-flex; align-items: center; gap: 4px; }
+.cl-suivi__actions .tt-lien { font-weight: 700; white-space: nowrap; }
+.cl-garde__cote { display: grid; grid-column: 2; align-content: start; gap: 22px; min-width: 0; }
+.cl-garde.is-cabinet .ev-bloc { width: auto; }
+.cl-garde__cote .cl-reglages { display: grid; gap: 12px; margin-top: 10px; }
+.cl-garde__cote .cl-reglages .ev-champ input { width: 100%; }
+.cl-envoi {
+  position: sticky; bottom: 0; z-index: 2; display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  margin: 6px -24px 0; padding: 12px 24px; border-top: 1px solid var(--tt-filet); border-radius: 0 0 16px 16px; background: var(--tt-carte); box-shadow: 0 -12px 18px -16px hsl(var(--sidebar-deep) / 0.6);
+}
+.cl-envoi p { margin: 0; font-size: 14px; }
+.cl-fil { display: grid; gap: 8px; margin-top: 8px; }
+.cl-fil h3 { display: flex; align-items: baseline; gap: 8px; margin: 0; font: 800 18px var(--cs-titre); }
+.cl-fil h3 small { color: var(--tt-gris); font: 500 13px var(--cs-texte, inherit); }
+.cl-fil .cl-notes { width: 100%; }
+
+@media (max-width: 1279px) {
+  .cl-garde.is-cabinet { grid-template-columns: minmax(0, 1fr); }
+  .cl-garde__cote { grid-column: 1; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+}
+@media (max-width: 767px) {
+  .cl-circuit { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cl-suivi__cadre { overflow: visible; border: 0; }
+  .cl-suivi__table, .cl-suivi__table tbody { display: block; }
+  .cl-suivi__table thead { display: none; }
+  .cl-suivi__table tr { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 6px 8px; margin-bottom: 10px; padding: 12px; border: 1px solid var(--tt-filet); border-radius: 12px; }
+  .cl-suivi__table td { display: flex; grid-column: 2 / -1; align-items: center; justify-content: space-between; gap: 10px; height: auto; padding: 0 !important; border: 0; white-space: normal; background: none !important; }
+  .cl-suivi__table td:first-child { grid-column: 1; grid-row: 1; }
+  .cl-suivi__table td.cl-libelle { display: grid; grid-column: 2; grid-row: 1; }
+  .cl-suivi__table td[data-l="État"] { grid-column: 3; grid-row: 1; }
+  .cl-suivi__table td[data-l]:not(.cl-libelle):not([data-l="État"])::before { content: attr(data-l); color: var(--tt-gris); font-size: 12.5px; }
+  .cl-suivi__table td:last-child { grid-column: 1 / -1; justify-content: flex-end; min-height: 44px; }
+  .cl-suivi__table .is-nombre { text-align: right; }
+  .cl-suivi__champ, .cl-suivi__champ.is-large { width: 60% !important; min-width: 0 !important; height: 40px !important; border-color: var(--tt-filet) !important; }
+  .cl-suivi__table tr.is-coche { border-color: var(--tt-vif); }
+  .cl-envoi { margin: 6px -14px 0; padding: 10px 14px; }
+  .cl-envoi .tt-b { width: 100%; min-height: 46px; justify-content: center; }
+}
 
 @media (max-width: 1023px) {
   .cl-classeur { grid-template-columns: minmax(0, 1fr); }

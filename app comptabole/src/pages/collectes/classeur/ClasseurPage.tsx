@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, ArrowLeft, Bell, Check, Download, FileText, Mail, Printer, Send, Trash2, Undo2, Upload, X } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, Bell, Check, Download, Eye, FileSpreadsheet, FileText, Printer, Send, Trash2, Undo2, Upload } from "lucide-react";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
-import { ConfirmationCarte, GrandeCarte, MenuCarte, TexteModifiable, type ActionCarte } from "@/components/layout/tapis/Cartes";
+import { ConfirmationCarte, GrandeCarte, MenuCarte, type ActionCarte } from "@/components/layout/tapis/Cartes";
 import { usePermissions } from "@/hooks/usePermissions";
 import { LIBELLE_ETAT_TABLEAU, dateCourte, etatTableau, pluriel, type EtatTableau } from "@/lib/collecte/enveloppes";
-import { downloadCollecteSectionPdf, exportCollecteSectionXlsx, printCollecteSection } from "@/lib/collecte/exportXlsx";
+import { downloadCollecteSectionPdf, exportCollecteSectionXlsx, exportCollecteXlsx, printCollecteSection } from "@/lib/collecte/exportXlsx";
 import { computeManques } from "@/lib/collecte/manques";
 import { sectionOuverte, sectionStatut, tableauxVisiblesClient } from "@/lib/collecte/sections";
-import { COLLECTE_TABS, TAB_BY_KEY, ordonnerTableaux } from "@/lib/collecte/tabs";
+import { TAB_BY_KEY, ordonnerTableaux } from "@/lib/collecte/tabs";
 import { formatRelative } from "@/lib/utils";
 import { useCollectes } from "@/store/collectes";
 import { useEmployes, useSocietes } from "@/store/data";
 import type { CollecteFull } from "@/types";
-import { Documents, Historique, PiecesDemandees, TON_ETAT, resume } from "../enveloppes/EnveloppeOuverte";
-import { PieceADeposer } from "../enveloppes/PiecesClient";
+import { TON_ETAT, resume } from "../enveloppes/EnveloppeOuverte";
 import "../enveloppes/enveloppes.css";
 import { GrilleClasseur, type GrilleRef } from "./GrilleClasseur";
 import { ImportGrandLivre } from "./ImportGrandLivre";
+import { PageDeGarde } from "./PageDeGarde";
 import "./classeur.css";
 
 const GARDE = "garde";
@@ -59,7 +59,9 @@ export function ClasseurPage() {
 
 function Classeur({ c }: { c: CollecteFull }) {
   const { isAdmin, isCollaborateur, canManageCollaborateurs, poste } = usePermissions();
-  const client = poste === "societe_employe";
+  // Aperçu client : le cabinet voit la collecte comme le client, en lecture seule.
+  const [apercu, setApercu] = useState(false);
+  const client = poste === "societe_employe" || apercu;
   const cabinet = !client && (isAdmin || isCollaborateur);
   const gere = !client && (isAdmin || canManageCollaborateurs);
   const navigate = useNavigate();
@@ -90,10 +92,10 @@ function Classeur({ c }: { c: CollecteFull }) {
   const modifiable = useCallback(
     (o: string) => {
       const st = sectionStatut(c, o);
-      if (archivee || st === "archive" || o === "souche_cheques" || TAB_BY_KEY[o]?.module) return false;
+      if (apercu || archivee || st === "archive" || o === "souche_cheques" || TAB_BY_KEY[o]?.module) return false;
       return client ? sectionOuverte(st) && !TAB_BY_KEY[o]?.cabinetSeul : cabinet;
     },
-    [c, archivee, client, cabinet],
+    [c, archivee, client, cabinet, apercu],
   );
 
   async function aller(o: string) {
@@ -108,6 +110,15 @@ function Classeur({ c }: { c: CollecteFull }) {
     setParams(p, { replace: true });
     window.scrollTo({ top: 0 });
   }
+  // Création « puis importer le grand-livre » : ?import=1 ouvre l'import dès l'arrivée.
+  useEffect(() => {
+    if (params.get("import") !== "1") return;
+    const p = new URLSearchParams(params);
+    p.delete("import");
+    setParams(p, { replace: true });
+    if (cabinet && !archivee) setImporter(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   async function ouvrirImport() {
     try {
       await grille.current?.enregistrer();
@@ -131,14 +142,37 @@ function Classeur({ c }: { c: CollecteFull }) {
   const contact = employes.find((e) => e.role === "societe_employe" && e.societeId === c.societeId && e.statut !== "inactif");
   const suivi = employes.filter((e) => e.role !== "societe_employe" && e.statut !== "inactif" && e.societesAssignees.includes(c.societeId));
   const attendClient = c.onglets.some((o) => ["chez_client", "a_corriger"].includes(etatTableau(c, o))) || (c.demandesPieces ?? []).some((p) => p.statut === "en_attente");
-  const actions: ActionCarte[] = gere
-    ? [
-        archivee
-          ? { libelle: "Désarchiver", icone: ArchiveRestore, onChoisir: () => void setStatut(c.id, "valide").then(() => toast.success("Collecte désarchivée"), () => undefined) }
-          : { libelle: "Archiver la collecte", icone: Archive, onChoisir: () => setConfirmer("archiver") },
-        ...(isAdmin ? [{ libelle: "Supprimer la collecte", icone: Trash2, rouge: true, onChoisir: () => setConfirmer("supprimer") }] : []),
-      ]
-    : [];
+  const actions: ActionCarte[] = [
+    ...(cabinet
+      ? [
+          { libelle: "Aperçu client", icone: Eye, onChoisir: () => setApercu(true) },
+          { libelle: "Exporter la collecte (Excel)", icone: FileSpreadsheet, onChoisir: () => void exportCollecteXlsx(c, societe?.raisonSociale ?? "").catch(() => toast.error("Export impossible")) },
+        ]
+      : []),
+    ...(gere
+      ? [
+          archivee
+            ? { libelle: "Désarchiver", icone: ArchiveRestore, onChoisir: () => void setStatut(c.id, "valide").then(() => toast.success("Collecte désarchivée"), () => undefined) }
+            : { libelle: "Archiver la collecte", icone: Archive, onChoisir: () => setConfirmer("archiver") },
+          ...(isAdmin ? [{ libelle: "Supprimer la collecte", icone: Trash2, rouge: true, onChoisir: () => setConfirmer("supprimer") }] : []),
+        ]
+      : []),
+  ];
+  // Le circuit de la collecte, vu du cabinet : où en est chaque tableau qui se demande au client.
+  const circuit = useMemo(() => {
+    const suivis = c.onglets.filter((o) => {
+      const d = TAB_BY_KEY[o];
+      return d && !d.cabinetSeul && !d.module && o !== "souche_cheques";
+    });
+    const de = (...e: EtatTableau[]) => suivis.filter((o) => e.includes(etatTableau(c, o)));
+    return [
+      { cle: "preparer", titre: "Préparer", onglets: de("pas_demande"), aide: (n: number) => (n ? `${pluriel(n, "tableau")} à remplir puis envoyer` : "rien à préparer") },
+      { cle: "client", titre: "Chez le client", onglets: de("chez_client", "a_corriger", "repondu"), aide: (n: number) => (n ? `${pluriel(n, "tableau")} attendu${n > 1 ? "s" : ""}` : "rien d'envoyé") },
+      { cle: "examiner", titre: "À examiner", onglets: de("transmis"), aide: (n: number) => `${pluriel(n, "transmis", "transmis")}` },
+      { cle: "valide", titre: "Validé", onglets: de("valide", "archive"), aide: (n: number) => `${n} sur ${suivis.length}` },
+    ];
+  }, [c]);
+  const etape = circuit.find((e) => e.cle === "examiner")!.onglets.length ? "examiner" : (circuit.find((e) => e.cle !== "valide" && e.onglets.length)?.cle ?? "valide");
   const def = page === GARDE ? null : TAB_BY_KEY[page];
   const etat = def ? etatTableau(c, page) : null;
   const vuClient = def ? ETAT_CLIENT[sectionStatut(c, page)] : null;
@@ -172,7 +206,7 @@ function Classeur({ c }: { c: CollecteFull }) {
           </>
         }
         actions={
-          ((gere && !archivee && attendClient) || actions.length > 0) && (
+          !apercu && ((gere && !archivee && attendClient) || actions.length > 0) && (
             <>
               {gere && !archivee && attendClient && (
                 <button type="button" className="em-b is-plein" disabled={occupe} onClick={() => void relancer()}><Bell aria-hidden="true" />Relancer</button>
@@ -182,6 +216,25 @@ function Classeur({ c }: { c: CollecteFull }) {
           )
         }
       />
+      {apercu && (
+        <p className="cl-bandeau cl-apercu" role="status">
+          <Eye aria-hidden="true" />
+          Aperçu client : la collecte telle que le client la voit, en lecture seule.
+          <button type="button" className="tt-b is-petit" onClick={() => setApercu(false)}>Quitter l'aperçu</button>
+        </p>
+      )}
+      {!client && !archivee && (
+        <ol className="cl-circuit" aria-label="Circuit de la collecte">
+          {circuit.map((e, k) => (
+            <li key={e.cle} aria-current={etape === e.cle ? "step" : undefined}>
+              <button type="button" onClick={() => void aller(e.cle === "preparer" || !e.onglets.length ? GARDE : e.onglets[0])}>
+                <b>{k + 1} · {e.titre}</b>
+                <small>{e.aide(e.onglets.length)}</small>
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
       {archivee && <p className="cl-bandeau">Collecte archivée : lecture seule pour tout le monde.</p>}
       {confirmer && (
         <div className="cl-confirme">
@@ -274,10 +327,13 @@ function Classeur({ c }: { c: CollecteFull }) {
                   {!client && <Link className="tt-lien" to={`/etat-swift/${c.societeId}`}>Ouvrir l'état SWIFT de {societe?.raisonSociale ?? "la société"}</Link>}
                 </p>
               ) : (
-                <GrilleClasseur ref={grille} c={c} def={def} editable={modifiable(page)} client={client} onModifie={setModifie} />
+                <GrilleClasseur key={`${page}:${apercu}`} ref={grille} c={c} def={def} editable={modifiable(page)} client={client} onModifie={setModifie} />
               )}
+              <NotesTableau c={c} onglet={page} peutEcrire={!apercu && !archivee && (client || cabinet)} />
               <footer className="cl-page__pied" data-tour="classeur-pied">
-                {client ? (
+                {apercu ? (
+                  <p className="ev-aide">Aperçu : le client transmet ce tableau d'ici quand il l'a rempli.</p>
+                ) : client ? (
                   <Transmettre c={c} onglet={page} actif={modifiable(page)} grille={grille} />
                 ) : (
                   <Verdict c={c} onglet={page} cabinet={cabinet} gere={gere} trous={manques.filter((m) => m.onglet === page).length} modifie={modifie} grille={grille} />
@@ -285,7 +341,7 @@ function Classeur({ c }: { c: CollecteFull }) {
               </footer>
             </>
           ) : (
-            <PageDeGarde c={c} client={client} cabinet={cabinet} gere={gere} onAller={(o) => void aller(o)} />
+            <PageDeGarde c={c} client={client} apercu={apercu} cabinet={cabinet} gere={gere} onAller={(o) => void aller(o)} onImporter={() => void ouvrirImport()} />
           )}
         </section>
       </div>
@@ -304,6 +360,8 @@ function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille }: {
   const renvoyer = useCollectes((s) => s.renvoyerSection);
   const demander = useCollectes((s) => s.sendRecapSection);
   const retirer = useCollectes((s) => s.closeRecapSection);
+  const archiverSection = useCollectes((s) => s.archiverSection);
+  const desarchiverSection = useCollectes((s) => s.desarchiverSection);
   const [renvoi, setRenvoi] = useState(false);
   const [motif, setMotif] = useState("");
   const [occupe, setOccupe] = useState(false);
@@ -325,6 +383,18 @@ function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille }: {
     }
   }
   if (archivee) return <p className="ev-aide">Archivé : lecture seule.</p>;
+  if (gere && (etat === "valide" || etat === "archive"))
+    return (
+      <div className="ev-verdict">
+        <span className="ev-aide">{etat === "valide" ? "Validé : le client ne peut plus le modifier." : "Tableau archivé : lecture seule."}</span>
+        <span className="ev-verdict__reste" />
+        {etat === "valide" ? (
+          <button type="button" className="tt-b is-petit" disabled={occupe} onClick={() => void agir(() => archiverSection(c.id, onglet), `« ${def.label} » archivé`)}><Archive aria-hidden="true" />Archiver ce tableau</button>
+        ) : (
+          <button type="button" className="tt-b is-petit" disabled={occupe} onClick={() => void agir(() => desarchiverSection(c.id, onglet), `« ${def.label} » désarchivé`)}><ArchiveRestore aria-hidden="true" />Désarchiver ce tableau</button>
+        )}
+      </div>
+    );
   if (cabinet && etat === "transmis")
     return renvoi ? (
       <form className="ev-renvoi" onSubmit={(e: FormEvent) => (e.preventDefault(), motif.trim() && void agir(() => renvoyer(c.id, onglet, motif.trim()), `« ${def.label} » renvoyé au client`))}>
@@ -408,162 +478,41 @@ function Transmettre({ c, onglet, actif, grille }: { c: CollecteFull; onglet: st
   );
 }
 
-/** La page de garde : ce qui part au client, la consigne et l'échéance, les tableaux de la collecte, les notes, les pièces, les documents. */
-function PageDeGarde({ c, client, cabinet, gere, onAller }: { c: CollecteFull; client: boolean; cabinet: boolean; gere: boolean; onAller: (o: string) => void }) {
-  const update = useCollectes((s) => s.update);
-  const demander = useCollectes((s) => s.sendRecapSection);
+/** Le fil d'un tableau : les questions et réponses entre le cabinet et le client, sous sa grille. */
+function NotesTableau({ c, onglet, peutEcrire }: { c: CollecteFull; onglet: string; peutEcrire: boolean }) {
   const addNote = useCollectes((s) => s.addNote);
-  const archivee = c.statut === "archive";
-  const manques = useMemo(() => computeManques(c), [c]);
-  const aDemander = ordonnerTableaux(c.onglets).filter((o) => {
-    const d = TAB_BY_KEY[o];
-    return d && !d.module && !d.cabinetSeul && o !== "souche_cheques" && etatTableau(c, o) === "pas_demande";
-  });
-  const [coches, setCoches] = useState<string[]>(aDemander);
+  const [texte, setTexte] = useState("");
   const [occupe, setOccupe] = useState(false);
-  const [note, setNote] = useState("");
-  const [ajout, setAjout] = useState(false);
-  useEffect(() => setCoches((l) => l.filter((o) => aDemander.includes(o))), [c.sections]); // eslint-disable-line react-hooks/exhaustive-deps
-  const notes = c.notes.filter((n) => n.kind === "note" && !n.onglet);
-
-  if (client) {
-    const pieces = (c.demandesPieces ?? []).filter((p) => p.statut === "en_attente");
-    return (
-      <div className="cl-garde">
-        <h2 className="cl-garde__titre">Page de garde</h2>
-        {c.consigne && <p className="ev-mot"><b>Le mot du cabinet</b>{c.consigne}</p>}
-        {pieces.length > 0 && (
-          <section aria-labelledby="cl-pieces">
-            <h3 id="cl-pieces">Pièces à déposer</h3>
-            <ul className="ev-taches">{pieces.map((p, k) => <PieceADeposer key={p.id} c={c} p={p} k={k} />)}</ul>
-          </section>
-        )}
-        <Documents c={c} />
-      </div>
-    );
-  }
-
-  async function envoyer() {
+  const notes = c.notes.filter((n) => n.kind === "note" && n.onglet === onglet);
+  if (!peutEcrire && notes.length === 0) return null;
+  async function envoyer(e: FormEvent) {
+    e.preventDefault();
+    if (!texte.trim() || occupe) return;
     setOccupe(true);
     try {
-      for (const o of coches) await demander(c.id, o, Math.max(1, manques.filter((m) => m.onglet === o).length));
-      toast.success(`${pluriel(coches.length, "tableau demandé", "tableaux demandés")} au client`);
+      await addNote(c.id, onglet, texte.trim());
+      setTexte("");
     } catch {
       // Le store affiche l'erreur.
     } finally {
       setOccupe(false);
     }
   }
-  const absents = COLLECTE_TABS.filter((t) => !c.onglets.includes(t.key));
   return (
-    <div className="cl-garde">
-      <h2 className="cl-garde__titre">Page de garde</h2>
-      {gere && !archivee && (
-        <section aria-labelledby="cl-envoi">
-          <h3 id="cl-envoi">À envoyer au client</h3>
-          {aDemander.length === 0 ? (
-            <p className="ev-aide">Tous les tableaux sont déjà demandés.</p>
-          ) : (
-            <>
-              <ul className="cl-coches">
-                {aDemander.map((o) => {
-                  const n = manques.filter((m) => m.onglet === o).length;
-                  const lignes = c.lignes.filter((l) => l.onglet === o).length;
-                  return (
-                    <li key={o}>
-                      <label>
-                        <input type="checkbox" className="cl-coche" checked={coches.includes(o)} onChange={(e) => setCoches((l) => (e.target.checked ? [...l, o] : l.filter((x) => x !== o)))} />
-                        <span><b>{TAB_BY_KEY[o].label}</b><small>{lignes ? `${pluriel(lignes, "ligne préparée", "lignes préparées")}${n ? `, ${pluriel(n, "case")} à compléter` : ""}` : "À remplir entièrement"}</small></span>
-                      </label>
-                      <button type="button" className="tt-lien" onClick={() => onAller(o)}>Voir</button>
-                    </li>
-                  );
-                })}
-              </ul>
-              <button type="button" className="tt-b is-plein" disabled={!coches.length || occupe} onClick={() => void envoyer()}>
-                <Mail aria-hidden="true" />Envoyer {pluriel(coches.length, "tableau")} au client
-              </button>
-            </>
-          )}
-        </section>
+    <section className="cl-fil" aria-labelledby={`fil-${onglet}`}>
+      <h3 id={`fil-${onglet}`}>Échanges sur ce tableau {notes.length > 0 && <small>{pluriel(notes.length, "message")}</small>}</h3>
+      {notes.length > 0 && (
+        <ul className="cl-notes">
+          {notes.map((n) => <li key={n.id}><b>{n.auteurNom ?? (n.auteur === "client" ? "Client" : "Cabinet")}, {dateCourte(n.creeLe)} :</b> {n.texte}</li>)}
+        </ul>
       )}
-      <section aria-labelledby="cl-consigne">
-        <h3 id="cl-consigne">Consigne et échéance</h3>
-        <p className="ev-consigne cl-large">
-          <b>Consigne au client :</b>{" "}
-          <TexteModifiable
-            valeur={c.consigne ?? ""}
-            libelle="Consigne au client"
-            vide="Aucune ; cliquez pour en écrire une"
-            modifiable={gere && !archivee}
-            onEnregistrer={(v) => update(c.id, { consigne: v.trim() }).then(() => toast.success(v.trim() ? "Consigne enregistrée : le client la voit" : "Consigne retirée"))}
-          />
-        </p>
-        <div className="cl-reglages">
-          <label className="ev-champ">
-            À rendre avant le
-            <input
-              type="date"
-              value={c.echeance ?? ""}
-              disabled={!gere || archivee}
-              onChange={(e) => void update(c.id, { echeance: e.target.value || null }).then(() => toast.success(e.target.value ? "Échéance enregistrée" : "Échéance retirée"), () => undefined)}
-            />
-          </label>
-          <label className="ev-case">
-            <input type="checkbox" checked={c.envoiParLignes} disabled={!gere || archivee} onChange={(e) => void update(c.id, { envoiParLignes: e.target.checked }).then(() => toast.success(e.target.checked ? "Le client enverra chaque ligne complète" : "Envoi par lignes désactivé"), () => undefined)} />
-            Envoi par lignes : le client envoie chaque ligne complète sans attendre la fin du tableau
-          </label>
-        </div>
-      </section>
-      {gere && !archivee && (
-        <section aria-labelledby="cl-tableaux">
-          <h3 id="cl-tableaux">Les tableaux de la collecte</h3>
-          <span className="ev-choix">
-            {ordonnerTableaux(c.onglets).map((o) => {
-              const retirable = etatTableau(c, o) === "pas_demande" && !c.lignes.some((l) => l.onglet === o);
-              return (
-                <span key={o} className="cl-pastille">
-                  {TAB_BY_KEY[o]?.label ?? o}
-                  {retirable && (
-                    <button type="button" aria-label={`Retirer ${TAB_BY_KEY[o]?.label ?? o}`} onClick={() => void update(c.id, { onglets: c.onglets.filter((x) => x !== o) }).then(() => toast.success("Tableau retiré"), () => undefined)}>
-                      <X aria-hidden="true" />
-                    </button>
-                  )}
-                </span>
-              );
-            })}
-            {!ajout && absents.length > 0 && <button type="button" className="tt-lien" onClick={() => setAjout(true)}>Ajouter un tableau</button>}
-          </span>
-          {ajout && (
-            <span className="ev-choix">
-              {absents.map((t) => (
-                <button key={t.key} type="button" onClick={() => void update(c.id, { onglets: [...c.onglets, t.key] }).then(() => (toast.success(`« ${t.label} » ajouté`), setAjout(false)), () => undefined)}>
-                  {t.label}
-                </button>
-              ))}
-            </span>
-          )}
-        </section>
+      {peutEcrire && (
+        <form className="ev-demande" onSubmit={(e) => void envoyer(e)}>
+          <label className="sr-only" htmlFor={`fil-saisie-${onglet}`}>Message sur ce tableau</label>
+          <input id={`fil-saisie-${onglet}`} value={texte} onChange={(e) => setTexte(e.target.value)} placeholder="Une question, une précision sur ce tableau" />
+          <button type="submit" className="tt-b is-petit" disabled={!texte.trim() || occupe}>Envoyer</button>
+        </form>
       )}
-      {cabinet && (
-        <section aria-labelledby="cl-notes">
-          <h3 id="cl-notes">Notes du cabinet</h3>
-          {notes.length === 0 && <p className="ev-aide">Aucune note.</p>}
-          <ul className="cl-notes">
-            {notes.map((n) => <li key={n.id}><b>{n.auteurNom ?? (n.auteur === "client" ? "Client" : "Cabinet")}, {dateCourte(n.creeLe)} :</b> {n.texte}</li>)}
-          </ul>
-          {!archivee && (
-            <form className="ev-demande" onSubmit={(e) => (e.preventDefault(), note.trim() && void addNote(c.id, "", note.trim()).then(() => setNote(""), () => undefined))}>
-              <label className="sr-only" htmlFor="cl-note">Nouvelle note</label>
-              <input id="cl-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Une note sur la collecte" />
-              <button type="submit" className="tt-b is-petit" disabled={!note.trim()}>Ajouter</button>
-            </form>
-          )}
-        </section>
-      )}
-      <PiecesDemandees c={c} cabinet={cabinet} gere={gere} />
-      <Documents c={c} />
-      {cabinet && <Historique id={c.id} />}
-    </div>
+    </section>
   );
 }

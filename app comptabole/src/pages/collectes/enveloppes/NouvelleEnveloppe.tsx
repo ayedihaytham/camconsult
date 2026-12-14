@@ -10,6 +10,11 @@ import { useSocietes } from "@/store/data";
 import { useCreerCollecte } from "../useCreerCollecte";
 
 const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const DEVISES = [
+  { valeur: "TND", libelle: "DT" },
+  { valeur: "EUR", libelle: "EUR" },
+  { valeur: "USD", libelle: "USD" },
+];
 const dansJours = (n: number) => {
   const d = new Date();
   d.setDate(d.getDate() + n);
@@ -21,7 +26,7 @@ const dansJours = (n: number) => {
  * cabinet la prépare d'abord : le classeur s'ouvre pour remplir les tableaux (import du grand-livre), puis sa page de garde les envoie
  * au client. Les tableaux peuvent aussi être demandés aussitôt, vides.
  */
-export function NouvelleEnveloppe({ societeInitiale, onCree }: { societeInitiale?: string; onCree: (id: string, envoyee: boolean) => void }) {
+export function NouvelleEnveloppe({ societeInitiale, onCree }: { societeInitiale?: string; onCree: (id: string, suite: { envoyee: boolean; importer: boolean }) => void }) {
   const { isAdmin, canManageCollaborateurs, canSeeSociete } = usePermissions();
   const peutDemander = isAdmin || canManageCollaborateurs;
   const societes = useSocietes();
@@ -36,6 +41,10 @@ export function NouvelleEnveloppe({ societeInitiale, onCree }: { societeInitiale
   const [echeance, setEcheance] = useState(dansJours(15));
   const [consigne, setConsigne] = useState("");
   const [aussitot, setAussitot] = useState(false);
+  const [devise, setDevise] = useState("TND");
+  const [cadence, setCadence] = useState(3);
+  const [parLignes, setParLignes] = useState(false);
+  const [importer, setImporter] = useState(false);
   const [q, setQ] = useState("");
   const [erreur, setErreur] = useState("");
   const [occupe, setOccupe] = useState(false);
@@ -69,7 +78,7 @@ export function NouvelleEnveloppe({ societeInitiale, onCree }: { societeInitiale
       return setErreur(`Ce client a déjà une collecte pour « ${periode.trim()} ».`);
     setOccupe(true);
     try {
-      const c = await creer({ societeId, periode: periode.trim(), onglets, echeance: echeance || null });
+      const c = await creer({ societeId, periode: periode.trim(), onglets, devise, echeance: echeance || null, relanceCadenceJours: cadence, envoiParLignes: parLignes });
       if (consigne.trim()) await update(c.id, { consigne: consigne.trim() });
       if (aussitot) {
         for (const o of onglets) {
@@ -79,7 +88,7 @@ export function NouvelleEnveloppe({ societeInitiale, onCree }: { societeInitiale
         }
       }
       toast.success(aussitot ? "Collecte créée et demandée au client" : "Collecte créée : remplissez ses tableaux, puis envoyez-les au client depuis la page de garde");
-      onCree(c.id, aussitot);
+      onCree(c.id, { envoyee: aussitot, importer: !aussitot && importer });
     } catch {
       // Le store affiche l'erreur ; le formulaire reste rempli.
     } finally {
@@ -153,11 +162,37 @@ export function NouvelleEnveloppe({ societeInitiale, onCree }: { societeInitiale
             À rendre avant le
             <input type="date" value={echeance} onChange={(e) => setEcheance(e.target.value)} />
           </label>
+          <span className="ev-champ">
+            Devise
+            <span className="ev-choix" role="radiogroup" aria-label="Devise">
+              {DEVISES.map((d) => (
+                <button key={d.valeur} type="button" role="radio" aria-checked={devise === d.valeur} onClick={() => setDevise(d.valeur)}>{d.libelle}</button>
+              ))}
+            </span>
+          </span>
+        </div>
+        <div className="ev-nouvelle__deux">
+          {echeance && (
+            <label className="ev-champ">
+              Relances automatiques tous les (jours, échéance dépassée)
+              <input type="number" min={1} max={30} value={cadence} onChange={(e) => setCadence(Math.min(30, Math.max(1, Number(e.target.value) || 3)))} />
+            </label>
+          )}
           <label className="ev-champ">
             Consigne au client (facultative)
             <input value={consigne} onChange={(e) => setConsigne(e.target.value)} placeholder="Par exemple : joignez les relevés des deux banques." />
           </label>
         </div>
+        <label className="ev-case">
+          <input type="checkbox" checked={parLignes} onChange={(e) => setParLignes(e.target.checked)} />
+          Envoi par lignes : chaque ligne complétée par le client part au cabinet dès l'enregistrement ; il peut la reprendre en cas d'erreur
+        </label>
+        {!aussitot && (
+          <label className="ev-case">
+            <input type="checkbox" checked={importer} onChange={(e) => setImporter(e.target.checked)} />
+            Importer le grand-livre juste après la création, pour pré-remplir les tableaux
+          </label>
+        )}
         {peutDemander && (
           <label className="ev-case">
             <input type="checkbox" checked={aussitot} onChange={(e) => setAussitot(e.target.checked)} />

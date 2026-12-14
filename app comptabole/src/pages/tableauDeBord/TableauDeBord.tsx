@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight, ClipboardList, FolderOpen, ListChecks, Search, Send } from "lucide-react";
 import { toast } from "sonner";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useSocieteActive } from "@/hooks/useSocieteActive";
 import type { NiveauDossier } from "@/lib/dossier/portefeuille";
 import { LIBELLE_ETAT, NIVEAUX, circuitLigne, construireTableauDeBord, type LigneDossier, type VueTableauDeBord } from "@/lib/dashboard/tableauDeBord";
 import { jourCourt } from "@/lib/taches/boiteAFiches";
@@ -34,11 +35,22 @@ export function TableauDeBord() {
   const nom = toTitleCase(useAuth((s) => s.session?.nom ?? ""));
   const prenom = nom.split(" ")[0] ?? "";
   const { employeId, canManageCollaborateurs } = usePermissions();
-  const { dossiers, chargement, erreur, recharger } = usePortefeuille();
+  const { dossiers: tousLesDossiers, chargement, erreur, recharger } = usePortefeuille();
   const collectes = useCollectes((s) => s.list);
   const relanceNow = useCollectes((s) => s.relanceNow);
   const taches = useTaches();
-  const equipe = useCollaborateurs();
+  const toute = useCollaborateurs();
+  // Société choisie dans la barre du haut : le tableau de bord ne montre que ce dossier (collectes, tâches et charge suivent, car
+  // construireTableauDeBord ne garde que les sociétés du portefeuille reçu). L'équipe se réduit à qui la suit ou y a une tâche ouverte.
+  const societe = useSocieteActive();
+  const dossiers = useMemo(() => (societe ? tousLesDossiers.filter((d) => d.societe.id === societe.id) : tousLesDossiers), [tousLesDossiers, societe]);
+  const equipe = useMemo(
+    () =>
+      societe
+        ? toute.filter((e) => e.societesAssignees?.includes(societe.id) || taches.some((t) => t.societeId === societe.id && t.assigneId === e.id && t.statut !== "termine"))
+        : toute,
+    [toute, taches, societe],
+  );
   const ajusterBandeau = useUi((s) => s.ajusterBandeauIntegre);
   const now = useMemo(() => new Date(), []);
   const [filtre, setFiltre] = useState<NiveauDossier | null>(null);
@@ -67,7 +79,7 @@ export function TableauDeBord() {
     ? "Lecture des dossiers…"
     : vue.total === 0
       ? "Aucun dossier client n'est visible avec vos droits."
-      : `${pluriel(retards, "dossier")} en retard, ${pluriel(aValider, "collecte")} à valider${vueEquipe ? `, ${pluriel(vue.fiches.length, "tâche ouverte", "tâches ouvertes")} dans l'équipe` : `, ${pluriel(vue.fiches.length, "tâche ouverte", "tâches ouvertes")} pour vous`}.`;
+      : `${societe ? `${societe.raisonSociale} seulement : ` : ""}${pluriel(retards, "dossier")} en retard, ${pluriel(aValider, "collecte")} à valider${vueEquipe ? `, ${pluriel(vue.fiches.length, "tâche ouverte", "tâches ouvertes")} dans l'équipe` : `, ${pluriel(vue.fiches.length, "tâche ouverte", "tâches ouvertes")} pour vous`}.`;
 
   return (
     <div className="tt tdb">

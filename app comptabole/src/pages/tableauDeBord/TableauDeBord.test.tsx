@@ -29,6 +29,8 @@ vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => droits }));
 vi.mock("@/store/auth", () => ({ useAuth: (choisir: (s: unknown) => unknown) => choisir({ session: { nom: "mohamed ben ali", poste: null } }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 vi.mock("@/components/layout/casier/OutilsCasier", () => ({ OutilsCasier: () => null }));
+let active: (typeof SOCIETES)[number] | null = null;
+vi.mock("@/hooks/useSocieteActive", () => ({ useSocieteActive: () => active }));
 
 const monter = () =>
   render(
@@ -44,6 +46,7 @@ beforeEach(() => {
   etat.erreur = false;
   droits = { employeId: "emp-1", canManageCollaborateurs: false, canSeeSociete: () => true };
   relanceNow.mockClear();
+  active = null;
 });
 afterEach(cleanup);
 
@@ -65,6 +68,16 @@ describe("tableau de bord du cabinet, sur la table de l'accueil", () => {
     expect(within(retards).getByText("Les relances partent du responsable.")).toBeTruthy();
     expect(within(carte("Collectes à valider")).getByRole("link", { name: /Medina Textile/ }).getAttribute("href")).toBe("/collectes/c2");
     expect(within(carte("Mes tâches")).getByText("Contrôler la TVA")).toBeTruthy();
+  });
+
+  it("avec une société choisie dans la barre du haut, ne montre que ce dossier", () => {
+    active = SOCIETES[1];
+    monter();
+    expect(screen.getByText("Medina Textile seulement : 0 dossier en retard, 1 collecte à valider, 1 tâche ouverte pour vous.")).toBeTruthy();
+    expect(within(carte("Dossiers en retard")).queryByRole("link", { name: /Atlas Conseil/ })).toBeNull();
+    expect(within(carte("Collectes à valider")).getByRole("link", { name: /Medina Textile/ })).toBeTruthy();
+    const filtres = within(screen.getByRole("group", { name: "Filtrer les dossiers par état" })).getAllByRole("button");
+    expect(filtres.map((p) => p.textContent)).toEqual(["En retard0", "À traiter1", "En cours0", "À jour0"]);
   });
 
   it("le responsable relance d'un clic les collectes en retard", async () => {

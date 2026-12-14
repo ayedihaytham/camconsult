@@ -3,7 +3,17 @@ import { toast } from "sonner";
 import { AlertTriangle, Check, FileSpreadsheet, Upload } from "lucide-react";
 import { lireTamponClasseur, messageImport } from "@/lib/fichierImport";
 import { lireMontant, montant, pluriel } from "@/lib/etatsFinanciers/cloture";
-import { parseBalanceRows, type BalanceImportRow } from "@/lib/etatsFinanciers/importBalance";
+import {
+  comptesSeulement,
+  lignesDeBalancePdf,
+  lireBalanceClasseur,
+  parseBalanceRows,
+  raisonDuRefus,
+  tableauDeBalancePdf,
+  type BalanceImportRow,
+} from "@/lib/etatsFinanciers/importBalance";
+import { lirePdfParOcr } from "@/lib/ocrPdf";
+import { lireFichierPdf, nombreDeCaracteres } from "@/lib/pdfToTables";
 import { messageIgnoreesDate, parseRows } from "@/lib/etatsFinanciers/importBiens";
 import { suggestAffectatFromCompte } from "@/lib/etatsFinanciers/pcgClassement";
 import { POSTE_OPTIONS } from "@/lib/etatsFinanciers/postes";
@@ -28,7 +38,20 @@ async function lireClasseur(fichier: File, dates = false): Promise<unknown[][]> 
 }
 
 /** La zone de dépôt d'un fichier : glisser-déposer, ou choisir sur l'ordinateur. */
-function Depot({ titre, onFichier, alerte }: { titre: string; onFichier: (f: File) => void; alerte?: string }) {
+function Depot({
+  titre,
+  onFichier,
+  alerte,
+  accept = ".xlsx,.xls,.csv",
+  lecture,
+}: {
+  titre: string;
+  onFichier: (f: File) => void;
+  alerte?: string;
+  accept?: string;
+  /** Lecture en cours (PDF, reconnaissance de caractères) : affichée à la place de l'invite, dépôt bloqué. */
+  lecture?: string;
+}) {
   const ref = useRef<HTMLInputElement>(null);
   const [survol, setSurvol] = useState(false);
   const deposer = (e: DragEvent) => {
@@ -48,10 +71,14 @@ function Depot({ titre, onFichier, alerte }: { titre: string; onFichier: (f: Fil
       onDrop={deposer}
     >
       <FileSpreadsheet aria-hidden="true" />
-      <p>
-        <b>{titre}</b> ou choisissez-le sur l'ordinateur.
+      <p aria-live="polite">
+        {lecture || (
+          <>
+            <b>{titre}</b> ou choisissez-le sur l'ordinateur.
+          </>
+        )}
       </p>
-      <button type="button" className="efq-b is-plein" onClick={() => ref.current?.click()}>
+      <button type="button" className="efq-b is-plein" disabled={Boolean(lecture)} onClick={() => ref.current?.click()}>
         <Upload aria-hidden="true" />
         Choisir un fichier
       </button>
@@ -59,7 +86,7 @@ function Depot({ titre, onFichier, alerte }: { titre: string; onFichier: (f: Fil
         ref={ref}
         type="file"
         hidden
-        accept=".xlsx,.xls,.csv"
+        accept={accept}
         onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
@@ -176,13 +203,13 @@ export function FormLigne({ c, ligne, onFermer }: { c: Cloture; ligne?: BalanceL
           <input type="checkbox" checked={v.dossier} onChange={set("dossier")} />
           <span>Limiter ce code à ce dossier : le classement de ce compte ne change pas pour les autres sociétés.</span>
         </label>
-        <Champ libelle="Libellé" large>
+        <Champ libelle="Intitulé du compte" large>
           <input value={v.libelle} onChange={set("libelle")} placeholder="Clients et comptes rattachés" />
         </Champ>
-        <Champ libelle="Débit" erreur={essai ? err.montant : null}>
+        <Champ libelle="Mouvements débit" erreur={essai ? err.montant : null}>
           <input inputMode="decimal" value={v.debit} onChange={set("debit")} placeholder="0,000" />
         </Champ>
-        <Champ libelle="Crédit">
+        <Champ libelle="Mouvements crédit">
           <input inputMode="decimal" value={v.credit} onChange={set("credit")} placeholder="0,000" />
         </Champ>
       </div>
@@ -205,12 +232,31 @@ export function FormImport({ c, onFermer }: { c: Cloture; onFermer: () => void }
   const [rows, setRows] = useState<LigneLue[] | null>(null);
   const [nomFichier, setNomFichier] = useState("");
   const [occupe, setOccupe] = useState(false);
+  const [lecture, setLecture] = useState("");
 
   const lire = async (f: File) => {
+    const estPdf = /\.pdf$/i.test(f.name);
     try {
-      const parsed = parseBalanceRows(await lireClasseur(f));
-      if (!parsed.headerFound || parsed.rows.length === 0) {
-        toast.error("Aucune ligne reconnue : le fichier doit avoir une colonne « Compte ».");
+      let parsed: ReturnType<typeof parseBalanceRows> & { raw: unknown[][] };
+      if (estPdf) {
+        // Lu dans le navigateur : le PDF n'est jamais envoyé au serveur. Un PDF scanné (sans texte) passe par la reconnaissance de caractères.
+        setLecture("Lecture du PDF…");
+        let pages = await lireFichierPdf(f);
+        if (nombreDeCaracteres(pages) === 0) {
+          pages = await lirePdfParOcr(f, { onProgression: ({ page, pages: total }) => setLecture(`Reconnaissance de caractères : page ${page} sur ${total}…`) });
+          if (nombreDeCaracteres(pages) === 0) {
+            toast.error("Aucun texte reconnu sur ce scan : image trop floue, trop sombre ou de travers.");
+            return;
+          }
+        }
+        const raw = lignesDeBalancePdf(pages) ?? tableauDeBalancePdf(pages);
+        const lu = parseBalanceRows(raw);
+        parsed = { raw, ...lu, rows: comptesSeulement(lu.rows) };
+      } else {
+        parsed = lireBalanceClasseur(await import("xlsx"), await lireTamponClasseur(f));
+      }
+      if (!parsed.montantsTrouves || parsed.rows.length === 0) {
+        toast.error(raisonDuRefus(parsed, parsed.raw));
         return;
       }
       // Code par priorité : appris pour ce dossier, appris pour le cabinet, puis deviné d'après la classe du compte (à relire).
@@ -229,7 +275,9 @@ export function FormImport({ c, onFermer }: { c: Cloture; onFermer: () => void }
       );
       setNomFichier(f.name);
     } catch (e) {
-      toast.error(messageImport(e, "Fichier illisible : export Excel (.xlsx) ou CSV attendu."));
+      toast.error(messageImport(e, estPdf ? "PDF illisible : essayez l'export Excel de la balance." : "Fichier illisible : export Excel (.xlsx, .xls) ou CSV attendu."));
+    } finally {
+      setLecture("");
     }
   };
   const maj = (i: number, k: "affectat" | "dossier", val: string | boolean) =>
@@ -237,6 +285,8 @@ export function FormImport({ c, onFermer }: { c: Cloture; onFermer: () => void }
 
   const td = rows?.reduce((t, r) => t + r.debit, 0) ?? 0;
   const tc = rows?.reduce((t, r) => t + r.credit, 0) ?? 0;
+  const tsd = rows?.reduce((t, r) => t + Math.max(r.debit - r.credit, 0), 0) ?? 0;
+  const tsc = rows?.reduce((t, r) => t + Math.max(r.credit - r.debit, 0), 0) ?? 0;
   const devines = rows?.filter((r) => r.devine).length ?? 0;
   const sansPoste = rows?.filter((r) => !c.codes.get(r.affectat.trim().toUpperCase())?.poste).length ?? 0;
   const illisibles = rows?.filter((r) => Object.keys(r.amountErrors).length > 0).length ?? 0;
@@ -270,7 +320,7 @@ export function FormImport({ c, onFermer }: { c: Cloture; onFermer: () => void }
     <CarteSaisie
       large
       titre={`Importer la balance ${c.exercice}`}
-      sous="Colonnes reconnues : Compte, Libellé, Débit, Crédit, Affectat. Le solde est recalculé."
+      sous="Colonnes de la balance : Numéro de compte, Intitulé des comptes, Mouvements débit et crédit, Soldes débit et crédit (recalculés), Affectat. Sans titres de colonnes, elles sont reconnues d'après leur contenu."
       onFermer={onFermer}
       pied={
         rows && (
@@ -290,8 +340,10 @@ export function FormImport({ c, onFermer }: { c: Cloture; onFermer: () => void }
     >
       {!rows ? (
         <Depot
-          titre="Déposez l'export Excel (.xlsx) ou CSV de la balance"
+          titre="Déposez la balance : export Excel (.xlsx, .xls), CSV ou PDF (texte ou scanné)"
           onFichier={(f) => void lire(f)}
+          accept=".xlsx,.xls,.csv,.pdf,application/pdf"
+          lecture={lecture}
           alerte={c.lignes.length ? `L'import remplace les ${pluriel(c.lignes.length, "ligne")} actuelles de la balance ${c.exercice}.` : undefined}
         />
       ) : (
@@ -308,10 +360,12 @@ export function FormImport({ c, onFermer }: { c: Cloture; onFermer: () => void }
               <caption className="sr-only">Aperçu de l'import</caption>
               <thead>
                 <tr>
-                  <th scope="col">Compte</th>
-                  <th scope="col">Libellé</th>
-                  <th scope="col">Débit</th>
-                  <th scope="col">Crédit</th>
+                  <th scope="col">Numéro de compte</th>
+                  <th scope="col">Intitulé des comptes</th>
+                  <th scope="col">Mouvements débit</th>
+                  <th scope="col">Mouvements crédit</th>
+                  <th scope="col">Soldes débit</th>
+                  <th scope="col">Soldes crédit</th>
                   <th scope="col">Code</th>
                   <th scope="col">Ce dossier seulement</th>
                 </tr>
@@ -323,6 +377,8 @@ export function FormImport({ c, onFermer }: { c: Cloture; onFermer: () => void }
                     <td>{r.libelle}</td>
                     <td>{r.amountErrors.debit ? <span className="efq-ton is-rouge">{r.debitRaw}</span> : montant(r.debit)}</td>
                     <td>{r.amountErrors.credit ? <span className="efq-ton is-rouge">{r.creditRaw}</span> : montant(r.credit)}</td>
+                    <td>{r.debit > r.credit ? montant(r.debit - r.credit) : ""}</td>
+                    <td>{r.credit > r.debit ? montant(r.credit - r.debit) : ""}</td>
                     <td>
                       <input
                         className="ef5-code"
@@ -343,6 +399,16 @@ export function FormImport({ c, onFermer }: { c: Cloture; onFermer: () => void }
                   </tr>
                 ))}
               </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" colSpan={2}>Totaux</th>
+                  <td>{montant(td)}</td>
+                  <td>{montant(tc)}</td>
+                  <td>{montant(tsd)}</td>
+                  <td>{montant(tsc)}</td>
+                  <td colSpan={2}>{equilibre ? "Équilibrée" : <span className="efq-ton is-rouge">Écart {montant(td - tc)}</span>}</td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         </>

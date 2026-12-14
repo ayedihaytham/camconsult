@@ -8,6 +8,8 @@ export interface TableauDetecte {
   /** Lignes du document d'origine (indices à partir de 0) : de la première à la dernière du tableau. */
   debut: number;
   fin: number;
+  /** Colonnes du document d'origine gardées dans `rows` (indices à partir de 0). */
+  colonnes: number[];
 }
 
 interface Options {
@@ -57,6 +59,7 @@ export function detecterTableaux(rows: PdfCell[][], { minColonnes = 2, minLignes
       rows: lignes.map((r) => gardees.map((c) => r[c] ?? "")),
       debut: b.debut,
       fin: b.fin,
+      colonnes: gardees,
     });
   }
   return sortie;

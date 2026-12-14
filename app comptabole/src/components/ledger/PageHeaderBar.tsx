@@ -62,6 +62,7 @@ export function PageHeaderBar({
   presentation = "standard",
   avatar,
   exerciceSocieteId,
+  exercice = false,
 }: {
   title: string;
   description?: ReactNode;
@@ -96,12 +97,14 @@ export function PageHeaderBar({
   avatar?: ReactNode;
   /** Société dont la rangée d'exercice compte les collectes ; par défaut, la société active. */
   exerciceSocieteId?: string | null;
+  /** Rangée d'exercice (mois et circuit des collectes) en pied du bandeau : réservée à Collectes de pièces. */
+  exercice?: boolean;
 }) {
   const cartes = presentation === "cartes";
   const barreComplete = useBarreComplete();
   // Hors application (tests, aperçus), pas de rangée d'exercice : elle a besoin du routeur.
   const dansRouteur = useInRouterContext();
-  const avecExercice = dansRouteur && pied === undefined;
+  const avecExercice = dansRouteur && pied === undefined && exercice;
   // Le bandeau a sa propre rangée du bas (l'exercice, ou celle fournie par la page) : la rangée globale du haut s'efface.
   const rangeeDuBas = dansRouteur && pied !== null;
   const ajusterBandeau = useUi((s) => s.ajusterBandeauIntegre);

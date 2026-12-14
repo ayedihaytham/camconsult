@@ -82,6 +82,8 @@ function CorpsPdf({ f, e }: { f: FichierPdf; e: Etabli }) {
   const feuille = feuilles[Math.min(index, Math.max(0, feuilles.length - 1))] ?? null;
   const controle = feuilles.find((x) => x.name === "Contrôle") ?? null;
   const controleOk = controle ? controle.rows.slice(1).every((l) => l[4] === "OK") : false;
+  // Une balance (Sage…) se contrôle sur les totaux qu'elle imprime, un relevé sur les siens.
+  const balance = feuilles[0]?.name === "Balance";
   const mode = r.tableauSeul ? modeDePdf(f.pages, { nombres: r.nombres, uneSeuleFeuille: r.uneSeuleFeuille }) : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const ecritures = useMemo(() => (r.tableauSeul ? e.ecrituresPdf(f) : null), [f, r.tableauSeul, r.nombres, r.compte, colonnes]);
@@ -145,14 +147,16 @@ function CorpsPdf({ f, e }: { f: FichierPdf; e: Etabli }) {
         <div className="cv-alertes">
           {controle && (
             <div className={cn("cv-alerte", controleOk ? "is-ok" : "is-rouge")} role="status">
-              <p><b>{controleOk ? "Relevé contrôlé : les totaux calculés sont ceux du relevé." : "Les totaux calculés ne sont pas ceux du relevé : vérifiez les lignes concernées."}</b></p>
+              <p><b>{balance
+                ? controleOk ? "Balance contrôlée : les totaux calculés sont ceux imprimés." : "Les totaux calculés ne sont pas ceux imprimés : il manque une page ou une ligne."
+                : controleOk ? "Relevé contrôlé : les totaux calculés sont ceux du relevé." : "Les totaux calculés ne sont pas ceux du relevé : vérifiez les lignes concernées."}</b></p>
               <ul>
                 {controle.rows.slice(1).map((l) =>
                   String(l[0]).startsWith("Lignes dont") ? (
                     <li key={String(l[0])}>{String(l[0])} : {Number(l[1]) === 0 ? "aucune" : `${Number(l[1])} à vérifier`}</li>
                   ) : (
                     <li key={String(l[0])}>
-                      {String(l[0])} : {Number(l[1]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })} {String(l[0]).startsWith("Ligne ") ? "attendu" : "calculé"}, {Number(l[2]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })} {String(l[0]).startsWith("Ligne ") ? "lu" : "au relevé"}
+                      {String(l[0])} : {Number(l[1]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })} {String(l[0]).startsWith("Ligne ") ? "attendu" : "calculé"}, {Number(l[2]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })} {String(l[0]).startsWith("Ligne ") ? "lu" : balance ? "imprimé" : "au relevé"}
                       {l[4] === "OK" ? ", juste" : `, écart ${Number(l[3]).toLocaleString("fr-FR", { minimumFractionDigits: 3 })}`}
                     </li>
                   ),
@@ -250,7 +254,7 @@ function CorpsClasseur({ f, e }: { f: FichierClasseur; e: Etabli }) {
         <p className="cv-reglages__note">Ces réglages valent pour tous les classeurs déposés.</p>
         <Reglage titre="Ce qui passe dans le PDF" valeur={r.seulementTableaux} onChange={(v) => set({ seulementTableaux: v })} reponses={[
           { v: true, texte: "Les tableaux", aide: "Titres, adresses et mentions autour des tableaux restent dans le classeur." },
-          { v: false, texte: "Les feuilles entières", aide: "Chaque feuille passe telle quelle." },
+          { v: false, texte: "Les feuilles entières", aide: "Tout le classeur passe tel quel, les nombres tels qu'Excel les affiche." },
         ]} />
         {unites.length > 1 && (
           <fieldset className="cv-gardes">

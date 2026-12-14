@@ -109,8 +109,12 @@ export function computeFlux(
     const fin = financementMouvements.find((f) => f.exercice === e.exercice) ?? ZERO_FINANCEMENT;
 
     const rNet = resultatNet(postes);
+    // Les trois postes de dotations (condensé et détaillés) sont réintégrés : un code AFFECTAT n'est jamais rattaché à deux d'entre eux.
     const dotationsNettes =
-      (postes["cpc.dotations_amort_provisions"] ?? 0) + (postes["cpc.reprises_provisions"] ?? 0);
+      (postes["cpc.dotations_amort_provisions"] ?? 0) +
+      (postes["cpc.dotations_amortissements"] ?? 0) +
+      (postes["cpc.dotations_provisions"] ?? 0) +
+      (postes["cpc.reprises_provisions"] ?? 0);
     const interetsCourusNonEchus = fin.interetsCourusNonEchus;
 
     const variationClients = variationCash(prevPostes, postes, "actif.clients");

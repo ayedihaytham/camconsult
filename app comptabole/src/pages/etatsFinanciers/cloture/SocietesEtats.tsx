@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { ArrowRight, Check, ChevronDown, FileSpreadsheet, Search } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { filterFinancialSocietes } from "@/lib/etatsFinanciers/societeSearch";
 import { cn } from "@/lib/utils";
 import { useData, useSocietes } from "@/store/data";
@@ -31,6 +32,9 @@ export function SocietesEtats() {
     setStatut("all");
     setTheme("all");
   };
+  // Une société choisie dans la barre du haut s'ouvre directement, comme dans les autres modules par société.
+  const societeActive = useSocieteActive();
+  if (societeActive) return <Navigate to={`/etats-financiers/${societeActive.id}`} replace />;
 
   return (
     <div className="tt ef">

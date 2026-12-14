@@ -51,7 +51,7 @@ export function totauxImprimes(pages: PdfTextItem[][]): { debit: number; credit:
     for (const ligne of lignesDeTexte(items)) {
       const montants = montantsDeLigne(ligne);
       if (montants.length < 2) continue;
-      if (/\bTotaux?\b/i.test(ligne)) totaux = { debit: montants[montants.length - 2], credit: montants[montants.length - 1] };
+      if (/\bTota(l|ux)\b/i.test(ligne)) totaux = { debit: montants[montants.length - 2], credit: montants[montants.length - 1] };
       else if (/^\W*Solde\b/i.test(ligne) && !/\d{2}[-/.]\d{2}[-/.]\d{4}/.test(ligne)) solde = { debit: montants[montants.length - 2], credit: montants[montants.length - 1] };
     }
   }
@@ -63,16 +63,20 @@ export function totauxImprimes(pages: PdfTextItem[][]): { debit: number; credit:
 export function soldesImprimes(pages: PdfTextItem[][]): { depart: number; fin: number } | null {
   let depart: number | null = null;
   let fin: number | null = null;
+  /** « Solde au 01/11/2026 … » puis « Solde au 30/11/2026 … » : le premier ouvre le relevé, le dernier le ferme. */
+  const dates: number[] = [];
   for (const items of pages) {
     for (const brute of lignesDeTexte(items)) {
       // Une date (« 26 OCT 26 », « 01/09/2026 ») collée au montant ne doit pas s'y ajouter : « 26 OCT 26 494 710,12 » vaut 494 710,12.
       const ligne = brute.replace(/\d{1,2}[ /.-]?(?:janv?|f[ée]vr?|mars?|avr|mai|juin|juil|ao[uû]t?|sept?|oct|nov|d[ée]c|jan|feb|mar|apr|may|jun|jul|aug|sep|dec)[a-zéû]*\.?[ /.-]?\d{2,4}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}/gi, " ");
       const montants = montantsDeLigne(ligne);
       if (montants.length === 0) continue;
-      if (/^\W*(ancien\s+solde|solde\s+(d[ée]part|initial|pr[ée]c[ée]dent|d'ouverture|ouverture|report))/i.test(ligne) && depart === null) depart = montants[montants.length - 1];
+      if (/^\W*solde\s+au\b/i.test(ligne)) dates.push(montants[montants.length - 1] * (/d[ée]biteur/i.test(ligne) ? -1 : 1));
+      else if (/^\W*(ancien\s+solde|solde\s+(d[ée]part|initial|pr[ée]c[ée]dent|d'ouverture|ouverture|report))/i.test(ligne) && depart === null) depart = montants[montants.length - 1];
       else if (/^\W*(nouveau\s+solde|solde\s+(fin|final|nouveau|de\s+cl[oô]ture|cl[oô]ture|arr[êe]t[ée]))/i.test(ligne)) fin = montants[montants.length - 1];
     }
   }
+  if (depart === null && fin === null && dates.length >= 2) return { depart: dates[0], fin: dates[dates.length - 1] };
   return depart !== null && fin !== null ? { depart, fin } : null;
 }
 
@@ -114,6 +118,31 @@ export function verifierChaineSoldes(mouvements: string[][], depart: number | nu
   return { verifiees: total, suspectes: choix.mauvaises };
 }
 
+/**
+ * Certaines banques écrivent les débits avec un signe moins (« - 40 197,80 ») dans leur colonne « Débit » : le signe est retiré quand tous
+ * les débits le portent, ou quand le solde de la ligne prouve qu'il s'agit bien d'une sortie (la reconnaissance de caractères perd le signe sur
+ * certaines lignes et pas sur d'autres). Un débit négatif qui augmente le solde (une annulation) garde le sien.
+ */
+export function debitsSansSigne(mouvements: string[][], depart: number | null = null): string[][] {
+  const entete = mouvements[0] ?? [];
+  const iDebit = entete.findIndex((c) => /d[ée]bit/i.test(c));
+  const iSolde = entete.findIndex((c) => /^solde$/i.test(c.trim()));
+  if (iDebit < 0) return mouvements;
+  const negatif = (c: string) => /^\s*[-−]/.test(c);
+  const nu = (c: string) => c.replace(/^\s*[-−]\s*/, "");
+  const debits = mouvements.slice(1).map((l) => (l[iDebit] ?? "").trim()).filter(Boolean);
+  const tous = debits.length > 1 && debits.every(negatif);
+  return mouvements.map((ligne, i) => {
+    const cellule = ligne[iDebit] ?? "";
+    if (i === 0 || !negatif(cellule)) return ligne;
+    const avant = i === 1 ? depart : iSolde >= 0 ? montantDe(mouvements[i - 1][iSolde] ?? "") : null;
+    const apres = iSolde >= 0 ? montantDe(ligne[iSolde] ?? "") : null;
+    const montant = montantDe(nu(cellule));
+    const prouve = avant !== null && apres !== null && montant !== null && Math.abs(avant - montant - apres) < 0.0051;
+    return tous || prouve ? ligne.map((c, j) => (j === iDebit ? nu(c) : c)) : ligne;
+  });
+}
+
 /** Compare les mouvements extraits (en-tête, puis une ligne par opération) aux preuves que le relevé imprime : totaux, soldes de départ et final,
  * colonne « Solde » ligne par ligne. Renvoie null si le relevé n'imprime aucune preuve (il est alors « non vérifiable »). */
 export function controleReleve(pages: PdfTextItem[][], mouvements: string[][]): ControleReleve | null {
@@ -129,7 +158,7 @@ export function controleReleve(pages: PdfTextItem[][], mouvements: string[][]): 
   let debit = 0;
   let credit = 0;
   let ouverture = 0;
-  for (const ligne of mouvements.slice(1)) {
+  for (const ligne of debitsSansSigne(mouvements, soldes?.depart).slice(1)) {
     const d = montantDe(ligne[iDebit] ?? "") ?? 0;
     const c = montantDe(ligne[iCredit] ?? "") ?? 0;
     if (imprimes && iLibelle >= 0 && /^\W*solde\b/i.test(ligne[iLibelle] ?? "")) { ouverture += c - d; continue; }
@@ -145,7 +174,7 @@ export function controleReleve(pages: PdfTextItem[][], mouvements: string[][]): 
     lignes.push(ligneControle("Solde final (départ + crédits − débits)", soldes.depart + credit - debit, soldes.fin));
   }
 
-  const chaine = verifierChaineSoldes(mouvements, soldes?.depart ?? null);
+  const chaine = verifierChaineSoldes(debitsSansSigne(mouvements, soldes?.depart), soldes?.depart ?? null);
   if (chaine) {
     lignes.push({ libelle: `Lignes dont le solde ne suit pas (sur ${chaine.verifiees})`, calcule: chaine.suspectes.length, releve: 0, ecart: chaine.suspectes.length, ok: chaine.suspectes.length === 0 });
     for (const m of chaine.suspectes.slice(0, 12)) lignes.push({ libelle: `Ligne ${m.rang} : ${m.libelle.slice(0, 45)}`, calcule: m.attendu, releve: m.lu, ecart: arrondi(m.attendu - m.lu), ok: false });

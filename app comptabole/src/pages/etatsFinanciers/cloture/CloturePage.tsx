@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { useBalances } from "@/store/balances";
 import { useImmobilisations } from "@/store/immobilisations";
 import type { BalanceLigne, ImmoBien } from "@/types";
-import { exporterClasseur, exporterFeuille, NOM_FEUILLE, type CleFeuille } from "./exports";
+import { exporterBalance, exporterClasseur, exporterFeuille, NOM_FEUILLE, soldeCredit, soldeDebit, type CleFeuille } from "./exports";
 import { Feuille, TableEtat } from "./feuilles";
 import { ChoixExercice, CoinEtats, Confirmer, Exporter, MenuEtats, Vide, type ChoixMenu } from "./pieces";
 import { FormBien, FormCession, FormExercice, FormImport, FormImportBiens, FormLigne } from "./saisies";
@@ -399,6 +399,15 @@ function EtapeBalance({ c, onImporter, onLigne }: { c: Cloture; onImporter: () =
             <Plus aria-hidden="true" />
             Ajouter une ligne
           </button>
+          {!vide && (
+            <Exporter
+              section="la balance"
+              onExcel={() => void exporterBalance("xlsx", c)}
+              onPdf={() => void exporterBalance("pdf", c)}
+              onImprimer={() => void exporterBalance("imprimer", c)}
+              libelleImprimer="Imprimer la balance"
+            />
+          )}
         </div>
       )}
       {c.erreurBalance ? (
@@ -438,15 +447,18 @@ function TableBalance({
       <caption className="sr-only">Balance {c.exercice}</caption>
       <thead>
         <tr>
-          <th scope="col">Compte</th>
-          <th scope="col">Libellé</th>
-          {!dense && (
+          <th scope="col">Numéro de compte</th>
+          <th scope="col">Intitulé des comptes</th>
+          {!dense ? (
             <>
-              <th scope="col">Débit</th>
-              <th scope="col">Crédit</th>
+              <th scope="col">Mouvements débit</th>
+              <th scope="col">Mouvements crédit</th>
+              <th scope="col">Soldes débit</th>
+              <th scope="col">Soldes crédit</th>
             </>
+          ) : (
+            <th scope="col">Solde</th>
           )}
-          <th scope="col">Solde</th>
           <th scope="col">Code</th>
           {onLigne && (
             <th scope="col">
@@ -463,13 +475,16 @@ function TableBalance({
             <tr key={l.id} className={cn(!poste && "is-libre")}>
               <td className="ef-compte">{l.compte}</td>
               <td>{l.libelle || "–"}</td>
-              {!dense && (
+              {!dense ? (
                 <>
                   <td>{montant(l.debit)}</td>
                   <td>{montant(l.credit)}</td>
+                  <td>{montant(soldeDebit(l))}</td>
+                  <td>{montant(soldeCredit(l))}</td>
                 </>
+              ) : (
+                <td>{montant(l.solde)}</td>
               )}
-              <td>{montant(l.solde)}</td>
               <td className="ef-poste">
                 {poste ? (
                   <span title={code?.libelle}>{l.affectat}</span>
@@ -502,7 +517,8 @@ function TableBalance({
             </th>
             <td>{montant(td)}</td>
             <td>{montant(tc)}</td>
-            <td>{montant(td - tc)}</td>
+            <td>{montant(lignes.reduce((t, l) => t + soldeDebit(l), 0))}</td>
+            <td>{montant(lignes.reduce((t, l) => t + soldeCredit(l), 0))}</td>
             <td />
             {onLigne && <td />}
           </tr>

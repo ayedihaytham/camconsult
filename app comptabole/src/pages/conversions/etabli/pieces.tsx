@@ -48,7 +48,8 @@ export function ChoixFeuille({ feuilles, index, onChoisir, libelle = "Feuille af
   );
 }
 
-const cellule = (v: unknown) => (typeof v === "number" ? v.toLocaleString("fr-FR", { maximumFractionDigits: 6 }) : String(v ?? ""));
+/** Un nombre s'écrit comme le classeur l'affiche quand on le sait (`textes`), à défaut en format français. */
+const cellule = (v: unknown, texte?: string) => (typeof v === "number" ? texte || v.toLocaleString("fr-FR", { maximumFractionDigits: 6 }) : String(v ?? ""));
 
 /** Aperçu d'une feuille produite : en-têtes, lignes numérotées, montants à droite. */
 export function ApercuFeuille({ feuille }: { feuille: PdfSheet | null }) {
@@ -70,7 +71,7 @@ export function ApercuFeuille({ feuille }: { feuille: PdfSheet | null }) {
               <tr>
                 <th scope="col" className="is-rang"><span className="sr-only">Ligne</span></th>
                 {Array.from({ length: n }, (_, ci) => (
-                  <th key={ci} scope="col" className={cn(nombre(ci) && "is-n")}>{cellule(entete[ci])}</th>
+                  <th key={ci} scope="col" className={cn(nombre(ci) && "is-n")}>{cellule(entete[ci], feuille.textes?.[0]?.[ci])}</th>
                 ))}
               </tr>
             </thead>
@@ -80,7 +81,7 @@ export function ApercuFeuille({ feuille }: { feuille: PdfSheet | null }) {
               <tr key={ri}>
                 <td className="is-rang">{ri + 1}</td>
                 {Array.from({ length: n }, (_, ci) => (
-                  <td key={ci} className={cn(typeof row[ci] === "number" && "is-n")}>{cellule(row[ci])}</td>
+                  <td key={ci} className={cn(typeof row[ci] === "number" && "is-n")}>{cellule(row[ci], feuille.textes?.[ri + (feuille.headerRow ? 1 : 0)]?.[ci])}</td>
                 ))}
               </tr>
             ))}

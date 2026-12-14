@@ -227,8 +227,8 @@ describe.skipIf(!actif)("intégration PostgreSQL : sessions et rôles", () => {
       for (const c of [roles.collaborateur, roles.societe, roles.delegue]) expect((await c.appel("GET", "/api/employes")).status).toBe(403);
     });
 
-    it("un compte de société n'accède pas aux outils internes du cabinet (apurement, cours de change, état SWIFT, notes, immobilisations)", async () => {
-      for (const chemin of ["/api/apurement/synthese", "/api/cours-change", "/api/etat-swift/resume", "/api/notes/modele", "/api/grille-affectat", "/api/immobilisations/categories"]) {
+    it("un compte de société n'accède pas aux outils internes du cabinet (apurement, cours de change, état SWIFT)", async () => {
+      for (const chemin of ["/api/apurement/synthese", "/api/cours-change", "/api/etat-swift/resume"]) {
         for (const c of [roles.societe, roles.delegue]) expect([chemin, (await c.appel("GET", chemin)).status]).toEqual([chemin, 403]);
         expect([chemin, (await roles.collaborateur.appel("GET", chemin)).status]).not.toEqual([chemin, 403]);
       }
@@ -236,10 +236,10 @@ describe.skipIf(!actif)("intégration PostgreSQL : sessions et rôles", () => {
 
     it("société étrangère : refusée (403) à tout compte qui n'y est pas rattaché, sur toutes les données par société", async () => {
       // Le responsable des collaborateurs supervise tout le cabinet : il accède à toutes les sociétés (comme l'administrateur) pour les
-      // collectes, l'état SWIFT, le stock, la banque, les fournisseurs, les états financiers et le suivi devise. Seul l'état client
-      // (honoraires) reste à l'administrateur et aux comptes de la société concernée (voir docs/permissions.md).
+      // collectes, l'état SWIFT, le stock, la banque, les fournisseurs et le suivi devise. L'état client (honoraires) reste à l'administrateur et aux comptes de la
+      // société concernée ; les états financiers sont réservés à l'administrateur (voir matricePermissions et docs/permissions.md).
       const adminSeul = new Set(["/api/honoraires"]);
-      const chemins = ["/api/collectes/souche", "/api/honoraires", "/api/fournisseurs", "/api/etat-swift", "/api/banque", "/api/stock/mouvements", "/api/balances", "/api/suivi-devise", "/api/immobilisations/biens"];
+      const chemins = ["/api/collectes/souche", "/api/honoraires", "/api/fournisseurs", "/api/etat-swift", "/api/banque", "/api/stock/mouvements", "/api/suivi-devise"];
       for (const chemin of chemins) {
         for (const [nom, c] of Object.entries({ collaborateur: roles.collaborateur, societe: roles.societe, delegue: roles.delegue })) {
           const r = await c.appel("GET", `${chemin}?societeId=${autre}`);

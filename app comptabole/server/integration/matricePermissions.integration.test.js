@@ -11,7 +11,7 @@ import { releverRoutes } from "./routesProtegees.integration.test.js";
 const actif = Boolean(process.env.TEST_DATABASE_URL);
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 90_000 });
 
-const MODULES_ADMIN = ["/api/administrateurs", "/api/bordereaux", "/api/facturation", "/api/journal", "/api/souche-cheques"];
+const MODULES_ADMIN = ["/api/administrateurs", "/api/balances", "/api/bordereaux", "/api/facturation", "/api/grille-affectat", "/api/immobilisations", "/api/journal", "/api/notes", "/api/souche-cheques"];
 const OPERATIONS_ADMIN = [
   "GET /api/data/backup", "POST /api/data/restore", "POST /api/data/reset", "POST /api/employes/bulk-delete",
   "GET /api/employes/:ID/sessions", "POST /api/employes/:ID/sessions/revoquer-toutes",

@@ -9,7 +9,7 @@ import { renameAffectatCode } from "../affectatCodeRename.js";
 import { safeRouter } from "../asyncRoutes.js";
 
 export const grilleAffectatRouter = safeRouter(Router());
-grilleAffectatRouter.use(requireAuth);
+grilleAffectatRouter.use(requireAuth, requireAdmin);
 
 grilleAffectatRouter.get("/", async (req, res) => {
   if (!canViewGlobalAffectat(req.session))

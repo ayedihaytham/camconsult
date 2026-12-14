@@ -494,6 +494,7 @@ insert into grille_affectat_codes (code, libelle, poste) values
   ('P05', 'Autres passifs courants', 'passif.autres_passifs_courants'),
   ('P06', 'Emprunts', 'passif.emprunts'),
   ('PR01', 'Ventes de marchandises', 'cpc.ventes_marchandises'),
+  ('PR02', 'Autres produits d''exploitation (ventes de services, subventions)', 'cpc.autres_produits_exploitation'),
   ('CH02', 'Achats consommés', 'cpc.achats_consommes'),
   ('CHPR1', 'Variation de stock', 'cpc.achats_consommes'),
   ('CH03', 'Charges de personnel', 'cpc.charges_personnel'),

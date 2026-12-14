@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
-import { feuillesDeClasseur } from "./classeurFeuilles";
+import { feuillesDeClasseur, nombreAffiche } from "./classeurFeuilles";
 
 function classeur(feuilles: Record<string, unknown[][]>, formatsDate = "dd/mm/yyyy") {
   const wb = XLSX.utils.book_new();
@@ -33,5 +33,32 @@ describe("feuillesDeClasseur", () => {
   it("ignore les feuilles vides", async () => {
     const buf = classeur({ Vide: [[]], Pleine: [["a", "b"], [1, 2]] });
     expect((await feuillesDeClasseur(buf)).map((f) => f.name)).toEqual(["Pleine"]);
+  });
+});
+
+describe("fidélité au classeur", () => {
+  it("écrit les nombres comme Excel les affiche et retire les colonnes vides", async () => {
+    const XLSX = await import("xlsx");
+    const ws = XLSX.utils.aoa_to_sheet([["Compte", "", "Montant"], [6608001609, "", 1012566.79]]);
+    ws.C2.z = '#,##0.000\\ "DT"';
+    delete ws.C2.w;
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "A");
+    const [feuille] = await feuillesDeClasseur(XLSX.write(wb, { type: "array", bookType: "xlsx" }));
+    expect(feuille.rows).toEqual([["Compte", "Montant"], [6608001609, 1012566.79]]);
+    expect(feuille.textes?.[1]).toEqual(["6608001609", "1 012 566,790 DT"]);
+    expect(nombreAffiche(-9900, " -$9,900.00 ")).toBe("-$9 900,00");
+  });
+});
+
+describe("date courte d'Excel", () => {
+  it("s'écrit jour/mois/année, jamais à l'américaine", async () => {
+    const ws = XLSX.utils.aoa_to_sheet([["Date", "Libellé"], [46024, "Frais"]]);
+    ws.A2.z = "m/d/yy";
+    delete ws.A2.w;
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "A");
+    const [feuille] = await feuillesDeClasseur(XLSX.write(wb, { type: "array", bookType: "xlsx" }));
+    expect(feuille.rows[1][0]).toBe("02/01/2026");
   });
 });

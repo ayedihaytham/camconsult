@@ -8,7 +8,7 @@ import { download } from "@/lib/export";
 import { lireTamponClasseur, messageImport } from "@/lib/fichierImport";
 import { lirePdfParOcr, relireMontantsParColonnes } from "@/lib/ocrPdf";
 import { buildTablesPdf, type PdfSheet } from "@/lib/pdfTables";
-import { feuillesDePdf, lireFichierPdf, nombreDeCaracteres, type ColonnesChoisies, type PdfTextItem } from "@/lib/pdfToTables";
+import { ecartDeControle, feuillesDePdf, lireFichierPdf, nombreDeCaracteres, type ColonnesChoisies, type PdfTextItem } from "@/lib/pdfToTables";
 import { detecterTableaux } from "@/lib/tableaux";
 import { texteDepuisFeuilles } from "@/lib/texteBrut";
 import { useIdentiteCabinet } from "@/pages/conversions/useIdentiteCabinet";
@@ -88,12 +88,6 @@ export function trierDepot(liste: File[]): { pdf: File[]; xls: File[]; refuses: 
   };
 }
 
-/** Somme des écarts du contrôle de relevé (0 : les totaux tombent juste) ; null si le document n'imprime pas de totaux. */
-function ecartDeControle(pages: PdfTextItem[][]): number | null {
-  const controle = feuillesDePdf(pages, { tableauSeul: true, nombres: true, harmoniserLibelles: true }).find((f) => f.name === "Contrôle");
-  return controle ? controle.rows.slice(1).reduce((s, l) => s + Math.abs(Number(l[3]) || 0), 0) : null;
-}
-
 /** Les tableaux de toutes les feuilles, nommés par leur titre (précédé de la feuille quand il y en a plusieurs) et uniques. */
 function construireTableaux(sheets: PdfSheet[]): PdfSheet[] {
   const pris = new Set<string>();
@@ -103,7 +97,9 @@ function construireTableaux(sheets: PdfSheet[]): PdfSheet[] {
       let nom = base;
       for (let i = 2; pris.has(nom); i++) nom = `${base} (${i})`;
       pris.add(nom);
-      return { name: nom, rows: t.rows, headerRow: true };
+      // Les nombres tels que le classeur les affiche, pour l'aperçu et le PDF.
+      const textes = sheet.textes?.slice(t.debut, t.fin + 1).map((r) => t.colonnes.map((c) => r[c] ?? ""));
+      return { name: nom, rows: t.rows, headerRow: true, textes };
     }),
   );
 }
@@ -119,7 +115,8 @@ const prochain = () => ++compteur;
 export function useConversions() {
   const [fichiers, setFichiers] = useState<Fichier[]>([]);
   const [reglagesPdf, setReglagesPdf] = useState<ReglagesPdf>({ tableauSeul: true, nombres: true, uneSeuleFeuille: false, modele: true, compte: COMPTE_BANQUE });
-  const [reglagesClasseur, setReglagesClasseur] = useState<ReglagesClasseur>({ seulementTableaux: true, modele: true });
+  // Tout le classeur est converti ; « les tableaux » reste un choix (sans les titres, adresses ni mentions autour).
+  const [reglagesClasseur, setReglagesClasseur] = useState<ReglagesClasseur>({ seulementTableaux: false, modele: true });
   /** Colonnes indiquées à la main, par PDF (relevé dont l'en-tête n'est pas reconnu). */
   const [colonnes, setColonnes] = useState<Record<string, ColonnesChoisies>>({});
   const [ouvert, setOuvert] = useState<string | null>(null);
@@ -273,6 +270,8 @@ export function useConversions() {
         subtitle: `${pluriel(sheets.length, reglagesClasseur.seulementTableaux ? "tableau" : "feuille", reglagesClasseur.seulementTableaux ? "tableaux" : "feuilles")}, converti le ${new Date().toLocaleDateString("fr-FR")}`,
         enchainer: true,
         sheets,
+        // Au-delà de 14 colonnes, le A4 tasse les nombres : A3.
+        format: sheets.some((sh) => sh.rows.some((r) => r.length > 14)) ? "a3" : "a4",
         fileName: `${multi ? "conversions" : entrees[0].baseName}.pdf`,
         plain: true,
         logo,

@@ -127,7 +127,11 @@ export function computeControle(
         sourceLabel1: "BILAN",
         valeur1: e.postes["actif.liquidites"] ?? 0,
         sourceLabel2: "FLUX DE TRÉSORERIE",
-        valeur2: fluxExercice?.tresorerieCloture ?? 0,
+        // Reconstituée : ouverture + variation calculée par le flux. Sans exercice précédent, le flux n'a rien à recouper.
+        valeur2:
+          fluxExercice && fluxExercice.tresorerieOuverture !== null && fluxExercice.variationTresorerie !== null
+            ? fluxExercice.tresorerieOuverture + fluxExercice.variationTresorerie
+            : (fluxExercice?.tresorerieCloture ?? 0),
       },
     ];
 

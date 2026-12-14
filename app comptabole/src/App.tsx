@@ -373,46 +373,6 @@ export default function App() {
                   }
                 />
                 <Route
-                  path="/etats-financiers"
-                  element={
-                    <Suspense fallback={<PageFallback />}>
-                      <SocietesEtatsPage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="/etats-financiers/:societeId"
-                  element={
-                    <Suspense fallback={<PageFallback />}>
-                      <ClotureEtatsPage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="/etats-financiers/:societeId/imprimer"
-                  element={
-                    <Suspense fallback={<PageFallback />}>
-                      <LiassePage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="/etats-financiers/:societeId/imprimer/:section"
-                  element={
-                    <Suspense fallback={<PageFallback />}>
-                      <LiassePage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="/etats-financiers/:societeId/:balanceId"
-                  element={
-                    <Suspense fallback={<PageFallback />}>
-                      <ClotureEtatsPage />
-                    </Suspense>
-                  }
-                />
-                <Route
                   path="/suivi-devise"
                   element={
                     <Suspense fallback={<PageFallback />}>
@@ -612,6 +572,46 @@ export default function App() {
                   element={
                     <Suspense fallback={<PageFallback />}>
                       <JournalMainCourante />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/etats-financiers"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <SocietesEtatsPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/etats-financiers/:societeId"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <ClotureEtatsPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/etats-financiers/:societeId/imprimer"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <LiassePage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/etats-financiers/:societeId/imprimer/:section"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <LiassePage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/etats-financiers/:societeId/:balanceId"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <ClotureEtatsPage />
                     </Suspense>
                   }
                 />

@@ -15,6 +15,10 @@ import {
   tdrfSheet,
   type Aoa,
 } from "@/lib/etatsFinanciers/exportClasseur";
+import { ATTRIBUTS_BALANCE } from "@/lib/etatsFinanciers/importBalance";
+import { exportToXlsx } from "@/lib/export";
+import { printTable } from "@/lib/print";
+import type { BalanceLigne } from "@/types";
 import { resultatNet, ROWS_BILAN_ACTIF, ROWS_BILAN_PASSIF, ROWS_ETAT_RESULTAT } from "@/lib/etatsFinanciers/postes";
 import type { Cloture } from "./useCloture";
 
@@ -103,5 +107,71 @@ export async function exporterClasseur(format: "xlsx" | "pdf", c: Cloture) {
     toast.success(format === "xlsx" ? "Classeur exporté en Excel" : "Classeur enregistré en PDF");
   } catch (e) {
     toast.error(e instanceof Error ? e.message : "Export impossible");
+  }
+}
+
+/** Soldes d'une ligne, côté débit ou crédit (modèle « Balance des comptes », Sage). */
+export const soldeDebit = (l: BalanceLigne) => Math.max(l.debit - l.credit, 0);
+export const soldeCredit = (l: BalanceLigne) => Math.max(l.credit - l.debit, 0);
+
+const fmt3 = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+/** La balance de l'exercice seule : Excel, PDF (avec totaux) ou impression, colonnes du modèle Sage. */
+export async function exporterBalance(format: "xlsx" | "pdf" | "imprimer", c: Cloture) {
+  const tri = [...c.lignes].sort((a, b) => a.compte.localeCompare(b.compte));
+  const nomSociete = c.societe?.raisonSociale ?? "Société";
+  const libelle = `Balance ${c.exercice ?? ""} — ${nomSociete}`;
+  const fichier = libelle.replace(/[\\/:*?"<>|]/g, "").trim();
+  const ecart = tri.reduce((t, l) => t + l.debit - l.credit, 0);
+  if (format === "xlsx") {
+    await exportToXlsx(fichier, tri, [
+      { header: "Numéro de compte", value: (l) => l.compte },
+      { header: "Intitulé des comptes", value: (l) => l.libelle },
+      { header: "Mouvements Débit", value: (l) => l.debit || "" },
+      { header: "Mouvements Crédit", value: (l) => l.credit || "" },
+      { header: "Soldes Débit", value: (l) => soldeDebit(l) || "" },
+      { header: "Soldes Crédit", value: (l) => soldeCredit(l) || "" },
+      { header: "Affectat", value: (l) => l.affectat || "" },
+    ], "Balance");
+    return;
+  }
+  if (format === "imprimer") {
+    printTable({
+      title: libelle,
+      subtitle: `Écart : ${fmt3(ecart)}`,
+      rows: tri,
+      columns: [
+        { header: "Numéro de compte", value: (l) => l.compte },
+        { header: "Intitulé des comptes", value: (l) => l.libelle },
+        { header: "Mouvements Débit", value: (l) => (l.debit ? fmt3(l.debit) : ""), align: "right" },
+        { header: "Mouvements Crédit", value: (l) => (l.credit ? fmt3(l.credit) : ""), align: "right" },
+        { header: "Soldes Débit", value: (l) => (soldeDebit(l) ? fmt3(soldeDebit(l)) : ""), align: "right" },
+        { header: "Soldes Crédit", value: (l) => (soldeCredit(l) ? fmt3(soldeCredit(l)) : ""), align: "right" },
+        { header: "Affectat", value: (l) => l.affectat || "" },
+      ],
+    });
+    return;
+  }
+  const somme = (f: (l: BalanceLigne) => number) => Math.round(tri.reduce((t, l) => t + (f(l) || 0), 0) * 1000) / 1000;
+  try {
+    const { downloadTablesPdf } = await import("@/lib/pdfTables");
+    await downloadTablesPdf({
+      title: `BALANCE ${c.exercice ?? ""}`.trim(),
+      subtitle: `${nomSociete} · ${tri.length} comptes · Écart : ${fmt3(ecart)}`,
+      sheets: [
+        {
+          name: "Balance",
+          headerRow: true,
+          rows: [
+            [...ATTRIBUTS_BALANCE, "Affectat"],
+            ...tri.map((l) => [l.compte, l.libelle, l.debit || "", l.credit || "", soldeDebit(l) || "", soldeCredit(l) || "", l.affectat || ""]),
+            ["TOTAL", "", somme((l) => l.debit), somme((l) => l.credit), somme(soldeDebit), somme(soldeCredit), ""],
+          ],
+        },
+      ],
+      fileName: fichier,
+    });
+  } catch {
+    toast.error("PDF impossible");
   }
 }

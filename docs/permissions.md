@@ -18,6 +18,8 @@
 - `isAdmin`, `isCollaborateur` and all `can(key)` checks are true.
 - `lectureSeule` is false.
 - May enter routes nested under `RequireAdmin`.
+- Seul rôle des États financiers et du Paramétrage AFFECTAT (`/api/balances`, `/api/notes`, `/api/immobilisations`,
+  `/api/grille-affectat` : `requireAdmin`).
 
 ### Collaborateur
 
@@ -119,7 +121,7 @@
   activation ; jetons forgés ou expirés), `server/integration/administrateurs` (comptes multiples), `server/integration/cookieSession` (cookie HttpOnly, CSRF, migration), `server/integration/sessions` (jetons, révocation, mot de passe provisoire, matrice des rôles,
   société étrangère), `src/store/auth.test.ts`, `src/hooks/usePermissions.test.tsx`.
 - **Politique d'accès par société figée par les tests** : l'administrateur et le responsable des collaborateurs accèdent à toutes les
-  sociétés (collectes, état SWIFT, stock, banque, fournisseurs, états financiers, suivi devise) ; le collaborateur à ses sociétés
+  sociétés (collectes, état SWIFT, stock, banque, fournisseurs, suivi devise) ; le collaborateur à ses sociétés
   assignées ; les comptes de société à leur seule société, sans les outils internes. L'état client (honoraires) reste à l'administrateur
   et aux comptes de la société concernée. Le menu du responsable des collaborateurs et l'API disent la même chose (plus de page
   visible qui répond « accès non autorisé »).

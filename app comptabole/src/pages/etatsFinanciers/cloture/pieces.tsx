@@ -127,8 +127,10 @@ export function Exporter({
   onPdf,
   onClasseur,
   onImprimer,
+  libelleImprimer = "Imprimer la liasse",
 }: {
   section: string;
+  libelleImprimer?: string;
   sombre?: boolean;
   onExcel?: () => void;
   onPdf?: () => void;
@@ -145,7 +147,7 @@ export function Exporter({
         onExcel && { libelle: `${section} en Excel`, icone: FileSpreadsheet, onChoisir: onExcel },
         onPdf && { libelle: `${section} en PDF`, icone: FileText, onChoisir: onPdf },
         onClasseur && { libelle: "Tout le classeur en Excel", icone: FileSpreadsheet, onChoisir: onClasseur },
-        onImprimer && { libelle: "Imprimer la liasse", icone: Printer, onChoisir: onImprimer },
+        onImprimer && { libelle: libelleImprimer, icone: Printer, onChoisir: onImprimer },
       ]}
     />
   );

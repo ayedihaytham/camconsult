@@ -94,8 +94,9 @@ n'existe pas sur les deux autres. Les étapes ci-dessous n'arrêtent, ne recrée
    docker exec app-comptable-application node server/seedDemoCollectes.js   # facultatif : données de démonstration
    ```
    Toujours passer `-f docker-compose.application.yml` : un `docker compose up` sans `-f` agit sur la pile de production.
-4. **Nginx** : ajouter à la main le bloc `application.camconsult.com.tn` de `nginx-camconsult.conf` dans le fichier live (ne pas
-   recopier le fichier entier), puis `nginx -t && systemctl reload nginx`.
+4. **Nginx** : comme le test, un fichier à part (le fichier de la production n'est pas ouvert) : copier le bloc
+   `application.camconsult.com.tn` de `nginx-camconsult.conf` dans `/etc/nginx/sites-available/application.camconsult.com.tn`, puis
+   `ln -s /etc/nginx/sites-available/application.camconsult.com.tn /etc/nginx/sites-enabled/` et `nginx -t && systemctl reload nginx`.
 5. **HTTPS** : `certbot --nginx -d application.camconsult.com.tn` (certificat séparé : ceux de `cabinet.` et `test.` ne changent pas).
 6. **Vérifier** les trois adresses : `curl -sI https://{cabinet,test,application}.camconsult.com.tn/api/health`.
 

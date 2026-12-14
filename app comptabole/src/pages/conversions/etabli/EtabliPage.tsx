@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
-import { Download, FileSpreadsheet, FileText, FlaskConical, RotateCcw, Upload } from "lucide-react";
-import { CONVERSIONS_MOCK_ACTIF, fichiersExcelDemo, fichiersPdfDemo } from "@/mocks/conversions"; // [mock]
+import { Download, FileSpreadsheet, FileText, RotateCcw, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
@@ -16,7 +15,6 @@ export function EtabliPage() {
   const [survol, setSurvol] = useState(false);
   const entree = useRef<HTMLInputElement>(null);
   const prets = e.fichiers.filter((f) => f.status === "ok");
-  const occupe = e.fichiers.some((f) => f.status === "cours");
   const tri = [...e.fichiers].sort((a, b) => b.ordre - a.ordre);
 
   return (
@@ -37,7 +35,7 @@ export function EtabliPage() {
           }
           fixe
           actions={
-            (prets.length > 1 || CONVERSIONS_MOCK_ACTIF || e.fichiers.length > 0) && (
+            (prets.length > 1 || e.fichiers.length > 0) && (
               <>
                 {prets.length > 1 && (
                   <MenuEtats
@@ -55,7 +53,6 @@ export function EtabliPage() {
                   sombre
                   libelle="Plus d'actions"
                   choix={[
-                    CONVERSIONS_MOCK_ACTIF && { libelle: "Déposer les fichiers d'exemple", icone: FlaskConical, desactive: occupe, onChoisir: () => void Promise.all([fichiersPdfDemo(), fichiersExcelDemo()]).then(([a, b]) => e.deposer([...a, ...b])) },
                     e.fichiers.length > 0 && { libelle: "Vider l'établi", icone: RotateCcw, rouge: true, onChoisir: e.vider },
                   ]}
                 />

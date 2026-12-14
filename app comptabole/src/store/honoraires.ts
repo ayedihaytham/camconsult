@@ -2,14 +2,6 @@ import { create } from "zustand";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import type { HonoraireLigne, HonoraireRecapClient } from "@/types";
-// [mock] Données fictives de test (désactivées par défaut) — voir src/mocks/honoraires.ts.
-import { estLigneMock, estSocieteMock, HONORAIRES_MOCK_ACTIF, honorairesLignesMock, honorairesRecapMock } from "@/mocks/honoraires";
-
-// [mock] Les données fictives ne sont jamais envoyées au serveur : toute modification est refusée avec un message.
-function refusMock(): never {
-  toast.info("Données de démonstration : modification désactivée.");
-  throw new Error("Données de démonstration");
-}
 
 function fail(err: unknown): never {
   toast.error(err instanceof ApiError ? err.message : "Opération impossible");
@@ -56,11 +48,6 @@ export const useHonoraires = create<HonorairesState>((set) => ({
   loadingRecap: false,
 
   fetchRecap: async () => {
-    // [mock]
-    if (HONORAIRES_MOCK_ACTIF) {
-      set({ recap: honorairesRecapMock(), loadingRecap: false });
-      return;
-    }
     set({ loadingRecap: true });
     try {
       set({ recap: await api.get<HonoraireRecapClient[]>("/honoraires/recap"), loadingRecap: false });
@@ -71,11 +58,6 @@ export const useHonoraires = create<HonorairesState>((set) => ({
   },
 
   fetchList: async (societeId) => {
-    // [mock]
-    if (HONORAIRES_MOCK_ACTIF && estSocieteMock(societeId)) {
-      set({ list: honorairesLignesMock(societeId), loading: false });
-      return;
-    }
     set({ loading: true });
     try {
       const list = await api.get<HonoraireLigne[]>(
@@ -91,7 +73,6 @@ export const useHonoraires = create<HonorairesState>((set) => ({
   clear: () => set({ list: [] }),
 
   create: async (data) => {
-    if (estSocieteMock(data.societeId)) return refusMock(); // [mock]
     try {
       const list = await api.post<HonoraireLigne[]>("/honoraires", data);
       set({ list });
@@ -101,7 +82,6 @@ export const useHonoraires = create<HonorairesState>((set) => ({
   },
 
   fetchPiece: async (id) => {
-    if (estLigneMock(id)) throw new Error("Aucune pièce jointe sur une ligne de démonstration"); // [mock]
     try {
       return await api.get<{ nom: string; dataUrl: string }>(`/honoraires/${id}/piece`);
     } catch (e) {
@@ -110,7 +90,6 @@ export const useHonoraires = create<HonorairesState>((set) => ({
   },
 
   importLignes: async (societeId, lignes) => {
-    if (estSocieteMock(societeId)) return refusMock(); // [mock]
     try {
       const list = await api.post<HonoraireLigne[]>("/honoraires/import", { societeId, lignes });
       set({ list });
@@ -120,7 +99,6 @@ export const useHonoraires = create<HonorairesState>((set) => ({
   },
 
   update: async (id, data) => {
-    if (estLigneMock(id)) return refusMock(); // [mock]
     try {
       const list = await api.patch<HonoraireLigne[]>(`/honoraires/${id}`, data);
       set({ list });
@@ -130,7 +108,6 @@ export const useHonoraires = create<HonorairesState>((set) => ({
   },
 
   remove: async (id) => {
-    if (estLigneMock(id)) return refusMock(); // [mock]
     try {
       const list = await api.del<HonoraireLigne[]>(`/honoraires/${id}`);
       set({ list });

@@ -121,7 +121,8 @@ describe("Apurement, les autorisations", { timeout: 20_000 }, () => {
     expect(within(chemise).getByText("BC-1", { selector: ".ap-bc__onglet > span" })).toBeTruthy();
     expect(within(chemise).getByRole("button", { name: "F-100" })).toBeTruthy();
     expect(within(chemise).getByText(/1 BC sans facture ce trimestre/)).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Pas encore préparée" })).toBeTruthy();
+    // La bande de la déclaration se charge à part (ses propres requêtes) : on attend son titre, au lieu de le lire pendant « … ».
+    expect(await screen.findByRole("heading", { name: "Pas encore préparée" })).toBeTruthy();
     expect(await violationsAxe(container)).toEqual([]);
   });
 

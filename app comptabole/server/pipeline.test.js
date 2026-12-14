@@ -28,15 +28,21 @@ describe.skipIf(horsDepot)("chaîne de déploiement", () => {
     expect(workflow).not.toMatch(/if:\s*false/);
   });
 
-  it("la publication est impossible depuis une pull request ou une autre branche que main (test) et production", () => {
+  it("la publication est impossible depuis une pull request ou une autre branche que main (test), production et application", () => {
     const docker = workflow.slice(indexDocker);
-    expect(docker).toMatch(/if:\s*github\.event_name != 'pull_request' && \(github\.ref == 'refs\/heads\/main' \|\| github\.ref == 'refs\/heads\/production'\)/);
+    expect(docker).toMatch(
+      /if:\s*github\.event_name != 'pull_request' && \(github\.ref == 'refs\/heads\/main' \|\| github\.ref == 'refs\/heads\/production' \|\| github\.ref == 'refs\/heads\/application'\)/,
+    );
     expect(workflow).toMatch(/pull_request:/);
   });
 
-  it("main publie l'image « test », seule la branche production publie « latest » (la production ne bouge pas à chaque push)", () => {
+  it("main publie l'image « test », application l'image « application », seule la branche production publie « latest »", () => {
     const docker = workflow.slice(indexDocker);
-    expect(docker).toContain("github.ref == 'refs/heads/production' && 'latest' || 'test'");
+    // Les deux étiquettes (flottante et datée par commit) suivent la même règle : production -> latest/prod, application ->
+    // application, toute autre branche autorisée (main) -> test. La production ne bouge donc ni à un push sur main, ni sur application.
+    expect(docker).toContain("github.ref == 'refs/heads/production' && 'latest' || github.ref == 'refs/heads/application' && 'application' || 'test'");
+    expect(docker).toContain("github.ref == 'refs/heads/production' && 'prod' || github.ref == 'refs/heads/application' && 'application' || 'test'");
+    expect(docker.match(/'latest'/g)).toHaveLength(1);
     expect(docker).not.toMatch(/app-comptable:latest\s*\n/);
   });
 
@@ -69,8 +75,9 @@ describe.skipIf(horsDepot)("autres chemins de publication", () => {
     const declencheurs = workflow.slice(workflow.indexOf("\non:"), workflow.indexOf("\npermissions:"));
     const pr = declencheurs.slice(declencheurs.indexOf("pull_request:"), declencheurs.indexOf("workflow_dispatch"));
     expect(pr).not.toMatch(/paths(-ignore)?:|branches(-ignore)?:/);
-    // push : seulement main (une branche de travail poussée seule ne lance rien) ; pas de workflow_call ni de workflow imbriqué.
-    expect(declencheurs).toMatch(/push:\s*\n\s*branches:\s*\[main, production\]/);
+    // push : seulement main, production et application (une branche de travail poussée seule ne lance rien) ; pas de workflow_call
+    // ni de workflow imbriqué.
+    expect(declencheurs).toMatch(/push:\s*\n\s*branches:\s*\[main, production, application\]/);
     for (const w of [workflow, site]) expect(w).not.toMatch(/workflow_call|workflow_run|pull_request_target/);
   });
 

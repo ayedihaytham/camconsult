@@ -63,6 +63,16 @@ describe("l'établi des conversions", () => {
     expect(await violationsAxe(document.body)).toEqual([]);
   });
 
+  it("le sens « Excel vers PDF » (app comptabole) ne prend que les classeurs et ne montre que leurs fiches", async () => {
+    afficher();
+    fireEvent.click(screen.getByRole("button", { name: /Excel vers PDF/ }));
+    expect((document.querySelector('input[type="file"]') as HTMLInputElement).accept).toBe(".xlsx,.xls");
+    deposer("releve.pdf", "balance.xlsx");
+    expect(await screen.findByRole("button", { name: /balance\.xlsx/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /releve\.pdf/ })).toBeNull();
+    expect(screen.getByText("Traitement 100 % local")).toBeTruthy();
+  });
+
   it("PDF vers Excel : l'Excel se télécharge depuis la fiche, le texte brut et le PDF du cabinet depuis « Autres formats »", async () => {
     afficher();
     deposer("releve.pdf");

@@ -35,6 +35,9 @@ import {
   chercherFiches,
   construireFiches,
   rangerFiches,
+  TRIS_FICHES,
+  trierRayons,
+  type TriFiches,
   type Fiche,
 } from "@/lib/taches/boiteAFiches";
 import {
@@ -158,6 +161,9 @@ export function TachesPage() {
   useEffect(() => setSocieteFiltre(TOUS), [societeActive?.id]);
   const [personneFiltre, setPersonneFiltre] = useState(TOUS);
   const [origineFiltre, setOrigineFiltre] = useState(TOUS);
+  // Filtre « Sans échéance » et tri d'app comptabole.
+  const [echeanceFiltre, setEcheanceFiltre] = useState(TOUS);
+  const [tri, setTri] = useState<TriFiches>("boite");
   const [toutesTerminees, setToutesTerminees] = useState(false);
   const [enAttente, setEnAttente] = useState<Set<string>>(() => new Set());
 
@@ -196,6 +202,8 @@ export function TachesPage() {
         return false;
       if (voitOrigines && origineFiltre !== TOUS && t.origine !== origineFiltre)
         return false;
+      if (echeanceFiltre === "sans" && t.finPrevue) return false;
+      if (echeanceFiltre === "avec" && !t.finPrevue) return false;
       return true;
     });
     return chercherFiches(parFiltres, recherche);
@@ -204,11 +212,12 @@ export function TachesPage() {
     societeFiltre,
     personneFiltre,
     origineFiltre,
+    echeanceFiltre,
     recherche,
     canManageCollaborateurs,
     voitOrigines,
   ]);
-  const piles = useMemo(() => rangerFiches(filtrees), [filtrees]);
+  const piles = useMemo(() => trierRayons(rangerFiches(filtrees), tri), [filtrees, tri]);
   const totaux = useMemo(() => rangerFiches(fiches), [fiches]);
   // La pile ouverte au départ : ce qui est en cours, sinon ce qui est à faire.
   const [pile, setPile] = useState<TacheStatut>(() =>
@@ -218,6 +227,7 @@ export function TachesPage() {
     (societeFiltre !== TOUS ? 1 : 0) +
     (canManageCollaborateurs && personneFiltre !== TOUS ? 1 : 0) +
     (voitOrigines && origineFiltre !== TOUS ? 1 : 0) +
+    (echeanceFiltre !== TOUS ? 1 : 0) +
     (recherche.trim() ? 1 : 0);
 
   const droits = {
@@ -346,6 +356,7 @@ export function TachesPage() {
     setSocieteFiltre(TOUS);
     setPersonneFiltre(TOUS);
     setOrigineFiltre(TOUS);
+    setEcheanceFiltre(TOUS);
   };
   const liste =
     pile === "termine" && !toutesTerminees
@@ -427,6 +438,26 @@ export function TachesPage() {
                   ]}
                 />
               )}
+              <ChoixTable
+                ton="sombre"
+                aria-label="Filtrer par échéance"
+                className="kt-filtre"
+                value={echeanceFiltre}
+                onChange={setEcheanceFiltre}
+                options={[
+                  { value: TOUS, label: "Toutes les échéances" },
+                  { value: "avec", label: "Avec échéance" },
+                  { value: "sans", label: "Sans échéance" },
+                ]}
+              />
+              <ChoixTable
+                ton="sombre"
+                aria-label="Trier les tâches"
+                className="kt-filtre"
+                value={tri}
+                onChange={(v) => setTri(v as TriFiches)}
+                options={TRIS_FICHES}
+              />
               <label
                 className="tt-recherche kt-recherche"
                 data-tour="page-search-desktop"

@@ -100,3 +100,27 @@ export function rangerFiches(fiches: Fiche[]): Record<TacheStatut, Fiche[]> {
   rayons.termine.sort((a, b) => (b.tache.termineLe ?? b.tache.majLe).localeCompare(a.tache.termineLe ?? a.tache.majLe));
   return rayons;
 }
+
+/** Tris d'app comptabole, à l'intérieur de chaque intercalaire : l'ordre de la boîte, l'échéance (fin prévue), le titre ou la dernière mise à jour. */
+export type TriFiches = "boite" | "echeance" | "titre" | "maj";
+export const TRIS_FICHES: { value: TriFiches; label: string }[] = [
+  { value: "boite", label: "Ordre de la boîte" },
+  { value: "echeance", label: "Trier par échéance" },
+  { value: "titre", label: "Trier par titre" },
+  { value: "maj", label: "Dernière mise à jour" },
+];
+
+export function trierRayons(rayons: Record<TacheStatut, Fiche[]>, tri: TriFiches): Record<TacheStatut, Fiche[]> {
+  if (tri === "boite") return rayons;
+  const cmp =
+    tri === "titre"
+      ? (a: Fiche, b: Fiche) => a.tache.titre.localeCompare(b.tache.titre, "fr", { sensitivity: "base" })
+      : tri === "maj"
+        ? (a: Fiche, b: Fiche) => b.tache.majLe.localeCompare(a.tache.majLe)
+        : (a: Fiche, b: Fiche) => {
+            const fa = a.tache.finPrevue ?? "", fb = b.tache.finPrevue ?? "";
+            if (fa !== fb) return !fa ? 1 : !fb ? -1 : fa.localeCompare(fb);
+            return b.tache.majLe.localeCompare(a.tache.majLe);
+          };
+  return { a_faire: [...rayons.a_faire].sort(cmp), en_cours: [...rayons.en_cours].sort(cmp), termine: [...rayons.termine].sort(cmp) };
+}

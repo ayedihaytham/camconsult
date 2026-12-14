@@ -10,7 +10,12 @@ import { SoucheCarnets } from "./SoucheCarnets";
 import { SoucheSocietes } from "./SoucheSocietes";
 
 // Données SYNTHÉTIQUES uniquement.
-const iso = (joursAvant: number) => new Date(Date.now() - joursAvant * 86_400_000).toISOString().slice(0, 10);
+// Date locale (comme l'application compte les jours), pas UTC : sinon le test change de résultat entre minuit et 1 h.
+const iso = (joursAvant: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - joursAvant);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 const cheque = (id: string, banque: string, numCheque: string, montant: number, o: Partial<SoucheCheque> = {}): SoucheCheque => ({
   id, societeId: "s1", ordre: 0, banque, numCheque, dateEmission: iso(3), beneficiaire: `Tiers ${numCheque}`, motif: "", montant, devise: "TND", debite: false, dateDebit: null, creeLe: "", majLe: "", ...o,
 });

@@ -61,3 +61,15 @@ describe("boîte à fiches", () => {
     expect(rayons.a_faire.map((f) => f.tache.id)).toEqual(["todo"]);
   });
 });
+
+describe("tris d'app comptabole dans la boîte", () => {
+  it("trie chaque intercalaire par échéance (sans date à la fin), par titre ou par mise à jour", async () => {
+    const { trierRayons } = await import("./boiteAFiches");
+    const f = (titre: string, finPrevue: string | null, majLe: string) => ({ tache: { titre, finPrevue, majLe } }) as unknown as import("./boiteAFiches").Fiche;
+    const rayons = { a_faire: [f("Bilan", null, "2026-12-03"), f("Avance", "2026-12-20", "2026-12-01"), f("Clôture", "2026-12-10", "2026-12-05")], en_cours: [], termine: [] };
+    expect(trierRayons(rayons, "echeance").a_faire.map((x) => x.tache.titre)).toEqual(["Clôture", "Avance", "Bilan"]);
+    expect(trierRayons(rayons, "titre").a_faire.map((x) => x.tache.titre)).toEqual(["Avance", "Bilan", "Clôture"]);
+    expect(trierRayons(rayons, "maj").a_faire.map((x) => x.tache.titre)).toEqual(["Clôture", "Bilan", "Avance"]);
+    expect(trierRayons(rayons, "boite")).toBe(rayons);
+  });
+});

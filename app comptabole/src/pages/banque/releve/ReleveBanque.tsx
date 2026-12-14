@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertTriangle, ArrowRight, Check, ChevronDown, Download, FileSpreadsheet, Landmark, Pencil, Plus, Receipt, Search, Table2, Trash2, Upload } from "lucide-react";
 import { api } from "@/lib/api";
-import { coursAvant } from "@/lib/banque";
+import { controleSolde, coursAvant } from "@/lib/banque";
 import { propositionsChange } from "@/lib/banqueChange";
 import { pistesEcart } from "@/lib/banqueEcart";
 import { exporterCompte } from "@/lib/banqueExport";
@@ -479,6 +479,19 @@ export function ReleveBanque() {
                   <b className={cn(dernier.soldeReel === null && "bq-a-saisir")}>{dernier.soldeReel === null ? "à saisir" : montant(dernier.soldeReel)}</b>
                 </footer>
               )}
+              {compte && (() => {
+                // Contrôle du compte entier (app comptabole) : solde de départ + crédits − débits, comparé au solde réel du compte.
+                const c = controleSolde(compte, duCompte);
+                return (
+                  <p className="bq-controle" role="status">
+                    <span>Contrôle du compte</span>
+                    <span>Départ <b>{montant(compte.soldeDepart)}</b></span>
+                    <span>Calculé <b>{montant(c.calcule)}</b></span>
+                    <span>Réel du compte <b className={cn(compte.soldeReel == null && "bq-a-saisir")}>{compte.soldeReel == null ? "à saisir" : montant(compte.soldeReel)}</b></span>
+                    <span className={cn(c.ecart !== null && Math.abs(c.ecart) >= 0.0005 && "is-ecart")}>Écart <b>{c.ecart == null ? "—" : montant(c.ecart)}</b> {compte.devise}</span>
+                  </p>
+                );
+              })()}
             </section>
           </>
         )}

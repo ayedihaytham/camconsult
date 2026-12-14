@@ -85,17 +85,48 @@ for (const [kind, def] of Object.entries(entities)) {
 apurementRouter.get("/synthese", async (req, res) => {
   const period = parse(periodSchema, req.query),
     scope = porteeSocietes(req.session);
+  // Une seule requête pour toutes les sociétés : factures du trimestre, celles sans BC, et la dernière version de déclaration (avec son dépôt).
   const rows = (
     await query(
       `select s.id,s.raison_sociale,count(f.id)::int as factures,
     count(distinct f.bc_id)::int as bcs,coalesce(sum(f.montant_ht_millimes),0)::text as ht,
-    coalesce(sum(f.tva_suspendue_millimes),0)::text as tva
+    coalesce(sum(f.tva_suspendue_millimes),0)::text as tva,
+    count(f.id) filter (where f.bc_id is null)::int as sans_bc,
+    d.statut as declaration,d.version as declaration_version,
+    (select p.statut from apurement_depots p where p.declaration_id=d.id order by p.created_at desc,p.id desc limit 1) as depot
     from societes s left join apurement_factures f on f.societe_id=s.id and f.annee=$1 and f.trimestre=$2 and not f.archived
-    where ($3::uuid[] is null or s.id=any($3)) group by s.id order by s.raison_sociale,s.id`,
+    left join lateral (select x.id,x.statut,x.version from apurement_declarations x where x.societe_id=s.id and x.annee=$1 and x.trimestre=$2 order by x.version desc limit 1) d on true
+    where ($3::uuid[] is null or s.id=any($3)) group by s.id,d.id,d.statut,d.version order by s.raison_sociale,s.id`,
       [period.annee, period.trimestre, scope],
     )
   ).rows;
   res.json(rows.map(dto));
+});
+// Plafonds consommés : pour chaque autorisation et chaque BC de la société, HT et TVA de toutes ses factures non archivées (tous trimestres),
+// comme les contrôles PLAFOND_* (server/apurement/controls.js). Une requête, pas une par BC.
+apurementRouter.get("/plafonds", async (req, res) => {
+  const v = parse(z.object({ societeId: uuid }), req.query);
+  await company({ query }, req.session, v.societeId);
+  const rows = (
+    await query(
+      `select b.id as bc_id,b.autorisation_id,coalesce(sum(f.montant_ht_millimes),0)::text as ht,coalesce(sum(f.tva_suspendue_millimes),0)::text as tva
+    from apurement_bons_commande b left join apurement_factures f on f.bc_id=b.id and f.societe_id=b.societe_id and not f.archived
+    where b.societe_id=$1 group by b.id,b.autorisation_id`,
+      [v.societeId],
+    )
+  ).rows;
+  const autorisations = {};
+  for (const r of rows) {
+    const a = (autorisations[r.autorisation_id] ??= { ht: 0n, tva: 0n });
+    a.ht += BigInt(r.ht);
+    a.tva += BigInt(r.tva);
+  }
+  res.json({
+    bcs: Object.fromEntries(rows.map((r) => [r.bc_id, { ht: r.ht, tva: r.tva }])),
+    autorisations: Object.fromEntries(
+      Object.entries(autorisations).map(([id, t]) => [id, { ht: t.ht.toString(), tva: t.tva.toString() }]),
+    ),
+  });
 });
 apurementRouter.get("/audit", async (req, res) => {
   const v = parse(

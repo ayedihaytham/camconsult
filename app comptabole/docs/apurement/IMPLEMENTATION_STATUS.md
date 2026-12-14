@@ -1,5 +1,8 @@
 # Checkpoint Apurement — 17 octobre 2026
 
+> 2026-12-14 : l'interface décrite ci-dessous (`ApurementPage`, panneaux, feuilles, `ApurementSelect`) a été remplacée par
+> « les autorisations » (`src/pages/apurement/autorisations/`, `docs/apurement-autorisations.md`). Ce journal reste l'historique du domaine.
+
 ## Contrôles, déclarations et documents Structuration — 18 octobre 2026
 
 - Contrôles présentés sur une surface dédiée : badges de gravité, facture et

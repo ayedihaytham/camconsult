@@ -26,7 +26,7 @@ const estStock = (pathname: string) => pathname === "/stock" || pathname.startsW
 /** Modules posés sur la table, qui portent leur coin (CoinEtats) : banque, fournisseurs, souche de chèques, facturation, honoraires,
  * bordereaux, journal (docs/banque-releve.md, fournisseurs-compte.md, souche-carnets.md, facturation-carnet.md, honoraires-compte.md,
  * bordereaux-liasse.md, journal-main-courante.md). */
-const MODULES_TABLE = ["/banque", "/fournisseurs", "/souche-cheques", "/facturation", "/honoraires", "/bordereaux", "/journal"];
+const MODULES_TABLE = ["/banque", "/fournisseurs", "/souche-cheques", "/facturation", "/honoraires", "/bordereaux", "/journal", "/apurement"];
 const estModuleTable = (pathname: string) => MODULES_TABLE.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 /** Compte de société : le Sommaire s'ouvre seul une fois par session de navigateur, à l'arrivée sur son tableau de bord. */
 const CLE_SOMMAIRE_VU = "cabinet-sommaire-vu";

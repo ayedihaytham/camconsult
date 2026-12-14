@@ -136,6 +136,8 @@ Bordereaux (`/bordereaux`, « la liasse », 2026-12-14) is documented in `docs/b
 Journal (`/journal`, « la main courante », 2026-12-14) is documented in `docs/journal-main-courante.md`; its rules are `src/lib/journalMainCourante.ts`.
 Souche de chèques (`/souche-cheques`, `/souche-cheques/:societeId`, `/ma-souche`, « les carnets », 2026-12-14) is documented in
 `docs/souche-carnets.md`; its rules are `src/lib/soucheCarnets.ts`.
+Apurement TVA (`/apurement`, `/apurement/:societeId`, « les autorisations », 2026-12-14) is documented in
+`docs/apurement-autorisations.md`; its rules are `src/lib/apurementAutorisations.ts`.
 Conversions (`/conversions`, « l'établi », 2026-12-11) is documented in `docs/conversions-etabli.md`.
 Paramètres (`/parametres`, « le carnet », 2026-12-11) is documented in `docs/parametres-carnet.md`.
 Messagerie (`/messagerie`, « les correspondants », 2026-12-11: client card → responsable/délégué → conversation) is documented in `docs/messagerie-correspondants.md`.

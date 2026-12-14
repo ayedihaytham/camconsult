@@ -88,7 +88,8 @@ const EtatSwiftSocietePage = lazy(() =>
 const MaSouche = lazy(() =>
   import("@/pages/soucheCheques/carnets/MaSouche").then((m) => ({ default: m.MaSouche })),
 );
-const ApurementPage = lazy(() => import("@/pages/apurement/ApurementPage").then(m => ({ default: m.ApurementPage })));
+const ApurementSocietes = lazy(() => import("@/pages/apurement/autorisations/ApurementSocietes").then(m => ({ default: m.ApurementSocietes })));
+const ApurementAutorisations = lazy(() => import("@/pages/apurement/autorisations/ApurementAutorisations").then(m => ({ default: m.ApurementAutorisations })));
 const SocietesStock = lazy(() =>
   import("@/pages/stock/fiches/SocietesStock").then((m) => ({ default: m.SocietesStock })),
 );
@@ -345,12 +346,12 @@ export default function App() {
               <Route element={<RequireEquipe />}>
                 {/* Tableau de bord du cabinet (file à traiter, tâches, portefeuille) : l'accueil « / » présente désormais les modules. */}
                 <Route path="/tableau-de-bord" element={<Suspense fallback={<PageFallback />}><TableauDeBord /></Suspense>} />
-                <Route path="/apurement" element={<Suspense fallback={<PageFallback />}><ApurementPage /></Suspense>} />
-                <Route path="/apurement/:societeId" element={<Suspense fallback={<PageFallback />}><ApurementPage /></Suspense>} />
-                <Route path="/apurement/:societeId/bcs/:bcId" element={<Suspense fallback={<PageFallback />}><ApurementPage /></Suspense>} />
-                <Route path="/apurement/:societeId/factures/:factureId" element={<Suspense fallback={<PageFallback />}><ApurementPage /></Suspense>} />
-                <Route path="/apurement/:societeId/imports" element={<Suspense fallback={<PageFallback />}><ApurementPage /></Suspense>} />
-                <Route path="/apurement/:societeId/declarations/:declarationId" element={<Suspense fallback={<PageFallback />}><ApurementPage /></Suspense>} />
+                <Route path="/apurement" element={<Suspense fallback={<PageFallback />}><ApurementSocietes /></Suspense>} />
+                <Route path="/apurement/:societeId" element={<Suspense fallback={<PageFallback />}><ApurementAutorisations /></Suspense>} />
+                <Route path="/apurement/:societeId/bcs/:bcId" element={<Suspense fallback={<PageFallback />}><ApurementAutorisations /></Suspense>} />
+                <Route path="/apurement/:societeId/factures/:factureId" element={<Suspense fallback={<PageFallback />}><ApurementAutorisations /></Suspense>} />
+                <Route path="/apurement/:societeId/imports" element={<Suspense fallback={<PageFallback />}><ApurementAutorisations /></Suspense>} />
+                <Route path="/apurement/:societeId/declarations/:declarationId" element={<Suspense fallback={<PageFallback />}><ApurementAutorisations /></Suspense>} />
                 <Route
                   path="/cours-change"
                   element={
@@ -453,7 +454,7 @@ export default function App() {
                   <Route path="etats-financiers/:balanceId" element={<Suspense fallback={<PageFallback />}><ClotureEtatsPage integre /></Suspense>} />
                   <Route path="suivi-devise" element={<Suspense fallback={<PageFallback />}><SuiviDeviseListPage /></Suspense>} />
                   <Route path="suivi-devise/:suiviId" element={<Suspense fallback={<PageFallback />}><SuiviDeviseEditorPage /></Suspense>} />
-                  <Route path="apurement" element={<Suspense fallback={<PageFallback />}><ApurementPage /></Suspense>} />
+                  <Route path="apurement" element={<Suspense fallback={<PageFallback />}><ApurementAutorisations integre /></Suspense>} />
                 </Route>
                 <Route element={<RequireSuiviFournisseur />}>
                   <Route path="fournisseurs" element={<Suspense fallback={<PageFallback />}><ComptesFournisseurs integre /></Suspense>} />

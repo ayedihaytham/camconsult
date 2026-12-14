@@ -201,7 +201,7 @@ export function LotsPage({ integre = false }: { integre?: boolean }) {
   function apurement(m: StockMouvement) {
     const d = m.achatDate;
     const periode = d ? `&annee=${d.slice(0, 4)}&trimestre=T${Math.ceil(Number(d.slice(5, 7)) / 3)}` : "";
-    navigate(`/apurement/${societeId}?vue=registre&registre=factures&stockId=${m.id}${periode}`);
+    navigate(`/apurement/${societeId}?stockId=${m.id}${periode}`);
   }
 
   const exporter = (format: "csv" | "xlsx" | "recap-xlsx" | "recap-pdf") => {

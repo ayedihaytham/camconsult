@@ -21,7 +21,8 @@ associés aux fiches enregistrées via le service existant.
 
 | Ressource | Fonction |
 | --- | --- |
-| GET `/synthese?annee=&trimestre=` | Synthèse groupée des sociétés autorisées |
+| GET `/synthese?annee=&trimestre=` | Synthèse groupée des sociétés autorisées : factures, BC, HT, TVA, `sansBc`, dernière déclaration du trimestre (`declaration`, `declarationVersion`) et son dernier dépôt (`depot`) ; une requête |
+| GET `/plafonds?societeId=` | Plafonds consommés, HT et TVA de toutes les factures non archivées, par BC et par autorisation ; une requête |
 | GET/PUT `/societes/:id/profil` | Profil fiscal ; version attendue ; vérification manager |
 | GET `/bcs/:id/rapprochement` | Totaux par période et états déclaration/dépôt |
 | POST `/stock/suggestions` | Achats non liés, pagination et recherche |

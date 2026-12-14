@@ -379,13 +379,32 @@ export function getPageTour(
   _session: Session | null,
   _search = "",
 ): Tour | null {
-  if(pathname==="/apurement"||pathname.startsWith("/apurement/"))return _session?.poste==="societe_employe"?null:{id:"apurement",version:3,title:"Apurement des achats en suspension",steps:[
-    {target:"apurement-identity",title:"Vérifier le dossier",body:"Le dossier regroupe uniquement les achats en suspension de TVA et leurs contrôles internes."},
-    {target:"apurement-period",title:"Choisir le trimestre",body:"Vérifiez l’année et le trimestre avant la saisie ou l’import."},
-    {target:"apurement-sections",title:"Trois actions pour le trimestre",body:"Ajoutez vos factures, complétez les informations manquantes puis faites vérifier la déclaration. Le menu Dossier contient les références et réglages moins fréquents."},
-    {target:"apurement-import",title:"Importer sans surprise",body:"Prévisualisez le fichier, vérifiez la société et justifiez les écarts signalés. La confirmation devient disponible quand la sélection et les revues nécessaires sont complètes."},
-    {target:"apurement-declarations",title:"Figer puis suivre le dépôt",body:"Une version validée reste figée. Le dépôt et l’acceptation sont enregistrés séparément avec leurs preuves. Le BCD officiel reste bloqué tant que son format n’est pas validé."},
-  ]};
+  if (pathname === "/apurement" || pathname.startsWith("/apurement/")) {
+    if (_session?.poste === "societe_employe") return null;
+    if (pathname === "/apurement")
+      return {
+        id: "apurement-societes",
+        version: 4,
+        title: "Apurement TVA",
+        steps: [
+          { target: "page-identity", title: "Les sociétés du trimestre", body: "Pour chaque société, les factures d'achat en suspension du trimestre et où en est sa déclaration." },
+          { target: "apurement-periode", title: "Choisir le trimestre", body: "L'année et le trimestre valent pour toute la liste, puis pour la société ouverte." },
+          { target: "apurement-societes", title: "Ouvrir une société", body: "« À reprendre » passe devant : factures sans bon de commande, ou déclaration pas encore validée." },
+        ],
+      };
+    return {
+      id: "apurement-autorisations",
+      version: 4,
+      title: "Apurement TVA",
+      steps: [
+        { target: "page-identity", title: "Les factures du trimestre", body: "Les totaux sont des filtres : à corriger, à faire revoir, prêtes. La TVA suspendue est celle du trimestre." },
+        { target: "apurement-filtres", title: "Trimestre et recherche", body: "Changez de trimestre ou cherchez par n° de facture, fournisseur, BC ou autorisation." },
+        { target: "apurement-actions", title: "Dossier, import, saisie", body: "Le menu Dossier ouvre les autorisations, les bons de commande, les fournisseurs, le profil déclarant, le rappel et le guide." },
+        { target: "apurement-declaration", title: "La déclaration", body: "Elle dit où en est le trimestre et propose le geste suivant : préparer, soumettre, valider, enregistrer le dépôt puis la réponse." },
+        { target: "apurement-table", title: "Les autorisations", body: "« À affecter » d'abord, puis une chemise par autorisation avec la jauge de son plafond. Une facture s'ouvre sur ce qu'il reste à régler, et le geste qui le règle." },
+      ],
+    };
+  }
   if (pathname === "/") {
     if (_session?.poste === "societe_employe") return TOURS.dashboard;
     return {

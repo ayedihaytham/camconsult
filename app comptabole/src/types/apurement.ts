@@ -55,6 +55,19 @@ export interface ApurementSummary {
   bcs: number;
   ht: string;
   tva: string;
+  /** Factures du trimestre sans bon de commande. */
+  sansBc?: number;
+  /** Dernière version de déclaration du trimestre, et le statut de son dernier dépôt. */
+  declaration?: DeclarationStatut | null;
+  declarationVersion?: number | null;
+  depot?: DepotStatut | null;
+}
+export type DeclarationStatut = "brouillon" | "pret_a_valider" | "valide";
+export type DepotStatut = "depose" | "accepte" | "rejete";
+/** Consommation des plafonds (GET /apurement/plafonds), en millimes, toutes périodes. */
+export interface ApurementPlafonds {
+  bcs: Record<string, { ht: string; tva: string }>;
+  autorisations: Record<string, { ht: string; tva: string }>;
 }
 export interface ApurementControl {
   code: string;
@@ -64,6 +77,7 @@ export interface ApurementControl {
   numeroFacture?: string;
   fournisseur?: string;
   fingerprint: string;
+  version?: number;
   ack: { motif: string; acteur: string } | null;
 }
 export interface ApurementControls {

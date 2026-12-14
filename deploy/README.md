@@ -65,6 +65,43 @@ origin <ancien-sha>:production` (ou relancer l'image `app-comptable:prod-<ancien
 > chaque push sur `main` jusqu'ici. Désormais `main` ne publie plus que `:test` ; `:latest` ne change que sur `production`.
 > La nouvelle image de production applique par défaut la liste de modules validés même si `MODULES_ACTIFS` est absent du `.env`.
 
+## 0 bis. Troisième environnement : application (nouvelle interface)
+
+| | **Application** |
+| --- | --- |
+| Adresse | `https://application.camconsult.com.tn` |
+| Branche Git | `application` (refonte de l'interface + toutes les fonctionnalités de `main`) |
+| Image Docker | `merba7/app-comptable:application` |
+| Pile Docker | `docker-compose.application.yml` (projet `camconsult-application`) |
+| Base de données | propre (volume `camconsult_application_pgdata`), données de démonstration, jamais de données réelles |
+| Port interne | `127.0.0.1:5183` |
+| Modules | **tous** (`MODULES_ACTIFS="*"`) + bandeau « Environnement de test » |
+
+Rien n'est partagé avec la production ni le test : ni base, ni volume, ni secret (`JWT_SECRET` différent), ni port. Le cookie de
+session est propre à chaque adresse (`HttpOnly`, `SameSite=Strict`, sans attribut `Domain`) : une session ouverte sur un domaine
+n'existe pas sur les deux autres. Les étapes ci-dessous n'arrêtent, ne recréent et ne modifient aucun conteneur existant.
+
+1. **DNS** : enregistrement A `application.camconsult.com.tn` → `102.204.205.214` (comme `cabinet.` et `test.`).
+2. **Image** : `git push origin application` construit l'image `:application` (après types, tests, construction et tests
+   d'intégration). Elle doit exister avant l'étape 3.
+3. **VPS** : copier `docker-compose.application.yml` et `.env.application.example` dans `/opt/camconsult` (sans remplacer les autres
+   fichiers), puis :
+   ```bash
+   cd /opt/camconsult
+   cp .env.application.example .env.application && nano .env.application   # mots de passe et JWT_SECRET propres à cette pile
+   docker compose -f docker-compose.application.yml --env-file .env.application up -d
+   docker compose -f docker-compose.application.yml --env-file .env.application ps
+   docker exec app-comptable-application node server/seedDemoCollectes.js   # facultatif : données de démonstration
+   ```
+   Toujours passer `-f docker-compose.application.yml` : un `docker compose up` sans `-f` agit sur la pile de production.
+4. **Nginx** : ajouter à la main le bloc `application.camconsult.com.tn` de `nginx-camconsult.conf` dans le fichier live (ne pas
+   recopier le fichier entier), puis `nginx -t && systemctl reload nginx`.
+5. **HTTPS** : `certbot --nginx -d application.camconsult.com.tn` (certificat séparé : ceux de `cabinet.` et `test.` ne changent pas).
+6. **Vérifier** les trois adresses : `curl -sI https://{cabinet,test,application}.camconsult.com.tn/api/health`.
+
+Retirer cet environnement : `docker compose -f docker-compose.application.yml --env-file .env.application down` (ajouter `-v`
+seulement pour effacer aussi sa base de démonstration), retirer son bloc nginx, `certbot delete --cert-name application.camconsult.com.tn`.
+
 ## 1. Prérequis GitHub (une seule fois)
 
 Dans le dépôt `ayedihaytham/camconsult` sur github.com → **Settings → Secrets

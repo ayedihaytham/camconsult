@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CollecteFull } from "@/types";
 import { setToken } from "./api";
-import { startLiveEvents } from "./liveEvents";
+import { ABSENCE_RATTRAPAGE_MS, FLUX_SILENCE_MAX_MS, fluxEnDirectVivant, startLiveEvents } from "./liveEvents";
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/api", async (original) => {
@@ -60,15 +60,50 @@ describe("flux en direct : collecte de pièces", () => {
     stop();
   });
 
-  it("relit tout au retour sur l'onglet et toutes les 30 secondes (filet de sécurité)", async () => {
+  it("ne veille que si le flux s'est tu, et ne relit tout qu'au retour d'une vraie absence", async () => {
     vi.stubGlobal("fetch", flux([': ok\n\n']));
+    let etat: DocumentVisibilityState = "visible";
+    const visibilite = vi.spyOn(document, "visibilityState", "get").mockImplementation(() => etat);
+    const changer = (nouvel: DocumentVisibilityState) => {
+      etat = nouvel;
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
     const onResync = vi.fn();
     const stop = startLiveEvents({ onResync });
+    // Le flux vient de parler : la veille des 30 s n'a rien à rattraper.
     await vi.advanceTimersByTimeAsync(30_100);
+    expect(onResync).not.toHaveBeenCalled();
+    // Plus aucun battement depuis 60 s : le flux est tenu pour mort, la veille relit.
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(onResync).toHaveBeenLastCalledWith("veille");
     expect(onResync).toHaveBeenCalledTimes(1);
-    document.dispatchEvent(new Event("visibilitychange"));
-    expect(onResync).toHaveBeenCalledTimes(2);
+    // Aller-retour rapide entre onglets : le flux en direct est resté ouvert, rien à relire.
+    changer("hidden");
+    await vi.advanceTimersByTimeAsync(5_000);
+    changer("visible");
+    expect(onResync).toHaveBeenCalledTimes(1);
+    // Vraie absence : tout est relu au retour.
+    changer("hidden");
+    await vi.advanceTimersByTimeAsync(ABSENCE_RATTRAPAGE_MS);
+    changer("visible");
+    expect(onResync).toHaveBeenLastCalledWith("retour");
     stop();
+    visibilite.mockRestore();
+  });
+
+  it("ne sonde les messages que lorsque le flux en direct se tait", async () => {
+    vi.stubGlobal("fetch", flux([': ok\n\n']));
+    const onMessage = vi.fn();
+    const stop = startLiveEvents({ onMessage });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(fluxEnDirectVivant()).toBe(true);
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(onMessage).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(FLUX_SILENCE_MAX_MS);
+    expect(fluxEnDirectVivant()).toBe(false);
+    expect(onMessage).toHaveBeenCalled();
+    stop();
+    expect(fluxEnDirectVivant()).toBe(false);
   });
 });
 

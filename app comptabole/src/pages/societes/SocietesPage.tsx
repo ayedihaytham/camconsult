@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Copy, FolderOpen, Mail, MapPin, Moon, Phone, Plus, Search, Send, Sun, Trash2, UserPlus } from "lucide-react";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
 import {
   ConfirmationCarte,
@@ -32,7 +33,7 @@ import { useCollectes } from "@/store/collectes";
 import { nextSocieteCode, useData, useSocietes } from "@/store/data";
 import { logJournal } from "@/store/journal";
 import type { Employe, Societe, SocieteTheme } from "@/types";
-import { useComptesSociete } from "./SocieteEmployesSection";
+import { useComptesSociete } from "./useComptesSociete";
 import "./cartes-de-visite.css";
 
 const pluriel = (n: number, mot: string, pl = `${mot}s`) => `${n} ${n > 1 ? pl : mot}`;
@@ -127,25 +128,26 @@ export function SocietesPage() {
     <div className="tt cv">
       <div className="tt__large">
         <CoinTable />
-        <header className="tt-tete cv-tete" data-tour="page-identity">
-          <div className="tt-tete__texte">
-            <h1>{titre}</h1>
-            <p>
-              {chargement
-                ? "Les cartes arrivent sur la table…"
-                : `${pluriel(actives, "société active", "sociétés actives")} sur la table${
-                    aCompleter.length
-                      ? `, dont ${pluriel(aCompleter.length, "fiche")} à compléter, posée${aCompleter.length > 1 ? "s" : ""} devant.`
-                      : "."
-                  }`}
-            </p>
-          </div>
-          <label className="tt-recherche cv-recherche" data-tour="page-recherche">
-            <Search aria-hidden="true" />
-            <span className="sr-only">Trouver un client</span>
-            <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Trouver un client" />
-          </label>
-        </header>
+        <EnteteModule
+          dataTour="page-identity"
+          titre={titre}
+          phrase={chargement ? "Les cartes arrivent sur la table…" : "Un clic sur la carte ouvre la fiche ; un clic sur un total mène à sa rangée."}
+          libelleTotaux="Les clients, par rangée"
+          chargement={chargement}
+          totaux={[
+                  { cle: "completer", valeur: aCompleter.length, libelle: "à compléter", alerte: aCompleter.length > 0, vers: aCompleter.length ? "cv-completer" : undefined },
+                  { cle: "completes", valeur: completes.length, libelle: "fiches complètes", vers: "cv-completes" },
+                  { cle: "sommeil", valeur: sommeil.length, libelle: "en sommeil", ...(sommeil.length ? { vers: "cv-sommeil", onChoisir: () => setPileEtalee(true) } : {}) },
+                ]
+          }
+          outils={
+            <label className="tt-recherche cv-recherche" data-tour="page-recherche">
+              <Search aria-hidden="true" />
+              <span className="sr-only">Trouver un client</span>
+              <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Trouver un client" />
+            </label>
+          }
+        />
 
         {aCompleter.length > 0 && (
           <RangTable id="cv-completer" titre="À compléter" aide="Un clic sur la carte, un clic sur ce qui manque.">

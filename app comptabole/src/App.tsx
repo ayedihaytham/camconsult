@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { ConfirmationGlobale } from "@/components/common/ConfirmationGlobale";
-import { Skeleton } from "@/components/ui/skeleton";
+import { EcranAttente, EcranReessayer, TableEnAttente } from "@/components/layout/tapis/Attente";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { RequireModule } from "@/components/auth/RequireModule";
 import { useConfig } from "@/store/config";
@@ -21,7 +21,6 @@ import { registerSessionExpiredHandler } from "@/lib/api";
 import { startLiveEvents } from "@/lib/liveEvents";
 import { useCollectes } from "@/store/collectes";
 import { cheminAutoriseClient } from "@/components/layout/sidebar/navigation";
-import { Button } from "@/components/ui/button";
 
 // Coque authentifiée (Sommaire, en-tête, visite guidée) : chargée après la connexion, pas sur l'écran de connexion.
 const AppLayout = lazy(() =>
@@ -69,15 +68,13 @@ const ClasseurPage = lazy(() =>
     default: m.ClasseurPage,
   })),
 );
-const FacturationPage = lazy(() =>
-  import("@/pages/facturation/FacturationPage").then((m) => ({
-    default: m.FacturationPage,
+const CarnetFactures = lazy(() =>
+  import("@/pages/facturation/carnet/CarnetFactures").then((m) => ({
+    default: m.CarnetFactures,
   })),
 );
-const BordereauxPage = lazy(() =>
-  import("@/pages/bordereaux/BordereauxPage").then((m) => ({
-    default: m.BordereauxPage,
-  })),
+const BordereauxLiasse = lazy(() =>
+  import("@/pages/bordereaux/liasse/BordereauxLiasse").then((m) => ({ default: m.BordereauxLiasse })),
 );
 const CoursChangePage = lazy(() =>
   import("@/pages/coursChange/CoursChangePage").then((m) => ({ default: m.CoursChangePage })),
@@ -98,33 +95,20 @@ const SocietesStock = lazy(() =>
 const LotsPage = lazy(() =>
   import("@/pages/stock/fiches/LotsPage").then((m) => ({ default: m.LotsPage })),
 );
-const FournisseursPage = lazy(() =>
-  import("@/pages/fournisseurs/FournisseursPage").then((m) => ({
-    default: m.FournisseursPage,
-  })),
+const FournisseursSocietes = lazy(() =>
+  import("@/pages/fournisseurs/compte/FournisseursSocietes").then((m) => ({ default: m.FournisseursSocietes })),
 );
-const FournisseursSocietePage = lazy(() =>
-  import("@/pages/fournisseurs/FournisseursSocietePage").then((m) => ({
-    default: m.FournisseursSocietePage,
-  })),
+const ComptesFournisseurs = lazy(() =>
+  import("@/pages/fournisseurs/compte/ComptesFournisseurs").then((m) => ({ default: m.ComptesFournisseurs })),
 );
-const BanquePage = lazy(() =>
-  import("@/pages/banque/BanquePage").then((m) => ({ default: m.BanquePage })),
+const BanqueSocietes = lazy(() =>
+  import("@/pages/banque/releve/BanqueSocietes").then((m) => ({ default: m.BanqueSocietes })),
 );
-const BanqueSocietePage = lazy(() =>
-  import("@/pages/banque/BanqueSocietePage").then((m) => ({
-    default: m.BanqueSocietePage,
-  })),
+const ReleveBanque = lazy(() =>
+  import("@/pages/banque/releve/ReleveBanque").then((m) => ({ default: m.ReleveBanque })),
 );
-const HonorairesListPage = lazy(() =>
-  import("@/pages/honoraires/HonorairesListPage").then((m) => ({
-    default: m.HonorairesListPage,
-  })),
-);
-const HonorairesSocietePage = lazy(() =>
-  import("@/pages/honoraires/HonorairesSocietePage").then((m) => ({
-    default: m.HonorairesSocietePage,
-  })),
+const HonorairesCompte = lazy(() =>
+  import("@/pages/honoraires/compte/HonorairesCompte").then((m) => ({ default: m.HonorairesCompte })),
 );
 const SoucheChequesListPage = lazy(() =>
   import("@/pages/soucheCheques/SoucheChequesListPage").then((m) => ({
@@ -190,8 +174,8 @@ const SimulationPaiePage = lazy(() =>
 const EtabliPage = lazy(() =>
   import("@/pages/conversions/etabli/EtabliPage").then((m) => ({ default: m.EtabliPage })),
 );
-const JournalPage = lazy(() =>
-  import("@/pages/JournalPage").then((m) => ({ default: m.JournalPage })),
+const JournalMainCourante = lazy(() =>
+  import("@/pages/journal/JournalMainCourante").then((m) => ({ default: m.JournalMainCourante })),
 );
 const NotFoundPage = lazy(() =>
   import("@/pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })),
@@ -204,29 +188,7 @@ function VersClasseur() {
   return <Navigate to={`/collectes/${id}${search}`} replace />;
 }
 
-function PageFallback() {
-  return (
-    <div className="space-y-4">
-      <Skeleton className="h-8 w-56" />
-      <Skeleton className="h-4 w-80" />
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Skeleton className="h-28" />
-        <Skeleton className="h-28" />
-        <Skeleton className="h-28" />
-      </div>
-      <Skeleton className="h-64" />
-    </div>
-  );
-}
-
-function FullScreenLoader({ label }: { label: string }) {
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 bg-background">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-accent" />
-      <p className="text-sm text-muted-foreground">{label}</p>
-    </div>
-  );
-}
+const PageFallback = TableEnAttente;
 
 /** Charge les données du cabinet une fois la session établie. */
 function DataBoundary({ children }: { children: React.ReactNode }) {
@@ -242,10 +204,8 @@ function DataBoundary({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     clearLocal();
     setErreurChargement(false);
-    hydrate().catch(() => {
-      setErreurChargement(true);
-      toast.error("Impossible de charger les données du cabinet.");
-    });
+    // L'écran « Réessayer » dit déjà ce qui s'est passé : pas de notification par-dessus.
+    hydrate().catch(() => setErreurChargement(true));
     // Signal temps réel (messages/notifications) — voir src/lib/liveEvents.ts.
     // Le sondage 20s du courrier (OutilsCasier) reste en filet de sécurité.
     const stopLiveEvents = startLiveEvents({
@@ -255,10 +215,15 @@ function DataBoundary({ children }: { children: React.ReactNode }) {
       onCollecte: (id) => void useCollectes.getState().synchroniser(id),
       // Structuration : un dossier ou un fichier ajouté, déplacé ou supprimé ailleurs apparaît tout de suite.
       onNoeuds: () => void useData.getState().refreshNoeuds(),
-      onResync: () => {
+      onResync: (raison) => {
         void useCollectes.getState().synchroniser();
-        void useData.getState().refreshNoeuds();
-        void refreshPresence();
+        // L'arborescence (plusieurs milliers de dossiers) a son propre signal en direct (onNoeuds) :
+        // on ne la relit en entier qu'au retour d'une vraie absence, jamais toutes les 30 s.
+        // La présence a sa propre relecture toutes les 30 s ci-dessous : ne la redemander qu'au retour sur l'onglet.
+        if (raison === "retour") {
+          void useData.getState().refreshNoeuds();
+          void refreshPresence();
+        }
       },
     });
     // Présence (en ligne / hors ligne) : relue toutes les 30 s tant que l'onglet est visible.
@@ -287,21 +252,17 @@ function DataBoundary({ children }: { children: React.ReactNode }) {
 
   if (!hydrated && erreurChargement) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 bg-background px-6 text-center">
-        <p className="text-sm font-medium text-foreground">Les données du cabinet n'ont pas pu être chargées.</p>
-        <p className="text-xs text-muted-foreground">Le serveur est peut-être en cours de mise à jour. Réessayez dans un instant.</p>
-        <Button
-          onClick={() => {
-            setErreurChargement(false);
-            hydrate().catch(() => setErreurChargement(true));
-          }}
-        >
-          Réessayer
-        </Button>
-      </div>
+      <EcranReessayer
+        titre="Données du cabinet non chargées"
+        texte="Le serveur est peut-être en cours de mise à jour. Réessayez dans un instant."
+        onReessayer={() => {
+          setErreurChargement(false);
+          hydrate().catch(() => setErreurChargement(true));
+        }}
+      />
     );
   }
-  if (!hydrated) return <FullScreenLoader label="Chargement des données…" />;
+  if (!hydrated) return <EcranAttente libelle="Chargement des données…" />;
   return <>{children}</>;
 }
 
@@ -328,19 +289,18 @@ export default function App() {
   }, [restore, chargerConfig]);
 
   if (status === "loading" || !configChargee) {
-    return <FullScreenLoader label="Connexion…" />;
+    return <EcranAttente libelle="Connexion…" />;
   }
   if (status === "indisponible") {
     return (
-      <div className="grid min-h-screen place-items-center bg-background px-4">
-        <div role="alert" className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-center shadow-sm">
-          <h1 className="font-serif text-xl font-semibold text-primary">Serveur momentanément indisponible</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Votre session est conservée. Vérifiez votre connexion, puis réessayez : vous reprendrez là où vous en étiez.</p>
-          <Button type="button" variant="ledger" className="mt-4" onClick={() => { useAuth.setState({ status: "loading" }); void restore(); }}>
-            Réessayer
-          </Button>
-        </div>
-      </div>
+      <EcranReessayer
+        titre="Serveur momentanément indisponible"
+        texte="Votre session est conservée. Vérifiez votre connexion, puis réessayez : vous reprendrez là où vous en étiez."
+        onReessayer={() => {
+          useAuth.setState({ status: "loading" });
+          void restore();
+        }}
+      />
     );
   }
 
@@ -355,7 +315,7 @@ export default function App() {
             <Route
               element={
                 <DataBoundary>
-                  <Suspense fallback={<FullScreenLoader label="Ouverture de l'espace…" />}>
+                  <Suspense fallback={<EcranAttente libelle="Ouverture de l'espace…" />}>
                     <AppLayout />
                   </Suspense>
                 </DataBoundary>
@@ -500,11 +460,11 @@ export default function App() {
                   <Route path="apurement" element={<Suspense fallback={<PageFallback />}><ApurementPage /></Suspense>} />
                 </Route>
                 <Route element={<RequireSuiviFournisseur />}>
-                  <Route path="fournisseurs" element={<Suspense fallback={<PageFallback />}><FournisseursSocietePage /></Suspense>} />
-                  <Route path="banque" element={<Suspense fallback={<PageFallback />}><BanqueSocietePage /></Suspense>} />
+                  <Route path="fournisseurs" element={<Suspense fallback={<PageFallback />}><ComptesFournisseurs integre /></Suspense>} />
+                  <Route path="banque" element={<Suspense fallback={<PageFallback />}><ReleveBanque integre /></Suspense>} />
                 </Route>
                 <Route element={<RequireEtatClient />}>
-                  <Route path="honoraires" element={<Suspense fallback={<PageFallback />}><HonorairesSocietePage /></Suspense>} />
+                  <Route path="honoraires" element={<Suspense fallback={<PageFallback />}><HonorairesCompte integre /></Suspense>} />
                 </Route>
                 <Route element={<RequireAdmin />}>
                   <Route path="souche-cheques" element={<Suspense fallback={<PageFallback />}><SoucheChequesSocietePage /></Suspense>} />
@@ -589,7 +549,7 @@ export default function App() {
                   path="/fournisseurs"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <FournisseursPage />
+                      <FournisseursSocietes />
                     </Suspense>
                   }
                 />
@@ -597,7 +557,7 @@ export default function App() {
                   path="/fournisseurs/:societeId"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <FournisseursSocietePage />
+                      <ComptesFournisseurs />
                     </Suspense>
                   }
                 />
@@ -605,7 +565,7 @@ export default function App() {
                   path="/banque"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <BanquePage />
+                      <BanqueSocietes />
                     </Suspense>
                   }
                 />
@@ -613,7 +573,7 @@ export default function App() {
                   path="/banque/:societeId"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <BanqueSocietePage />
+                      <ReleveBanque />
                     </Suspense>
                   }
                 />
@@ -623,7 +583,7 @@ export default function App() {
                   path="/honoraires"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <HonorairesListPage />
+                      <HonorairesCompte />
                     </Suspense>
                   }
                 />
@@ -631,7 +591,7 @@ export default function App() {
                   path="/honoraires/:societeId"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <HonorairesSocietePage />
+                      <HonorairesCompte />
                     </Suspense>
                   }
                 />
@@ -657,7 +617,7 @@ export default function App() {
                   path="/bordereaux"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <BordereauxPage />
+                      <BordereauxLiasse />
                     </Suspense>
                   }
                 />
@@ -665,7 +625,7 @@ export default function App() {
                   path="/facturation"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <FacturationPage />
+                      <CarnetFactures />
                     </Suspense>
                   }
                 />
@@ -681,7 +641,7 @@ export default function App() {
                   path="/journal"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <JournalPage />
+                      <JournalMainCourante />
                     </Suspense>
                   }
                 />

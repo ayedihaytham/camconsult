@@ -7,26 +7,38 @@ export function cn(...inputs: ClassValue[]) {
 
 /** Formatte un nombre en séparateurs français : 1 234 */
 export function formatNumber(n: number): string {
-  return new Intl.NumberFormat("fr-FR").format(n);
+  return FORMAT_NOMBRE().format(n);
 }
+
+/**
+ * Formateur créé au premier usage, puis réutilisé : en construire un à chaque appel coûtait cher sur les longues listes
+ * (fil de messages, tables), et le créer dès le chargement du fichier faisait payer à chaque page l'initialisation des
+ * données de langue du navigateur (plusieurs centaines de millisecondes sur mobile), même sans date à afficher.
+ */
+export function formateurParesseux<T>(creer: () => T): () => T {
+  let valeur: T | undefined;
+  return () => (valeur ??= creer());
+}
+
+const FORMAT_NOMBRE = formateurParesseux(() => new Intl.NumberFormat("fr-FR"));
+const FORMAT_DATE = formateurParesseux(() => new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" }));
+const FORMAT_HEURE = formateurParesseux(() => new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }));
+const FORMAT_MONTANT = formateurParesseux(() => new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
+
+/** Montant à trois décimales, à la française (« 18 210,500 »). Formateur créé une fois : `toLocaleString` à chaque montant est
+ * 60 fois plus lent et pesait sur les longues listes (docs/performance.md). */
+export const formatMontant = (n: number): string => FORMAT_MONTANT().format(n);
 
 /** Date courte fr : 07/09/2026 */
 export function formatDate(d: Date | string): string {
   const date = typeof d === "string" ? new Date(d) : d;
-  return new Intl.DateTimeFormat("fr-FR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(date);
+  return FORMAT_DATE().format(date);
 }
 
 /** Heure : 14:32 */
 export function formatTime(d: Date | string): string {
   const date = typeof d === "string" ? new Date(d) : d;
-  return new Intl.DateTimeFormat("fr-FR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
+  return FORMAT_HEURE().format(date);
 }
 
 /** Étiquette relative simple (Aujourd'hui / Hier / date) */

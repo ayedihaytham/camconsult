@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
 import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { ConfirmationCarte, GrandeCarte, MenuCarte, RangTable, ReposerCarte, type ActionCarte } from "@/components/layout/tapis/Cartes";
 import { usePermissions } from "@/hooks/usePermissions";
 import { RACINE_SOCIETE_DESCRIPTION } from "@/lib/classement";
@@ -148,12 +149,7 @@ export function CourrierPage() {
       <div className="tt sc">
         <div className="tt__large">
           <CoinTable />
-          <header className="tt-tete">
-            <div className="tt-tete__texte">
-              <h1>Messagerie</h1>
-              <p>Votre compte n'a pas accès à la messagerie. Demandez ce droit au responsable du cabinet.</p>
-            </div>
-          </header>
+          <EnteteModule titre="Messagerie" phrase="Votre compte n'a pas accès à la messagerie. Demandez ce droit au responsable du cabinet." />
         </div>
       </div>
     );
@@ -337,20 +333,20 @@ export function CourrierPage() {
     <div className="tt sc">
       <div className="tt__large">
         <CoinTable />
-        <header className="tt-tete sc-tete" data-tour="page-identity">
-          <div className="tt-tete__texte">
-            <h1>Messagerie</h1>
-            <p>
-              {isAdmin ? "Choisissez un client, puis la personne à qui écrire." : "Écrivez au cabinet, ou à un groupe dont vous faites partie."}
-              {nonLus > 0 && <b className="sc-tete__nonlus"> {pluriel(nonLus, "message non lu", "messages non lus")}.</b>}
-            </p>
-          </div>
-          <label className="tt-recherche sc-recherche" data-tour="page-recherche">
-            <Search aria-hidden="true" />
-            <span className="sr-only">Chercher dans la messagerie</span>
-            <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher un client, une personne, un mot" />
-          </label>
-        </header>
+        <EnteteModule
+          dataTour="page-identity"
+          titre="Messagerie"
+          phrase={isAdmin ? "Choisissez un client, puis la personne à qui écrire." : "Écrivez au cabinet, ou à un groupe dont vous faites partie."}
+          libelleTotaux="Messages"
+          totaux={[{ cle: "nonlus", valeur: nonLus, libelle: nonLus > 1 ? "messages non lus" : "message non lu", alerte: nonLus > 0 }]}
+          outils={
+            <label className="tt-recherche sc-recherche" data-tour="page-recherche">
+              <Search aria-hidden="true" />
+              <span className="sr-only">Chercher dans la messagerie</span>
+              <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher un client, une personne, un mot" />
+            </label>
+          }
+        />
 
         {isAdmin ? (
           <>
@@ -598,10 +594,12 @@ function Depli({
                     {p.apercu ?? <em>Aucun message : écrivez le premier.</em>}
                     {p.quand && <small>{p.quand}</small>}
                   </span>
-                  {p.conversation.nonLus > 0 && (
+                  {p.conversation.nonLus > 0 ? (
                     <span className="sc-compte" aria-label={pluriel(p.conversation.nonLus, "message non lu", "messages non lus")}>
                       {p.conversation.nonLus}
                     </span>
+                  ) : (
+                    <span className="sc-personne__sans" aria-hidden="true" />
                   )}
                   <span className="sc-personne__ecrire" aria-hidden="true">
                     <Send />

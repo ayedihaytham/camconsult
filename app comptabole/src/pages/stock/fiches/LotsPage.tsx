@@ -18,6 +18,7 @@ import { useStock, type StockMouvementInput } from "@/store/stock";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useIdentiteCabinet } from "@/pages/conversions/useIdentiteCabinet";
 import type { EtatFournisseurs, StockMouvement } from "@/types";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats, Confirmer, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { FicheLot } from "./FicheLot";
 import { ImportPieces } from "./ImportPieces";
@@ -239,53 +240,125 @@ export function LotsPage({ integre = false }: { integre?: boolean }) {
     ) : null;
   };
 
+  const phrase = "Une fiche par lot : achat, douane, vente. Ce qui manque se voit sur la fiche ; les fiches à compléter passent devant.";
+  const actions = (
+    <>
+      <button type="button" data-tour="page-primary-action" className={integre ? "efq-b is-petit is-plein" : "em-b is-plein"} onClick={() => (setNouveau(true), setOuvert(null))}>
+        <Plus aria-hidden="true" />
+        Nouveau lot
+      </button>
+      <button type="button" className={integre ? "efq-b is-petit" : "em-b"} onClick={() => setImport(true)}>
+        <Layers aria-hidden="true" />
+        Depuis des pièces
+      </button>
+      <MenuEtats
+        classe={integre ? undefined : "em-b"}
+        libelle="Exporter le stock"
+        texte="Exporter"
+        icone={Download}
+        choix={[
+          { libelle: "Lots en Excel", icone: FileSpreadsheet, onChoisir: () => exporter("xlsx") },
+          { libelle: "Lots en CSV", icone: Download, onChoisir: () => exporter("csv") },
+          { libelle: "Récapitulatif en Excel", icone: FileSpreadsheet, onChoisir: () => exporter("recap-xlsx") },
+          { libelle: "Récapitulatif en PDF", icone: FileText, onChoisir: () => exporter("recap-pdf") },
+        ]}
+      />
+    </>
+  );
+  const filtres = (
+    <>
+      <label className={integre ? "ef5-cherche-sombre" : "tt-recherche"}>
+        <Search aria-hidden="true" />
+        <span className="sr-only">Chercher un lot</span>
+        <input type="search" value={criteres.recherche} onChange={(e) => setCriteres((c) => ({ ...c, recherche: e.target.value }))} placeholder="Marchandise, facture, client, fournisseur" />
+      </label>
+      <MenuEtats
+        classe={integre ? undefined : "em-b"}
+        inverse
+        libelle="Situation des lots"
+        texte={SITUATIONS.find(([k]) => k === criteres.situation)?.[1] ?? "Tous"}
+        icone={ChevronDown}
+        choix={SITUATIONS.map(([k, t]) => ({ libelle: t, icone: criteres.situation === k ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, situation: k })) }))}
+      />
+      {clients.length > 1 && (
+        <MenuEtats
+          classe={integre ? undefined : "em-b"}
+          inverse
+          libelle="Client"
+          texte={criteres.clients.size ? clients.find((x) => criteres.clients.has(x.cle))?.nom ?? "Client" : "Tous les clients"}
+          icone={ChevronDown}
+          choix={[
+            { libelle: "Tous les clients", icone: criteres.clients.size ? ArrowRight : Check, onChoisir: () => setCriteres((c) => ({ ...c, clients: new Set() })) },
+            ...clients.map((x) => ({ libelle: x.nom, icone: criteres.clients.has(x.cle) ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, clients: new Set([x.cle]) })) })),
+          ]}
+        />
+      )}
+      {fournisseurs.length > 1 && (
+        <MenuEtats
+          classe={integre ? undefined : "em-b"}
+          inverse
+          libelle="Fournisseur"
+          texte={criteres.fournisseurs.size ? fournisseurs.find((x) => criteres.fournisseurs.has(x.cle))?.nom ?? "Fournisseur" : "Tous les fournisseurs"}
+          icone={ChevronDown}
+          choix={[
+            { libelle: "Tous les fournisseurs", icone: criteres.fournisseurs.size ? ArrowRight : Check, onChoisir: () => setCriteres((c) => ({ ...c, fournisseurs: new Set() })) },
+            ...fournisseurs.map((x) => ({ libelle: x.nom, icone: criteres.fournisseurs.has(x.cle) ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, fournisseurs: new Set([x.cle]) })) })),
+          ]}
+        />
+      )}
+      <div className={cn("ef2-choix", !integre && "is-sombre")} role="group" aria-label="Monnaie des montants">
+        {(["TND", "USD"] as const).map((m) => (
+          <button key={m} type="button" aria-pressed={base === m} onClick={() => setBase(m)}>
+            En {m}
+          </button>
+        ))}
+      </div>
+      {filtre && (
+        <button type="button" className={integre ? "efq-lien" : "efq-lien-sombre"} onClick={() => setCriteres(CRITERES_VIDES)}>
+          Tout afficher
+        </button>
+      )}
+    </>
+  );
+
   return (
     <div className={cn(!integre && "tt", "ef sk", integre && "is-integre")}>
       <div className={cn(!integre && "tt__large")}>
         {!integre && <CoinEtats retour={{ libelle: "Stock", to: "/stock" }} />}
-        <header className={cn("efu-tete", integre && "is-integre")} data-tour="page-identity">
-          <div>
-            {!integre && <span className="efu-code">{societe?.code ? `${societe.code}, ` : ""}stock</span>}
-            {integre ? (
+        {integre ? (
+          <header className="efu-tete is-integre" data-tour="page-identity">
+            <div>
               <h3 className="ef-titre-integre">Stock</h3>
-            ) : autres.length > 1 ? (
-              <h1>
-                <MenuEtats
-                  libelle="Changer de société"
-                  texte={societe?.raisonSociale ?? "Société"}
-                  icone={ChevronDown}
-                  inverse
-                  choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/stock/${s.id}`) }))}
-                />
-              </h1>
-            ) : (
-              <h1>{societe?.raisonSociale ?? "Stock"}</h1>
-            )}
-            <p>Une fiche par lot : achat, douane, vente. Ce qui manque se voit sur la fiche ; les fiches à compléter passent devant.</p>
-          </div>
-          <span className="efu-tete__actions" data-tour="stock-actions">
-            <button type="button" data-tour="page-primary-action" className={cn("efq-b is-petit", !integre && "is-clair", integre && "is-plein")} onClick={() => (setNouveau(true), setOuvert(null))}>
-              <Plus aria-hidden="true" />
-              Nouveau lot
-            </button>
-            <button type="button" className="efq-b is-petit" onClick={() => setImport(true)}>
-              <Layers aria-hidden="true" />
-              Depuis des pièces
-            </button>
-            <MenuEtats
-              sombre={!integre}
-              libelle="Exporter le stock"
-              texte="Exporter"
-              icone={Download}
-              choix={[
-                { libelle: "Lots en Excel", icone: FileSpreadsheet, onChoisir: () => exporter("xlsx") },
-                { libelle: "Lots en CSV", icone: Download, onChoisir: () => exporter("csv") },
-                { libelle: "Récapitulatif en Excel", icone: FileSpreadsheet, onChoisir: () => exporter("recap-xlsx") },
-                { libelle: "Récapitulatif en PDF", icone: FileText, onChoisir: () => exporter("recap-pdf") },
-              ]}
-            />
-          </span>
-        </header>
+              <p>{phrase}</p>
+            </div>
+            <span className="efu-tete__actions" data-tour="stock-actions">
+              {actions}
+            </span>
+          </header>
+        ) : (
+          <EnteteModule
+            dataTour="page-identity"
+            surtitre={`${societe?.code ? `${societe.code}, ` : ""}stock`}
+            titre={
+              autres.length > 1 ? (
+                  <MenuEtats
+                    libelle="Changer de société"
+                    texte={societe?.raisonSociale ?? "Société"}
+                    icone={ChevronDown}
+                    inverse
+                    choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/stock/${s.id}`) }))}
+                  />
+              ) : (
+                (societe?.raisonSociale ?? "Stock")
+              )
+            }
+            titreReplie={societe?.raisonSociale ?? "Stock"}
+            phrase={phrase}
+            tours={{ outils: "page-recherche", actions: "stock-actions" }}
+            outils={filtres}
+            actions={actions}
+          />
+        )}
 
         <dl className="sk-dus" data-tour="stock-summary">
           <Du icone={Coins} libelle="Reste à payer aux fournisseurs">
@@ -301,59 +374,11 @@ export function LotsPage({ integre = false }: { integre?: boolean }) {
           </Du>
         </dl>
 
-        <div className="ef5-filtres" data-tour="page-recherche">
-          <label className="ef5-cherche-sombre">
-            <Search aria-hidden="true" />
-            <span className="sr-only">Chercher un lot</span>
-            <input type="search" value={criteres.recherche} onChange={(e) => setCriteres((c) => ({ ...c, recherche: e.target.value }))} placeholder="Marchandise, facture, client, fournisseur" />
-          </label>
-          <MenuEtats
-            sombre={!integre}
-            inverse
-            libelle="Situation des lots"
-            texte={SITUATIONS.find(([k]) => k === criteres.situation)?.[1] ?? "Tous"}
-            icone={ChevronDown}
-            choix={SITUATIONS.map(([k, t]) => ({ libelle: t, icone: criteres.situation === k ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, situation: k })) }))}
-          />
-          {clients.length > 1 && (
-            <MenuEtats
-              sombre={!integre}
-              inverse
-              libelle="Client"
-              texte={criteres.clients.size ? clients.find((x) => criteres.clients.has(x.cle))?.nom ?? "Client" : "Tous les clients"}
-              icone={ChevronDown}
-              choix={[
-                { libelle: "Tous les clients", icone: criteres.clients.size ? ArrowRight : Check, onChoisir: () => setCriteres((c) => ({ ...c, clients: new Set() })) },
-                ...clients.map((x) => ({ libelle: x.nom, icone: criteres.clients.has(x.cle) ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, clients: new Set([x.cle]) })) })),
-              ]}
-            />
-          )}
-          {fournisseurs.length > 1 && (
-            <MenuEtats
-              sombre={!integre}
-              inverse
-              libelle="Fournisseur"
-              texte={criteres.fournisseurs.size ? fournisseurs.find((x) => criteres.fournisseurs.has(x.cle))?.nom ?? "Fournisseur" : "Tous les fournisseurs"}
-              icone={ChevronDown}
-              choix={[
-                { libelle: "Tous les fournisseurs", icone: criteres.fournisseurs.size ? ArrowRight : Check, onChoisir: () => setCriteres((c) => ({ ...c, fournisseurs: new Set() })) },
-                ...fournisseurs.map((x) => ({ libelle: x.nom, icone: criteres.fournisseurs.has(x.cle) ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, fournisseurs: new Set([x.cle]) })) })),
-              ]}
-            />
-          )}
-          <div className={cn("ef2-choix", !integre && "is-sombre")} role="group" aria-label="Monnaie des montants">
-            {(["TND", "USD"] as const).map((m) => (
-              <button key={m} type="button" aria-pressed={base === m} onClick={() => setBase(m)}>
-                En {m}
-              </button>
-            ))}
+        {integre && (
+          <div className="ef5-filtres" data-tour="page-recherche">
+            {filtres}
           </div>
-          {filtre && (
-            <button type="button" className={integre ? "efq-lien" : "efq-lien-sombre"} onClick={() => setCriteres(CRITERES_VIDES)}>
-              Tout afficher
-            </button>
-          )}
-        </div>
+        )}
 
         {nouveau && (
           <div className="sk-nouveau">

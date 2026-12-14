@@ -1,8 +1,6 @@
 /* « Mes tâches » (docs/taches-boite-a-fiches.md), sur la table de l'accueil (src/components/layout/tapis/tapis.css) : une ligne d'ajout,
-   trois piles de statut à la manière de l'accueil, une carte par tâche et la fiche sur le côté. */
+   les trois piles de statut dans la ligne de compte de l'en-tête (EnteteModule), une carte par tâche et la fiche sur le côté. */
 
-.kt-tete { align-items: flex-end; }
-.kt-tete__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
 .tt-b.kt-sombre { border-color: var(--tt-trait); background: var(--tt-dos); color: var(--tt-texte); }
 .tt-b.kt-sombre:hover:not(:disabled) { border-color: var(--tt-doux); }
 
@@ -48,24 +46,6 @@
 .kt-pastille input:checked + span { border-color: hsl(var(--primary)); background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .kt-pastille input:focus-visible + span { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 
-/* ---------- Les trois piles ---------- */
-.kt-barre { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin-top: 28px; }
-.kt-piles { display: flex; gap: 16px; padding-top: 14px; }
-.kt-pile { position: relative; width: 190px; height: 80px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
-.kt-pile__dos { position: absolute; inset: 0; border: 1px solid var(--tt-trait); border-radius: 14px; background: var(--tt-dos); transform: translateY(-6px) rotate(-1.5deg); transition: transform var(--duree-lente) var(--courbe); }
-.kt-pile__dos.is-2 { transform: translateY(-12px) rotate(1.5deg); }
-.kt-pile__face { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 13px 15px; border: 1px solid var(--tt-trait); border-radius: 14px; background: hsl(var(--sidebar-background)); transition: background var(--duree) var(--courbe), transform var(--duree-lente) var(--courbe); }
-.kt-pile__face b { color: var(--tt-fort); font: 700 22px/1 var(--cs-titre); }
-.kt-pile__face i { align-self: flex-start; padding: 0 9px; border-radius: 99px; background: var(--tt-vif); color: var(--tt-vif-texte); font: 700 13px/24px var(--cs-texte); font-style: normal; font-variant-numeric: tabular-nums; }
-.kt-pile:hover .kt-pile__face { transform: translateY(-3px); }
-.kt-pile:hover .kt-pile__dos.is-2 { transform: translateY(-16px) rotate(2.5deg); }
-.kt-pile[aria-selected="true"] .kt-pile__face { border-color: var(--tt-carte); background: var(--tt-carte); }
-.kt-pile[aria-selected="true"] .kt-pile__face b { color: var(--tt-encre); }
-.kt-pile[aria-selected="true"] .kt-pile__face i { background: var(--tt-encre); color: var(--tt-carte); }
-.kt-pile:focus-visible { outline: none; }
-.kt-pile:focus-visible .kt-pile__face { outline: 2px solid hsl(var(--sidebar-ring)); outline-offset: 2px; }
-
-.kt-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-left: auto; }
 .kt-filtre { max-width: 220px; }
 .kt-recherche input { width: 180px; }
 .kt-vider { color: var(--tt-vif); }
@@ -121,21 +101,12 @@
 .kt-confirmer p { margin: 0; color: hsl(var(--muted-foreground)); }
 .kt-confirmer__pied { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 
-@media (max-width: 1023px) {
-  .kt-outils { width: 100%; margin-left: 0; }
-}
 @media (max-width: 767px) {
-  .kt-tete__actions { margin-left: 0; }
   .kt-ajout__ligne { flex-wrap: wrap; }
   .kt-ajout__ligne > input { flex: 1 1 calc(100% - 40px); }
   .kt-ajout__societe { width: auto; min-width: 0; flex: 1 1 100%; }
   .kt-ajout__ligne > .tt-b { flex: 1; }
   .kt-ajout__details-zone { grid-template-columns: minmax(0, 1fr); }
-  .kt-piles { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .kt-pile { width: auto; height: 72px; }
-  .kt-pile__face { padding: 10px 12px; }
-  .kt-pile__face b { font-size: 19px; }
-  .kt-outils > * { min-width: 0; flex: 1 1 140px; }
   .kt-filtre { max-width: none; }
   .kt-recherche input { width: 100%; }
   .kt-cartes { grid-template-columns: minmax(0, 1fr); }

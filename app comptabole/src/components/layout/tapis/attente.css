@@ -1,0 +1,44 @@
+/* Attente et reprise sur la table (Attente.tsx). Jetons de tapis.css, polices de casier.css : aucune couleur propre. */
+.tt.at-ecran { margin: 0; min-height: 100dvh; align-items: center; justify-content: center; gap: 22px; padding: 24px; text-align: center; }
+.tt.at-table { min-height: 100%; }
+
+/* ---------- Le paquet qu'on distribue ---------- */
+.at-paquet { position: relative; width: 74px; height: 92px; }
+.at-feuille { position: absolute; inset: 0; border-radius: 4px; background: var(--tt-carte); box-shadow: var(--tt-ombre); }
+.at-feuille:nth-child(1) { transform: rotate(-7deg) translate(-6px, 4px); opacity: .55; }
+.at-feuille:nth-child(2) { transform: rotate(4deg) translate(5px, 2px); opacity: .8; }
+.at-feuille.is-dessus { border-top: 10px solid var(--cs-kraft); animation: at-donne 1.4s var(--courbe) infinite; }
+@keyframes at-donne {
+  0%, 20% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  60% { transform: translate(46px, -10px) rotate(10deg); opacity: 0; }
+  61% { transform: translate(0, 10px) rotate(0); opacity: 0; }
+  100% { transform: translate(0, 0) rotate(0); opacity: 1; }
+}
+.at-libelle { margin: 0; color: var(--tt-doux); font-size: 15px; font-weight: 600; }
+
+/* ---------- Le module qui s'ouvre ---------- */
+.at-trait, .at-feuilles > span { display: block; border-radius: 6px; background: var(--tt-dos); }
+.at-trait { animation: at-souffle 1.6s ease-in-out infinite; }
+.at-trait.is-retour { width: 92px; height: 28px; }
+.at-trait.is-titre { width: min(360px, 70%); height: 46px; margin-top: 18px; }
+.at-trait.is-ligne { width: min(560px, 90%); height: 18px; margin-top: 12px; }
+.at-trait.is-outils { width: 100%; height: 40px; margin-top: 22px; border-radius: 10px; }
+.at-feuilles { display: grid; gap: 10px; margin-top: 18px; }
+.at-feuilles > span { height: 64px; border-radius: 4px; background: var(--tt-carte); opacity: .14; }
+.at-feuilles > span:first-child { height: 120px; }
+@keyframes at-souffle { 50% { opacity: .55; } }
+.at-feuilles > span { animation: at-souffle-feuille 1.6s ease-in-out infinite; }
+@keyframes at-souffle-feuille { 50% { opacity: .07; } }
+
+/* ---------- La feuille de reprise ---------- */
+.at-avis { width: min(440px, 100%); padding: 26px 26px 24px; border-top: 10px solid var(--cs-tampon); border-radius: 4px; background: var(--tt-carte); color: var(--tt-encre); text-align: left; box-shadow: var(--tt-ombre); }
+.at-avis h1 { margin: 0; font: 800 34px / 0.98 var(--cs-titre); letter-spacing: 0; }
+.at-avis p { margin: 10px 0 0; color: var(--tt-gris); font-size: 15px; line-height: 1.5; }
+.at-b { display: inline-flex; height: 40px; align-items: center; gap: 8px; margin-top: 20px; padding: 0 16px; border: 0; border-radius: 10px; background: hsl(var(--sidebar-background)); color: var(--tt-texte); font: 600 15px var(--cs-texte); cursor: pointer; transition: background var(--duree) var(--courbe); }
+.at-b:hover { background: var(--tt-dos); }
+.at-b svg { width: 17px; height: 17px; }
+.at-avis .at-b:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .at-feuille.is-dessus, .at-trait, .at-feuilles > span { animation: none; }
+}

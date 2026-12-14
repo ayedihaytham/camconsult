@@ -1,8 +1,7 @@
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { create } from "zustand";
-import { ConfirmDialog } from "./ConfirmDialog";
 
-interface Demande {
+export interface DemandeConfirmation {
   titre: string;
   message?: ReactNode;
   sousTitre?: ReactNode;
@@ -11,48 +10,33 @@ interface Demande {
   resoudre: (ok: boolean) => void;
 }
 
-const useDemande = create<{ courante: Demande | null; poser: (d: Demande | null) => void }>((set) => ({
+export const useDemandeConfirmation = create<{ courante: DemandeConfirmation | null; poser: (d: DemandeConfirmation | null) => void }>((set) => ({
   courante: null,
   poser: (courante) => set({ courante }),
 }));
 
 /**
- * Demande une confirmation avant une suppression, depuis n'importe quel écran (même fenêtre que ConfirmDialog).
+ * Demande une confirmation avant une suppression, depuis n'importe quel écran (carte « Confirmer » de la table).
  * Résout `true` si l'utilisateur confirme, `false` s'il annule ou ferme.
  */
 export function demanderConfirmation(options: { titre: string; message?: ReactNode; sousTitre?: ReactNode; apercu?: ReactNode; confirmer?: string }): Promise<boolean> {
   return new Promise((resoudre) => {
     // Une demande encore ouverte est considérée comme annulée.
-    useDemande.getState().courante?.resoudre(false);
-    useDemande.getState().poser({ ...options, resoudre });
+    useDemandeConfirmation.getState().courante?.resoudre(false);
+    useDemandeConfirmation.getState().poser({ ...options, resoudre });
   });
 }
 
+// La carte (et ses styles) ne se charge qu'à la première demande : rien de plus au démarrage de l'application.
+const CarteConfirmation = lazy(() => import("./CarteConfirmation"));
+
 /** Fenêtre de confirmation commune, montée une seule fois dans App. */
 export function ConfirmationGlobale() {
-  const courante = useDemande((s) => s.courante);
-  const poser = useDemande((s) => s.poser);
+  const courante = useDemandeConfirmation((s) => s.courante);
+  if (!courante) return null;
   return (
-    <ConfirmDialog
-      open={Boolean(courante)}
-      onOpenChange={(open) => {
-        if (!open && courante) {
-          courante.resoudre(false);
-          poser(null);
-        }
-      }}
-      title={courante?.titre ?? ""}
-      description={courante?.message}
-      sousTitre={courante?.sousTitre}
-      apercu={courante?.apercu}
-      confirmLabel={courante?.confirmer ?? "Supprimer"}
-      destructive
-      onConfirm={() => {
-        if (courante) {
-          courante.resoudre(true);
-          poser(null);
-        }
-      }}
-    />
+    <Suspense fallback={null}>
+      <CarteConfirmation demande={courante} />
+    </Suspense>
   );
 }

@@ -1,9 +1,8 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { X } from "lucide-react";
+import { Building2, X } from "lucide-react";
 import { toast } from "sonner";
-import { MesAppareilsDialog } from "@/components/auth/AppareilsConnectes";
-import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { listerSessions, revoquerSession, type SessionAppareil } from "@/lib/appareils";
 import { usePageTour } from "@/components/tour/TourProvider";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useChoisirSociete, useSocieteActive } from "@/hooks/useSocieteActive";
@@ -15,6 +14,7 @@ import { useDossiersOuverts } from "@/store/dossiersOuverts";
 import { CATEGORIES_NOTIFICATION, typeNotificationActif, useNotificationPrefs } from "@/store/notificationPrefs";
 import { useReprise } from "@/store/reprise";
 import { useUi } from "@/store/ui";
+import { fluxEnDirectVivant } from "@/lib/liveEvents";
 import type { AppNotification } from "@/types";
 import { labelDeChemin } from "../breadcrumbs";
 import "./casier.css";
@@ -103,8 +103,6 @@ export function OutilsCasier({ className }: { className?: string }) {
   };
 
   const notifications = useCourrier();
-  const [appareils, setAppareils] = useState(false);
-  const [autres, setAutres] = useState(false);
   const { session } = useAuth();
   const nom = toTitleCase(session?.nom ?? "Utilisateur");
   const initiales =
@@ -128,6 +126,7 @@ export function OutilsCasier({ className }: { className?: string }) {
           onClick={(e) => v.basculer("societe", e.currentTarget)}
         >
           <i aria-hidden="true" />
+          <Building2 className="cs-etiquette__icone" aria-hidden="true" />
           <span>{active ? active.raisonSociale : "Toutes les sociétés"}</span>
         </button>
       )}
@@ -203,22 +202,9 @@ export function OutilsCasier({ className }: { className?: string }) {
       )}
       {v.ouvert === "compte" && (
         <Volet id={idCompte} titre="Compte">
-          <VoletCompte
-            nom={nom}
-            initiales={initiales}
-            onFini={v.fermer}
-            onAppareils={() => {
-              v.fermer();
-              setAppareils(true);
-            }}
-            onAutres={() => {
-              v.fermer();
-              setAutres(true);
-            }}
-          />
+          <VoletCompte nom={nom} initiales={initiales} onFini={v.fermer} />
         </Volet>
       )}
-      <DialoguesCompte appareils={appareils} setAppareils={setAppareils} autres={autres} setAutres={setAutres} />
     </div>
   );
 }
@@ -316,8 +302,10 @@ function useCourrier() {
   const refresh = useData((s) => s.refreshNotifications);
   const typesMasques = useNotificationPrefs((s) => s.typesMasques);
   useEffect(() => {
-    // Sondage de secours toutes les 20 s ; le retour sur l'onglet est rattrapé par src/lib/liveEvents.ts.
-    const id = setInterval(refresh, 20_000);
+    // Sondage de secours toutes les 20 s, seulement si le flux en direct s'est tu ; le retour sur l'onglet est rattrapé par src/lib/liveEvents.ts.
+    const id = setInterval(() => {
+      if (!fluxEnDirectVivant()) void refresh();
+    }, 20_000);
     return () => clearInterval(id);
   }, [refresh]);
   const liste = useMemo(() => toutes.filter((n) => typeNotificationActif(n.type, typesMasques)), [toutes, typesMasques]);
@@ -427,7 +415,8 @@ function VoletCourrier({ courrier, onFini }: { courrier: ReturnType<typeof useCo
 
 /* ---------------------------------------------------------------- Compte */
 
-function VoletCompte({ nom, initiales, onFini, onAppareils, onAutres }: { nom: string; initiales: string; onFini: () => void; onAppareils: () => void; onAutres: () => void }) {
+function VoletCompte({ nom, initiales, onFini }: { nom: string; initiales: string; onFini: () => void }) {
+  const [vue, setVue] = useState<"menu" | "appareils" | "autres">("menu");
   const { session, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -446,6 +435,9 @@ function VoletCompte({ nom, initiales, onFini, onAppareils, onAutres }: { nom: s
     toast.success("Vous êtes déconnecté");
     navigate("/login", { replace: true });
   }
+
+  if (vue === "appareils") return <VoletAppareils onRetour={() => setVue("menu")} />;
+  if (vue === "autres") return <VoletAutres onRetour={() => setVue("menu")} onFini={onFini} />;
 
   return (
     <>
@@ -483,10 +475,10 @@ function VoletCompte({ nom, initiales, onFini, onAppareils, onAutres }: { nom: s
         >
           Aller à une page <kbd>Ctrl K</kbd>
         </button>
-        <button type="button" onClick={onAppareils}>
+        <button type="button" onClick={() => setVue("appareils")}>
           Sécurité et appareils
         </button>
-        <button type="button" onClick={onAutres}>
+        <button type="button" onClick={() => setVue("autres")}>
           Déconnecter mes autres appareils
         </button>
       </div>
@@ -512,25 +504,119 @@ function VoletCompte({ nom, initiales, onFini, onAppareils, onAutres }: { nom: s
   );
 }
 
-/** Les dialogues du compte vivent hors du volet : le volet se ferme quand ils s'ouvrent. */
-function DialoguesCompte({ appareils, setAppareils, autres, setAutres }: { appareils: boolean; setAppareils: (o: boolean) => void; autres: boolean; setAutres: (o: boolean) => void }) {
-  const deconnecterAutresAppareils = useAuth((s) => s.deconnecterAutresAppareils);
+const depuis = (iso: string) => new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+
+/** Mes appareils connectés, dans le volet du compte : un appareil inconnu ou perdu se déconnecte d'ici. */
+function VoletAppareils({ onRetour }: { onRetour: () => void }) {
+  const deconnecterAutres = useAuth((s) => s.deconnecterAutresAppareils);
+  const [sessions, setSessions] = useState<SessionAppareil[] | null>(null);
+  const [erreur, setErreur] = useState(false);
+  const [enCours, setEnCours] = useState<string | null>(null);
+  const recharger = useCallback(async () => {
+    try {
+      setSessions((await listerSessions()).sort((x, y) => Number(y.courante) - Number(x.courante)));
+      setErreur(false);
+    } catch {
+      setErreur(true);
+    }
+  }, []);
+  useEffect(() => {
+    void recharger();
+  }, [recharger]);
+
+  async function fermer(s: SessionAppareil) {
+    setEnCours(s.id);
+    try {
+      await revoquerSession(s.id);
+      toast.success("Appareil déconnecté");
+    } catch {
+      toast.error("Déconnexion impossible.");
+    }
+    setEnCours(null);
+    await recharger();
+  }
+  async function fermerAutres() {
+    setEnCours("autres");
+    const r = await deconnecterAutres();
+    if (r.ok) toast.success("Vos autres appareils sont déconnectés");
+    else toast.error(r.error ?? "Action impossible");
+    setEnCours(null);
+    await recharger();
+  }
+
   return (
     <>
-      <MesAppareilsDialog open={appareils} onOpenChange={setAppareils} />
-      <ConfirmDialog
-        open={autres}
-        onOpenChange={setAutres}
-        title="Déconnecter mes autres appareils ?"
-        description="Toutes vos autres sessions (autres ordinateurs, téléphones, navigateurs) seront fermées : il faudra s'y reconnecter. Cette session reste ouverte."
-        confirmLabel="Déconnecter les autres"
-        destructive={false}
-        onConfirm={async () => {
-          const r = await deconnecterAutresAppareils();
-          if (r.ok) toast.success("Vos autres appareils sont déconnectés");
-          else toast.error(r.error ?? "Action impossible");
-        }}
-      />
+      <h2>
+        Mes appareils
+        <button type="button" className="cs-lien-texte" onClick={onRetour}>
+          Revenir au compte
+        </button>
+      </h2>
+      <p>Les ordinateurs et téléphones où votre compte est ouvert. Déconnectez celui que vous ne reconnaissez pas.</p>
+      {erreur ? (
+        <p role="alert" className="cs-erreur">
+          La liste n'a pas pu être chargée.{" "}
+          <button type="button" className="cs-lien-texte" onClick={() => void recharger()}>
+            Réessayer
+          </button>
+        </p>
+      ) : !sessions ? (
+        <p className="cs-appareils__attente">Chargement…</p>
+      ) : (
+        <ul className="cs-appareils" aria-label="Appareils connectés">
+          {sessions.map((s) => (
+            <li key={s.id}>
+              <span>
+                <b>{s.appareil}</b>
+                {s.courante && <em>Cet appareil</em>}
+                <small>
+                  {s.adresse || "Adresse inconnue"}, connecté le {depuis(s.creeLe)}, actif {formatRelative(s.derniereActivite)}
+                </small>
+              </span>
+              {!s.courante && (
+                <button type="button" className="cs-bouton" disabled={enCours !== null} onClick={() => void fermer(s)} aria-label={`Déconnecter ${s.appareil}`}>
+                  Déconnecter
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {sessions?.some((s) => !s.courante) && (
+        <div className="cs-actions">
+          <button type="button" className="cs-bouton is-plein" disabled={enCours !== null} onClick={() => void fermerAutres()}>
+            Déconnecter tous les autres
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Déconnecter mes autres appareils : la confirmation se fait dans le volet. */
+function VoletAutres({ onRetour, onFini }: { onRetour: () => void; onFini: () => void }) {
+  const deconnecterAutres = useAuth((s) => s.deconnecterAutresAppareils);
+  const [enCours, setEnCours] = useState(false);
+  async function confirmer() {
+    setEnCours(true);
+    const r = await deconnecterAutres();
+    setEnCours(false);
+    if (!r.ok) return void toast.error(r.error ?? "Action impossible");
+    toast.success("Vos autres appareils sont déconnectés");
+    onFini();
+  }
+  return (
+    <>
+      <h2>Déconnecter mes autres appareils ?</h2>
+      <p>Toutes vos autres sessions (autres ordinateurs, téléphones, navigateurs) seront fermées : il faudra s'y reconnecter. Cette session reste ouverte.</p>
+      <div className="cs-actions">
+        <button type="button" className="cs-bouton is-plein" disabled={enCours} onClick={() => void confirmer()} autoFocus>
+          Déconnecter les autres
+        </button>
+        <button type="button" className="cs-bouton" onClick={onRetour}>
+          Annuler
+        </button>
+      </div>
     </>
   );
 }

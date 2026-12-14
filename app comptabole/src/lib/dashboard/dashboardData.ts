@@ -1,3 +1,4 @@
+import { formateurParesseux } from "@/lib/utils";
 import type { JournalEntry } from "@/store/journal";
 import type {
   AppNotification,
@@ -240,6 +241,8 @@ export function daysBetween(date: string, now: Date): number {
   return Math.round((startOfDay(parseDateOnly(date)).getTime() - startOfDay(now).getTime()) / DAY_MS);
 }
 
+const FORMAT_JOUR_LONG = formateurParesseux(() => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" }));
+
 function isCurrentMonth(value: string | null | undefined, now: Date): boolean {
   if (!value) return false;
   const date = new Date(value);
@@ -257,7 +260,7 @@ export function isOpenTask(task: Pick<Tache, "statut">): boolean {
 export function collectionLabel(collecte: Pick<Collecte, "periode" | "creeLe">): string {
   const periode = collecte.periode?.trim();
   if (periode) return periode;
-  return `Collecte du ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(new Date(collecte.creeLe))}`;
+  return `Collecte du ${FORMAT_JOUR_LONG().format(new Date(collecte.creeLe))}`;
 }
 
 /** Part des tableaux demandés au client qui sont transmis ou validés, en pourcentage. */

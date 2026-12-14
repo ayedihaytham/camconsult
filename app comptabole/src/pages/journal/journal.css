@@ -1,0 +1,35 @@
+/* Journal, « la main courante » (docs/journal-main-courante.md) : les jours, un geste par ligne. Les pièces communes (tons, vides,
+   menus) viennent de la clôture (cloture.css) et de la banque (releve.css). */
+
+.jo-choix { display:inline-flex; flex-wrap:wrap; gap:4px; padding:3px; border-radius:10px; background:var(--profond); box-shadow:inset 0 0 0 1px var(--trait); }
+.jo-choix > button { height:32px; padding:0 12px; border:0; border-radius:7px; background:none; color:var(--doux); font-weight:600; font-size:13.5px; white-space:nowrap; }
+.jo-choix > button:hover { color:var(--clair); }
+.jo-choix > button[aria-pressed="true"] { background:var(--clair); color:var(--encre); }
+
+.jo-feuille { margin-top:22px; padding:6px 22px 14px; border-radius:16px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); }
+.jo-jour + .jo-jour { border-top:2px solid var(--encre); }
+.jo-jour > h2 { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:16px 0 6px; font:800 24px/1 var(--titre); }
+.jo-jour > h2 small { color:var(--gris); font:600 13.5px var(--corps); }
+.jo-gestes { margin:0; padding:0; list-style:none; }
+.jo-geste { display:grid; grid-template-columns:52px 34px minmax(0, 1fr) 170px; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--filet); }
+.jo-geste:last-child { border-bottom:0; }
+.jo-geste time { color:var(--gris); font:800 18px var(--titre); font-variant-numeric:tabular-nums; }
+.jo-geste p { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; min-width:0; margin:0; }
+.jo-geste p > b { font-weight:700; }
+.jo-action { display:inline-flex; align-items:center; gap:5px; }
+.jo .jo-action svg { width:13px; height:13px; }
+.jo-libelle { min-width:0; overflow-wrap:anywhere; }
+.jo-geste.is-sensible { margin:0 -10px; padding-right:10px; padding-left:6px; border-left:4px solid var(--rouge); background:linear-gradient(90deg, var(--rouge-pale), var(--carte) 45%); }
+.jo-sujet { display:inline-flex; align-items:center; justify-content:flex-end; gap:6px; color:var(--gris); font-size:13px; text-align:right; }
+.jo .jo-sujet svg { width:15px; height:15px; }
+.jo-auteur { display:grid; width:32px; height:32px; place-items:center; border:2px solid var(--encre); border-radius:6px; font:800 14px var(--titre); transform:rotate(-3deg); }
+.jo-auteur.is-systeme { border-style:dashed; border-color:var(--ligne); color:var(--gris); }
+.jo-vide { margin:16px 0; }
+.jo-fin { margin:16px 4px 0; color:var(--doux); font-size:13.5px; }
+
+@media (max-width: 767px) {
+  .jo-feuille { padding:4px 12px 10px; }
+  .jo-geste { grid-template-columns:46px minmax(0, 1fr); gap:4px 10px; align-items:start; }
+  .jo-geste .jo-auteur { display:none; }
+  .jo-sujet { grid-column:2; justify-content:flex-start; }
+}

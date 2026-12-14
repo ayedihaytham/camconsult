@@ -1,3 +1,4 @@
+import { formatMontant } from "@/lib/utils";
 import {
   classerMouvement,
   dateFlexible,
@@ -379,7 +380,7 @@ const ordreMois = (nom: string) => {
   return m ? Number(m[2]) * 100 + Number(m[1]) : null;
 };
 
-const fr = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const fr = (n: number) => formatMontant(n);
 const cle = (m: MouvementImport) => [m.dateOp, m.libelle.trim().toLowerCase(), m.debit, m.credit].join("|");
 
 /** Un classeur de relevés : une feuille par mois (« 01-2026 » … « 08-2026 »), lues ensemble, du plus ancien au plus récent.

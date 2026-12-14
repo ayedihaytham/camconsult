@@ -1,5 +1,4 @@
 /* Collectes de pièces : les enveloppes (docs/collectes-enveloppes.md). Jetons de la table (tapis.css) et des cartes (cartes.css). */
-.ev-tete { flex-wrap: wrap; align-items: flex-end; justify-content: space-between; }
 .ev-recherche input { width: 280px; font-size: 16px; }
 .ev-doux { margin: 14px 0 0; color: var(--tt-doux); }
 .ev .is-rouge, .ev-grande .is-rouge { color: var(--tt-rouge); }

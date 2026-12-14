@@ -7,8 +7,9 @@ interface LiveEventHandlers {
   onCollecte?: (id: string) => void;
   /** L'arborescence (dossiers, fichiers) a changé chez quelqu'un d'autre : la liste se relit sans rechargement de page. */
   onNoeuds?: () => void;
-  /** Retour sur l'onglet ou filet de sécurité : tout ce qui est affiché peut avoir changé pendant l'absence. */
-  onResync?: () => void;
+  /** Retour sur l'onglet après une vraie absence (« retour ») ou filet de sécurité périodique (« veille ») :
+   * ce qui est affiché peut avoir changé. Les relectures lourdes se réservent au « retour ». */
+  onResync?: (raison: "retour" | "veille") => void;
 }
 
 /**
@@ -23,6 +24,20 @@ interface LiveEventHandlers {
  * flux nous-même via fetch + ReadableStream, en ne reprenant du format SSE
  * que ce qui sert ici (lignes "data: ...", trame séparée par une ligne vide).
  */
+/** Absence de l'onglet au-delà de laquelle son retour relit tout ce qui est affiché. */
+export const ABSENCE_RATTRAPAGE_MS = 30_000;
+/** Le serveur envoie un battement toutes les 25 s : au-delà de ce silence, le flux est tenu pour mort. */
+export const FLUX_SILENCE_MAX_MS = 60_000;
+
+let derniereActivite = 0;
+/**
+ * Le flux en direct a-t-il parlé récemment (signal ou battement) ? Tant que oui, les sondages
+ * de secours (messages, notifications, collecte ouverte) n'ont rien à rattraper et ne relisent rien.
+ */
+export function fluxEnDirectVivant(maintenant = Date.now()): boolean {
+  return derniereActivite > 0 && maintenant - derniereActivite < FLUX_SILENCE_MAX_MS;
+}
+
 export function startLiveEvents(handlers: LiveEventHandlers): () => void {
   let stopped = false;
   let controller: AbortController | null = null;
@@ -51,12 +66,14 @@ export function startLiveEvents(handlers: LiveEventHandlers): () => void {
       }
       if (!res.ok || !res.body) throw new Error(`live-events ${res.status}`);
       ouvertDepuis = Date.now();
+      derniereActivite = ouvertDepuis;
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
       while (!stopped && myGeneration === generation) {
         const { value, done } = await reader.read();
         if (done) break;
+        derniereActivite = Date.now();
         buffer += decoder.decode(value, { stream: true });
         let sep;
         while ((sep = buffer.indexOf("\n\n")) !== -1) {
@@ -68,6 +85,7 @@ export function startLiveEvents(handlers: LiveEventHandlers): () => void {
     } catch {
       // connexion coupée/refusée — on retente ci-dessous
     }
+    if (myGeneration === generation) derniereActivite = 0;
     if (!stopped && myGeneration === generation) {
       // Une connexion qui a tenu plus de 10 s repart d'un délai court ; une connexion coupée aussitôt (proxy, redéploiement)
       // double son délai pour ne pas marteler le serveur, avec un peu d'aléa pour que les onglets ne se synchronisent pas.
@@ -92,28 +110,35 @@ export function startLiveEvents(handlers: LiveEventHandlers): () => void {
   // d'écran, onglet en arrière-plan) sans prévenir la boucle de lecture —
   // au retour au premier plan, on force une reconnexion et un rattrapage
   // immédiat plutôt que d'attendre un signal qui ne viendra jamais.
+  // Un aller-retour rapide entre onglets ne relit pas tout : le flux en direct est resté ouvert pendant ce temps.
+  let cacheDepuis = 0;
   const onVisible = () => {
-    if (document.visibilityState !== "visible") return;
+    if (document.visibilityState !== "visible") {
+      cacheDepuis = Date.now();
+      return;
+    }
+    const absence = cacheDepuis ? Date.now() - cacheDepuis : 0;
+    cacheDepuis = 0;
     reconnectNow();
     handlers.onMessage?.();
     handlers.onNotification?.();
-    handlers.onResync?.();
+    if (absence >= ABSENCE_RATTRAPAGE_MS) handlers.onResync?.("retour");
   };
   document.addEventListener("visibilitychange", onVisible);
 
-  // Filet de sécurité pour les messages (les notifications ont déjà leur
-  // propre sondage 20s dans casier/OutilsCasier.tsx) — au cas où la connexion SSE serait
-  // silencieusement morte sans que le navigateur ne le signale.
+  // Filet de sécurité pour les messages (les notifications ont le leur dans casier/OutilsCasier.tsx) : seulement
+  // si la connexion est silencieusement morte sans que le navigateur le signale. Flux vivant : aucune relecture.
   const fallbackInterval = setInterval(() => {
-    if (document.visibilityState === "visible") handlers.onMessage?.();
+    if (document.visibilityState === "visible" && !fluxEnDirectVivant()) handlers.onMessage?.();
   }, 20_000);
   // Même filet pour la collecte ouverte : si le flux en direct est mort sans que le navigateur le signale, elle se met à jour quand même.
   const resyncInterval = setInterval(() => {
-    if (document.visibilityState === "visible") handlers.onResync?.();
+    if (document.visibilityState === "visible" && !fluxEnDirectVivant()) handlers.onResync?.("veille");
   }, 30_000);
 
   return () => {
     stopped = true;
+    derniereActivite = 0;
     if (retryTimer) clearTimeout(retryTimer);
     controller?.abort();
     document.removeEventListener("visibilitychange", onVisible);

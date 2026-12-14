@@ -29,6 +29,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { actionTache, peutChangerStatut } from "@/lib/tachePermissions";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { exportRows, type ExportFormat } from "@/lib/export";
+import { EnteteModule, ExportDouble } from "@/components/layout/tapis/EnteteModule";
 import { cn } from "@/lib/utils";
 import {
   chercherFiches,
@@ -69,9 +70,9 @@ const REMETTRE = {
 /** Les trois piles, dans l'ordre du travail. */
 const PILES: TacheStatut[] = ["a_faire", "en_cours", "termine"];
 const LIBELLE_PILE: Record<TacheStatut, string> = {
-  a_faire: "À faire",
-  en_cours: "En cours",
-  termine: "Terminées",
+  a_faire: "à faire",
+  en_cours: "en cours",
+  termine: "terminées",
 };
 /** Tâches terminées visibles avant « Afficher les autres ». */
 const TERMINEES_VISIBLES = 12;
@@ -350,36 +351,103 @@ export function TachesPage() {
     <div className="tt kt">
       <div className="tt__large">
         <CoinTable />
-        <header className="tt-tete kt-tete" data-tour="page-identity">
-          <div className="tt-tete__texte">
-            <h1>{titre}</h1>
-            <p>
-              {pluriel(totaux.a_faire.length, "tâche")} à faire,{" "}
-              {totaux.en_cours.length} en cours,{" "}
-              {pluriel(totaux.termine.length, "terminée")}
-              {societeActive && <> pour {societeActive.raisonSociale}</>}. Une
-              tâche avance d'un clic.
-            </p>
-          </div>
-          <div className="kt-tete__actions">
-            <button
-              type="button"
-              className="tt-b is-petit kt-sombre"
-              disabled={filtrees.length === 0}
-              onClick={() => exporter("xlsx")}
-            >
-              Exporter (Excel)
-            </button>
-            <button
-              type="button"
-              className="tt-b is-petit kt-sombre"
-              disabled={filtrees.length === 0}
-              onClick={() => exporter("csv")}
-            >
-              CSV
-            </button>
-          </div>
-        </header>
+        <EnteteModule
+          dataTour="page-identity"
+          titre={titre}
+          phrase={
+            <>
+              {societeActive && <>Pour {societeActive.raisonSociale}. </>}Une tâche avance d'un clic.
+            </>
+          }
+          libelleTotaux="Statut des tâches"
+          tours={{ totaux: "tasks-board", outils: "page-search-mobile" }}
+          onglets={{ controle: "kt-cartes" }}
+          totaux={PILES.map((s) => ({
+            cle: s,
+            id: `kt-pile-${s}`,
+            valeur: piles[s].length,
+            libelle: LIBELLE_PILE[s],
+            actif: pile === s,
+            onChoisir: () => setPile(s),
+          }))}
+          outils={
+            <>
+              {canManageCollaborateurs && (
+                <ChoixTable
+                  ton="sombre"
+                  aria-label="Filtrer par collaborateur"
+                  icone={<Users aria-hidden="true" />}
+                  className="kt-filtre"
+                  value={personneFiltre}
+                  onChange={setPersonneFiltre}
+                  options={[
+                    { value: TOUS, label: "Toute l'équipe" },
+                    { value: "personne", label: "Sans personne" },
+                    ...collaborateurs.map((c) => ({
+                      value: c.id,
+                      label: `${c.prenom} ${c.nom}`,
+                    })),
+                  ]}
+                />
+              )}
+              {!societeActive && !ownSocieteId && (
+                <ChoixTable
+                  ton="sombre"
+                  aria-label="Filtrer par société"
+                  icone={<Building2 aria-hidden="true" />}
+                  className="kt-filtre"
+                  value={societeFiltre}
+                  onChange={setSocieteFiltre}
+                  options={[
+                    { value: TOUS, label: "Toutes les sociétés" },
+                    ...societes.map((x) => ({
+                      value: x.id,
+                      label: x.raisonSociale,
+                    })),
+                  ]}
+                />
+              )}
+              {voitOrigines && (
+                <ChoixTable
+                  ton="sombre"
+                  aria-label="Filtrer par origine"
+                  className="kt-filtre"
+                  value={origineFiltre}
+                  onChange={setOrigineFiltre}
+                  options={[
+                    { value: TOUS, label: "Cabinet et sociétés" },
+                    { value: "cabinet", label: "Tâches du cabinet" },
+                    { value: "societe", label: "Tâches des sociétés" },
+                  ]}
+                />
+              )}
+              <label
+                className="tt-recherche kt-recherche"
+                data-tour="page-search-desktop"
+              >
+                <Search aria-hidden="true" />
+                <span className="sr-only">Chercher une tâche</span>
+                <input
+                  type="search"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder="Chercher"
+                  autoComplete="off"
+                />
+              </label>
+              {filtresActifs > 0 && (
+                <button
+                  type="button"
+                  className="tt-lien kt-vider"
+                  onClick={vider}
+                >
+                  Tout afficher
+                </button>
+              )}
+            </>
+          }
+          actions={<ExportDouble desactive={filtrees.length === 0} onExporter={exporter} />}
+        />
 
         {isManager && (
           <AjoutRapide
@@ -396,113 +464,6 @@ export function TachesPage() {
             onCreer={addTache}
           />
         )}
-
-        <div className="kt-barre">
-          <div
-            className="kt-piles"
-            role="tablist"
-            aria-label="Statut des tâches"
-            data-tour="tasks-board"
-          >
-            {PILES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="tab"
-                id={`kt-pile-${s}`}
-                aria-controls="kt-cartes"
-                aria-selected={pile === s}
-                className={cn("kt-pile", `is-${s}`)}
-                onClick={() => setPile(s)}
-              >
-                <span className="kt-pile__dos" aria-hidden="true" />
-                <span className="kt-pile__dos is-2" aria-hidden="true" />
-                <span className="kt-pile__face">
-                  <b>{LIBELLE_PILE[s]}</b>
-                  <i>{piles[s].length}</i>
-                </span>
-              </button>
-            ))}
-          </div>
-          <div
-            className="kt-outils"
-            role="search"
-            data-tour="page-search-mobile"
-          >
-            {canManageCollaborateurs && (
-              <ChoixTable
-                ton="sombre"
-                aria-label="Filtrer par collaborateur"
-                icone={<Users aria-hidden="true" />}
-                className="kt-filtre"
-                value={personneFiltre}
-                onChange={setPersonneFiltre}
-                options={[
-                  { value: TOUS, label: "Toute l'équipe" },
-                  { value: "personne", label: "Sans personne" },
-                  ...collaborateurs.map((c) => ({
-                    value: c.id,
-                    label: `${c.prenom} ${c.nom}`,
-                  })),
-                ]}
-              />
-            )}
-            {!societeActive && !ownSocieteId && (
-              <ChoixTable
-                ton="sombre"
-                aria-label="Filtrer par société"
-                icone={<Building2 aria-hidden="true" />}
-                className="kt-filtre"
-                value={societeFiltre}
-                onChange={setSocieteFiltre}
-                options={[
-                  { value: TOUS, label: "Toutes les sociétés" },
-                  ...societes.map((x) => ({
-                    value: x.id,
-                    label: x.raisonSociale,
-                  })),
-                ]}
-              />
-            )}
-            {voitOrigines && (
-              <ChoixTable
-                ton="sombre"
-                aria-label="Filtrer par origine"
-                className="kt-filtre"
-                value={origineFiltre}
-                onChange={setOrigineFiltre}
-                options={[
-                  { value: TOUS, label: "Cabinet et sociétés" },
-                  { value: "cabinet", label: "Tâches du cabinet" },
-                  { value: "societe", label: "Tâches des sociétés" },
-                ]}
-              />
-            )}
-            <label
-              className="tt-recherche kt-recherche"
-              data-tour="page-search-desktop"
-            >
-              <Search aria-hidden="true" />
-              <span className="sr-only">Chercher une tâche</span>
-              <input
-                type="search"
-                value={recherche}
-                onChange={(e) => setRecherche(e.target.value)}
-                placeholder="Chercher"
-                autoComplete="off"
-              />
-            </label>
-            {filtresActifs > 0 && (
-              <button
-                type="button"
-                className="tt-lien kt-vider"
-                onClick={vider}
-              >
-                Tout afficher
-              </button>
-            )}
-          </div>
-        </div>
 
         <div id="kt-cartes" role="tabpanel" aria-labelledby={`kt-pile-${pile}`}>
           <ul className="kt-cartes">

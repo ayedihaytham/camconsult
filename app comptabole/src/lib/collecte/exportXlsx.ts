@@ -1,3 +1,4 @@
+import { formatMontant } from "@/lib/utils";
 import type { CollecteFull } from "@/types";
 import { printTable } from "@/lib/print";
 import { TAB_BY_KEY, cellNumber, titreDocument, type TabColumn, type TabDef, type TabGroupe, type TabRow } from "./tabs";
@@ -13,8 +14,7 @@ const frDate = (v: unknown): string => {
 
 /** « 1 200,50 » — espaces normales (les polices PDF standard n'ont pas l'espace fine insécable). */
 const fmtMontant = (n: number) =>
-  n
-    .toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+  formatMontant(n)
     .replace(/[  ]/g, " ");
 
 const isPct = (c: Pick<TabColumn, "label">) => c.label.includes("%");

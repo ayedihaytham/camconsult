@@ -1,6 +1,5 @@
 /* Messagerie : les correspondants (docs/messagerie-correspondants.md). Jetons de la table (tapis.css) et des cartes (cartes.css). */
-.sc-tete { flex-wrap: wrap; align-items: flex-end; justify-content: space-between; }
-.sc-recherche input { width: 280px; font-size: 16px; }
+.sc-recherche input { width: 340px; font-size: 16px; }
 .sc-vide, .sc-doux { margin: 14px 0 0; color: var(--tt-doux); }
 .sc-doux { margin: 0; color: var(--tt-gris); }
 
@@ -80,20 +79,18 @@
 @media (max-width: 767px) {
   .sc-recherche, .sc-recherche input { width: 100%; }
   .ct-grande.sc-grande { height: calc(100dvh - 24px); }
-  .sc-grande__tete { padding-left: 22px; }
+  /* Téléphone : visage, nom, menu et « reposer » sur une ligne ; le lien vers le dossier passe dessous. */
+  .sc-grande__tete { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px 10px; padding-left: 22px; }
   .sc-grande__tete h2 { font-size: 26px; }
-  .sc-etiquette { order: 5; }
+  .sc-grande__tete > .sc-etiquette { grid-column: 2 / -1; grid-row: 2; justify-self: start; }
   .sc-fil { padding: 6px 12px 10px 22px; }
   .sc-ecrire { padding: 10px 12px 12px 22px; }
   .sc-ecrire__envoyer { padding: 0 12px; }
   .sc-ecrire__envoyer span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .sc-groupe ul { grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) {
-}
 
 /* Les cartes des clients (et du cabinet) ; une carte se déplie sur place, sous sa rangée. */
-.sc-tete__nonlus { color: var(--tt-texte); }
 .sc-clients { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); grid-auto-flow: row dense; gap: 18px; margin: 0; padding: 0; list-style: none; }
 .sc-client {
   position: relative; display: flex; width: 100%; height: 100%; min-height: 190px; flex-direction: column; gap: 4px; padding: 18px 18px 14px 24px;
@@ -155,7 +152,13 @@
   .sc-personne { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; }
   .sc-personne__dernier { grid-column: 2 / -1; grid-row: 2; }
   .sc-personne__ecrire { grid-column: 3; grid-row: 1; padding: 6px 10px; }
-  .sc-personne > .sc-compte { display: none; }
+  .sc-personne > .sc-compte, .sc-personne__sans { display: none; }
+  /* Le nom de la carte dépliée garde toute la largeur ; la croix reste en haut à droite, le lien passe dessous. */
+  .sc-depli__tete { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .sc-depli__tete > div { grid-column: 1; grid-row: 1; }
+  .sc-depli__tete h3 { font-size: 22px; }
+  .sc-depli__tete > .ct-fermer { grid-column: 2; grid-row: 1; align-self: start; }
+  .sc-depli__tete > :not(div):not(.ct-fermer) { grid-column: 1 / -1; justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sc-client, .sc-depli { animation: none; transition: none; }
@@ -188,3 +191,4 @@
 @media (prefers-reduced-motion: reduce) {
   .sc-onglet { transition: none; }
 }
+.sc-personne__sans { width: 24px; }

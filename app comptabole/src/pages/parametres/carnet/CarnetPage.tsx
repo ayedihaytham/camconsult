@@ -6,6 +6,7 @@ import { statut2fa, type Statut2fa } from "@/lib/doubleAuth";
 import { cn, formatNumber } from "@/lib/utils";
 import { useAuth } from "@/store/auth";
 import { useData } from "@/store/data";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { Administrateurs, Donnees, Sensible } from "./cabinet";
 import { Connexion, DoubleAuth, Profil } from "./compte";
@@ -87,12 +88,7 @@ export function CarnetPage() {
     <div className="tt ef pm">
       <div className="tt__large">
         <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
-        <header className="efu-tete" data-tour="page-identity">
-          <div>
-            <h1>Paramètres</h1>
-            <p>Votre compte et le cabinet, un sujet par page.</p>
-          </div>
-        </header>
+        <EnteteModule dataTour="page-identity" titre="Paramètres" phrase="Votre compte et le cabinet, un sujet par page." />
 
         <div className="pm-carnet">
           <nav className="pm-index" aria-label="Sujets des paramètres" data-tour="parametres-account">

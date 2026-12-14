@@ -1,3 +1,4 @@
+import { formatMontant } from "@/lib/utils";
 import { arrondi3 as r3 } from "../../shared/arrondi.js";
 import { TVA_COMMISSION, type RapprochementMois } from "@/lib/banqueMois";
 import type { MouvementBancaire } from "@/types";
@@ -13,7 +14,7 @@ export interface Piste {
 }
 
 const TOLERANCE = 0.0006;
-const fr = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const fr = (n: number) => formatMontant(n);
 const net = (l: Pick<MouvementBancaire, "credit" | "debit">[]) => r3(l.reduce((s, m) => s + m.credit - m.debit, 0));
 const montant = (m: Pick<MouvementBancaire, "credit" | "debit">) => (m.credit > 0 ? m.credit : m.debit);
 const egal = (a: number, b: number) => Math.abs(a - b) < TOLERANCE;

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FactureCabinet, FactureEinvoice, SignatureEtat, TtnEtat } from "@/types";
-import { libelleProgression } from "./EinvoiceProgression";
-import { chronologieEinvoice } from "./FactureDetailSheet";
+import { chronologieEinvoice } from "@/lib/facturationCarnet";
 import { etapesMiseEnRoute, joursRestants } from "./miseEnRoute";
 
 // Données SYNTHÉTIQUES uniquement.
@@ -81,16 +80,7 @@ describe("liste de mise en route de la facture électronique", () => {
 });
 
 describe("progression de la facture électronique", () => {
-  it("libellés et ton : l'action attendue est signalée, validée en vert, rejetée en rouge", () => {
-    expect(libelleProgression("aucune")).toEqual({ texte: "Non préparée", ton: "neutre" });
-    expect(libelleProgression("prete")).toEqual({ texte: "Préparée — à signer", ton: "action" });
-    expect(libelleProgression("signee")).toEqual({ texte: "Signée — à déposer", ton: "action" });
-    expect(libelleProgression("deposee").ton).toBe("neutre");
-    expect(libelleProgression("validee")).toEqual({ texte: "Validée par TTN", ton: "ok" });
-    expect(libelleProgression("rejetee")).toEqual({ texte: "Rejetée par TTN", ton: "ko" });
-  });
-
-  it("chronologie du panneau de détail : étapes faites avec leur date, prochaine étape, rejet", () => {
+  it("chronologie de la facture ouverte : étapes faites avec leur date, prochaine étape, rejet", () => {
     const ei = (extra: Partial<FactureEinvoice>): FactureEinvoice => ({ statut: "prete", genereLe: "2026-10-17T10:12:00Z", sha256: "", ...extra });
     const sans = chronologieEinvoice(null);
     expect(sans.map((e) => e.etat)).toEqual(["suivante", "avenir", "avenir", "avenir"]);

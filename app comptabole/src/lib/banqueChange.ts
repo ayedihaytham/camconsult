@@ -1,3 +1,4 @@
+import { formatMontant } from "@/lib/utils";
 import { arrondi3 as r3 } from "../../shared/arrondi.js";
 import type { CompteBancaire, MouvementBancaire } from "@/types";
 
@@ -64,6 +65,6 @@ export function resumeChange(m: MouvementBancaire, devises: Map<string, string>)
   if (!m.changeLie) return null;
   const moi = { devise: devises.get(m.compteId) ?? "", montant: montant(m), sort: m.debit > 0 };
   const lui = { devise: m.changeLie.devise, montant: m.changeLie.montant };
-  const fr = (n: number, d: string) => `${r3(n).toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} ${d}`;
+  const fr = (n: number, d: string) => `${formatMontant(r3(n))} ${d}`;
   return moi.sort ? { sortie: fr(moi.montant, moi.devise), entree: fr(lui.montant, lui.devise), cours: m.changeLie.coursReel } : { sortie: fr(lui.montant, lui.devise), entree: fr(moi.montant, moi.devise), cours: m.changeLie.coursReel };
 }

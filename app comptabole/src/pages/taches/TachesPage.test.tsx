@@ -49,7 +49,7 @@ async function choisir(champ: HTMLElement, option: string) {
   fireEvent.keyDown(champ, { key: "Enter" });
   fireEvent.click(await screen.findByRole("option", { name: option }));
 }
-const pile = (nom: string) => screen.getByRole("tab", { name: new RegExp(`^${nom}`) });
+const pile = (nom: string) => screen.getByRole("tab", { name: new RegExp(nom, "i") });
 const cartes = () => within(screen.getByRole("tabpanel")).queryAllByRole("article");
 const titres = () => cartes().map((c) => c.querySelector(".kt-carte__titre")?.textContent);
 
@@ -67,7 +67,7 @@ afterEach(() => {
 describe("Mes tâches, sur la table de l'accueil", () => {
   it("range les tâches en trois piles et ouvre d'abord celle en cours", () => {
     monter();
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["À faire2", "En cours1", "Terminées1"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["2à faire", "1en cours", "1terminées"]);
     expect(pile("En cours").getAttribute("aria-selected")).toBe("true");
     expect(titres()).toEqual(["Rapprochement bancaire"]);
     expect(screen.getByText("Prévue du 5 au 17 déc.")).toBeTruthy();
@@ -168,14 +168,14 @@ describe("Mes tâches, sur la table de l'accueil", () => {
   it("filtre par collaborateur avec la liste de la table", async () => {
     monter();
     await choisir(screen.getByRole("combobox", { name: "Filtrer par collaborateur" }), "Amira Ben Salah");
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["À faire1", "En cours0", "Terminées1"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["1à faire", "0en cours", "1terminées"]);
     expect(screen.getByRole("combobox", { name: "Filtrer par collaborateur" }).textContent).toContain("Amira Ben Salah");
   });
 
   it("cherche sans accents et propose de tout afficher", () => {
     monter();
     fireEvent.change(screen.getByLabelText("Chercher une tâche"), { target: { value: "declaration" } });
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["À faire0", "En cours0", "Terminées1"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["0à faire", "0en cours", "1terminées"]);
     fireEvent.change(screen.getByLabelText("Chercher une tâche"), { target: { value: "introuvable" } });
     expect(screen.getByText("Aucune tâche ne correspond.")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Tout afficher" })[0]);

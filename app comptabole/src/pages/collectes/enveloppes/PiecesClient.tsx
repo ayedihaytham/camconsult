@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { toast } from "sonner";
 import { ArrowRight, Upload } from "lucide-react";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { GrandeCarte, RangTable, ReposerCarte } from "@/components/layout/tapis/Cartes";
 import { dateCourte, pluriel, point } from "@/lib/collecte/enveloppes";
 import { sectionStatut, tableauxVisiblesClient } from "@/lib/collecte/sections";
@@ -51,30 +52,29 @@ export function PiecesClient() {
   if (!chargement && triees.length === 0)
     return (
       <Table>
-        <header className="tt-tete">
-          <div className="tt-tete__texte">
-            <h1>Vos pièces pour le cabinet</h1>
-            <p>Le cabinet ne vous a encore rien demandé. Ses demandes arriveront ici.</p>
-          </div>
-        </header>
+        <EnteteModule titre="Vos pièces pour le cabinet" phrase="Le cabinet ne vous a encore rien demandé. Ses demandes arriveront ici." />
       </Table>
     );
 
   return (
     <Table>
-      <header className="tt-tete ev-tete" data-tour="page-identity">
-        <div className="tt-tete__texte">
-          <h1>Vos pièces pour le cabinet</h1>
-          <p>{c ? phrase(c) : "Ouverture de votre collecte…"}</p>
-        </div>
-        {ouvertes.length > 1 && (
-          <span className="ev-periodes" role="radiogroup" aria-label="Collecte affichée">
-            {ouvertes.map((x) => (
-              <button key={x.id} type="button" role="radio" aria-checked={x.id === id} onClick={() => setChoisie(x.id)}>{x.periode}</button>
-            ))}
-          </span>
-        )}
-      </header>
+      <EnteteModule
+        dataTour="page-identity"
+        titre="Vos pièces pour le cabinet"
+        phrase={c ? phrase(c) : "Ouverture de votre collecte…"}
+        fixe
+        outils={
+          ouvertes.length > 1 && (
+            <span className="ev-periodes" role="radiogroup" aria-label="Collecte affichée">
+              {ouvertes.map((x) => (
+                <button key={x.id} type="button" role="radio" aria-checked={x.id === id} onClick={() => setChoisie(x.id)}>
+                  {x.periode}
+                </button>
+              ))}
+            </span>
+          )
+        }
+      />
       {c && <Contenu c={c} onOuvrir={setTableau} />}
       {autres.length > 0 && (
         <RangTable id="ev-mois" titre="Les autres mois" aide={pluriel(autres.length, "collecte")}>

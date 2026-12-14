@@ -3,6 +3,7 @@ import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { Check, Printer } from "lucide-react";
 import { NOM_FEUILLE, type CleFeuille } from "./exports";
 import { Feuille } from "./feuilles";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats, Vide } from "./pieces";
 import { useCloture } from "./useCloture";
 
@@ -32,21 +33,18 @@ export default function LiassePage() {
         <div className="ef5-sans-impr">
           <CoinEtats retour={{ libelle: nom, to: retour }} />
         </div>
-        <header className="efu-tete ef5-sans-impr">
-          <div>
-            <span className="efu-code">
-              {c.societe?.code ? `${c.societe.code}, ` : ""}liasse {c.exercice}
-            </span>
-            <h1>La liasse à imprimer</h1>
-            <p>Page de garde, sommaire, puis une page par état. Choisissez ce qu'elle contient.</p>
-          </div>
-          <span className="efu-tete__actions">
-            <button type="button" className="efq-b is-clair" disabled={!c.postes || !retenues.length} onClick={() => window.print()}>
+        <EnteteModule
+          className="ef5-sans-impr"
+          surtitre={`${c.societe?.code ? `${c.societe.code}, ` : ""}liasse ${c.exercice}`}
+          titre="La liasse à imprimer"
+          phrase="Page de garde, sommaire, puis une page par état. Choisissez ce qu'elle contient."
+          actions={
+            <button type="button" className="em-b is-plein" disabled={!c.postes || !retenues.length} onClick={() => window.print()}>
               <Printer aria-hidden="true" />
               Imprimer
             </button>
-          </span>
-        </header>
+          }
+        />
 
         {c.chargementListe || c.chargementBalance || c.chargementPostes ? (
           <div className="ef-chargement ef5-sans-impr" aria-busy="true" aria-label="Préparation de la liasse" />

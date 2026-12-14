@@ -87,7 +87,7 @@ export function Sommaire() {
           }}
         >
           <header className="sommaire__entete">
-            <img src="/brand/logo-cabinet-white.png" alt="Cabinet Ayadi Mohamed" width={1500} height={382} className="sommaire__logo" />
+            <img src="/brand/logo-cabinet-white-640.webp" alt="Cabinet Ayadi Mohamed" width={640} height={163} className="sommaire__logo" loading="lazy" />
             <DialogPrimitive.Title className="sommaire__titre">Sommaire</DialogPrimitive.Title>
             <div className="sommaire__outils">
               <button

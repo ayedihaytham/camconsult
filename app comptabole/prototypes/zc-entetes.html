@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>En-têtes des modules : trois propositions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  /* Jetons de la table (palette « nuit » de l'écran actuel) ; mêmes familles que l'application. */
+  :root {
+    --tapis: hsl(213 20% 13%); --profond: hsl(214 24% 8%); --dos: hsl(213 16% 20%); --trait: hsl(213 14% 24%);
+    --texte: hsl(216 20% 90%); --doux: hsl(216 10% 64%); --vif: hsl(229 90% 72%); --vif-texte: hsl(214 24% 8%);
+    --carte: #fff; --encre: hsl(213 20% 15%); --gris: hsl(220 9% 46%); --filet: hsl(220 13% 87%); --pale: hsl(220 14% 95%);
+    --kraft: #d8b878; --kraft-2: #b8964f; --tampon: #c0392b; --papier: #f4f1ea; --acier: #56626f;
+    --titre: "Big Shoulders Display", "Arial Narrow", sans-serif; --corps: "Familjen Grotesk", "Segoe UI", sans-serif;
+    --ombre: 0 20px 32px -24px hsl(214 24% 8% / .95); --courbe: cubic-bezier(.2,.8,.2,1);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--profond); color: var(--texte); font: 15px/1.45 var(--corps); }
+  button, input { font: inherit; }
+  :focus-visible { outline: 2px solid var(--vif); outline-offset: 2px; }
+  svg { width: 16px; height: 16px; flex: none; }
+
+  /* ── Guide et réglages de la démonstration ── */
+  .guide { max-width: 1320px; margin: 0 auto; padding: 30px 24px 6px; }
+  .guide h1 { margin: 0; font: 800 44px/1 var(--titre); }
+  .guide p { max-width: 78ch; margin: 8px 0 0; color: var(--doux); }
+  .reglages { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; max-width: 1320px; margin: 0 auto; padding: 12px 24px; background: var(--profond); border-bottom: 1px solid var(--trait); }
+  .reglages > span { color: var(--doux); font-size: 13px; }
+  .bascule { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--dos); }
+  .bascule button { height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--doux); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+  .bascule button[aria-pressed="true"] { background: var(--carte); color: var(--encre); }
+  .proposition { max-width: 1320px; margin: 30px auto 50px; padding: 0 24px; }
+  .proposition > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 4px; }
+  .proposition > header b { font: 800 28px var(--titre); color: var(--vif); }
+  .proposition > header span { color: var(--doux); max-width: 90ch; }
+  .proposition > ul { margin: 6px 0 14px; padding-left: 18px; color: var(--doux); font-size: 13.5px; }
+  .cadre { margin: 0 auto; border-radius: 18px; overflow: hidden; transition: max-width .3s var(--courbe); }
+  body.tel .cadre { max-width: 390px; }
+
+  /* ── La table et ce qui est commun aux trois en-têtes ── */
+  .table { container-type: inline-size; padding: 18px clamp(14px, 3.5cqi, 44px) 30px; background: radial-gradient(130% 90% at 50% 0%, var(--dos) 0%, var(--tapis) 55%, var(--profond) 100%); }
+  .coin { display: flex; align-items: center; justify-content: space-between; }
+  .retour { display: inline-flex; align-items: center; gap: 6px; color: var(--doux); font-weight: 600; }
+  .plaque { display: flex; gap: 8px; padding: 6px 9px; border-radius: 6px; background: hsl(214 24% 10%); box-shadow: 0 3px 0 var(--acier); }
+  .plaque i { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--acier); border-radius: 3px; color: var(--texte); font-style: normal; font-size: 12px; font-weight: 700; }
+  .plaque i.ma { border: 2px solid var(--kraft); color: var(--kraft); font: 800 14px var(--titre); }
+  .contenu { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-top: 22px; }
+  .contenu div { height: 96px; border-radius: 12px; background: var(--carte); opacity: .94; box-shadow: var(--ombre); }
+  .contenu div::before { content: ""; display: block; width: 46%; height: 12px; margin: 18px 18px 10px; border-radius: 3px; background: var(--filet); }
+  .contenu div::after { content: ""; display: block; width: 70%; height: 8px; margin: 0 18px; border-radius: 3px; background: var(--pale); }
+  .ligne { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 8px; border-bottom: 1px solid var(--trait); color: var(--doux); min-width: 0; }
+  .ligne span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .b { display: inline-flex; height: 36px; align-items: center; gap: 7px; padding: 0 14px; border: 1px solid var(--trait); border-radius: 9px; background: var(--dos); color: var(--texte); font-weight: 600; font-size: 13.5px; white-space: nowrap; cursor: pointer; }
+  .b:hover { border-color: var(--doux); }
+  .b.plein { border-color: var(--vif); background: var(--vif); color: var(--vif-texte); }
+  .b.icone { width: 36px; padding: 0; justify-content: center; }
+  .choix { display: inline-flex; height: 36px; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--trait); border-radius: 9px; background: var(--dos); color: var(--texte); font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .segments { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: hsl(214 24% 9%); }
+  .segments button { height: 30px; padding: 0 11px; border: 0; border-radius: 7px; background: none; color: var(--doux); font-weight: 600; font-size: 13px; cursor: pointer; }
+  .segments button[aria-pressed="true"] { background: var(--carte); color: var(--encre); }
+
+  /* ─── 1. La ligne de compte ───────────────────────────────────────────
+     Les chiffres de la phrase deviennent une ligne de registre : chaque total est un filtre. Les outils et les actions forment
+     une seule rangée sous un filet, les exports regroupés, l'action principale à droite. */
+  .p1 .tete { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 18px 32px; margin-top: 18px; }
+  .p1 h2 { margin: 0; font: 800 clamp(40px, 5cqi, 60px)/.92 var(--titre); }
+  .p1 .phrase { margin: 8px 0 0; color: var(--doux); }
+  .p1 .compte { display: flex; margin: 0; padding: 0; list-style: none; }
+  .p1 .compte li + li { border-left: 1px solid var(--trait); }
+  .p1 .compte button { display: grid; justify-items: end; gap: 2px; padding: 4px 18px 6px; border: 0; border-radius: 8px; background: none; color: var(--texte); cursor: pointer; text-align: right; }
+  .p1 .compte li:last-child button { padding-right: 4px; }
+  .p1 .compte b { font: 800 40px/1 var(--titre); font-variant-numeric: tabular-nums; }
+  .p1 .compte small { color: var(--doux); font-size: 13px; white-space: nowrap; }
+  .p1 .compte button:hover b { color: var(--vif); }
+  .p1 .compte button[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--vif); }
+  .p1 .compte .alerte b { color: #f08a7e; }
+  .p1 .outils { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--trait); }
+  .p1 .outils .ligne { width: 260px; }
+  .p1 .actions { display: flex; gap: 8px; margin-left: auto; }
+  .groupe { display: inline-flex; }
+  .groupe .b:first-child { border-radius: 9px 0 0 9px; }
+  .groupe .b + .b { margin-left: -1px; border-radius: 0 9px 9px 0; }
+  @container (max-width: 640px) {
+    .p1 .tete { grid-template-columns: minmax(0, 1fr); }
+    .p1 .compte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .p1 .compte button { justify-items: start; width: 100%; padding: 4px 10px 6px; text-align: left; }
+    .p1 .compte li:first-child button { padding-left: 0; }
+    .p1 .compte b { font-size: 32px; }
+    .p1 .compte small { white-space: normal; }
+    .p1 .outils .ligne { width: 100%; }
+    .p1 .actions { width: 100%; margin-left: 0; }
+    .p1 .actions .plein { flex: 1; justify-content: center; }
+  }
+
+  /* ─── 2. La réglette ──────────────────────────────────────────────────
+     Le titre et ses actions sur la même ligne de base ; recherche, filtres et totaux tiennent dans une réglette sombre qui reste
+     en haut quand on fait défiler (le titre se replie alors dans la réglette). */
+  .p2 .tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-top: 16px; }
+  .p2 h2 { margin: 0; font: 800 clamp(38px, 4.4cqi, 54px)/.95 var(--titre); }
+  .p2 .phrase { flex: 1 1 260px; margin: 0; color: var(--doux); }
+  .p2 .actions { display: flex; gap: 8px; margin-left: auto; align-self: center; }
+  .p2 .reglette { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding: 8px 8px 8px 12px; border: 1px solid var(--trait); border-radius: 14px; background: hsl(214 24% 10% / .85); box-shadow: var(--ombre); transition: padding .25s var(--courbe); }
+  .p2 .reglette .ligne { flex: 1 1 220px; border: 0; padding: 0 4px; }
+  .p2 .reglette .titre-replie { display: none; font: 800 24px/1 var(--titre); padding-right: 12px; border-right: 1px solid var(--trait); }
+  .p2 .totaux { display: flex; gap: 14px; margin-left: auto; padding: 0 6px; color: var(--doux); font-size: 13px; white-space: nowrap; }
+  .p2 .totaux b { color: var(--texte); font: 800 18px var(--titre); font-variant-numeric: tabular-nums; margin-right: 3px; }
+  .p2 .totaux .alerte b { color: #f08a7e; }
+  .p2.replie .tete { display: none; }
+  .p2 .actions-replie { display: none; }
+  .p2.replie .actions-replie { display: flex; margin-left: auto; }
+  /* Repliée, la réglette garde une seule ligne : les totaux cèdent leur place aux actions. */
+  .p2.replie .totaux { display: none; }
+  .p2.replie .groupe .b:first-child { font-size: 0; gap: 0; width: 36px; padding: 0; justify-content: center; }
+  .p2.replie .reglette { margin-top: 14px; }
+  .p2.replie .reglette .titre-replie { display: block; }
+  .p2 .defile { margin-left: 10px; }
+  @container (max-width: 640px) {
+    .p2 .actions { width: 100%; margin-left: 0; }
+    .p2 .actions .plein { flex: 1; justify-content: center; }
+    .p2 .reglette .ligne { flex-basis: 100%; }
+    .p2 .totaux { width: 100%; margin-left: 0; justify-content: space-between; padding: 6px 4px 2px; border-top: 1px solid var(--trait); }
+  }
+
+  /* ─── 3. La chemise ───────────────────────────────────────────────────
+     Le module est une chemise kraft posée sur la table : l'onglet porte le titre, les totaux y sont tamponnés ; les outils
+     courent le long du bord de la chemise, le contenu est rangé dedans. */
+  .p3 .chemise { position: relative; margin-top: 22px; }
+  .p3 .onglet { position: relative; display: inline-flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 26px; max-width: 100%; padding: 16px 26px 12px 22px; border-radius: 14px 18px 0 0; background: var(--kraft); color: var(--encre); box-shadow: inset 0 -1px 0 var(--kraft-2); }
+  .p3 .onglet::after { content: ""; position: absolute; right: -30px; bottom: 0; width: 30px; height: 70%; background: var(--kraft); clip-path: polygon(0 0, 0 100%, 100% 100%); }
+  .p3 h2 { margin: 0; font: 800 clamp(36px, 4.4cqi, 52px)/.95 var(--titre); }
+  .p3 .phrase { flex-basis: 100%; margin: 0; color: hsl(36 40% 22%); font-size: 14.5px; order: 3; }
+  .p3 .tampons { display: flex; gap: 8px; padding-bottom: 4px; }
+  .p3 .tampon { display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 9px; border: 2px solid hsl(36 40% 26%); border-radius: 4px; color: hsl(36 40% 22%); font-size: 12.5px; font-weight: 700; transform: rotate(-2deg); background: none; cursor: pointer; }
+  .p3 .tampon:nth-child(2) { transform: rotate(1.5deg); }
+  .p3 .tampon b { font: 800 20px/1 var(--titre); font-variant-numeric: tabular-nums; }
+  .p3 .tampon.alerte { border-color: var(--tampon); color: var(--tampon); }
+  .p3 .tampon[aria-pressed="true"] { background: hsl(36 40% 22%); color: var(--kraft); }
+  .p3 .bord { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 0 14px 0 0; background: var(--kraft); box-shadow: 0 1px 0 var(--kraft-2); }
+  .p3 .bord .ligne { width: 260px; border-color: hsl(36 40% 30% / .45); color: hsl(36 40% 22%); }
+  .p3 .bord .b, .p3 .bord .choix { border-color: hsl(36 40% 30% / .35); background: hsl(40 50% 90%); color: var(--encre); }
+  .p3 .bord .b.plein { border-color: var(--encre); background: var(--encre); color: var(--papier); }
+  .p3 .bord .segments { background: hsl(36 40% 30% / .2); }
+  .p3 .bord .segments button { color: hsl(36 40% 20%); }
+  .p3 .bord .segments button[aria-pressed="true"] { background: var(--encre); color: var(--papier); }
+  .p3 .bord .actions { display: flex; gap: 8px; margin-left: auto; }
+  .p3 .dedans { padding: 4px 16px 18px; border-radius: 0 0 14px 14px; background: hsl(40 30% 84%); }
+  .p3 .dedans .contenu { margin-top: 14px; }
+  @container (max-width: 640px) {
+    .p3 .onglet { display: flex; border-radius: 14px 14px 0 0; padding: 14px 16px 10px; }
+    .p3 .onglet::after { display: none; }
+    .p3 .bord { border-radius: 0; padding: 10px 12px; }
+    .p3 .bord .ligne { width: 100%; }
+    .p3 .bord .actions { width: 100%; margin-left: 0; }
+    .p3 .bord .actions .plein { flex: 1; justify-content: center; }
+    .p3 .dedans { padding: 2px 10px 12px; }
+  }
+  /* Téléphone, commun aux trois : l'action principale d'abord, sur toute la largeur ; les listes se partagent la ligne. */
+  @container (max-width: 640px) {
+    .actions { flex-wrap: wrap; }
+    .actions .plein { order: -1; flex-basis: 100%; }
+    .actions .groupe { flex: 1; }
+    .actions .groupe .b:first-child { flex: 1; justify-content: center; }
+    .choix { flex: 1 1 150px; justify-content: space-between; }
+    .p3 .tampons { flex-wrap: wrap; }
+  }
+  .p3 .tampon { white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="guide">
+  <h1>En-têtes des modules : trois propositions</h1>
+  <p>Aujourd'hui, le titre est seul à gauche, les chiffres sont noyés dans une phrase et les boutons flottent en bas à droite. Chaque
+  proposition range les mêmes éléments (titre, totaux, recherche, filtres, actions) d'une seule façon, valable pour tous les modules.
+  Choisissez un module et la largeur : les trois propositions se mettent à jour.</p>
+</div>
+<div class="reglages" role="group" aria-label="Réglages de la démonstration">
+  <span>Module</span>
+  <div class="bascule" id="modules"></div>
+  <span>Largeur</span>
+  <div class="bascule" id="largeurs">
+    <button type="button" data-l="ordi" aria-pressed="true">Ordinateur</button>
+    <button type="button" data-l="tel" aria-pressed="false">Téléphone</button>
+  </div>
+</div>
+
+<section class="proposition">
+  <header><b>1 · La ligne de compte</b><span>Les chiffres sortent de la phrase et deviennent une ligne de registre : un clic sur un total filtre la page.</span></header>
+  <ul>
+    <li>Une seule rangée d'outils sous un filet : recherche et filtres à gauche, actions à droite.</li>
+    <li>Les exports sont regroupés en un seul bouton double (Excel | CSV), l'action principale est pleine.</li>
+  </ul>
+  <div class="cadre"><div class="table p1" id="p1"></div></div>
+</section>
+
+<section class="proposition">
+  <header><b>2 · La réglette</b><span>Le titre et ses actions sur une même ligne ; tout le reste tient dans une réglette qui reste en haut pendant le défilement.</span></header>
+  <ul>
+    <li>Les totaux restent lisibles à l'extrémité de la réglette, sans prendre de place au titre.</li>
+    <li>Après défilement, le titre se replie dans la réglette : les outils restent sous la main sur les longues listes.</li>
+  </ul>
+  <div class="cadre"><div class="table p2" id="p2"></div></div>
+</section>
+
+<section class="proposition">
+  <header><b>3 · La chemise</b><span>Chaque module est une chemise kraft posée sur la table : l'onglet porte le titre et les totaux tamponnés, le contenu est rangé dedans.</span></header>
+  <ul>
+    <li>Le plus marqué des trois : l'en-tête et le contenu forment un seul objet, comme un dossier papier du cabinet.</li>
+    <li>Les tampons sont aussi des filtres ; une alerte est tamponnée en rouge, avec son libellé.</li>
+  </ul>
+  <div class="cadre"><div class="table p3" id="p3"></div></div>
+</section>
+
+<script>
+const I = {
+  cherche: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
+  export: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>',
+  bas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>',
+  fleche: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5m6-6-6 6 6 6"/></svg>',
+  points: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+};
+// Les cinq modules : les vrais libellés de l'application.
+const MODULES = {
+  taches: { nom: "Mes tâches", titre: "Les tâches de l'équipe", phrase: "Une tâche avance d'un clic.", cherche: "Chercher une tâche",
+    totaux: [[20, "à faire"], [14, "en cours"], [12, "terminées"]], choix: ["Toute l'équipe", "Toutes les sociétés"],
+    exports: ["Excel", "CSV"], principale: "Nouvelle tâche" },
+  societes: { nom: "Sociétés", titre: "Les clients du cabinet", phrase: "Un clic sur la carte, un clic sur ce qui manque.", cherche: "Trouver un client",
+    totaux: [[27, "actives"], [18, "à compléter", true], [3, "inactives"]], principale: "Nouvelle société" },
+  stock: { nom: "Stock", titre: "Stock", phrase: "Choisissez la société dont vous suivez les lots.", cherche: "Société, code ou RNE",
+    totaux: [[10, "lots"], [4, "sociétés"], [10, "cours à saisir", true]], segments: ["Avec des lots", "Toutes"],
+    secondaires: ["Cours de change"], principale: "Nouveau lot" },
+  etats: { nom: "États financiers", titre: "États financiers", phrase: "Choisissez la société dont vous préparez les états.", cherche: "Société, code ou RNE",
+    totaux: [[25, "actives"], [3, "en attente", true], [2, "inactives"]], segments: ["Toutes", "Actives", "En attente", "Inactives"],
+    choix: ["Toutes les structures"], secondaires: ["Grille AFFECTAT"] },
+  structuration: { nom: "Structuration", titre: "Les archives", phrase: "Tirez un tiroir pour voir ses mois et y déposer.", cherche: "Chercher un dossier, un fichier",
+    totaux: [[0, "document en 2027"], [8, "tiroirs"], [6, "au dossier permanent"]], choix: ["Amilcar Conseil (démo)"],
+    segments: ["2027", "2026", "2025"], principale: "Préparer un exercice" },
+};
+let module = "taches", replie = false;
+
+const coin = `<div class="coin"><span class="retour">${I.fleche} Accueil</span><div class="plaque" aria-hidden="true"><i>▦</i><i>?</i><i>✉</i><i class="ma">MA</i></div></div>`;
+const contenu = `<div class="contenu" aria-hidden="true">${"<div></div>".repeat(8)}</div>`;
+const ligne = (m) => `<label class="ligne">${I.cherche}<span>${m.cherche}</span></label>`;
+const choix = (m) => (m.choix ?? []).map((c) => `<button type="button" class="choix">${c} ${I.bas}</button>`).join("");
+const segments = (m) => m.segments ? `<div class="segments">${m.segments.map((s, k) => `<button type="button" aria-pressed="${k === 0}">${s}</button>`).join("")}</div>` : "";
+const filtres = (m) => segments(m) + choix(m);
+function actions(m) {
+  let h = "";
+  if (m.exports) h += `<span class="groupe">${m.exports.map((e, k) => `<button type="button" class="b">${k === 0 ? I.export : ""}${k === 0 ? "Exporter en " : ""}${e}</button>`).join("")}</span>`;
+  for (const s of m.secondaires ?? []) h += `<button type="button" class="b">${s}</button>`;
+  if (m.principale) h += `<button type="button" class="b plein">${I.plus}${m.principale}</button>`;
+  return h;
+}
+
+function p1(m) {
+  const t = m.totaux.map(([n, l, a]) => `<li><button type="button" class="${a ? "alerte" : ""}" aria-pressed="false"><b>${n}</b><small>${l}</small></button></li>`).join("");
+  return `${coin}<div class="tete"><div><h2>${m.titre}</h2><p class="phrase">${m.phrase}</p></div><ul class="compte" aria-label="Totaux, un clic pour filtrer">${t}</ul></div>
+    <div class="outils">${ligne(m)}${filtres(m)}<div class="actions">${actions(m)}</div></div>${contenu}`;
+}
+function p2(m) {
+  const t = m.totaux.map(([n, l, a]) => `<span class="${a ? "alerte" : ""}"><b>${n}</b>${l}</span>`).join("");
+  return `${coin}<div class="tete"><h2>${m.titre}</h2><p class="phrase">${m.phrase}</p><div class="actions">${actions(m)}</div></div>
+    <div class="reglette"><span class="titre-replie">${m.titre}</span>${ligne(m)}${filtres(m)}<span class="totaux">${t}</span><div class="actions actions-replie">${actions(m)}</div></div>
+    ${contenu}<p style="margin:14px 0 0;color:var(--doux);font-size:13px">Simuler le défilement :<button type="button" class="b defile" id="defile">${replie ? "Revenir en haut" : "Faire défiler la liste"}</button></p>`;
+}
+function p3(m) {
+  const t = m.totaux.map(([n, l, a]) => `<button type="button" class="tampon ${a ? "alerte" : ""}" aria-pressed="false"><b>${n}</b>${l}</button>`).join("");
+  return `${coin}<div class="chemise"><div class="onglet"><h2>${m.titre}</h2><div class="tampons" aria-label="Totaux, un clic pour filtrer">${t}</div><p class="phrase">${m.phrase}</p></div>
+    <div class="bord">${ligne(m)}${filtres(m)}<div class="actions">${actions(m)}</div></div><div class="dedans">${contenu}</div></div>`;
+}
+
+function rendre() {
+  const m = MODULES[module];
+  document.getElementById("p1").innerHTML = p1(m);
+  const e2 = document.getElementById("p2");
+  e2.innerHTML = p2(m); e2.classList.toggle("replie", replie);
+  document.getElementById("p3").innerHTML = p3(m);
+  document.getElementById("defile").onclick = () => { replie = !replie; rendre(); };
+}
+const bm = document.getElementById("modules");
+bm.innerHTML = Object.entries(MODULES).map(([k, m]) => `<button type="button" data-m="${k}" aria-pressed="${k === module}">${m.nom}</button>`).join("");
+bm.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  module = b.dataset.m; replie = false;
+  bm.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  rendre();
+});
+document.getElementById("largeurs").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.body.classList.toggle("tel", b.dataset.l === "tel");
+  document.querySelectorAll("#largeurs button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+});
+// Les filtres de la démonstration se basculent (totaux, tampons, segments).
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".compte button, .tampon, .segments button"); if (!b) return;
+  if (b.closest(".segments")) b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  else b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+});
+rendre();
+</script>
+</body>
+</html>

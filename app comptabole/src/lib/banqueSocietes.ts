@@ -1,3 +1,4 @@
+import { formatMontant } from "@/lib/utils";
 import type { Societe, SyntheseBanque } from "@/types";
 
 /**
@@ -41,7 +42,7 @@ export function totauxCabinet(societes: Societe[], synthese: Record<string, Synt
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 /** « 2026-06 » → « juin 2026 ». */
 export const moisEnLettres = (mois: string) => `${MOIS[Number(mois.slice(5, 7)) - 1] ?? mois} ${mois.slice(0, 4)}`;
-const montant = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).replace(/[  ]/g, " ");
+const montant = (n: number) => formatMontant(n).replace(/[  ]/g, " ");
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 /** Ce qu'il reste à faire pour une société, en clair (vide : rien à traiter). */

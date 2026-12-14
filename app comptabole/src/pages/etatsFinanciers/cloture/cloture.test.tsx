@@ -90,7 +90,8 @@ const monter = (adresse: string) =>
     </MemoryRouter>,
   );
 
-describe("clôture d'un exercice", () => {
+// Le contrôle axe peut dépasser 5 s quand toute la suite tourne.
+describe("clôture d'un exercice", { timeout: 20_000 }, () => {
   it("chiffres, étapes, compte sans poste ; les étapes s'ouvrent sur place", async () => {
     monter("/etats-financiers/s1/b26");
     expect(await screen.findByRole("heading", { name: "Atlas Conseil", level: 1 })).toBeTruthy();
@@ -118,7 +119,8 @@ describe("clôture d'un exercice", () => {
   });
 });
 
-describe("liasse et grille", () => {
+// Le contrôle axe peut dépasser 5 s quand toute la suite tourne.
+describe("liasse et grille", { timeout: 20_000 }, () => {
   it("la liasse rassemble toutes les feuilles, synthèse et contrôle compris", async () => {
     monter("/etats-financiers/s1/imprimer?balance=b26");
     const choix = await screen.findByRole("group", { name: "Contenu de la liasse" });

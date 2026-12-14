@@ -59,6 +59,20 @@ export const PERMISSION_LABELS: Record<keyof EmployePermissions, string> = {
 
 // Relecture de l'arborescence : une seule à la fois, et une seule de plus si un signal arrive pendant ce temps.
 let noeudsEnCours: Promise<void> | null = null;
+
+/** Champs d'un dossier ou fichier comparés pour savoir si une relecture a changé quelque chose (maj_le n'est qu'une date). */
+const CHAMPS_NOEUD = ["id", "libelle", "description", "type", "societeId", "parentId", "format", "taille", "aContenu", "cabinetOnly", "creeLe", "majLe", "dataUrl"] as const;
+
+/** Deux listes de dossiers et fichiers identiques, élément par élément et dans le même ordre. */
+export function memesNoeuds(a: Noeud[], b: Noeud[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    const y = b[i];
+    for (const champ of CHAMPS_NOEUD) if (x[champ] !== y[champ]) return false;
+  }
+  return true;
+}
 let noeudsRelance = false;
 
 function fail(err: unknown): never {
@@ -489,7 +503,8 @@ export const useData = create<DataState>((set, get) => ({
         do {
           noeudsRelance = false;
           const liste = await api.get<Noeud[]>("/noeuds");
-          set({ noeuds: liste });
+          // Liste inchangée : on garde le même tableau, pour ne pas recalculer toutes les vues qui en dépendent.
+          if (!memesNoeuds(get().noeuds, liste)) set({ noeuds: liste });
         } while (noeudsRelance);
       } catch {
         // lecture de confort : un échec (réseau coupé) ne doit rien afficher, la prochaine relecture rattrapera
@@ -674,24 +689,50 @@ export function useConversations(viewerAuthorId = "me"): Conversation[] {
   const messages = useData((s) => s.messages);
   const groups = useData((s) => s.groupConversations);
   const enLigneIds = useData((s) => s.enLigneIds);
+  return useMemo(
+    () => construireConversations({ employes, messages, groups, enLigneIds, viewerAuthorId, maintenant: Date.now() }),
+    [employes, messages, groups, enLigneIds, viewerAuthorId],
+  );
+}
 
-  const threadOf = (convId: string) =>
-    messages
-      .filter((m) => m.conversationId === convId)
-      .sort((a, b) => a.envoyeLe.localeCompare(b.envoyeLe));
-
-  const unreadIn = (thread: Message[]) =>
-    thread.filter(
-      (m) => m.auteurId !== viewerAuthorId && m.statut !== "lu",
-    ).length;
+/**
+ * Calcul des conversations, en un seul passage sur les messages (et non un filtre complet par employé) :
+ * dernier message (le plus récent ; à égalité, le dernier reçu) et nombre de non-lus de chaque fil.
+ */
+export function construireConversations({
+  employes,
+  messages,
+  groups,
+  enLigneIds,
+  viewerAuthorId,
+  maintenant,
+}: {
+  employes: Employe[];
+  messages: Message[];
+  groups: GroupConversation[];
+  enLigneIds: string[];
+  viewerAuthorId: string;
+  maintenant: number;
+}): Conversation[] {
+  const fils = new Map<string, { dernier: Message; nonLus: number }>();
+  for (const m of messages) {
+    const nonLu = m.auteurId !== viewerAuthorId && m.statut !== "lu" ? 1 : 0;
+    const fil = fils.get(m.conversationId);
+    if (!fil) fils.set(m.conversationId, { dernier: m, nonLus: nonLu });
+    else {
+      fil.nonLus += nonLu;
+      if (m.envoyeLe.localeCompare(fil.dernier.envoyeLe) >= 0) fil.dernier = m;
+    }
+  }
+  const enLigne = new Set(enLigneIds);
 
   const direct: Conversation[] = employes.map((e) => {
     const convId = `conv-${e.id}`;
-    const thread = threadOf(convId);
-    const last = thread[thread.length - 1];
+    const fil = fils.get(convId);
+    const last = fil?.dernier;
     const online =
-      enLigneIds.includes(e.id) ||
-      (!!e.derniereConnexion && Date.now() - new Date(e.derniereConnexion).getTime() < ONLINE_WINDOW_MS);
+      enLigne.has(e.id) ||
+      (!!e.derniereConnexion && maintenant - new Date(e.derniereConnexion).getTime() < ONLINE_WINDOW_MS);
     return {
       id: convId,
       type: "direct",
@@ -704,15 +745,15 @@ export function useConversations(viewerAuthorId = "me"): Conversation[] {
       societeId: e.societeId ?? e.societesAssignees[0] ?? null,
       dernierMessage: last?.contenu || "Aucun message",
       dernierMessageLe: last?.envoyeLe || e.creeLe,
-      nonLus: unreadIn(thread),
+      nonLus: fil?.nonLus ?? 0,
       enLigne: online,
       derniereConnexion: e.derniereConnexion ?? null,
     };
   });
 
   const grouped: Conversation[] = groups.map((g) => {
-    const thread = threadOf(g.id);
-    const last = thread[thread.length - 1];
+    const fil = fils.get(g.id);
+    const last = fil?.dernier;
     return {
       id: g.id,
       type: "groupe",
@@ -722,7 +763,7 @@ export function useConversations(viewerAuthorId = "me"): Conversation[] {
       societeId: null,
       dernierMessage: last?.contenu || "Aucun message",
       dernierMessageLe: last?.envoyeLe || g.creeLe,
-      nonLus: unreadIn(thread),
+      nonLus: fil?.nonLus ?? 0,
       enLigne: false,
     };
   });

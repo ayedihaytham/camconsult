@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { toast } from "sonner";
 import { Copy, KeyRound } from "lucide-react";
-import { ETAT_EMAIL, type LienAcces } from "@/components/common/LienAccesDialog";
+import { ETAT_EMAIL, type LienAcces } from "@/lib/lienAcces";
 
 /**
  * Le lien d'accès à usage unique, posé dans la carte juste après sa création : la personne choisit elle-même son mot de passe. Il n'est

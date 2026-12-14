@@ -1,0 +1,149 @@
+/* Honoraires, « le compte courant » (docs/honoraires-compte.md) : une ligne par client, son compte s'ouvre dessous. Les pièces
+   communes (boutons, champs, cartes, tableau, pied, vides) viennent de la clôture (cloture.css) et de la banque (releve.css). */
+
+.hb-n { text-align:right; font-variant-numeric:tabular-nums; }
+.hb-rouge { color:var(--rouge) !important; }
+.hb-fleche { flex:none; color:var(--gris); transition:transform .2s var(--courbe); }
+.hb-choix { display:flex; flex-wrap:wrap; gap:4px; justify-self:start; padding:3px; border-radius:10px; background:var(--pale); }
+.hb-choix > button { height:32px; padding:0 12px; border:0; border-radius:7px; background:none; color:var(--gris); font-weight:600; font-size:13.5px; }
+.hb-choix > button[aria-pressed="true"] { background:var(--encre); color:var(--carte); }
+.hb-note { display:flex; align-items:flex-start; gap:8px; margin:0; padding:10px 12px; border-radius:10px; background:var(--ambre-pale); font-size:14px; }
+.hb-note svg { flex:none; width:16px; height:16px; margin-top:2px; color:var(--ambre); }
+
+/* La feuille des clients. */
+.hb-feuille-clients { margin-top:22px; border-radius:18px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); }
+.hb-clients { margin:0; padding:0; list-style:none; }
+.hb-client { border-bottom:1px solid var(--filet); border-left:5px solid transparent; scroll-margin-top:90px; }
+.hb-client:first-child { border-radius:18px 18px 0 0; }
+.hb-client.is-ouvert { border-left-color:var(--encre); background:linear-gradient(var(--pale), var(--carte) 160px); }
+.hb-client.is-ouvert .hb-fleche { transform:rotate(180deg); }
+.hb-client__ligne { position:relative; display:grid; grid-template-columns:64px minmax(0, 1.1fr) minmax(0, 2.6fr) 180px 22px; align-items:center; gap:16px; padding:14px 18px 14px 0; }
+.hb-code { align-self:stretch; display:grid; place-items:center; border-right:2px dotted var(--ligne); color:var(--kraft-2); font:800 16px var(--titre); overflow-wrap:anywhere; text-align:center; }
+.hb-client__ligne h2 { min-width:0; margin:0; font:inherit; }
+.hb-client__ligne h2 button { padding:0; border:0; background:none; color:inherit; font:800 23px/1.05 var(--titre); text-align:left; overflow-wrap:anywhere; }
+.hb-client__ligne h2 button::after { content:""; position:absolute; inset:0; }
+.hb-client__ligne h2 button:focus-visible { outline:none; }
+.hb-client__ligne h2 button:focus-visible::after { outline:2px solid var(--bleu); outline-offset:-3px; }
+.hb-client__ligne:hover h2 button { text-decoration:underline; text-underline-offset:4px; }
+.hb-client__ligne dl { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; margin:0; }
+.hb-client__ligne dl > div { display:grid; justify-items:end; min-width:0; }
+.hb-client__ligne dt, .hb-resume dt { color:var(--gris); font-size:11.5px; font-weight:600; }
+.hb-client__ligne dd { max-width:100%; margin:0; overflow:hidden; font-weight:600; font-variant-numeric:tabular-nums; text-overflow:ellipsis; white-space:nowrap; }
+.hb-client__ligne .is-fort dd { font:800 20px/1.1 var(--titre); }
+.hb-client__ligne .is-du dd, .hb-resume .is-du dd { color:var(--rouge); }
+.hb-dernier { color:var(--gris); font-size:13.5px; text-align:right; }
+.hb-dernier.is-ancien { color:var(--rouge); font-weight:600; }
+.hb-corps { padding:0 18px 20px 69px; animation:q-fondu .18s ease-out; }
+.hb-pied { grid-template-columns:auto 1fr; }
+.hb-pied b { grid-column:2; justify-self:end; }
+
+/* L'état d'une seule société (le responsable, le dossier client). */
+.hb-feuille { display:grid; gap:14px; margin-top:22px; padding:16px 18px 18px; border-radius:6px 18px 18px 18px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); }
+.hb-resume { display:flex; gap:26px; margin:0; }
+.hb-resume > div { display:grid; }
+.hb-resume dd { margin:0; font:800 22px/1.1 var(--titre); font-variant-numeric:tabular-nums; }
+.hb.is-integre .hb-resume dt { color:var(--doux); }
+.hb.is-integre .hb-resume dd { color:var(--clair); }
+
+/* Le compte d'un client. */
+.hb-compte { display:grid; gap:12px; min-width:0; }
+.hb-gestes-compte { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.hb-depuis { margin-left:auto; color:var(--gris); font-size:14px; }
+.hb-depuis b { color:var(--rouge); }
+.hb-table tbody th { min-width:200px; white-space:normal; }
+.hb-table tbody th small { display:block; font-weight:400; }
+.hb-table tr.is-regl > * { background:var(--vert-pale); }
+.hb-table tr.is-regl th { color:var(--vert); font-weight:600; }
+.hb-table tr.is-depuis > td:first-child { box-shadow:inset 4px 0 0 var(--rouge); }
+.hb-recu { color:var(--vert); font-weight:700; }
+.hb-solde { font-weight:700; }
+.hb-solde.is-du { color:var(--rouge); }
+.hb-table tfoot th, .hb-table tfoot td { padding-top:10px; border-top:2px solid var(--encre); border-bottom:0; font-weight:800; }
+.hb-table tfoot .hb-solde { font:800 19px var(--titre); }
+.hb-gestes { width:84px; text-align:right; white-space:nowrap; }
+.hb-gestes > * { display:inline-flex; vertical-align:middle; }
+.hb-edit > td { padding:10px !important; background:var(--pale); }
+
+/* Saisies sur place. */
+.hb-saisie { display:grid; gap:12px; padding:14px 16px; border:2px dashed var(--ligne); border-radius:14px; background:var(--carte); color:var(--encre); animation:q-pose .22s ease-out; }
+.hb-saisie h4 { margin:0; font:800 22px/1.05 var(--titre); }
+.hb-saisie__champs { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px 14px; }
+.hb-nature { display:flex; flex-wrap:wrap; gap:6px; }
+.hb-nature input { width:110px; height:38px; padding:0 10px; border:1px solid var(--ligne); border-radius:9px; background:var(--carte); color:var(--encre); font:inherit; }
+.hb-nature input:focus, .hb-envoi textarea:focus { border-color:var(--encre); outline:2px solid var(--bleu-pale); }
+.hb-piece { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; font-size:14px; }
+.hb-piece > svg { width:16px; height:16px; color:var(--gris); }
+.hb-piece small { color:var(--gris); }
+.hb-joindre { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border:1px dashed var(--ligne); border-radius:10px; background:none; color:var(--gris); }
+.hb-joindre:hover { border-color:var(--encre); color:var(--encre); }
+.hb-joindre svg { width:16px; height:16px; }
+.hb-saisie__pied { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 12px; }
+.hb-total { margin-right:auto; color:var(--gris); }
+.hb-total b { color:var(--encre); font:800 22px var(--titre); font-variant-numeric:tabular-nums; }
+.hb-total.is-erreur b { color:var(--rouge); }
+.hb-regl { display:grid; grid-template-columns:auto 170px 170px minmax(0, 1fr); align-items:end; gap:10px 12px; padding:12px 14px; border:2px solid var(--vert); border-radius:14px; background:var(--carte); color:var(--encre); animation:q-pose .22s ease-out; }
+.hb-regl > svg { align-self:center; width:22px; height:22px; color:var(--vert); }
+.hb-regl__reste { grid-column:2 / 4; color:var(--gris); font-size:14px; }
+.hb-regl__reste b { color:var(--encre); font-variant-numeric:tabular-nums; }
+.hb-regl__pied { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.hb-envoi { display:grid; gap:10px; padding:12px 14px; border:2px solid var(--bleu); border-radius:14px; background:var(--carte); color:var(--encre); animation:q-pose .22s ease-out; }
+.hb-envoi header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.hb-envoi header > svg { width:18px; height:18px; color:var(--bleu); }
+.hb-envoi header .efq-ton { display:inline-flex; align-items:center; gap:5px; }
+.hb-envoi header .efq-ton svg { width:13px; height:13px; }
+.hb-dest { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.hb-envoi textarea { width:100%; padding:10px 12px; border:1px solid var(--ligne); border-radius:10px; background:var(--carte); color:var(--encre); font:inherit; resize:vertical; }
+.hb-envoi__pied { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 12px; }
+.hb-envoi__pied small { margin-right:auto; color:var(--gris); }
+.hb-depot { width:100%; background:none; color:var(--encre); }
+
+@media (max-width: 1100px) {
+  .hb-client__ligne { grid-template-columns:60px minmax(0, 1fr) 22px; gap:6px 14px; }
+  .hb-code { grid-row:1 / 4; }
+  .hb-client__ligne dl { grid-column:2 / 4; grid-row:2; }
+  .hb-dernier { grid-column:2 / 4; grid-row:3; text-align:left; }
+  .hb-client__ligne .hb-fleche { grid-column:3; grid-row:1; }
+  .hb-corps { padding-left:18px; }
+  .hb-saisie__champs { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .hb-client__ligne { grid-template-columns:minmax(0, 1fr) 22px; padding:12px; }
+  .hb-code { display:none; }
+  .hb-client__ligne h2 { grid-column:1; }
+  .hb-client__ligne h2 button { font-size:20px; }
+  .hb-client__ligne dl { grid-column:1 / -1; grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .hb-client__ligne dl > div { justify-items:start; }
+  .hb-client__ligne dd { text-align:left; }
+  .hb-dernier { grid-column:1 / -1; }
+  .hb-client__ligne .hb-fleche { grid-column:2; }
+  .hb-corps { padding:0 10px 14px; }
+  .hb-feuille { padding:12px; }
+  .hb-resume { gap:18px; }
+  .hb-depuis { margin-left:0; flex-basis:100%; }
+  .hb-saisie, .hb-regl, .hb-envoi { padding:12px; }
+  .hb-saisie__champs, .hb-regl { grid-template-columns:minmax(0, 1fr); }
+  .hb-regl > svg { display:none; }
+  .hb-regl__reste { grid-column:auto; }
+  .hb-compte .ef-defile { overflow:visible; }
+  .hb-table thead { display:none; }
+  .hb-table, .hb-table tbody, .hb-table tfoot { display:block; }
+  .hb-table tr { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 10px; padding:8px 4px; border-bottom:1px solid var(--filet); }
+  .hb-table tr > * { padding:0 !important; border:0 !important; background:none !important; }
+  .hb-table tr.is-regl { background:var(--vert-pale); }
+  .hb-table tbody th { grid-column:1; grid-row:1; min-width:0; }
+  .hb-table tbody td:nth-child(1) { grid-column:1; grid-row:2; color:var(--gris); }
+  .hb-table tbody td:nth-child(3), .hb-table tbody td:nth-child(4), .hb-table tbody td:nth-child(5) { display:none; }
+  .hb-table tbody tr:not(.is-regl) td:nth-child(6) { display:none; }
+  .hb-table tbody tr.is-regl td:nth-child(6) { grid-column:1; grid-row:3; text-align:left; }
+  .hb-table tbody tr.is-regl td:nth-child(6)::before { content:"Reçu "; color:var(--gris); font-weight:500; }
+  .hb-table tbody td:nth-child(7) { grid-column:2; grid-row:1; }
+  .hb-table tbody td:nth-child(7)::before { content:"Solde "; color:var(--gris); font-size:12px; font-weight:500; }
+  .hb-table tbody td:nth-child(8) { display:flex; gap:4px; grid-column:2; grid-row:2 / 4; width:auto; justify-self:end; }
+  .hb-table tfoot tr { border-top:2px solid var(--encre); border-bottom:0; }
+  .hb-table tfoot tr > :nth-child(2), .hb-table tfoot tr > :nth-child(3), .hb-table tfoot tr > :nth-child(4), .hb-table tfoot tr > :nth-child(6) { display:none; }
+  .hb-table tr.hb-edit { display:block; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-fleche { transition:none; }
+  .hb-corps, .hb-saisie, .hb-regl, .hb-envoi { animation:none; }
+}

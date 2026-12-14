@@ -837,14 +837,6 @@
   padding-right: 2rem !important;
 }
 
-/* Registre des factures : bande de couleur à gauche de la ligne selon le statut affiché (même grammaire que les sociétés). */
-.societes-ledger-page tbody tr.ledger-row--payee > td:first-child { box-shadow: inset 4px 0 0 hsl(var(--success)); }
-.societes-ledger-page tbody tr.ledger-row--retard > td:first-child { box-shadow: inset 4px 0 0 hsl(var(--warning)); }
-.societes-ledger-page tbody tr.ledger-row--emise > td:first-child { box-shadow: inset 4px 0 0 hsl(var(--primary) / 0.55); }
-.societes-ledger-page tbody tr.ledger-row--annulee > td:first-child { box-shadow: inset 4px 0 0 hsl(var(--muted-foreground) / 0.45); }
-/* Registre des factures : le tableau garde une largeur minimale (défilement horizontal en dessous) pour que la colonne « Client » ne soit jamais écrasée. */
-.facturation-ledger-table table { min-width: 1120px; }
-
 /* ===== Bande d'exercice ===== */
 .bande-exercice { display: flex; min-height: 46px; flex: none; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 6px 12px; background: hsl(var(--sheet)); position: sticky; top: 0; z-index: 20; }
 @media (min-width: 640px) { .bande-exercice { padding-inline: 16px; } }
@@ -915,10 +907,3 @@
 
 /* Bouton flottant : sur grand écran il n'y a pas de barre d'onglets, il reprend sa place d'origine. */
 @media (min-width: 1024px) { .operational-fab { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); } }
-
-/* Pages bord à bord sur téléphone : le bandeau prolonge la barre marine du haut (pas de coins arrondis qui laissent voir le fond clair). */
-@media (max-width: 639px) {
-  .authenticated-page-shell--bord-a-bord .page-head,
-  .authenticated-page-shell--bord-a-bord .reg-bloc { border-radius: 0; }
-  .authenticated-page-shell--bord-a-bord .reg-bloc { margin-bottom: 0; }
-}

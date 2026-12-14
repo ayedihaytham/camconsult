@@ -1,3 +1,4 @@
+import { formatMontant } from "@/lib/utils";
 import type { Bareme } from "./baremes";
 
 /** Ce que l'on saisit pour une simulation. Tous les montants sont en millimes entiers. */
@@ -96,7 +97,7 @@ export function calculerSimulation(e: EntreeSimulation, bareme: Bareme): Resulta
   };
 }
 
-const dt = (millimes: number) => (millimes / 1000).toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const dt = (millimes: number) => formatMontant(millimes / 1000);
 const pct = (bp: number) => `${(bp / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 
 /** Le déroulé du calcul avec les chiffres de la simulation, étape par étape, dans l'ordre du moteur. */

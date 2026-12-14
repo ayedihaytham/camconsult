@@ -1,11 +1,5 @@
 /* Équipe : les badges (docs/cartes-table.md). Jetons de la table (tapis.css) et des cartes (cartes.css). */
-.bd-tete { flex-wrap: wrap; align-items: flex-end; justify-content: space-between; }
 .bd-recherche input { width: 260px; font-size: 16px; }
-.bd-onglets { display: inline-flex; gap: 4px; margin-top: 24px; padding: 4px; border-radius: 12px; background: var(--tt-profond); }
-.bd-onglets button { display: inline-flex; height: 38px; align-items: center; gap: 8px; padding: 0 16px; border: 0; border-radius: 9px; background: none; color: var(--tt-doux); font-weight: 600; cursor: pointer; }
-.bd-onglets button b { padding: 0 8px; border-radius: 99px; background: var(--tt-dos); color: var(--tt-texte); font-size: 12.5px; }
-.bd-onglets button[aria-selected="true"] { background: var(--tt-carte); color: var(--tt-encre); }
-.bd-onglets button[aria-selected="true"] b { background: var(--tt-encre); color: var(--tt-carte); }
 
 .bd-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
 .bd-badge {

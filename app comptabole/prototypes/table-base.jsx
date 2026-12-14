@@ -121,6 +121,40 @@ export function Confirmer({ titre, texte, action, onOui, onFermer }) {
   );
 }
 
+/** L'en-tête des modules intégrés (« la ligne de compte ») : titre et phrase à gauche, totaux à droite (un total peut filtrer),
+ * puis une seule rangée outils / actions qui reste en haut au défilement. Reprend EnteteModule de l'application. */
+export function Entete({ surtitre, titre, phrase, totaux = [], outils, actions }) {
+  return (
+    <>
+      <header className="lc">
+        <div className="lc__texte">
+          {surtitre && <span className="lc__surtitre">{surtitre}</span>}
+          <h1>{titre}</h1>
+          {phrase && <p>{phrase}</p>}
+        </div>
+        {totaux.length > 0 && (
+          <ul className="lc-compte">
+            {totaux.map((t) => (
+              <li key={t.lib}>
+                {t.onClick ? (
+                  <button type="button" className={`lc-total ${t.actif ? "is-actif" : ""} ${t.alerte ? "is-alerte" : ""}`} aria-pressed={!!t.actif} onClick={t.onClick}>
+                    <b>{t.n}</b><small>{t.lib}</small>
+                  </button>
+                ) : (
+                  <span className={`lc-total ${t.alerte ? "is-alerte" : ""}`}><b>{t.n}</b><small>{t.lib}</small></span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </header>
+      <div className="lc-barre">
+        <div className="lc-outils">{outils}</div>
+        {actions && <div className="lc-actions">{actions}</div>}
+      </div>
+    </>
+  );
+}
 export const sansAccents = (s) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 /** Le sélecteur de directions en bas de l'écran (démonstration seulement). */
@@ -249,6 +283,40 @@ export const baseCss = `
 .q-depot { display:grid; justify-items:center; gap:12px; padding:34px 20px; border:2px dashed var(--ligne); border-radius:14px; text-align:center; color:var(--gris); }
 .q-depot > svg { width:40px; height:40px; }
 .q-depot p { margin:0; max-width:46ch; } .q-depot b { color:var(--encre); }
+.lc { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:end; gap:18px 32px; margin-top:16px; }
+.lc__texte { min-width:0; }
+.lc__surtitre { display:block; margin-bottom:4px; color:var(--doux); font:700 14px/1.2 var(--corps); }
+.lc h1 { margin:0; color:var(--clair); font:800 clamp(40px, 4.4vw, 60px)/.92 var(--titre); }
+.lc__texte > p { margin:8px 0 0; max-width:72ch; color:var(--doux); }
+.lc-compte { display:flex; margin:0; padding:0; list-style:none; }
+.lc-compte > li + li { border-left:1px solid var(--trait); }
+.lc-total { display:grid; justify-items:end; gap:2px; padding:4px 18px 6px; border:0; border-radius:8px; background:none; color:var(--texte); text-align:right; }
+.lc-compte > li:last-child .lc-total { padding-right:4px; }
+.lc-total b { font:800 40px/1 var(--titre); font-variant-numeric:tabular-nums; }
+.lc-total small { color:var(--doux); font-size:13px; white-space:nowrap; }
+.lc-total.is-alerte b { color:#F08A7E; }
+button.lc-total:hover b { color:var(--vif); }
+button.lc-total.is-actif { box-shadow:inset 0 -3px 0 var(--vif); }
+button.lc-total.is-actif small { color:var(--texte); }
+.lc-barre { position:sticky; top:8px; z-index:30; display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:18px; padding:12px; border-radius:14px; background:var(--profond); box-shadow:inset 0 0 0 1px var(--trait); }
+.lc-outils { display:flex; min-width:0; flex:1 1 auto; flex-wrap:wrap; align-items:center; gap:10px; }
+.lc-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; margin-left:auto; }
+.lc-b { display:inline-flex; height:36px; align-items:center; justify-content:center; gap:7px; padding:0 14px; border:1px solid var(--trait); border-radius:9px; background:var(--tapis); color:var(--texte); font-weight:600; font-size:13.5px; white-space:nowrap; }
+.lc-b:hover { border-color:var(--doux); }
+.lc-b svg { width:16px; height:16px; }
+.lc-b.is-plein { border-color:var(--vif); background:var(--vif); color:var(--vif-texte); }
+@media (max-width: 767px) {
+  .lc { grid-template-columns:minmax(0, 1fr); gap:14px; }
+  .lc-compte { flex-wrap:wrap; row-gap:8px; }
+  .lc-compte > li { flex:1 1 auto; }
+  .lc-total { justify-items:start; width:100%; padding:4px 10px 6px; text-align:left; }
+  .lc-compte > li:first-child .lc-total { padding-left:0; }
+  .lc-total b { font-size:clamp(22px, 7vw, 30px); white-space:nowrap; } .lc-total small { white-space:normal; }
+  .lc-barre { position:static; }
+  .lc-outils > * { flex:1 1 150px; }
+  .lc-actions { width:100%; margin-left:0; }
+  .lc-actions > * { flex:1; }
+}
 @media (prefers-reduced-motion: reduce) { .q-voile, .q-grande { animation:none; } }
 @media (max-width: 767px) {
   .q-coin__outils { flex-wrap:wrap; justify-content:flex-end; min-width:0; }

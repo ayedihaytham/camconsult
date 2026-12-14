@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Download, FileSpreadsheet, FileText, FlaskConical, RotateCcw, Upload } from "lucide-react";
 import { CONVERSIONS_MOCK_ACTIF, fichiersExcelDemo, fichiersPdfDemo } from "@/mocks/conversions"; // [mock]
 import { cn } from "@/lib/utils";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { Fiche } from "./Fiches";
 import { MAX_FICHIERS, pluriel, useConversions } from "./useConversions";
@@ -22,34 +23,46 @@ export function EtabliPage() {
     <div className="tt ef cv">
       <div className="tt__large">
         <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
-        <header className="efu-tete" data-tour="page-identity">
-          <div>
-            <h1>Conversions</h1>
-            <p>Un PDF devient un classeur Excel, un classeur devient un PDF. Tout se fait dans votre navigateur : aucun fichier ne part sur le serveur.</p>
-          </div>
-          <span className="efu-tete__actions">
-            {prets.length > 1 && (
-              <MenuEtats
-                sombre
-                libelle="Tout télécharger"
-                texte={`Tout télécharger (${prets.length})`}
-                icone={Download}
-                choix={[
-                  { libelle: "Chacun dans son format : Excel pour les PDF, PDF pour les classeurs", icone: FileSpreadsheet, onChoisir: () => void e.toutTelecharger("naturel") },
-                  { libelle: "Tout en texte brut (.txt)", icone: FileText, onChoisir: () => void e.toutTelecharger("txt") },
-                ]}
-              />
-            )}
-            <MenuEtats
-              sombre
-              libelle="Plus d'actions"
-              choix={[
-                CONVERSIONS_MOCK_ACTIF && { libelle: "Déposer les fichiers d'exemple", icone: FlaskConical, desactive: occupe, onChoisir: () => void Promise.all([fichiersPdfDemo(), fichiersExcelDemo()]).then(([a, b]) => e.deposer([...a, ...b])) },
-                e.fichiers.length > 0 && { libelle: "Vider l'établi", icone: RotateCcw, rouge: true, onChoisir: e.vider },
-              ]}
-            />
-          </span>
-        </header>
+        <EnteteModule
+          dataTour="page-identity"
+          titre="Conversions"
+          phrase="Un PDF devient un classeur Excel, un classeur devient un PDF. Tout se fait dans votre navigateur : aucun fichier ne part sur le serveur."
+          totaux={
+            e.fichiers.length
+              ? [
+                  { cle: "fichiers", valeur: e.fichiers.length, libelle: e.fichiers.length > 1 ? "fichiers sur l'établi" : "fichier sur l'établi" },
+                  { cle: "prets", valeur: prets.length, libelle: prets.length > 1 ? "prêts" : "prêt" },
+                ]
+              : []
+          }
+          fixe
+          actions={
+            (prets.length > 1 || CONVERSIONS_MOCK_ACTIF || e.fichiers.length > 0) && (
+              <>
+                {prets.length > 1 && (
+                  <MenuEtats
+                    classe="em-b is-plein"
+                    libelle="Tout télécharger"
+                    texte={`Tout télécharger (${prets.length})`}
+                    icone={Download}
+                    choix={[
+                      { libelle: "Chacun dans son format : Excel pour les PDF, PDF pour les classeurs", icone: FileSpreadsheet, onChoisir: () => void e.toutTelecharger("naturel") },
+                      { libelle: "Tout en texte brut (.txt)", icone: FileText, onChoisir: () => void e.toutTelecharger("txt") },
+                    ]}
+                  />
+                )}
+                <MenuEtats
+                  sombre
+                  libelle="Plus d'actions"
+                  choix={[
+                    CONVERSIONS_MOCK_ACTIF && { libelle: "Déposer les fichiers d'exemple", icone: FlaskConical, desactive: occupe, onChoisir: () => void Promise.all([fichiersPdfDemo(), fichiersExcelDemo()]).then(([a, b]) => e.deposer([...a, ...b])) },
+                    e.fichiers.length > 0 && { libelle: "Vider l'établi", icone: RotateCcw, rouge: true, onChoisir: e.vider },
+                  ]}
+                />
+              </>
+            )
+          }
+        />
 
         <label
           className={cn("cv-depot", survol && "is-survol", e.fichiers.length > 0 && "is-compact")}

@@ -185,31 +185,16 @@ const TOURS = {
 
   bordereaux: {
     id: "bordereaux",
-    version: 1,
-    title: "Bordereaux bancaires",
+    version: 2,
+    title: "Bordereaux",
     steps: [
-      {
-        target: "page-workspace",
-        title: "Bordereaux bancaires",
-        body: "Retrouvez les bordereaux du cabinet dans cette page.",
-      },
-      {
-        target: "bordereaux-filters",
-        title: "Choisir une vue",
-        body: "Utilisez les types et filtres disponibles pour retrouver un bordereau.",
-      },
-      {
-        target: "bordereaux-register",
-        title: "Lire les lignes",
-        body: "Le registre présente les bordereaux et les informations de pointage.",
-      },
-      {
-        target: "bordereaux-actions",
-        title: "Créer ou exporter",
-        body: "Les commandes de création et d’export restent sous votre contrôle.",
-      },
+      { target: "page-identity", title: "La liasse", body: "Les totaux disent ce qui reste à pointer ; « à pointer » filtre la liasse." },
+      { target: "bordereaux-filters", title: "Chercher", body: "Un n°, un tiers, un chèque ou une facture ; le type et le volet resserrent la liasse." },
+      { target: "bordereaux-register", title: "Un bordereau par ligne", body: "Le n° ouvre la feuille de remise sur place ; le tampon pointe ou dépointe d'un geste." },
+      { target: "bordereaux-actions", title: "Créer ou exporter", body: "« Nouveau bordereau » ouvre une feuille vierge en haut de la liasse ; Excel reprend ce qui est affiché." },
     ],
   },
+
   deviseList: {
     id: "suivi-devise-list",
     version: 1,
@@ -266,33 +251,23 @@ const TOURS = {
   },
   honorairesDetail: {
     id: "etat-client-detail",
-    version: 1,
+    version: 2,
     title: "État client",
     steps: [
       {
         target: "page-identity",
-        title: "Compte du client",
-        body: "Consultez les déclarations, règlements et solde de cette société.",
+        title: "Le compte courant",
+        body: "Les totaux filtrent les clients qui doivent, ou qui n'ont rien réglé depuis longtemps.",
       },
       {
         target: "honoraires-summary",
-        title: "Lire les montants",
-        body: "Le récapitulatif présente les montants et le solde courant.",
-      },
-      {
-        target: responsiveSearch,
-        title: "Rechercher",
-        body: "Retrouvez une ligne par son libellé ou sa référence.",
+        title: "Un client par ligne",
+        body: "Chaque ligne s'ouvre sur place : déclarations, règlements et solde qui court.",
       },
       {
         target: "honoraires-register",
-        title: "Lire les opérations",
+        title: "Votre état",
         body: "Les lignes détaillent les déclarations et les règlements.",
-      },
-      {
-        target: "page-primary-action",
-        title: "Actions autorisées",
-        body: "L’ajout et la modification ne sont proposés qu’aux personnes habilitées.",
       },
     ],
   },
@@ -355,31 +330,16 @@ const TOURS = {
   },
   journal: {
     id: "journal",
-    version: 1,
+    version: 2,
     title: "Journal",
     steps: [
-      {
-        target: "page-workspace",
-        title: "Journal",
-        body: "Consultez la trace des actions enregistrées dans le cabinet.",
-      },
-      {
-        target: "journal-filters",
-        title: "Rechercher une action",
-        body: "Filtrez le journal pour retrouver une personne ou une opération.",
-      },
-      {
-        target: "journal-register",
-        title: "Lire la trace",
-        body: "Chaque ligne précise l’action et sa date.",
-      },
-      {
-        target: "journal-actions",
-        title: "Exporter ou effacer",
-        body: "L’effacement du journal est une action sensible. La visite ne déclenche aucune commande.",
-      },
+      { target: "page-identity", title: "La main courante", body: "Les gestes du jour et les gestes sensibles (accès, suppressions, réinitialisations) sont des filtres." },
+      { target: "journal-filters", title: "Chercher", body: "Une personne, une société, un n° ; les connexions sont masquées tant qu'on ne les demande pas." },
+      { target: "journal-register", title: "Un geste par ligne", body: "Les jours du plus récent au plus ancien, à l'heure près ; un bouclier marque ce qu'il faut relire." },
+      { target: "journal-actions", title: "Exporter", body: "Excel, CSV ou impression de ce qui est affiché." },
     ],
   },
+
   parametres: {
     id: "parametres",
     version: 3,

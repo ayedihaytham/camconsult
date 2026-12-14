@@ -3,10 +3,10 @@
  * Jetons : ceux de la table et de la clôture (tapis.css, cloture.css) ; aucune couleur propre, les quatre palettes restent lisibles.
  */
 .sk { --sk-tampon: var(--tt-rouge, var(--rouge)); }
-.sk .efu-tete h1 .efq-menu { display:inline-flex; }
-.sk .efu-tete h1 .efq-b { height:auto; padding:0 4px 0 0; margin:0 0 0 -2px; border:0; border-radius:8px; background:none; color:inherit; font:inherit; white-space:normal; text-align:left; }
-.sk .efu-tete h1 .efq-b svg { width:.5em; height:.5em; color:var(--doux); }
-.sk .efu-tete h1 .efq-b:hover svg { color:var(--clair); }
+.sk :is(.efu-tete, .em) h1 .efq-menu { display:inline-flex; }
+.sk :is(.efu-tete, .em) h1 .efq-b { height:auto; padding:0 4px 0 0; margin:0 0 0 -2px; border:0; border-radius:8px; background:none; color:inherit; font:inherit; white-space:normal; text-align:left; }
+.sk :is(.efu-tete, .em) h1 .efq-b svg { width:.5em; height:.5em; color:var(--doux); }
+.sk :is(.efu-tete, .em) h1 .efq-b:hover svg { color:var(--clair); }
 .sk .efu-tete__actions { flex-wrap:wrap; }
 
 /* Ce qui est dû, en tête : trois chiffres de poids différent, pas une grille de cartes. */

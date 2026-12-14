@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 import { toast } from "sonner";
 import { Archive, ArchiveRestore, ArrowLeft, Bell, Check, Download, FileText, Mail, Printer, Send, Trash2, Undo2, Upload, X } from "lucide-react";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { ConfirmationCarte, GrandeCarte, MenuCarte, TexteModifiable, type ActionCarte } from "@/components/layout/tapis/Cartes";
 import { usePermissions } from "@/hooks/usePermissions";
 import { LIBELLE_ETAT_TABLEAU, dateCourte, etatTableau, pluriel, type EtatTableau } from "@/lib/collecte/enveloppes";
@@ -146,28 +147,43 @@ function Classeur({ c }: { c: CollecteFull }) {
 
   return (
     <>
-      <header className="tt-tete cl-tete" data-tour="page-identity">
-        <div className="tt-tete__texte">
-          <Link className="cl-retour" to={retour}><ArrowLeft aria-hidden="true" />{dansDossier ? "Le dossier" : "Les collectes"}</Link>
-          <h1><span className="cl-code">{societe?.code}</span> {client ? `Vos pièces, ${c.periode.toLowerCase()}` : `${societe?.raisonSociale ?? "Société"}, ${c.periode.toLowerCase()}`}</h1>
-          <p>
-            {client ? (c.echeance ? `À rendre avant le ${dateCourte(c.echeance)}.` : "Sans date limite.") : resume(c)}
-            {!client && (
-              <>
-                {" "}{c.echeance ? `À rendre avant le ${dateCourte(c.echeance)}` : "Sans échéance"} ; {c.derniereRelanceLe ? `relancé ${formatRelative(c.derniereRelanceLe)}` : "jamais relancé"}.
-                {suivi.length > 0 && ` Suivie par ${suivi.map((e) => `${e.prenom} ${e.nom}`).join(", ")}.`}
-                {contact && ` Interlocuteur : ${contact.prenom} ${contact.nom}.`}
-              </>
-            )}
-          </p>
-        </div>
-        <span className="cl-tete__actions">
-          {gere && !archivee && attendClient && (
-            <button type="button" className="tt-b is-petit" disabled={occupe} onClick={() => void relancer()}><Bell aria-hidden="true" />Relancer</button>
-          )}
-          {actions.length > 0 && <MenuCarte libelle="Autres actions sur la collecte" actions={actions} />}
-        </span>
-      </header>
+      <EnteteModule
+        dataTour="page-identity"
+        surtitre={
+          <Link className="cl-retour" to={retour}>
+            <ArrowLeft aria-hidden="true" />
+            {dansDossier ? "Le dossier" : "Les collectes"}
+          </Link>
+        }
+        titre={
+          <>
+            <span className="cl-code">{societe?.code}</span> {client ? `Vos pièces, ${c.periode.toLowerCase()}` : `${societe?.raisonSociale ?? "Société"}, ${c.periode.toLowerCase()}`}
+          </>
+        }
+        titreReplie={client ? `Vos pièces, ${c.periode.toLowerCase()}` : `${societe?.raisonSociale ?? "Société"}, ${c.periode.toLowerCase()}`}
+        phrase={
+          <>
+                {client ? (c.echeance ? `À rendre avant le ${dateCourte(c.echeance)}.` : "Sans date limite.") : resume(c)}
+                {!client && (
+                  <>
+                    {" "}{c.echeance ? `À rendre avant le ${dateCourte(c.echeance)}` : "Sans échéance"} ; {c.derniereRelanceLe ? `relancé ${formatRelative(c.derniereRelanceLe)}` : "jamais relancé"}.
+                    {suivi.length > 0 && ` Suivie par ${suivi.map((e) => `${e.prenom} ${e.nom}`).join(", ")}.`}
+                    {contact && ` Interlocuteur : ${contact.prenom} ${contact.nom}.`}
+                  </>
+                )}
+          </>
+        }
+        actions={
+          ((gere && !archivee && attendClient) || actions.length > 0) && (
+            <>
+              {gere && !archivee && attendClient && (
+                <button type="button" className="em-b is-plein" disabled={occupe} onClick={() => void relancer()}><Bell aria-hidden="true" />Relancer</button>
+              )}
+              {actions.length > 0 && <MenuCarte sombre libelle="Autres actions sur la collecte" actions={actions} />}
+            </>
+          )
+        }
+      />
       {archivee && <p className="cl-bandeau">Collecte archivée : lecture seule pour tout le monde.</p>}
       {confirmer && (
         <div className="cl-confirme">

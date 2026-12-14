@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { AlertTriangle, ArrowRight, Check, ChevronDown, FileText, Pencil, Plus, Printer, Trash2, Upload, X } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
@@ -110,49 +111,61 @@ export function CloturePage({ integre = false }: { integre?: boolean }) {
     );
   }
 
-  const enTete = (
-    <header className={cn("efu-tete", integre && "is-integre")} data-tour="finance-identity">
+  const phrase = c.chargementListe
+    ? "Les exercices arrivent…"
+    : !c.balance
+      ? "Aucun exercice : créez le premier pour importer sa balance."
+      : pret
+        ? `Exercice ${c.exercice} prêt : contrôles justes, la liasse peut s'imprimer.`
+        : `Exercice ${c.exercice} : prochaine étape, ${suivante?.titre.toLowerCase() ?? "la liasse"}.`;
+  const outilsExercice = (
+    <>
+      {c.exercices.length > 0 && (
+        <ChoixExercice
+          sombre={!integre}
+          exercices={c.exercices.map((x) => x.exercice)}
+          courant={c.exercice}
+          onChoisir={choisirExercice}
+          onNouveau={c.lecture ? undefined : () => setCarte({ t: "exercice" })}
+        />
+      )}
+      {c.balance && (
+        <Exporter
+          section="Classeur"
+          sombre={!integre}
+          onClasseur={() => void exporterClasseur("xlsx", c)}
+          onPdf={() => void exporterClasseur("pdf", c)}
+          onImprimer={imprimer}
+        />
+      )}
+      {c.balance && !c.lecture && (
+        <MenuEtats
+          sombre={!integre}
+          libelle={`Plus d'actions sur l'exercice ${c.exercice}`}
+          choix={[{ libelle: `Supprimer l'exercice ${c.exercice}`, icone: Trash2, rouge: true, onChoisir: () => setCarte({ t: "suppr-exercice" }) }]}
+        />
+      )}
+    </>
+  );
+  const enTete = integre ? (
+    <header className="efu-tete is-integre" data-tour="finance-identity">
       <div>
-        {!integre && <span className="efu-code">{c.societe?.code ? `${c.societe.code}, ` : ""}États financiers</span>}
-        {integre ? <h3 className="ef-titre-integre">Exercice {c.exercice || "à créer"}</h3> : <h1>{nom}</h1>}
-        <p>
-          {c.chargementListe
-            ? "Les exercices arrivent…"
-            : !c.balance
-              ? "Aucun exercice : créez le premier pour importer sa balance."
-              : pret
-                ? `Exercice ${c.exercice} prêt : contrôles justes, la liasse peut s'imprimer.`
-                : `Exercice ${c.exercice} : prochaine étape, ${suivante?.titre.toLowerCase() ?? "la liasse"}.`}
-        </p>
+        <h3 className="ef-titre-integre">Exercice {c.exercice || "à créer"}</h3>
+        <p>{phrase}</p>
       </div>
       <span className="efu-tete__actions" data-tour="finance-tools">
-        {c.exercices.length > 0 && (
-          <ChoixExercice
-            sombre={!integre}
-            exercices={c.exercices.map((x) => x.exercice)}
-            courant={c.exercice}
-            onChoisir={choisirExercice}
-            onNouveau={c.lecture ? undefined : () => setCarte({ t: "exercice" })}
-          />
-        )}
-        {c.balance && (
-          <Exporter
-            section="Classeur"
-            sombre={!integre}
-            onClasseur={() => void exporterClasseur("xlsx", c)}
-            onPdf={() => void exporterClasseur("pdf", c)}
-            onImprimer={imprimer}
-          />
-        )}
-        {c.balance && !c.lecture && (
-          <MenuEtats
-            sombre={!integre}
-            libelle={`Plus d'actions sur l'exercice ${c.exercice}`}
-            choix={[{ libelle: `Supprimer l'exercice ${c.exercice}`, icone: Trash2, rouge: true, onChoisir: () => setCarte({ t: "suppr-exercice" }) }]}
-          />
-        )}
+        {outilsExercice}
       </span>
     </header>
+  ) : (
+    <EnteteModule
+      dataTour="finance-identity"
+      surtitre={`${c.societe?.code ? `${c.societe.code}, ` : ""}États financiers`}
+      titre={nom}
+      phrase={phrase}
+      tours={{ actions: "finance-tools" }}
+      actions={(c.exercices.length > 0 || c.balance) && outilsExercice}
+    />
   );
 
   const chiffres = chiffresCles(c.postes, c.avant);

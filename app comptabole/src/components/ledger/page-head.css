@@ -170,28 +170,6 @@
 .collectes-page .collecte-entete .page-head-cartes { grid-template-columns: repeat(var(--nb-cartes, 3), minmax(150px, 1fr)); gap: 10px; }
 @media (max-width: 1279px) { .collectes-page .collecte-entete .page-head-cartes { grid-template-columns: repeat(var(--nb-cartes, 3), minmax(0, 1fr)); } }
 
-/* Honoraires : barre du récapitulatif (recherche à pastille marine, filtres, case, nombre de clients, export). */
-.hon-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid hsl(var(--secondary)); }
-.hon-recherche { display: flex; height: 44px; min-width: 18rem; max-width: 720px; flex: 1 1 26rem; align-items: center; gap: 10px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--muted)); padding: 0 7px 0 6px; transition: border-color .15s, box-shadow .15s, background-color .15s; }
-.hon-recherche:focus-within { border-color: hsl(var(--ring)); background: hsl(var(--card)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.2); }
-.hon-recherche__icone { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: var(--radius); background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.hon-recherche__icone svg { width: 17px; height: 17px; }
-.hon-recherche input { min-width: 0; flex: 1; height: 100%; background: transparent; font-size: 14px; color: hsl(var(--primary)); outline: none; }
-.hon-recherche input::placeholder { color: hsl(var(--faint)); }
-.hon-recherche__filtres { position: relative; display: inline-flex; height: 32px; flex: none; align-items: center; gap: 8px; margin-left: 10px; border-radius: var(--radius); background: hsl(var(--secondary)); padding: 0 14px; font-size: 14.5px; font-weight: 700; color: hsl(var(--primary)); }
-.hon-recherche__filtres::before { content: ""; position: absolute; left: -11px; top: 9px; bottom: 9px; width: 1px; background: hsl(var(--input)); }
-.hon-recherche__filtres svg { width: 16px; height: 16px; }
-.hon-recherche__filtres:hover { background: hsl(var(--border)); }
-.hon-recherche__filtres.is-actif, .hon-recherche__filtres[data-state="open"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.hon-case { display: inline-flex; height: 44px; cursor: pointer; align-items: center; gap: 12px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--card)); padding: 0 20px; font-size: 14px; font-weight: 600; color: hsl(var(--primary)); transition: border-color .15s, background-color .15s; }
-.hon-case:hover { border-color: hsl(var(--input)); }
-.hon-case.is-actif { border-color: hsl(var(--primary)); background: hsl(var(--muted)); }
-.hon-nb { display: inline-flex; height: 36px; align-items: center; border-radius: var(--radius); background: hsl(var(--muted)); padding: 0 15px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: hsl(var(--foreground-soft)); }
-.hon-exporter { display: inline-flex; height: 44px; align-items: center; gap: 10px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--card)); padding: 0 18px; font-size: 14px; font-weight: 700; color: hsl(var(--primary)); transition: background-color .15s, border-color .15s; }
-.hon-exporter svg { width: 17px; height: 17px; color: hsl(var(--foreground-soft)); }
-.hon-exporter:hover:not(:disabled) { background: hsl(var(--muted)); border-color: hsl(var(--input)); }
-.hon-exporter:disabled { cursor: not-allowed; opacity: .5; }
-
 /* ===================== Recherche à pastille marine + panneau de filtres (Sociétés) ===================== */
 .fp-barre-recherche { display: flex; height: 48px; min-width: 16rem; max-width: 720px; flex: 1 1 24rem; align-items: center; gap: 10px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 6px); background: hsl(var(--muted)); padding: 0 6px 0 5px; transition: border-color .15s, box-shadow .15s, background-color .15s; }
 .fp-barre-recherche:focus-within { border-color: hsl(var(--primary)); background: hsl(var(--card)); box-shadow: 0 0 0 3px hsl(var(--primary) / 0.08); }

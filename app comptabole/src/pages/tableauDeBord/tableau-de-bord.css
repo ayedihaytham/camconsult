@@ -102,6 +102,8 @@
   .tdb-cartes > :first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 1023px) {
+  /* Place réservée pour quelques lignes : la carte ne grandit pas à l'arrivée des collectes et ne pousse pas le tableau (CLS). */
+  .tdb-cartes > .tdb-carte { min-height: 230px; }
   .tdb-table table { display: none; }
   .tdb-fiches { display: grid; }
   .tdb-fiches a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 13px 16px; border-bottom: 1px solid var(--tt-filet); color: inherit; text-decoration: none; }

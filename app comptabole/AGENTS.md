@@ -101,6 +101,9 @@ Avoid N+1 requests. Never populate the Dashboard by requesting specialized data
 once per société. Prefer scoped bootstrap data, existing list endpoints and
 single-domain fetches.
 
+Load-time rules (API JSON compression, no periodic heavy resync,
+lazy `Intl` formatters) are documented in `docs/performance.md`.
+
 ## Dashboard
 
 The cabinet home (`/`) is documented in `docs/accueil-modules.md` and the cabinet
@@ -123,9 +126,18 @@ Structuration (`/structuration`, « le meuble ») is documented in `docs/structu
 `docs/etats-financiers-cloture.md`; its view model is `src/lib/etatsFinanciers/cloture.ts`.
 Stock (`/stock`, `/stock/:societeId`, « les fiches de lot », 2026-12-11) is documented in
 `docs/stock-fiches.md`; its rules are `src/lib/stock/fiches.ts`.
+Banque (`/banque`, `/banque/:societeId`, « le relevé », 2026-12-13) is documented in `docs/banque-releve.md`; its rules are `src/lib/banqueReleve.ts`.
+Fournisseurs (`/fournisseurs`, `/fournisseurs/:societeId`, « le compte », 2026-12-13) is documented in
+`docs/fournisseurs-compte.md`; its rules are `src/lib/fournisseursCompte.ts`.
+Facturation (`/facturation`, « le carnet à souches », 2026-12-14) is documented in `docs/facturation-carnet.md`; its rules are `src/lib/facturationCarnet.ts`.
+Honoraires (`/honoraires`, `/honoraires/:societeId`, « le compte courant », 2026-12-14) is documented in
+`docs/honoraires-compte.md`; its rules are `src/lib/honoraires/compte.ts`.
+Bordereaux (`/bordereaux`, « la liasse », 2026-12-14) is documented in `docs/bordereaux-liasse.md`; its rules are `src/lib/bordereauxLiasse.ts`.
+Journal (`/journal`, « la main courante », 2026-12-14) is documented in `docs/journal-main-courante.md`; its rules are `src/lib/journalMainCourante.ts`.
 Conversions (`/conversions`, « l'établi », 2026-12-11) is documented in `docs/conversions-etabli.md`.
 Paramètres (`/parametres`, « le carnet », 2026-12-11) is documented in `docs/parametres-carnet.md`.
 Messagerie (`/messagerie`, « les correspondants », 2026-12-11: client card → responsable/délégué → conversation) is documented in `docs/messagerie-correspondants.md`.
+Module headers (« la ligne de compte », 2026-12-11: title, totals as filters, one sticky tools row) use `src/components/layout/tapis/EnteteModule.tsx`, documented in `docs/entete-modules.md`.
 
 Mes tâches (`/taches`, on the home's card table since 2026-12-09) is documented in
 `docs/taches-boite-a-fiches.md`; its view model is `src/lib/taches/boiteAFiches.ts`.

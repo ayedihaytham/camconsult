@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { CoursChange, DeviseChange } from "@/types";
-import { CoursSuggere } from "@/components/common/CoursSuggere";
 import { CoursChangePage } from "./CoursChangePage";
 
 const { etat, perms } = vi.hoisted(() => ({
@@ -128,44 +127,6 @@ describe("page Cours de change", () => {
     expect(screen.queryByRole("button", { name: /Ajouter une devise/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Enregistrer/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Supprimer la devise/ })).toBeNull();
-  });
-});
-
-describe("cours proposé dans une facture", () => {
-  const rendreSuggestion = (devise: string, date: string, courant = 0) => {
-    const onAppliquer = vi.fn();
-    render(<MemoryRouter><CoursSuggere devise={devise} date={date} courant={courant} onAppliquer={onAppliquer} /></MemoryRouter>);
-    return onAppliquer;
-  };
-
-  it("propose le cours moyen du mois de la date et l'applique d'un clic", () => {
-    const onAppliquer = rendreSuggestion("eur", `${annee}-01-20`);
-    expect(screen.getByText(/Cours moyen EUR de Janvier/).textContent).toContain("3,3167");
-    fireEvent.click(screen.getByRole("button", { name: "Appliquer" }));
-    expect(onAppliquer).toHaveBeenCalledWith(3.3167);
-  });
-
-  it("indique quand il est déjà appliqué", () => {
-    rendreSuggestion("EUR", `${annee}-01-20`, 3.3167);
-    expect(screen.getByText("Appliqué")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Appliquer" })).toBeNull();
-  });
-
-  it("dit qu'aucun cours n'existe pour le mois, avec un lien vers la page des cours", () => {
-    rendreSuggestion("USD", `${annee}-05-02`);
-    expect(screen.getByText(/Aucun cours USD pour Mai/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Cours de change" }).getAttribute("href")).toBe("/cours-change");
-  });
-
-  it("ne propose rien pour le dinar, sans devise, et demande la date quand elle manque", () => {
-    const { container } = render(<MemoryRouter><CoursSuggere devise="TND" date="2025-01-01" courant={0} onAppliquer={vi.fn()} /></MemoryRouter>);
-    expect(container.textContent).toBe("");
-    cleanup();
-    const vide = render(<MemoryRouter><CoursSuggere devise="" date="2025-01-01" courant={0} onAppliquer={vi.fn()} /></MemoryRouter>);
-    expect(vide.container.textContent).toBe("");
-    cleanup();
-    rendreSuggestion("EUR", "");
-    expect(screen.getByText(/Renseignez la date/)).toBeTruthy();
   });
 });
 

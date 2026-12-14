@@ -155,3 +155,78 @@
 .tt-choix__coche { position: absolute; right: 10px; display: inline-flex; color: hsl(var(--primary)); }
 .tt-choix__coche svg { width: 16px; height: 16px; }
 @media (prefers-reduced-motion: reduce) { .tt-choix__liste[data-state="open"] { animation: none; } .tt-choix__fleche { transition: none; } }
+
+/* ---------- En-tête des modules : « la ligne de compte » (EnteteModule.tsx, prototypes/zc-entetes.html) ----------
+   Titre et phrase à gauche, totaux en ligne de registre à droite ; dessous, une rangée d'outils et d'actions qui reste en haut
+   au défilement, le titre replié dedans. */
+.em { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 18px 32px; margin-top: 16px; }
+.em__texte { min-width: 0; }
+.em__surtitre { display: block; margin-bottom: 4px; color: var(--tt-doux); font: 700 14px/1.2 var(--cs-texte); }
+.em h1 { margin: 0; color: var(--tt-fort); font: 800 clamp(40px, 4.4vw, 60px) / 0.92 var(--cs-titre); letter-spacing: 0; }
+.em__texte > p { margin: 8px 0 0; max-width: 72ch; color: var(--tt-doux); font-size: 15px; }
+.em-compte { display: flex; margin: 0; padding: 0; list-style: none; }
+.em-compte > * + * { border-left: 1px solid var(--tt-trait); }
+.em-total { display: grid; justify-items: end; gap: 2px; padding: 4px 18px 6px; border: 0; border-radius: 8px; background: none; color: var(--tt-texte); text-align: right; }
+.em-compte > :last-child .em-total { padding-right: 4px; }
+.em-total b { font: 800 40px/1 var(--cs-titre); font-variant-numeric: tabular-nums; }
+.em-total small { color: var(--tt-doux); font-size: 13px; white-space: nowrap; }
+.em-total.is-attente b { color: var(--tt-doux); opacity: .5; }
+.em-total.is-alerte b { color: color-mix(in srgb, var(--cs-tampon) 55%, white); }
+button.em-total { cursor: pointer; transition: box-shadow var(--duree-rapide) var(--courbe); }
+button.em-total:hover b { color: var(--tt-vif); }
+button.em-total.is-actif { box-shadow: inset 0 -3px 0 var(--tt-vif); }
+button.em-total.is-actif small { color: var(--tt-texte); }
+
+.em-sentinelle { height: 0; }
+/* Ce qu'un total ou un lien amène en vue ne passe pas sous la rangée collée en haut. */
+.tt [id] { scroll-margin-top: 96px; }
+.em-barre {
+  position: sticky; top: 8px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; padding: 12px 0;
+  border-radius: 0; box-shadow: inset 0 1px 0 var(--tt-trait);
+  transition: padding var(--duree) var(--courbe), background var(--duree) var(--courbe), box-shadow var(--duree) var(--courbe);
+}
+.em-barre.is-fixe { position: static; }
+.em-barre.is-replie { padding: 12px 12px; border-radius: 14px; background: hsl(var(--sidebar-deep)); box-shadow: inset 0 0 0 1px var(--tt-trait), var(--tt-ombre); }
+.em-barre__titre { display: none; max-width: 30ch; overflow: hidden; padding-right: 12px; box-shadow: inset -1px 0 0 var(--tt-trait); color: var(--tt-fort); font: 800 22px/1 var(--cs-titre); text-overflow: ellipsis; white-space: nowrap; }
+.em-barre.is-replie .em-barre__titre { display: block; }
+.em-outils { display: flex; min-width: 0; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 10px; }
+.em-outils .tt-recherche input { width: 240px; }
+.em-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+
+/* Boutons de la rangée : sombres sur le tapis, l'action principale pleine. */
+.em-b {
+  display: inline-flex; height: 36px; align-items: center; justify-content: center; gap: 7px; padding: 0 14px; border: 1px solid var(--tt-trait); border-radius: 9px;
+  background: var(--tt-dos); color: var(--tt-texte); font: 600 13.5px var(--cs-texte); white-space: nowrap; text-decoration: none; cursor: pointer;
+  transition: border-color var(--duree-rapide) var(--courbe), background var(--duree-rapide) var(--courbe);
+}
+.em-b:hover:not(:disabled) { border-color: var(--tt-doux); }
+.em-b:disabled { cursor: default; opacity: 0.45; }
+.em-b svg { width: 16px; height: 16px; flex: none; }
+.em-b.is-inverse { flex-direction: row-reverse; }
+.em-b.is-plein { border-color: var(--tt-vif); background: var(--tt-vif); color: var(--tt-vif-texte); }
+.em-b.is-plein:hover:not(:disabled) { background: color-mix(in srgb, var(--tt-vif) 88%, white); }
+.em-groupe { display: inline-flex; }
+.em-groupe .em-b:first-child { border-radius: 9px 0 0 9px; }
+.em-groupe .em-b + .em-b { margin-left: -1px; border-radius: 0 9px 9px 0; }
+
+@media (max-width: 767px) {
+  .em { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .em-compte { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
+  .em-total { justify-items: start; width: 100%; padding: 4px 10px 6px; text-align: left; }
+  .em-compte > :first-child .em-total { padding-left: 0; }
+  .em-total b { font-size: 32px; }
+  .em-total small { white-space: normal; }
+  /* Sur téléphone la rangée ne colle pas : elle prendrait l'écran. */
+  .em-barre { position: static; }
+  .em-outils { flex-basis: 100%; }
+  .em-outils > * { flex: 1 1 150px; }
+  .em-outils .tt-recherche, .em-outils > :has(.tt-recherche) { flex-basis: 100%; }
+  .em-outils > [role="group"], .em-outils > [role="radiogroup"] { flex-basis: 100%; }
+  .em-outils .tt-recherche input { width: 100%; }
+  .em-actions { width: 100%; margin-left: 0; justify-content: stretch; }
+  .em-actions > * { flex: 1 1 auto; }
+  .em-actions .is-plein { order: -1; flex: 1 1 auto; }
+  .em-groupe .em-b:first-child { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .em-barre, button.em-total { transition: none; } }
+@media print { .em-barre { display: none; } }

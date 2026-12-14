@@ -1,6 +1,4 @@
 /* La Structuration en « meuble » (docs/structuration-meuble.md). Jetons de la table (tapis.css, casier.css) ; aucune couleur propre. */
-.mb-tete { flex-wrap: wrap; align-items: flex-end; justify-content: space-between; }
-.mb-tete__actions { display: flex; align-items: center; gap: 8px; }
 .mb-chercher { position: relative; }
 .mb-chercher .tt-recherche input { width: 260px; }
 .mb-resultats {
@@ -13,8 +11,8 @@
 .mb-resultats span { display: grid; min-width: 0; }
 .mb-resultats small, .mb-fichier small { overflow: hidden; color: var(--tt-gris); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .mb-resultats__vide { padding: 12px; color: var(--tt-gris); font-size: 14px; }
-.mb-choix { display: flex; align-items: center; gap: 12px; margin-top: 22px; color: var(--tt-doux); font-weight: 600; }
-.mb-choix > :last-child { min-width: min(340px, 100%); }
+.mb-choix { display: flex; align-items: center; gap: 10px; color: var(--tt-doux); font-weight: 600; }
+.mb-choix > :last-child { min-width: min(300px, 100%); }
 .mb-vide { margin: 0; padding: 18px 4px; color: var(--tt-gris); font-size: 14px; list-style: none; }
 .mb-vide.is-sombre { color: var(--tt-doux); }
 
@@ -135,7 +133,7 @@
 
 @media (max-width: 767px) {
   .mb-chercher, .mb-chercher .tt-recherche, .mb-chercher .tt-recherche input { width: 100%; }
-  .mb-choix { flex-wrap: wrap; }
+  .mb-choix > :last-child { min-width: 0; flex: 1; }
   .mb-tiroirs { grid-template-columns: minmax(0, 1fr); padding: 14px 12px 0; }
   .mb-fronton { padding: 12px; }
   .mb-carte__tete { padding: 20px 14px 8px 26px; }

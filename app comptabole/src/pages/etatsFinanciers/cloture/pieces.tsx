@@ -43,6 +43,7 @@ export function MenuEtats({
   sombre,
   choix,
   inverse,
+  classe,
 }: {
   libelle: string;
   texte?: string;
@@ -51,13 +52,15 @@ export function MenuEtats({
   choix: (ChoixMenu | false | null | undefined)[];
   /** Icône après le texte (menus de choix, chevron). */
   inverse?: boolean;
+  /** Classe du bouton, à la place des styles de la clôture (boutons de la rangée de l'en-tête : em-b). */
+  classe?: string;
 }) {
   const liste = choix.filter(Boolean) as ChoixMenu[];
   if (liste.length === 0) return null;
   return (
     <MenuPrimitive.Root modal={false}>
       <MenuPrimitive.Trigger
-        className={texte ? cn("efq-b is-petit", sombre && "is-clair", inverse && "is-inverse") : cn("efq-menu__bouton", sombre && "is-sombre")}
+        className={classe ? cn(classe, inverse && "is-inverse") : texte ? cn("efq-b is-petit", sombre && "is-clair", inverse && "is-inverse") : cn("efq-menu__bouton", sombre && "is-sombre")}
         aria-label={texte ? (libelle.startsWith(texte) ? libelle : `${libelle} : ${texte}`) : libelle}
       >
         <Icone aria-hidden="true" />

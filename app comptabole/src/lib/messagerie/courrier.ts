@@ -1,4 +1,5 @@
 import type { Message } from "@/types";
+import { formateurParesseux } from "@/lib/utils";
 
 /* Règles partagées du fil de la messagerie (docs/messagerie-correspondants.md). */
 
@@ -6,6 +7,9 @@ import type { Message } from "@/types";
 export function estDeMoi(m: Message, moi: string, admin: boolean, monAdminId?: string | null): boolean {
   return m.auteurId === moi && (!admin || !m.adminId || !monAdminId || m.adminId === monAdminId);
 }
+
+/** Formateur créé au premier usage puis réutilisé : en construire un par message coûtait plus que tout le reste du fil. */
+const FORMAT_JOUR = formateurParesseux(() => new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
 
 /** Jour d'un message pour le séparateur du fil : « Aujourd'hui », « Hier », sinon la date. */
 export function jourDuFil(iso: string, maintenant = new Date()): string {
@@ -15,5 +19,5 @@ export function jourDuFil(iso: string, maintenant = new Date()): string {
   hier.setDate(maintenant.getDate() - 1);
   if (meme(d, maintenant)) return "Aujourd'hui";
   if (meme(d, hier)) return "Hier";
-  return new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(d);
+  return FORMAT_JOUR().format(d);
 }

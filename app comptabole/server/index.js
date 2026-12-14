@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { staticCompresse } from "./staticCompresse.js";
+import { compressionJson } from "./compressionJson.js";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -61,6 +62,8 @@ app.use(
 );
 // 24 Mo : suffisant pour joindre jusqu'à 3 pièces PDF (achat/vente/douane) à un mouvement de stock.
 app.use(express.json({ limit: "24mb" }));
+// Réponses JSON de l'API compressées (l'amorce et la liste des dossiers dépassent le mégaoctet en clair).
+app.use("/api", compressionJson());
 
 app.get("/api/health", async (_req, res) => {
   try {

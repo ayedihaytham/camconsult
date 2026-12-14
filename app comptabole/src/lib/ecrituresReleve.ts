@@ -1,3 +1,4 @@
+import { formatMontant } from "@/lib/utils";
 import { convertirNombre } from "./pdfToTables";
 import type { PdfCell } from "./pdfTables";
 
@@ -61,7 +62,7 @@ export function ecrituresDepuisReleve(rows: PdfCell[][], compte = COMPTE_BANQUE,
 /** « 3 000,000 » : espace pour les milliers, trois décimales ; rien pour un montant nul. */
 export function montantEcriture(n: number): string {
   if (!n) return "";
-  return n.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).replace(/[  ]/g, " ");
+  return formatMontant(n).replace(/[  ]/g, " ");
 }
 
 /** Fichier texte des écritures : une ligne par écriture, champs séparés par des tabulations (date, journal, n°, 0, 0, 0, compte,

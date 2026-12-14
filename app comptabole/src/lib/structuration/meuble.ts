@@ -82,7 +82,12 @@ export function cheminDe(id: string, parId: Map<string, Noeud>): Noeud[] {
 /** Identifiants d'un nœud et de tout ce qu'il contient. */
 export function descendance(id: string, nodes: Noeud[]): string[] {
   const enfants = new Map<string, string[]>();
-  for (const n of nodes) if (n.parentId) enfants.set(n.parentId, [...(enfants.get(n.parentId) ?? []), n.id]);
+  for (const n of nodes) {
+    if (!n.parentId) continue;
+    const liste = enfants.get(n.parentId);
+    if (liste) liste.push(n.id);
+    else enfants.set(n.parentId, [n.id]);
+  }
   const sortie = [id];
   for (let i = 0; i < sortie.length; i++) sortie.push(...(enfants.get(sortie[i]) ?? []));
   return sortie;

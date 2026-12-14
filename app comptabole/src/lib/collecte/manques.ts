@@ -1,3 +1,4 @@
+import { formatMontant } from "@/lib/utils";
 import type { CollecteFull } from "@/types";
 import { TAB_BY_KEY, repartitionGroupes, type TabDef } from "./tabs";
 
@@ -84,7 +85,7 @@ export function computeManques(c: CollecteFull): Manque[] {
   return out;
 }
 
-const montantFr = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const montantFr = (n: number) => formatMontant(n);
 
 /** Bordereaux d'un tableau dont les chèques n'atteignent pas (ou dépassent) le montant annoncé, d'après les lignes enregistrées :
  * « Bordereau 3339 : il reste 6 660,000 à répartir ». Information pour le cabinet (Récap) : ce n'est pas une case vide. */

@@ -1,3 +1,4 @@
+import { formatMontant } from "@/lib/utils";
 import { cleNumero } from "@/lib/facturesDoublons";
 import type { FactureClasseur, FeuilleFournisseur, ReglementClasseur } from "@/lib/etatFournisseursClasseur";
 import type { FactureFournisseur, ModeReglement } from "@/types";
@@ -67,7 +68,7 @@ export function planifier(feuille: FeuilleFournisseur): { plans: PlanReglement[]
     const excedent = aRepartir > TOLERANCE ? r3(aRepartir) : 0;
     const partielle = parts.some((p) => reste[p.facture] > TOLERANCE);
     const etat: EtatPlan = propres.length === 0 ? "orphelin" : excedent > 0 ? "excedent" : partielle ? "partiel" : "ok";
-    const fr = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    const fr = (n: number) => formatMontant(n);
     plans.push({
       index,
       reglement,

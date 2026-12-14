@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "r
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { FileSpreadsheet, FileText, FolderOpen, Layers, Search } from "lucide-react";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
 import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
 import { GrandeCarte, MenuCarte, ReposerCarte } from "@/components/layout/tapis/Cartes";
@@ -134,73 +135,83 @@ export function MeublePage() {
       : client
         ? "Le cabinet n'a pas encore préparé les dossiers de votre société : ils apparaîtront ici."
         : "Aucune archive pour l'instant."
-    : `${client ? "Votre société" : (societe?.raisonSociale ?? groupe.label)} : ${pluriel(nbDocuments, "document")}${annee ? ` rangé${nbDocuments > 1 ? "s" : ""} en ${annee}` : ""}${
-        nbTrous ? `, ${pluriel(nbTrous, "tiroir")} sans pièce certains mois` : ""
-      }. Tirez un tiroir pour voir ses mois${droits.deposer ? " et y déposer" : ""}.`;
+    : `${client ? "Votre société" : (societe?.raisonSociale ?? groupe.label)}. Tirez un tiroir pour voir ses mois${droits.deposer ? " et y déposer" : ""}.`;
+  const totaux = groupe
+    ? [
+        { cle: "documents", valeur: nbDocuments, libelle: `${nbDocuments > 1 ? "documents" : "document"}${annee ? ` en ${annee}` : ""}` },
+        ...(nbTrous ? [{ cle: "trous", valeur: nbTrous, libelle: nbTrous > 1 ? "tiroirs avec des mois vides" : "tiroir avec des mois vides", alerte: true }] : []),
+      ]
+    : [];
 
   return (
     <div className="tt mb">
       <div className="tt__large">
         <CoinTable />
-        <header className="tt-tete mb-tete" data-tour="page-identity">
-          <div className="tt-tete__texte">
-            <h1>{client ? "Vos archives" : "Les archives"}</h1>
-            <p>{phrase}</p>
-          </div>
-          <div className="mb-chercher">
-            <label className="tt-recherche" data-tour="page-recherche">
-              <Search aria-hidden="true" />
-              <span className="sr-only">Chercher dans les archives</span>
-              <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher un dossier, un fichier" />
-            </label>
-            {recherche.trim().length >= 2 && (
-              <ul className="mb-resultats tt-jetons" aria-label="Résultats">
-                {resultats.map((n) => (
-                  <li key={n.id}>
-                    <button type="button" onClick={() => ouvrir(n)}>
-                      {n.type === "fichier" ? <IconeFichier f={n} /> : <FolderOpen aria-hidden="true" />}
-                      <span><b>{n.libelle}</b><small>{cheminDe(n.id, parId).slice(0, -1).map((x) => x.libelle).join(" › ") || "Racine"}</small></span>
-                    </button>
-                  </li>
-                ))}
-                {resultats.length === 0 && <li className="mb-resultats__vide">Rien ne porte ce nom.</li>}
-              </ul>
-            )}
-          </div>
-          {!client && (
-            <span className="mb-tete__actions">
-              {groupe && (
-                <MenuCarte
-                  sombre
-                  libelle="Exporter les archives de la société"
-                  actions={[
-                    { libelle: "Classeur Excel", icone: FileSpreadsheet, onChoisir: () => exporter("xlsx") },
-                    { libelle: "PDF", icone: FileText, onChoisir: () => exporter("pdf") },
-                  ]}
-                />
+        <EnteteModule
+          dataTour="page-identity"
+          titre={client ? "Vos archives" : "Les archives"}
+          phrase={phrase}
+          libelleTotaux="Les archives de la société"
+          totaux={totaux}
+          outils={
+            <>
+              <div className="mb-chercher">
+                <label className="tt-recherche" data-tour="page-recherche">
+                  <Search aria-hidden="true" />
+                  <span className="sr-only">Chercher dans les archives</span>
+                  <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher un dossier, un fichier" />
+                </label>
+                {recherche.trim().length >= 2 && (
+                  <ul className="mb-resultats tt-jetons" aria-label="Résultats">
+                    {resultats.map((n) => (
+                      <li key={n.id}>
+                        <button type="button" onClick={() => ouvrir(n)}>
+                          {n.type === "fichier" ? <IconeFichier f={n} /> : <FolderOpen aria-hidden="true" />}
+                          <span><b>{n.libelle}</b><small>{cheminDe(n.id, parId).slice(0, -1).map((x) => x.libelle).join(" › ") || "Racine"}</small></span>
+                        </button>
+                      </li>
+                    ))}
+                    {resultats.length === 0 && <li className="mb-resultats__vide">Rien ne porte ce nom.</li>}
+                  </ul>
+                )}
+              </div>
+              {groupes.length > 1 && (
+                <div className="mb-choix">
+                  <label htmlFor="mb-societe">Société</label>
+                  <ChoixTable
+                    id="mb-societe"
+                    ton="sombre"
+                    value={groupe?.cle ?? ""}
+                    placeholder={groupe ? undefined : "Choisir une société"}
+                    onChange={(v) => (selection.setChoix(v), setTire(null))}
+                    options={groupes.map((g) => ({ value: g.cle, label: g.label }))}
+                  />
+                </div>
               )}
-              {isAdmin && (
-                <button type="button" className="tt-b is-petit" onClick={() => setPreparer(true)}>
-                  <Layers aria-hidden="true" />Préparer un exercice
-                </button>
-              )}
-            </span>
-          )}
-        </header>
-
-        {groupes.length > 1 && (
-          <div className="mb-choix">
-            <label htmlFor="mb-societe">Société</label>
-            <ChoixTable
-              id="mb-societe"
-              ton="sombre"
-              value={groupe?.cle ?? ""}
-              placeholder={groupe ? undefined : "Choisir une société"}
-              onChange={(v) => (selection.setChoix(v), setTire(null))}
-              options={groupes.map((g) => ({ value: g.cle, label: g.label }))}
-            />
-          </div>
-        )}
+            </>
+          }
+          actions={
+            !client && (
+              <>
+                {groupe && (
+                  <MenuCarte
+                    sombre
+                    libelle="Exporter les archives de la société"
+                    actions={[
+                      { libelle: "Classeur Excel", icone: FileSpreadsheet, onChoisir: () => exporter("xlsx") },
+                      { libelle: "PDF", icone: FileText, onChoisir: () => exporter("pdf") },
+                    ]}
+                  />
+                )}
+                {isAdmin && (
+                  <button type="button" className="em-b is-plein" onClick={() => setPreparer(true)}>
+                    <Layers aria-hidden="true" />Préparer un exercice
+                  </button>
+                )}
+              </>
+            )
+          }
+        />
 
         {!groupe && <AucuneArchive droits={droits} sansArborescence={selection.sansArborescence} />}
 

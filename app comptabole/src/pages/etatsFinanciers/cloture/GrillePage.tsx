@@ -7,6 +7,7 @@ import { POSTE_OPTIONS } from "@/lib/etatsFinanciers/postes";
 import { cn } from "@/lib/utils";
 import { useBalances } from "@/store/balances";
 import type { GrilleAffectatCode } from "@/types";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CarteSaisie, Champ, CoinEtats, Confirmer, MenuEtats } from "./pieces";
 
 /*
@@ -66,22 +67,21 @@ export default function GrillePage() {
     <div className="tt ef">
       <div className="tt__large">
         <CoinEtats retour={{ libelle: "États financiers", to: "/etats-financiers" }} />
-        <header className="efu-tete" data-tour="page-identity">
-          <div>
-            <span className="efu-code">Administration</span>
-            <h1>Grille AFFECTAT</h1>
-            <p>
-              {chargement && !codes.length
-                ? "La grille arrive…"
-                : `${pluriel(codes.length, "code")}${sansPoste ? `, dont ${sansPoste} sans poste` : ""}. Chaque code de balance renvoie à un poste des états financiers, pour toutes les sociétés du cabinet.`}
-            </p>
-          </div>
-        </header>
-
-        <div className="ef5-grille-page">
-          <div>
-            <div className="ef5-filtres" data-tour="page-recherche">
-              <label className="ef5-cherche-sombre">
+        <EnteteModule
+          dataTour="page-identity"
+          surtitre="Administration"
+          titre="Grille AFFECTAT"
+          phrase={chargement && !codes.length ? "La grille arrive…" : "Chaque code de balance renvoie à un poste des états financiers, pour toutes les sociétés du cabinet."}
+          libelleTotaux="La grille"
+          chargement={chargement && !codes.length}
+          totaux={[
+                  { cle: "codes", valeur: codes.length, libelle: codes.length > 1 ? "codes" : "code" },
+                  { cle: "sansposte", valeur: sansPoste, libelle: "sans poste", alerte: sansPoste > 0, actif: fPoste === "non", onChoisir: () => setFPoste(fPoste === "non" ? "tous" : "non") },
+                ]
+          }
+          outils={
+            <>
+              <label className="tt-recherche" data-tour="page-recherche">
                 <Search aria-hidden="true" />
                 <span className="sr-only">Chercher un code</span>
                 <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Code, libellé ou poste" />
@@ -106,8 +106,12 @@ export default function GrillePage() {
                   ["non", "Sans compte"],
                 ]}
               />
-            </div>
+            </>
+          }
+        />
 
+        <div className="ef5-grille-page">
+          <div>
             {erreur ? (
               <div className="ef5-rien" role="alert">
                 <p>La grille n'a pas pu être chargée.</p>

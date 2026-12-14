@@ -7,6 +7,7 @@ import { aVerifier, ilYA, listerSocietes, resteTexte } from "@/lib/stock/societe
 import { cn } from "@/lib/utils";
 import { useData, useSocietes } from "@/store/data";
 import { useStock } from "@/store/stock";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
@@ -80,49 +81,60 @@ export function SocietesStock() {
     <div className="tt ef sk">
       <div className="tt__large">
         <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
-        <header className="efu-tete" data-tour="page-identity">
-          <div>
-            <h1>Stock</h1>
-            <p>
-              {chargement
-                ? "Les dossiers arrivent sur la table…"
-                : lots
-                  ? `${lots} lot${lots > 1 ? "s" : ""} dans ${avec} société${avec > 1 ? "s" : ""}. Choisissez celle dont vous suivez les lots.`
-                  : "Aucun lot pour l'instant. Choisissez une société pour saisir son premier lot."}
-            </p>
-          </div>
-          <span className="efu-tete__actions" data-tour="stock-actions">
-            {visibles.length > 0 && (
-              <MenuEtats
-                sombre
-                libelle="Nouveau lot : choisir la société"
-                texte="Nouveau lot"
-                icone={Plus}
-                choix={visibles.map((s) => ({ libelle: s.raisonSociale, icone: ArrowRight, onChoisir: () => navigate(`/stock/${s.id}`, { state: { nouveauLot: true } }) }))}
-              />
-            )}
-            <Link className="efq-b is-petit is-clair" to="/cours-change">
-              <Coins aria-hidden="true" />
-              {coursManquants > 0 ? `Cours de change, ${coursManquants} à saisir` : "Cours de change"}
-            </Link>
-          </span>
-        </header>
-
-        <div className="ef5-filtres" data-tour="page-recherche">
-          <label className="ef5-cherche-sombre">
-            <Search aria-hidden="true" />
-            <span className="sr-only">Chercher une société</span>
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Société, code ou RNE" />
-          </label>
-          <div className="ef2-choix is-sombre" role="group" aria-label="Sociétés affichées">
-            <button type="button" aria-pressed={!toutesAffichees} onClick={() => setToutesAffichees(false)}>
-              Avec des lots
-            </button>
-            <button type="button" aria-pressed={toutesAffichees} onClick={() => setToutesAffichees(true)}>
-              Toutes
-            </button>
-          </div>
-        </div>
+        <EnteteModule
+          dataTour="page-identity"
+          titre="Stock"
+          phrase={
+            chargement
+              ? "Les dossiers arrivent sur la table…"
+              : lots
+                ? "Choisissez la société dont vous suivez les lots."
+                : "Aucun lot pour l'instant. Choisissez une société pour saisir son premier lot."
+          }
+          libelleTotaux="Le stock du cabinet"
+          chargement={chargement}
+          totaux={[
+                  { cle: "lots", valeur: lots, libelle: lots > 1 ? "lots" : "lot" },
+                  { cle: "societes", valeur: avec, libelle: avec > 1 ? "sociétés avec des lots" : "société avec des lots" },
+                  ...(aRegarder.length ? [{ cle: "regarder", valeur: aRegarder.length, libelle: "à regarder", alerte: true, vers: "sk-g-regarder" }] : []),
+                ]
+          }
+          outils={
+            <>
+              <label className="tt-recherche" data-tour="page-recherche">
+                <Search aria-hidden="true" />
+                <span className="sr-only">Chercher une société</span>
+                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Société, code ou RNE" />
+              </label>
+              <div className="ef2-choix is-sombre" role="group" aria-label="Sociétés affichées">
+                <button type="button" aria-pressed={!toutesAffichees} onClick={() => setToutesAffichees(false)}>
+                  Avec des lots
+                </button>
+                <button type="button" aria-pressed={toutesAffichees} onClick={() => setToutesAffichees(true)}>
+                  Toutes
+                </button>
+              </div>
+            </>
+          }
+          tours={{ actions: "stock-actions" }}
+          actions={
+            <>
+              <Link className="em-b" to="/cours-change">
+                <Coins aria-hidden="true" />
+                {coursManquants > 0 ? `Cours de change, ${coursManquants} à saisir` : "Cours de change"}
+              </Link>
+              {visibles.length > 0 && (
+                <MenuEtats
+                  classe="em-b is-plein"
+                  libelle="Nouveau lot : choisir la société"
+                  texte="Nouveau lot"
+                  icone={Plus}
+                  choix={visibles.map((s) => ({ libelle: s.raisonSociale, icone: ArrowRight, onChoisir: () => navigate(`/stock/${s.id}`, { state: { nouveauLot: true } }) }))}
+                />
+              )}
+            </>
+          }
+        />
 
         <div data-tour="stock-register">
           {!chargement && liste.length === 0 && (

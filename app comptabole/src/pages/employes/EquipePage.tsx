@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Check, Copy, KeyRound, Laptop, Mail, Plus, Search, Send, ShieldCheck, ShieldOff, Trash2 } from "lucide-react";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
 import {
   ConfirmationCarte,
@@ -14,7 +15,7 @@ import {
   type ActionCarte,
 } from "@/components/layout/tapis/Cartes";
 import { LienPret } from "@/components/layout/tapis/LienPret";
-import type { LienAcces } from "@/components/common/LienAccesDialog";
+import type { LienAcces } from "@/lib/lienAcces";
 import { usePermissions } from "@/hooks/usePermissions";
 import { api, ApiError } from "@/lib/api";
 import { listerSessionsEmploye, revoquerSessionEmploye, revoquerToutesSessionsEmploye, type SessionAppareil } from "@/lib/appareils";
@@ -127,31 +128,27 @@ export function EquipePage() {
     <div className="tt bd">
       <div className="tt__large">
         <CoinTable />
-        <header className="tt-tete bd-tete" data-tour="page-identity">
-          <div className="tt-tete__texte">
-            <h1>L'équipe</h1>
-            <p>
-              {chargement
-                ? "Les badges arrivent sur la table…"
-                : `${pluriel(cabinet.filter((e) => e.statut !== "inactif").length, "badge actif", "badges actifs")} au cabinet.${
-                    aActiver.length ? ` ${pluriel(aActiver.length, "accès attend", "accès attendent")} encore d'être activé${aActiver.length > 1 ? "s" : ""}.` : ""
-                  }`}
-            </p>
-          </div>
-          <label className="tt-recherche bd-recherche" data-tour="page-recherche">
-            <Search aria-hidden="true" />
-            <span className="sr-only">Trouver quelqu'un</span>
-            <input type="search" value={recherche} onChange={(ev) => setRecherche(ev.target.value)} placeholder="Trouver quelqu'un" />
-          </label>
-        </header>
-        <div className="bd-onglets" data-tour="equipe-onglets" role="tablist" aria-label="Badges">
-          <button type="button" role="tab" aria-selected={pile === "cabinet"} onClick={() => setPile("cabinet")}>
-            Le cabinet <b>{cabinet.length}</b>
-          </button>
-          <button type="button" role="tab" aria-selected={pile === "clients"} onClick={() => setPile("clients")}>
-            Chez les clients <b>{clients.length}</b>
-          </button>
-        </div>
+        <EnteteModule
+          dataTour="page-identity"
+          titre="L'équipe"
+          phrase={chargement ? "Les badges arrivent sur la table…" : "Un badge par personne ; il s'ouvre en grand et se retourne."}
+          libelleTotaux="Les badges, cabinet ou clients"
+          tours={{ totaux: "equipe-onglets" }}
+          totaux={[
+            { cle: "cabinet", valeur: cabinet.length, libelle: "au cabinet", actif: pile === "cabinet", onChoisir: () => setPile("cabinet") },
+            ...(aActiver.length
+              ? [{ cle: "activer", valeur: aActiver.length, libelle: "accès à activer", alerte: true, onChoisir: () => setPile("cabinet"), vers: "bd-activer" }]
+              : []),
+            { cle: "clients", valeur: clients.length, libelle: "chez les clients", actif: pile === "clients", onChoisir: () => setPile("clients") },
+          ]}
+          outils={
+            <label className="tt-recherche bd-recherche" data-tour="page-recherche">
+              <Search aria-hidden="true" />
+              <span className="sr-only">Trouver quelqu'un</span>
+              <input type="search" value={recherche} onChange={(ev) => setRecherche(ev.target.value)} placeholder="Trouver quelqu'un" />
+            </label>
+          }
+        />
 
         {pile === "cabinet" ? (
           <>

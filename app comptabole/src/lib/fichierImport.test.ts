@@ -102,7 +102,7 @@ describe("les huit écrans d'import passent tous par le contrôle commun (vérif
   const lire = (chemin: string) => readFileSync(new URL(`../${chemin}`, import.meta.url), "utf-8");
   const directs = [
     "pages/etatsFinanciers/cloture/saisies.tsx",
-    "pages/honoraires/HonoraireImportDialog.tsx",
+    "pages/honoraires/compte/Compte.tsx",
     "pages/soucheCheques/SoucheChequeImportDialog.tsx",
     "pages/suiviDevise/SuiviDeviseImportDialog.tsx",
     "pages/conversions/etabli/useConversions.ts",
@@ -118,15 +118,15 @@ describe("les huit écrans d'import passent tous par le contrôle commun (vérif
   it("relevés bancaires et états fournisseurs passent par lireClasseurExcel, qui utilise le contrôle", () => {
     expect(lire("lib/classeurExcel.ts")).toContain("lireTamponClasseur");
     expect(lire("lib/classeurExcel.ts")).not.toMatch(/XLSX\.read\(await file\.arrayBuffer\(\)/);
-    expect(lire("pages/banque/ImportReleveDialog.tsx")).toContain("lireClasseurExcel(file)");
-    expect(lire("pages/fournisseurs/ImportEtatFournisseursDialog.tsx")).toContain("lireClasseurExcel(file)");
+    expect(lire("pages/banque/releve/ImportReleve.tsx")).toContain("lireClasseurExcel(file)");
+    expect(lire("pages/fournisseurs/compte/ImportEtat.tsx")).toContain("lireClasseurExcel(file)");
   });
 
   it("aucun autre fichier de l'application ne lit un classeur par XLSX.read", () => {
     const lecteurs = ["lib/classeurExcel.ts", ...directs];
     const autres = [
       "lib/pdfToTables.ts", "lib/banqueExport.ts", "lib/export.ts", "lib/fournisseursExport.ts",
-      "lib/etatsFinanciers/exportClasseur.ts", "pages/bordereaux/BordereauxPage.tsx", "pages/stock/fiches/exports.ts",
+      "lib/etatsFinanciers/exportClasseur.ts", "pages/bordereaux/liasse/exportBordereaux.ts", "pages/stock/fiches/exports.ts",
     ];
     for (const chemin of autres) expect(lire(chemin), chemin).not.toMatch(/XLSX\.read\(/);
     for (const chemin of lecteurs) expect(lire(chemin), chemin).toContain("lireTamponClasseur");

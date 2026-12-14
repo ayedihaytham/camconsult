@@ -17,13 +17,26 @@ export function anneeDuLibelle(libelle: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/** Fichiers d'un mois (janvier = 0) sous un dossier, tous niveaux confondus, du plus récent au plus ancien. */
-export function fichiersDuMois(dossierId: string, nodes: Noeud[], annee: number | null, mois: number): Noeud[] {
+/** Enfants directs de chaque dossier, calculés une fois par liste (la liste du store est remplacée, jamais modifiée sur place) :
+ * le meuble appelle les comptes ci-dessous pour chaque tiroir, sur plusieurs milliers d'éléments. Ne pas modifier le résultat. */
+const enfantsEnCache = new WeakMap<Noeud[], Map<string, Noeud[]>>();
+function enfantsParParent(nodes: Noeud[]): Map<string, Noeud[]> {
+  const enCache = enfantsEnCache.get(nodes);
+  if (enCache) return enCache;
   const enfants = new Map<string, Noeud[]>();
   for (const n of nodes) {
     if (!n.parentId) continue;
-    enfants.set(n.parentId, [...(enfants.get(n.parentId) ?? []), n]);
+    const liste = enfants.get(n.parentId);
+    if (liste) liste.push(n);
+    else enfants.set(n.parentId, [n]);
   }
+  enfantsEnCache.set(nodes, enfants);
+  return enfants;
+}
+
+/** Fichiers d'un mois (janvier = 0) sous un dossier, tous niveaux confondus, du plus récent au plus ancien. */
+export function fichiersDuMois(dossierId: string, nodes: Noeud[], annee: number | null, mois: number): Noeud[] {
+  const enfants = enfantsParParent(nodes);
   const trouves: Noeud[] = [];
   const pile = [...(enfants.get(dossierId) ?? [])];
   while (pile.length > 0) {
@@ -44,11 +57,7 @@ export function fichiersDuMois(dossierId: string, nodes: Noeud[], annee: number 
  * Avec une année, seuls les fichiers de cette année comptent. */
 export function comptesParMois(dossierId: string, nodes: Noeud[], annee: number | null): number[] {
   const comptes = new Array<number>(12).fill(0);
-  const enfants = new Map<string, Noeud[]>();
-  for (const n of nodes) {
-    if (!n.parentId) continue;
-    enfants.set(n.parentId, [...(enfants.get(n.parentId) ?? []), n]);
-  }
+  const enfants = enfantsParParent(nodes);
   const pile = [...(enfants.get(dossierId) ?? [])];
   while (pile.length > 0) {
     const n = pile.pop()!;

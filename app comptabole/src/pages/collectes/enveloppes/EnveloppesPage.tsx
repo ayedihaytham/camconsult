@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Bell, Plus, Search } from "lucide-react";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
 import { GrandeCarte, RangTable } from "@/components/layout/tapis/Cartes";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -131,27 +132,39 @@ function Enveloppes() {
     <div className="tt ev">
       <div className="tt__large">
         <CoinTable />
-        <header className="tt-tete ev-tete" data-tour="page-identity">
-          <div className="tt-tete__texte">
-            <h1>Les collectes de pièces</h1>
-            <p>
-              {chargement && collectes.length === 0
-                ? "Ouverture du courrier des collectes…"
-                : `${pluriel(examiner.length, "collecte attend", "collectes attendent")} votre examen ; ${pluriel(client.length, "est", "sont")} chez les clients${enRetard ? `, dont ${enRetard} en retard` : ""}.`}
-              {filtreNom && (
-                <>
-                  {" "}Seulement {filtreNom}.{" "}
-                  <button type="button" className="tt-lien" onClick={() => setParams({}, { replace: true })}>Voir tous les clients</button>
-                </>
-              )}
-            </p>
-          </div>
-          <label className="tt-recherche ev-recherche" data-tour="page-recherche">
-            <Search aria-hidden="true" />
-            <span className="sr-only">Chercher une collecte</span>
-            <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher un client, une période" />
-          </label>
-        </header>
+        <EnteteModule
+          dataTour="page-identity"
+          titre="Les collectes de pièces"
+          phrase={
+            chargement && collectes.length === 0 ? (
+              "Ouverture du courrier des collectes…"
+            ) : filtreNom ? (
+              <>
+                Seulement {filtreNom}.{" "}
+                <button type="button" className="tt-lien" onClick={() => setParams({}, { replace: true })}>
+                  Voir tous les clients
+                </button>
+              </>
+            ) : (
+              "Une enveloppe par collecte ; un clic sur un total mène à sa rangée."
+            )
+          }
+          libelleTotaux="Les collectes, par rangée"
+          chargement={chargement && collectes.length === 0}
+          totaux={[
+                  { cle: "examiner", valeur: examiner.length, libelle: "à examiner", vers: examiner.length ? "ev-examiner" : undefined },
+                  { cle: "client", valeur: client.length, libelle: "chez les clients", vers: "ev-client" },
+                  ...(enRetard ? [{ cle: "retard", valeur: enRetard, libelle: "en retard", alerte: true, vers: "ev-client" }] : []),
+                ]
+          }
+          outils={
+            <label className="tt-recherche ev-recherche" data-tour="page-recherche">
+              <Search aria-hidden="true" />
+              <span className="sr-only">Chercher une collecte</span>
+              <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher un client, une période" />
+            </label>
+          }
+        />
 
         {examiner.length > 0 && (
           <RangTable id="ev-examiner" titre="À examiner" aide="Le client a transmis ; c'est à vous.">

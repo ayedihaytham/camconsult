@@ -24,7 +24,14 @@ vi.mock("@/store/auth", () => ({ useAuth: (sel?: (s: typeof auth) => unknown) =>
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ lectureSeule: false, canSeeSociete: () => true, isAdmin: true }) }));
 vi.mock("@/hooks/useSocieteActive", () => ({ useSocieteActive: () => null, useChoisirSociete: () => vi.fn() }));
 vi.mock("@/components/tour/TourProvider", () => ({ usePageTour: () => ({ tour: null, contextTour: null, invitation: false, dismissInvitation: vi.fn(), start: vi.fn(), startContext: vi.fn() }) }));
-vi.mock("@/components/auth/AppareilsConnectes", () => ({ MesAppareilsDialog: () => null }));
+const appareils = vi.hoisted(() => ({
+  listerSessions: vi.fn(async () => [
+    { id: "a", courante: true, appareil: "Firefox sur Windows", adresse: "10.0.0.1", creeLe: "2026-12-01T08:00:00Z", derniereActivite: new Date().toISOString(), expireLe: "" },
+    { id: "b", courante: false, appareil: "Safari sur iPhone", adresse: "10.0.0.2", creeLe: "2026-12-02T08:00:00Z", derniereActivite: new Date().toISOString(), expireLe: "" },
+  ]),
+  revoquerSession: vi.fn(async () => ({ ok: true })),
+}));
+vi.mock("@/lib/appareils", () => appareils);
 
 function Adresse() {
   const { pathname } = useLocation();
@@ -93,6 +100,22 @@ describe("outils du casier", () => {
     expect(screen.getByRole("link", { name: /Revenir à l'accueil/ }).getAttribute("href")).toBe("/");
     fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }));
     expect(logout).toHaveBeenCalled();
+  });
+
+  it("mes appareils et la déconnexion des autres se font dans le volet du compte, sans fenêtre", async () => {
+    auth.deconnecterAutresAppareils.mockResolvedValue({ ok: true });
+    monter();
+    fireEvent.click(screen.getByRole("button", { name: "Compte de Mohamed Ben Ali" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sécurité et appareils" }));
+    const liste = await screen.findByRole("list", { name: "Appareils connectés" });
+    expect(within(liste).getByText("Cet appareil")).toBeTruthy();
+    fireEvent.click(within(liste).getByRole("button", { name: "Déconnecter Safari sur iPhone" }));
+    expect(appareils.revoquerSession).toHaveBeenCalledWith("b");
+    fireEvent.click(screen.getByRole("button", { name: "Revenir au compte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Déconnecter mes autres appareils" }));
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Déconnecter les autres" }));
+    expect(auth.deconnecterAutresAppareils).toHaveBeenCalled();
   });
 
   it("n'a pas de défaut d'accessibilité détectable, volet ouvert", async () => {

@@ -15,7 +15,7 @@ export function EcranAcces({ children, date }: { children: ReactNode; date?: str
   return (
     <div className="ac">
       <section className="ac-marque" aria-label="CamConsult">
-        <img className="ac-logo" src="/brand/logo-cabinet-white.png" alt="Cabinet Ayadi Mohamed, Accounting & Consulting" width={1500} height={382} />
+        <img className="ac-logo" src="/brand/logo-cabinet-white-640.webp" alt="Cabinet Ayadi Mohamed, Accounting & Consulting" width={640} height={163} />
         <div className="ac-heros">
           <div className="ac-touches" aria-hidden="true">
             {TOUCHES.map((t, i) => (

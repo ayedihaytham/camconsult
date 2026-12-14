@@ -1,10 +1,11 @@
+import { formatMontant } from "@/lib/utils";
 import { buildTablesPdf, type PdfCell, type PdfSheet } from "@/lib/pdfTables";
 import { round3 } from "@/lib/amount";
 import { recapSociete, type RecapGroupe } from "@/lib/honoraires/recap";
 import { HONORAIRE_TYPE_LABELS, type HonoraireLigne } from "@/types";
 
 const fmt3 = (n: number) =>
-  n.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  formatMontant(n);
 
 export interface EtatClientTotals {
   solde: number;

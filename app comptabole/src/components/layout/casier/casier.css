@@ -2,6 +2,37 @@
    Une seule source de jetons pour ces trois écrans. Le meuble est en acier, les pièces en papier kraft, le retard est un cachet rouge.
    Ces couleurs sont fixes : elles ne suivent pas les palettes de src/lib/theme.ts et restent lisibles avec chacune. */
 
+/* Polices de secours aux dimensions des vraies (mesurées dans Chromium, docs/performance.md) : tant que Big Shoulders et Familjen
+   arrivent, le texte occupe déjà la même place, et rien ne saute quand elles s'affichent. Arial gras est 52 % plus large que Big
+   Shoulders : sans ce réglage, chaque titre se remettait en page à l'arrivée de la police. */
+@font-face {
+  font-family: "Big Shoulders Repli";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Arial");
+  font-weight: 800;
+  size-adjust: 65.9%;
+  ascent-override: 148.7%;
+  descent-override: 31.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Big Shoulders Repli";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Arial");
+  font-weight: 700;
+  size-adjust: 61.5%;
+  ascent-override: 159.3%;
+  descent-override: 34.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Familjen Repli";
+  src: local("Arial"), local("ArialMT");
+  font-weight: 400 700;
+  size-adjust: 94.3%;
+  ascent-override: 109.2%;
+  descent-override: 24.4%;
+  line-gap-override: 0%;
+}
+
 :root {
   --cs-acier: #c7ced5;
   --cs-acier-2: #9aa5b0;
@@ -24,8 +55,8 @@
   --cs-cuir-texte: #f1dccf;
   --cs-fond: #dde2e6;
   --cs-clair: #e8ecef;
-  --cs-titre: "Big Shoulders Display", "Arial Narrow", sans-serif;
-  --cs-texte: "Familjen Grotesk", "Segoe UI", sans-serif;
+  --cs-titre: "Big Shoulders Display", "Big Shoulders Repli", "Arial Narrow", sans-serif;
+  --cs-texte: "Familjen Grotesk", "Familjen Repli", "Segoe UI", sans-serif;
   --cs-courbe: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -161,6 +192,7 @@
 .cs-etiquette > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-etiquette i { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--cs-encre); box-shadow: inset 0 0 0 2px var(--cs-acier-4); }
 .cs-etiquette.is-active i { background: var(--cs-tampon); }
+.cs-etiquette__icone { display: none; }
 .cs-plaque {
   display: flex;
   height: 32px;
@@ -259,6 +291,17 @@
 .cs-bouton { height: 32px; padding: 0 12px; border: 1px solid var(--cs-encre); border-radius: 2px; color: var(--cs-encre); font-size: 13px; font-weight: 600; }
 .cs-bouton.is-plein { background: var(--cs-encre); color: #fff; }
 .cs-actions { display: flex; gap: 8px; margin-top: 12px; }
+/* Mes appareils, dans le volet du compte. */
+.cs-appareils { display: grid; margin-top: 8px !important; }
+.cs-appareils li { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-top: 1px solid var(--cs-papier-trait); }
+.cs-appareils li > span { display: grid; min-width: 0; flex: 1; }
+.cs-appareils b { font-size: 14px; }
+.cs-appareils em { justify-self: start; margin: 2px 0; padding: 0 6px; border: 1px solid var(--cs-tampon); color: var(--cs-tampon); font-size: 11.5px; font-style: normal; font-weight: 700; }
+.cs-appareils small { color: var(--cs-acier-3); font-size: 12px; }
+.cs-appareils .cs-bouton { flex: none; height: 28px; }
+.cs-bouton:disabled { cursor: default; opacity: 0.45; }
+.cs-appareils__attente { margin-top: 10px !important; }
+.cs-erreur { margin-top: 10px !important; color: var(--cs-tampon) !important; }
 
 /* Petite enveloppe : la couleur dit l'état, toujours accompagnée d'un texte. */
 .cs-enveloppe { position: relative; display: inline-block; width: 20px; height: 13px; flex: none; border-radius: 1px; background: var(--cs-kraft); box-shadow: inset 0 0 0 1px var(--cs-kraft-2); }
@@ -296,6 +339,18 @@
 }
 @media (max-width: 639px) {
   .cs-coin { width: 100%; justify-content: space-between; }
+}
+/* Coin des modules sur tablette et téléphone : une plaque compacte à droite du retour, et l'étiquette de société, sans son texte,
+   devient un bouton cerclé à l'immeuble comme ses voisins (en carré blanc, elle se lisait comme un « D »), aussi sur l'accueil ; la plaque de l'accueil garde sa largeur. */
+@media (max-width: 1023px) {
+  .tt-coin .cs-coin { width: fit-content; gap: 8px; }
+  :is(.tt-coin, .tp-coin) .cs-etiquette { width: 36px; padding: 0; border: 1px solid #56626f; border-radius: 3px; background: none; }
+  :is(.tt-coin, .tp-coin) .cs-etiquette { position: relative; color: var(--cs-clair); }
+  :is(.tt-coin, .tp-coin) .cs-etiquette__icone { display: block; width: 17px; height: 17px; }
+  /* Une société active : un point rouge de tampon au coin de l'immeuble. */
+  :is(.tt-coin, .tp-coin) .cs-etiquette i { display: none; }
+  :is(.tt-coin, .tp-coin) .cs-etiquette.is-active i { position: absolute; top: 4px; right: 4px; display: block; width: 8px; height: 8px; background: var(--cs-tampon); box-shadow: none; }
+  :is(.tt-coin, .tp-coin) .cs-etiquette:hover, :is(.tt-coin, .tp-coin) .cs-etiquette[aria-expanded="true"] { background: var(--cs-encre-3); }
 }
 
 /* ---------- « Aller à… » (Ctrl K) : un tiroir de fichier qu'on tire vers soi ---------- */

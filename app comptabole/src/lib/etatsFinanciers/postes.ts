@@ -1,3 +1,4 @@
+import { formatMontant } from "@/lib/utils";
 /**
  * Taxonomie des postes du Bilan/Etat de résultat/SIG — étape 2 du module
  * États financiers. Le backend ne renvoie que des sommes par poste
@@ -396,7 +397,7 @@ export function computeSig(postes: Postes): SigResult {
 }
 
 export const fmt = (n: number) =>
-  n.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  formatMontant(n);
 
 /** Signe d'affichage d'un poste quelconque (Bilan Actif/Passif ou CPC) —
  * même convention que partout ailleurs dans le module (voir l'en-tête de ce

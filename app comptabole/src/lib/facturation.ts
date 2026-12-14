@@ -1,3 +1,4 @@
+import { formatMontant } from "@/lib/utils";
 import type { Facture, FactureCabinet, FactureLigne } from "@/types";
 import qrcode from "qrcode-generator";
 import { calculerTotaux as calculerTotauxPartage } from "../../shared/factureTotaux.js";
@@ -31,7 +32,7 @@ export function prochainNumero(numeros: string[], dateEmission: string): string 
 }
 
 export const formatTnd = (n: number) =>
-  n.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  formatMontant(n);
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 

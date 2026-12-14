@@ -63,6 +63,8 @@ export function CommandPalette() {
   }, [open]);
 
   const resultats = useMemo<Resultat[]>(() => {
+    // Palette fermée : rien à préparer (le tri des sociétés se refaisait à chaque navigation).
+    if (!open) return [];
     const fermerEt = (fn: () => void) => () => {
       setOpen(false);
       fn();
@@ -101,7 +103,7 @@ export function CommandPalette() {
     return [...filtre(pages, q ? 8 : 12), ...filtre(lignes, q ? 8 : 5)];
     // choisir/canSeeSociete changent à chaque rendu : seules les données comptent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupes, societes, saisie, pathname, lectureSeule]);
+  }, [open, groupes, societes, saisie, pathname, lectureSeule]);
 
   useEffect(() => {
     setActif(0);

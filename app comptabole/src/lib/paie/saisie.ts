@@ -1,3 +1,4 @@
+import { formatMontant } from "@/lib/utils";
 /** Montant saisi en dinars (« 1 077,847 », « 1077.847 », « 0,5 ») converti en millimes entiers ; une saisie illisible ou négative vaut 0. */
 export function versMillimes(saisie: string): number {
   const texte = String(saisie ?? "").replace(/[\s  ]/g, "").replace(",", ".");
@@ -7,4 +8,4 @@ export function versMillimes(saisie: string): number {
 }
 
 /** Millimes en dinars à trois décimales, à la française : « 1 077,847 ». */
-export const enDinars = (millimes: number) => (millimes / 1000).toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+export const enDinars = (millimes: number) => formatMontant(millimes / 1000);

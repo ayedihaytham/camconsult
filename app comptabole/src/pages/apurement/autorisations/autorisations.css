@@ -132,7 +132,11 @@ input.ap-chiffre { text-align:right; }
 .ap-pieces__tete { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .ap-pieces__tete > span { display:inline-flex; align-items:center; gap:6px; margin-right:6px; color:var(--gris); font-weight:600; }
 .ap-pieces__tete svg, .ap-pieces__liste svg, .ap-fichier svg { width:16px; height:16px; flex:none; }
-.ap-fichier { cursor:pointer; }
+.ap-fichier { cursor:pointer; flex:1 1 260px; min-width:0; justify-content:flex-start; }
+.ap-fichier__nom { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.ap-import__fichier { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 14px; }
+.ap-import__fichier .ef5-champ.is-court { flex:0 0 160px; min-width:0; }
+.ap-import__fichier .ef5-champ.is-court input { width:100%; min-width:0; }
 .ap-fichier:focus-within { outline:2px solid var(--encre); outline-offset:2px; }
 .ap-fichier.is-occupe { opacity:.6; cursor:progress; }
 .ap-pieces__liste { display:grid; margin:0; padding:0; list-style:none; }

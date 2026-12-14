@@ -1,6 +1,6 @@
 import type { Collecte, Employe, Tache } from "@/types";
 import { LIBELLE_NIVEAU, type NiveauDossier, type ResumeDossier } from "@/lib/dossier/portefeuille";
-import { lienSociete } from "@/lib/societeContext";
+import { lienCollectesSociete } from "@/lib/societeContext";
 import { collectionLabel, daysBetween, isClosedCollection, isOpenTask, isOverdueCollection } from "./dashboardData";
 import { exerciceDuJour, type ExerciceDuJour } from "./exercice";
 
@@ -228,7 +228,7 @@ export function construireTableauDeBord({
       plis,
       tachesOuvertes: d.tachesOuvertes,
       pireRetard: retards.length ? Math.max(...retards) : null,
-      chemin: lienSociete(d.societe.id),
+      chemin: lienCollectesSociete(d.societe.id),
     };
   });
 
@@ -275,7 +275,7 @@ export function construireTableauDeBord({
     prochaine: d.prochaine ? { libelle: d.prochaine.libelle, echeance: d.prochaine.echeance } : null,
     suivi: equipe.filter((e) => e.societesAssignees?.includes(d.societe.id)).map((e) => ({ id: e.id, nom: `${e.prenom} ${e.nom}`.trim(), initiales: initialesDe(e.prenom, e.nom) })),
     tachesOuvertes: d.tachesOuvertes,
-    chemin: lienSociete(d.societe.id),
+    chemin: lienCollectesSociete(d.societe.id),
   }));
   // Même ordre que les cartes : par état, puis le plus grand retard d'abord (tri stable pour le reste).
   lignes.sort((a, b) => rang(a.niveau) - rang(b.niveau) || (b.pireRetard ?? -1) - (a.pireRetard ?? -1));

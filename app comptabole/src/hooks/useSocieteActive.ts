@@ -39,8 +39,10 @@ export function useSocieteRouteSync() {
   const id = useSocieteActiveStore((s) => s.societeId);
   const setSocieteId = useSocieteActiveStore((s) => s.setSocieteId);
 
-  // `?societe=` (lien « ouvrir la société » : tâche, courrier, tableau de bord) : la société devient active, le paramètre disparaît.
+  // `/?societe=` (lien « ouvrir la société » : tâche, courrier, sommaire) : la société devient active, le paramètre disparaît.
+  // Seulement sur l'accueil : Collectes et Structuration lisent leur propre `?societe=`.
   useEffect(() => {
+    if (pathname !== "/") return;
     const params = new URLSearchParams(search);
     const demandee = params.get("societe");
     if (demandee === null || societes.length === 0) return;
@@ -49,7 +51,7 @@ export function useSocieteRouteSync() {
     const reste = params.toString();
     navigate(`${pathname}${reste ? `?${reste}` : ""}`, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, societes]);
+  }, [pathname, search, societes]);
 
   useEffect(() => {
     const dansLUrl = societeIdFromPath(pathname);

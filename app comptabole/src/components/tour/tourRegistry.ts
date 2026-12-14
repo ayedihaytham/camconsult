@@ -388,12 +388,12 @@ export function getPageTour(
   }
   if (pathname === "/tableau-de-bord") {
     return {
-      id: "accueil-cabinet", version: 4, title: "Tableau de bord du cabinet",
+      id: "accueil-cabinet", version: 5, title: "Tableau de bord du cabinet",
       steps: [
         { target: "accueil-portefeuille", title: "Dossiers en retard", body: "Les clients dont une collecte a dépassé son échéance, le plus grand retard en premier. Le responsable relance d'un clic toutes les collectes en retard." },
         { target: "accueil-file", title: "Collectes à valider", body: "Les collectes transmises par les clients, la plus ancienne d'abord. Chacune ouvre sa collecte." },
         { target: "accueil-taches", title: "Les tâches", body: "Les tâches en cours et à faire ; pour l'équipe, le nombre de tâches ouvertes par personne." },
-        { target: "accueil-chiffres", title: "Toutes les sociétés", body: "Le tableau de tous vos clients, le plus urgent en haut. Filtrez par état, cherchez un client ; un clic sur une ligne choisit la société, comme la barre du haut." },
+        { target: "accueil-chiffres", title: "Toutes les sociétés", body: "Le tableau de tous vos clients, le plus urgent en haut. Filtrez par état, cherchez un client ; un clic sur une ligne ouvre les collectes de ce client." },
       ],
     };
   }

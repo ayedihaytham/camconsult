@@ -6,9 +6,11 @@ import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
 import { GrandeCarte, RangTable } from "@/components/layout/tapis/Cartes";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { dateCourte, pluriel, rangerEnveloppes, type Enveloppe, type TonEnveloppe } from "@/lib/collecte/enveloppes";
 import { useCollectes } from "@/store/collectes";
 import { useEmployes, useSocietes } from "@/store/data";
+import { useSocieteActiveStore } from "@/store/societeActive";
 import { EnveloppeOuverte } from "./EnveloppeOuverte";
 import { NouvelleEnveloppe } from "./NouvelleEnveloppe";
 import { PiecesClient } from "./PiecesClient";
@@ -63,7 +65,10 @@ function Enveloppes() {
     reste.delete("nouvelle");
     setParams(reste, { replace: true });
   }, [params, setParams, isCollaborateur]);
-  const societeFiltre = params.get("societe");
+  // Le client vient du lien (?societe=) ou, à défaut, de la société choisie dans la barre du haut.
+  const societeActive = useSocieteActive();
+  const choisirSociete = useSocieteActiveStore((s) => s.setSocieteId);
+  const societeFiltre = params.get("societe") ?? societeActive?.id ?? null;
   const filtreNom = societeFiltre ? societes.find((s) => s.id === societeFiltre)?.raisonSociale : null;
 
   const maintenant = useMemo(() => new Date(), []);
@@ -141,7 +146,11 @@ function Enveloppes() {
             ) : filtreNom ? (
               <>
                 Seulement {filtreNom}.{" "}
-                <button type="button" className="tt-lien" onClick={() => setParams({}, { replace: true })}>
+                <button type="button" className="tt-lien" onClick={() => {
+                    setParams({}, { replace: true });
+                    choisirSociete(null);
+                  }}
+                >
                   Voir tous les clients
                 </button>
               </>

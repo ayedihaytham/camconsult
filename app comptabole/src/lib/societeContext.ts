@@ -31,6 +31,9 @@ export function cheminPourSociete(pathname: string, societeId: string | null): s
 /** Ouvre une société comme la barre du haut : elle devient la société active et l'accueil ne montre plus que ses modules. */
 export const lienSociete = (societeId: string) => `/?societe=${encodeURIComponent(societeId)}`;
 
+/** Les collectes d'une société (Collectes filtrées sur ce client). */
+export const lienCollectesSociete = (societeId: string) => `/collectes?societe=${encodeURIComponent(societeId)}`;
+
 /** Lien du menu : la page de la société active pour un module par société. */
 export function lienDeSociete(to: string, societeId: string | null): string {
   return societeId && (MODULES_PAR_SOCIETE as readonly string[]).includes(to) ? `${to}/${societeId}` : to;

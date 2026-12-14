@@ -14,7 +14,7 @@ The cabinet dashboard lives at `/tableau-de-bord`. The cabinet's first page afte
 - Every value comes from data that is already loaded: the portfolio (`usePortefeuille()`, already filtered with `canSeeSociete`), the collectes list, the bootstrap tasks and the team (`useCollaborateurs()`). There is no request per company.
 - `lignes`: one row per client (state, open collectes by circuit, worst delay, next deadline, « Suivi par » from `societesAssignees`, open tasks).
 - `charge`: open cabinet tasks per team member, team view only (`employeId` empty or `canManageCollaborateurs`).
-- A transmitted collecte waits for the cabinet: it counts as « à valider », never « en retard », even past its deadline (`portefeuille.ts` and `pliDeCollecte`). A client case opens the société as the top bar does (`lienSociete`).
+- A transmitted collecte waits for the cabinet: it counts as « à valider », never « en retard », even past its deadline (`portefeuille.ts` and `pliDeCollecte`). A client case or a row of « Les dossiers » opens that client's collectes (`lienCollectesSociete`, `/collectes?societe=:id`); Collectes also follows the société chosen in the top bar.
 - `aRelancer`: overdue collectes still with the client (`brouillon`, `a_corriger`, the only ones the server relances), not already reminded today (`derniereRelanceLe`).
 - `lignes` follow the same order as the cards: by état, worst delay first.
 - Day counts come from dates, never from display text.

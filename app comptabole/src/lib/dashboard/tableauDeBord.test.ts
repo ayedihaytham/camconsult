@@ -43,7 +43,7 @@ describe("tableau de bord du cabinet : le casier de tri", () => {
       ["soc-3", "suivi", null],
     ]);
     expect(v.aJour.map((c) => c.societeId)).toEqual(["soc-4"]);
-    expect(v.cases[0].chemin).toBe("/?societe=soc-1");
+    expect(v.cases[0].chemin).toBe("/collectes?societe=soc-1");
   });
 
   it("range les plis d'une case par urgence et dit pourquoi chacun est là", () => {

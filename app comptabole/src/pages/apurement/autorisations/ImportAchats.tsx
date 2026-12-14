@@ -171,10 +171,10 @@ export function ImportAchats({
   return (
     <CarteSaisie titre="Importer des achats" sous={`${societeNom ?? "La société"}, ${trimestre} ${annee}. Rien n'est écrit avant la confirmation.`} onFermer={onFermer} large pied={pied}>
       <div className="ap-import" data-tour="apurement-import">
-        <div className="ap-saisie__grille">
+        <div className="ap-import__fichier">
           <label className={cn("efq-b ap-fichier", fige && "is-occupe")}>
             <Upload aria-hidden="true" />
-            {fichier ? fichier.name : "Choisir le fichier (XLS, XLSX, BCD)"}
+            <span className="ap-fichier__nom">{fichier ? fichier.name : "Choisir le fichier (XLS, XLSX, BCD)"}</span>
             <input
               type="file"
               className="sr-only"

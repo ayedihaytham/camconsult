@@ -94,7 +94,7 @@ function Classeur({ c }: { c: CollecteFull }) {
   const modifiable = useCallback(
     (o: string) => {
       const st = sectionStatut(c, o);
-      if (apercu || archivee || st === "archive" || o === "souche_cheques" || TAB_BY_KEY[o]?.module) return false;
+      if (apercu || archivee || st === "archive" || TAB_BY_KEY[o]?.module) return false;
       return client ? sectionOuverte(st) && !TAB_BY_KEY[o]?.cabinetSeul : cabinet;
     },
     [c, archivee, client, cabinet, apercu],
@@ -325,8 +325,9 @@ function Classeur({ c }: { c: CollecteFull }) {
               {page === "souche_cheques" && (
                 <p className="ev-aide">
                   {client
-                    ? "Votre souche se remplit dans « Ma souche de chèques » ; elle se lit ici."
-                    : "Le client remplit sa souche dans son module « Souche de chèques », puis la transfère au cabinet ; elle se lit ici, et se reprend dans « État des chèques émis »."}{" "}
+                    ? "Remplissez votre souche ici (ou dans « Ma souche de chèques »), puis transmettez-la au cabinet."
+                    : "La souche se saisit ici par le cabinet, ou le responsable de la société la remplit et la transmet ; elle se reprend ensuite dans « État des chèques émis »."}{" "}
+                  {client && <Link className="tt-lien" to="/ma-souche">Ouvrir « Ma souche de chèques »</Link>}
                   {!client && isAdmin && <Link className="tt-lien" to={`/souche-cheques/${c.societeId}`}>Ouvrir la souche de {societe?.raisonSociale ?? "la société"}</Link>}
                 </p>
               )}
@@ -443,7 +444,7 @@ function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille }: {
         <button type="button" className="tt-lien" disabled={occupe} onClick={() => void agir(() => retirer(c.id, onglet), `Demande « ${def.label} » retirée`)}>Retirer la demande</button>
       </div>
     );
-  return <p className="ev-aide">{etat === "valide" ? "Validé : le client ne peut plus le modifier." : etat === "a_corriger" ? "Renvoyé : le client corrige." : etat === "cabinet" ? "Tenu par le cabinet : le client le consulte." : etat === "souche" ? "Tenue par le client : elle arrive ici quand il la transfère au cabinet." : LIBELLE_ETAT_TABLEAU[etat as EtatTableau]}</p>;
+  return <p className="ev-aide">{etat === "valide" ? "Validé : le client ne peut plus le modifier." : etat === "a_corriger" ? "Renvoyé : le client corrige." : etat === "cabinet" ? "Tenu par le cabinet : le client le consulte." : etat === "souche" ? "Souche de chèques : saisissez les lignes ici, ou attendez que le responsable la transmette." : LIBELLE_ETAT_TABLEAU[etat as EtatTableau]}</p>;
 }
 
 /** Le client transmet son tableau au cabinet ; s'il reste des cases vides, il confirme d'abord. */

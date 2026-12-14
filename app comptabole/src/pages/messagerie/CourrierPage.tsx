@@ -2,6 +2,8 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, typ
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
+  ArrowRight,
+  AtSign,
   Building2,
   Check,
   CheckCheck,
@@ -34,7 +36,10 @@ import { rangerClients, rangerEquipe, rangerGroupes, type CarteClient, type Corr
 import { TEINTE_TYPE } from "@/lib/societes/cartesVisite";
 import { cn, formatRelative, formatTime, initials, toTitleCase } from "@/lib/utils";
 import { useAuth } from "@/store/auth";
-import { useConversations, useData, useEmployes, useNoeuds, useSocietes } from "@/store/data";
+import { useConversations, useData, useEmployes, useNoeuds, useSocietes, useTaches } from "@/store/data";
+import { useCollectes } from "@/store/collectes";
+import { COLLECTE_STATUT_LABELS } from "@/lib/collecte/tabs";
+import type { Collecte } from "@/types";
 import type { Conversation, Message, Noeud } from "@/types";
 import "./courrier.css";
 import { lienSociete } from "@/lib/societeContext";
@@ -70,6 +75,8 @@ export function CourrierPage() {
     [toutes, isAdmin, employeId],
   );
   const [recherche, setRecherche] = useState("");
+  // Filtres d'app comptabole : toutes, non lues, sans échange (les groupes ont leur rangée).
+  const [filtreConv, setFiltreConv] = useState<"toutes" | "non_lues" | "sans_echange">("toutes");
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [brouillon, setBrouillon] = useState("");
   const [nouveauGroupe, setNouveauGroupe] = useState(false);
@@ -115,7 +122,9 @@ export function CourrierPage() {
     return e ? `${e.prenom} ${e.nom}` : "—";
   };
 
-  const clients = useMemo(
+  const garde = (c: Conversation, dernier: Message | null) =>
+    filtreConv === "toutes" || (filtreConv === "non_lues" ? (c.nonLus ?? 0) > 0 : !dernier);
+  const clientsBruts = useMemo(
     () =>
       isAdmin
         ? rangerClients({
@@ -128,8 +137,11 @@ export function CourrierPage() {
         : [],
     [isAdmin, societes, employes, conversations, messages, recherche],
   );
-  const equipe = isAdmin ? rangerEquipe({ employes, conversations, messages, recherche }) : [];
-  const groupes = rangerGroupes(conversations, messages, recherche);
+  const clients = clientsBruts
+    .map((k) => ({ ...k, personnes: k.personnes.filter((p) => garde(p.conversation, p.dernier)) }))
+    .filter((k) => filtreConv === "toutes" || k.personnes.length > 0);
+  const equipe = (isAdmin ? rangerEquipe({ employes, conversations, messages, recherche }) : []).filter((p) => garde(p.conversation, p.dernier));
+  const groupes = rangerGroupes(conversations, messages, recherche).filter((g) => garde(g.conversation, g.dernier));
   const nonLus = conversations.reduce((n, c) => n + (c.nonLus ?? 0), 0);
   const choisie = conversations.find((c) => c.id === ouverte) ?? null;
   const avecCabinet = isAdmin ? null : (conversations.find((c) => c.type === "direct" && c.employeId === employeId) ?? null);
@@ -341,11 +353,25 @@ export function CourrierPage() {
           libelleTotaux="Messages"
           totaux={[{ cle: "nonlus", valeur: nonLus, libelle: nonLus > 1 ? "messages non lus" : "message non lu", alerte: nonLus > 0 }]}
           outils={
+            <>
             <label className="tt-recherche sc-recherche" data-tour="page-recherche">
               <Search aria-hidden="true" />
               <span className="sr-only">Chercher dans la messagerie</span>
               <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher un client, une personne, un mot" />
             </label>
+            <ChoixTable
+              ton="sombre"
+              aria-label="Filtrer les conversations"
+              className="sc-filtre"
+              value={filtreConv}
+              onChange={(v) => setFiltreConv(v as typeof filtreConv)}
+              options={[
+                { value: "toutes", label: "Toutes les conversations" },
+                { value: "non_lues", label: "Non lues" },
+                { value: "sans_echange", label: "Sans échange" },
+              ]}
+            />
+            </>
           }
         />
 
@@ -665,10 +691,39 @@ function Lettre({
   const [groupe, setGroupe] = useState(false);
   const [supprimer, setSupprimer] = useState(false);
   const [choixDossier, setChoixDossier] = useState(false);
+  const [mention, setMention] = useState(false);
+  const [vueFichiers, setVueFichiers] = useState(false);
+  const employes = useEmployes();
+  const collectes = useCollectes((s) => s.list);
+  const chargerCollectes = useCollectes((s) => s.fetchList);
+  const taches = useTaches();
+  const { isAdmin: estAdmin, canManageCollaborateurs } = usePermissions();
+  const cabinet = estAdmin || canManageCollaborateurs;
+  useEffect(() => {
+    if (cabinet && societe && collectes.length === 0) void chargerCollectes().catch(() => undefined);
+  }, [cabinet, societe, collectes.length, chargerCollectes]);
   const fichier = useRef<HTMLInputElement>(null);
   const bas = useRef<HTMLDivElement>(null);
   const fil = useMemo(() => messages.filter((m) => m.conversationId === c.id).sort((a, b) => a.envoyeLe.localeCompare(b.envoyeLe)), [messages, c.id]);
   const cleReaction = admin ? (monAdminId ? `admin:${monAdminId}` : null) : moi;
+  // Comme app comptabole : dossier lié (dernière collecte et tâches ouvertes du client), réponses prêtes, mentions, fichiers échangés.
+  const collecteLiee = cabinet ? collecteDuFil(collectes, societe?.id) : null;
+  const tachesOuvertes = cabinet && societe ? taches.filter((t) => t.societeId === societe.id && t.statut !== "termine").length : 0;
+  const reponsesPretes = cabinet ? ["Pièces bien reçues ✓", "Il manque un document…", "Pouvez-vous confirmer le montant ?"] : ["Voici les pièces demandées.", "Pouvez-vous me rappeler ?"];
+  const mentionnables = cabinet ? employes.filter((e) => e.role !== "societe_employe" && e.statut === "actif").map((e) => `${e.prenom} ${e.nom}`) : [];
+  const fichiers = fil.filter((m) => m.pieceJointe);
+  const ajouter = (bout: string) => setTexte((t) => (t && !t.endsWith(" ") ? `${t} ${bout}` : `${t}${bout}`));
+  const dernierRecu = [...fil].reverse().find((m) => !estDeMoi(m, moi, admin, monAdminId) && m.contenu);
+  function tacheDepuisMessage() {
+    if (!societe) return;
+    const source = texte.trim() || dernierRecu?.contenu || "";
+    const q = new URLSearchParams({ nouvelle: "1", societe: societe.id });
+    if (source) {
+      q.set("titre", source.replace(/\s+/g, " ").slice(0, 80));
+      q.set("description", source);
+    }
+    navigate(`/taches?${q.toString()}`);
+  }
 
   // Ouvrir la carte, c'est lire : y compris un message arrivé pendant qu'elle est ouverte.
   useEffect(() => {
@@ -706,7 +761,8 @@ function Lettre({
   }
 
   const actions: ActionCarte[] = [
-    ...(societe && admin ? [{ libelle: "Créer une tâche pour ce client", icone: ListPlus, onChoisir: () => navigate("/taches?nouvelle=1") }] : []),
+    ...(societe && cabinet ? [{ libelle: texte.trim() || dernierRecu ? "Créer une tâche à partir de ce message" : "Créer une tâche pour ce client", icone: ListPlus, onChoisir: tacheDepuisMessage }] : []),
+    { libelle: vueFichiers ? "Revenir aux messages" : `Fichiers échangés (${fichiers.length})`, icone: FileText, onChoisir: () => setVueFichiers((v) => !v) },
     ...(admin && c.type === "groupe"
       ? [
           { libelle: "Modifier le groupe", icone: Pencil, onChoisir: () => setGroupe(true) },
@@ -744,8 +800,47 @@ function Lettre({
           <p>Le groupe et tous ses messages disparaissent, sans retour possible.</p>
         </ConfirmationCarte>
       )}
+      {societe && cabinet && (collecteLiee || tachesOuvertes > 0) && (
+        <div className="sc-dossier" role="status">
+          <FolderOpen aria-hidden="true" />
+          <span>
+            <small>Dossier lié</small>
+            <b>
+              {collecteLiee ? `Collecte ${collecteLiee.periode}` : societe.raisonSociale}
+              {collecteLiee && <i className={`sc-dossier__statut is-${collecteLiee.statut}`}>{COLLECTE_STATUT_LABELS[collecteLiee.statut]}</i>}
+            </b>
+          </span>
+          {tachesOuvertes > 0 && (
+            <Link to="/taches" className="sc-dossier__lien">
+              {tachesOuvertes} tâche{tachesOuvertes > 1 ? "s" : ""} ouverte{tachesOuvertes > 1 ? "s" : ""}
+            </Link>
+          )}
+          {collecteLiee && (
+            <Link to={`/collectes/${collecteLiee.id}`} className="sc-dossier__lien">
+              Ouvrir la collecte <ArrowRight aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+      )}
       {groupe ? (
         <FormGroupe groupe={c} onFini={() => setGroupe(false)} />
+      ) : vueFichiers ? (
+        <div className="sc-fichiers">
+          <h3>Fichiers échangés <small>{fichiers.length}</small></h3>
+          {fichiers.length === 0 ? (
+            <p className="sc-fil__vide">Aucun fichier échangé. Les pièces jointes de cette conversation apparaîtront ici.</p>
+          ) : (
+            <ul aria-label="Fichiers échangés">
+              {[...fichiers].reverse().map((m) => (
+                <li key={m.id}>
+                  <small>{estDeMoi(m, moi, admin, monAdminId) ? "Vous" : auteurDe(m)} · {jourDuFil(m.envoyeLe)} · {formatTime(m.envoyeLe)}</small>
+                  <Agrafe m={m} societeId={admin ? (societe?.id ?? null) : null} noeuds={noeuds} />
+                </li>
+              ))}
+            </ul>
+          )}
+          <button type="button" className="tt-lien" onClick={() => setVueFichiers(false)}>Revenir aux messages</button>
+        </div>
       ) : (
         <>
           <ol className="sc-fil" aria-label={`Messages avec ${nom}`}>
@@ -808,6 +903,25 @@ function Lettre({
             <div ref={bas} />
           </ol>
           <form className="sc-ecrire" onSubmit={envoyer}>
+            <div className="sc-pretes" role="group" aria-label="Réponses prêtes">
+              {reponsesPretes.map((r) => (
+                <button key={r} type="button" onClick={() => ajouter(r)}>{r}</button>
+              ))}
+            </div>
+            {mention && mentionnables.length > 0 && (
+              <div className="sc-ecrire__dossier">
+                <ChoixTable
+                  aria-label="Mentionner une personne"
+                  value=""
+                  placeholder="Mentionner une personne du cabinet"
+                  options={mentionnables.map((n) => ({ value: n, label: n }))}
+                  onChange={(n) => {
+                    ajouter(`@${n} `);
+                    setMention(false);
+                  }}
+                />
+              </div>
+            )}
             {piece && (
               <span className="sc-ecrire__piece">
                 <FileText aria-hidden="true" />
@@ -843,6 +957,11 @@ function Lettre({
               {fichiersDuClient.length > 0 && (
                 <button type="button" className="sc-ecrire__bouton" aria-label="Joindre un document du dossier" aria-expanded={choixDossier} onClick={() => setChoixDossier((v) => !v)}>
                   <FolderOpen aria-hidden="true" />
+                </button>
+              )}
+              {mentionnables.length > 0 && (
+                <button type="button" className="sc-ecrire__bouton" aria-label="Mentionner une personne" aria-expanded={mention} onClick={() => setMention((v) => !v)}>
+                  <AtSign aria-hidden="true" />
                 </button>
               )}
               <label className="sr-only" htmlFor="sc-ecrire">
@@ -1032,4 +1151,12 @@ function FormGroupe({ groupe, onFini }: { groupe?: Conversation; onFini: (id?: s
       </div>
     </form>
   );
+}
+
+/** La collecte dont on parle avec ce client : la plus récente encore ouverte, sinon la plus récente (archives exclues). */
+export function collecteDuFil(collectes: Collecte[], societeId: string | null | undefined): Collecte | null {
+  if (!societeId) return null;
+  const siennes = collectes.filter((c) => c.societeId === societeId && c.statut !== "archive");
+  const tri = (a: Collecte, b: Collecte) => (b.creeLe ?? "").localeCompare(a.creeLe ?? "");
+  return [...siennes.filter((c) => c.statut !== "valide")].sort(tri)[0] ?? [...siennes].sort(tri)[0] ?? null;
 }

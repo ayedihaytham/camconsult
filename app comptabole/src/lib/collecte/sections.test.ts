@@ -37,8 +37,8 @@ describe("circuit par tableau", () => {
   });
 });
 
-describe("souche de chèques hors de la collecte du client", () => {
-  it("n'apparaît pas parmi les tableaux de la collecte du client, même demandée ou transmise", () => {
+describe("souche de chèques dans la collecte du client", () => {
+  it("apparaît toujours parmi les tableaux du client, sans avoir à être demandée", () => {
     const c = {
       statut: "transmis" as const,
       onglets: ["souche_cheques", "etat_cheques_emis", "virements_recus"],
@@ -47,7 +47,12 @@ describe("souche de chèques hors de la collecte du client", () => {
         { onglet: "virements_recus", statut: "brouillon", recapStatut: "envoye" } as CollecteSection,
       ],
     };
-    expect(tableauxVisiblesClient(c)).not.toContain("souche_cheques");
+    expect(tableauxVisiblesClient(c)).toContain("souche_cheques");
     expect(tableauxVisiblesClient(c)).toContain("virements_recus");
+  });
+
+  it("apparaît aussi à l'état de brouillon, pour que le responsable la remplisse et la transmette", () => {
+    const c = { statut: "brouillon" as const, onglets: ["souche_cheques"], sections: [] as CollecteSection[] };
+    expect(tableauxVisiblesClient(c)).toEqual(["souche_cheques"]);
   });
 });

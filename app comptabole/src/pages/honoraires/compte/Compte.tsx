@@ -368,8 +368,21 @@ export function Compte({
 
   const basculer = (g: Geste) => setGeste(geste === g ? null : g);
 
+  // Taux de recouvrement (app comptabole) : part du total dû (déclarations + honoraires) déjà réglée, bornée à 100 %.
+  const totalDu = t.declare + t.honoraires;
+  const recouvrement = totalDu > 0 ? Math.min(100, Math.max(0, Math.round((t.reglements / totalDu) * 100))) : 0;
+
   return (
     <div className="hb-compte">
+      {lignes.length > 0 && (
+        <p className="hb-recouvrement">
+          Recouvrement <b>{recouvrement} %</b>
+          <span role="progressbar" aria-label="Taux de recouvrement" aria-valuenow={recouvrement} aria-valuemin={0} aria-valuemax={100}>
+            <i style={{ width: `${recouvrement}%` }} />
+          </span>
+          <small>{formatTnd(t.reglements)} TND réglés sur {formatTnd(totalDu)} TND</small>
+        </p>
+      )}
       <div className="hb-gestes-compte">
         {!lecture && (
           <>

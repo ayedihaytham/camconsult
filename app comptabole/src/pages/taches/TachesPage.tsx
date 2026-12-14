@@ -296,6 +296,8 @@ export function TachesPage() {
 
   const [ajoutDeplie, setAjoutDeplie] = useState(false);
   const champAjout = useRef<HTMLInputElement>(null);
+  // Tâche préparée ailleurs (messagerie : depuis un message) : société, titre et précisions déjà remplis.
+  const [prepa, setPrepa] = useState<{ societe: string | null; titre: string; description: string } | null>(null);
   function openCreate() {
     setAjoutDeplie(true);
     requestAnimationFrame(() => champAjout.current?.focus());
@@ -308,11 +310,16 @@ export function TachesPage() {
     const nouvelle = searchParams.get("nouvelle") === "1";
     const personne = searchParams.get("personne");
     if (!nouvelle && personne === null) return;
-    if (nouvelle && isManager) openCreate();
+    if (nouvelle && isManager) {
+      const titre = searchParams.get("titre") ?? "";
+      const description = searchParams.get("description") ?? "";
+      const societe = searchParams.get("societe");
+      if (titre || description || societe) setPrepa({ societe, titre, description });
+      openCreate();
+    }
     if (personne && canManageCollaborateurs) setPersonneFiltre(personne);
     const next = new URLSearchParams(searchParams);
-    next.delete("nouvelle");
-    next.delete("personne");
+    for (const k of ["nouvelle", "personne", "titre", "description", "societe"]) next.delete(k);
     setSearchParams(next, { replace: true });
     // openCreate ne dépend que de setters : seul le paramètre d'adresse compte.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -488,8 +495,11 @@ export function TachesPage() {
 
         {isManager && (
           <AjoutRapide
+            key={prepa ? `${prepa.societe}-${prepa.titre}` : "ajout"}
+            prepa={prepa}
             societeParDefaut={
               ownSocieteId ??
+              prepa?.societe ??
               societeActive?.id ??
               (societeFiltre !== TOUS ? societeFiltre : null)
             }
@@ -626,6 +636,7 @@ export function TachesPage() {
  * prévues par paire (shared/taskPlanning.js), qui ne sont pas une échéance.
  */
 function AjoutRapide({
+  prepa,
   societeParDefaut,
   verrouillee,
   personnes,
@@ -634,6 +645,7 @@ function AjoutRapide({
   champ,
   onCreer,
 }: {
+  prepa?: { titre: string; description: string } | null;
   societeParDefaut: string | null;
   verrouillee: boolean;
   personnes: Employe[];
@@ -643,9 +655,9 @@ function AjoutRapide({
   onCreer: (values: Valeurs) => Promise<unknown>;
 }) {
   const societes = useSocietes();
-  const [titre, setTitre] = useState("");
+  const [titre, setTitre] = useState(prepa?.titre ?? "");
   const [societe, setSociete] = useState(societeParDefaut ?? "");
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(prepa?.description ?? "");
   const [assigne, setAssigne] = useState("");
   const [module, setModule] = useState<TacheModule | "">("");
   const [debut, setDebut] = useState("");

@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Copy, FolderOpen, Mail, MapPin, Moon, Phone, Plus, Search, Send, Sun, Trash2, UserPlus } from "lucide-react";
-import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
+import { Building2, Copy, FolderOpen, Mail, MapPin, Moon, Phone, Plus, Printer, Search, Send, Sun, Trash2, UserPlus } from "lucide-react";
+import { EnteteModule, ExportDouble } from "@/components/layout/tapis/EnteteModule";
+import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
+import { exportRows, type ExportFormat } from "@/lib/export";
+import { printTable } from "@/lib/print";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
 import {
   ConfirmationCarte,
@@ -64,6 +67,8 @@ export function SocietesPage() {
   }, [voitCollectes, chargerCollectes]);
 
   const [recherche, setRecherche] = useState("");
+  // Filtre « Type de structure » d'app comptabole (le statut se lit déjà par rangée : actives, en sommeil).
+  const [typeFiltre, setTypeFiltre] = useState("tous");
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [nouvelle, setNouvelle] = useState(false);
   const [pileEtalee, setPileEtalee] = useState(false);
@@ -72,18 +77,42 @@ export function SocietesPage() {
   const { aCompleter, completes, sommeil } = useMemo(
     () =>
       rangerCartes({
-        societes: visibles,
+        societes: typeFiltre === "tous" ? visibles : visibles.filter((s) => s.theme === typeFiltre),
         employes,
         collectes: voitCollectes ? collectes : [],
         mois: periodeMois(aujourdhui),
         aujourdhui,
         recherche,
       }),
-    [visibles, employes, collectes, voitCollectes, aujourdhui, recherche],
+    [visibles, typeFiltre, employes, collectes, voitCollectes, aujourdhui, recherche],
   );
   const choisie = [...aCompleter, ...completes, ...sommeil].find((c) => c.societe.id === ouverte) ?? null;
   const titre = isAdmin || canManageCollaborateurs ? "Les clients du cabinet" : "Mes clients";
   const actives = aCompleter.length + completes.length;
+  // Export et impression du registre (app comptabole) : les sociétés affichées, recherche et filtre compris.
+  const affichees = [...aCompleter, ...completes, ...sommeil].map((c) => c.societe);
+  const colonnes = [
+    { header: "Raison sociale", value: (s: Societe) => s.raisonSociale },
+    { header: "RNE", value: (s: Societe) => s.rne },
+    { header: "TVA", value: (s: Societe) => s.tva },
+    { header: "Type de structure", value: (s: Societe) => s.theme },
+    { header: "Code", value: (s: Societe) => s.code },
+    { header: "Statut", value: (s: Societe) => (s.statut === "inactif" ? "En sommeil" : s.statut === "actif" ? "Active" : "En attente") },
+    { header: "Téléphone", value: (s: Societe) => s.telephone },
+    { header: "Email", value: (s: Societe) => s.email },
+    { header: "Adresse", value: (s: Societe) => s.adresse },
+  ];
+  const exporter = (format: ExportFormat) => {
+    exportRows("societes", affichees, colonnes, format);
+    toast.success(`Export ${format.toUpperCase()} généré`);
+  };
+  const imprimer = () =>
+    printTable({
+      title: "Liste des sociétés",
+      subtitle: [typeFiltre !== "tous" && `Type de structure : ${typeFiltre}`, recherche && `Recherche : « ${recherche} »`].filter(Boolean).join(" — ") || undefined,
+      columns: colonnes,
+      rows: affichees,
+    });
 
   const carte = (c: CarteVisite, k: number) => (
     <li key={c.societe.id} style={{ "--k": k, "--ct-teinte": TEINTE_TYPE[c.societe.theme] } as CSSProperties}>
@@ -142,11 +171,31 @@ export function SocietesPage() {
                 ]
           }
           outils={
+            <>
             <label className="tt-recherche cv-recherche" data-tour="page-recherche">
               <Search aria-hidden="true" />
               <span className="sr-only">Trouver un client</span>
               <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Trouver un client" />
             </label>
+            <ChoixTable
+              ton="sombre"
+              aria-label="Filtrer par type de structure"
+              icone={<Building2 aria-hidden="true" />}
+              className="cv-filtre"
+              value={typeFiltre}
+              onChange={setTypeFiltre}
+              options={[{ value: "tous", label: "Tous les types" }, ...THEME_OPTIONS.filter((t) => visibles.some((s) => s.theme === t)).map((t) => ({ value: t, label: t }))]}
+            />
+            </>
+          }
+          actions={
+            <>
+              <ExportDouble desactive={affichees.length === 0} onExporter={exporter} />
+              <button type="button" className="em-b" disabled={affichees.length === 0} onClick={imprimer}>
+                <Printer aria-hidden="true" />
+                Imprimer
+              </button>
+            </>
           }
         />
 

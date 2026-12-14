@@ -674,9 +674,6 @@ collectesRouter.put("/:id/lignes/:onglet", async (req, res) => {
     return res.status(400).json({ error: "Onglet non demandé dans cette collecte" });
   if (!canEdit(req.session, c.societe_id))
     return res.status(403).json({ error: "Modification non autorisée" });
-  // La souche est remplie par la société ; le cabinet la consulte et complète « État des chèques émis ».
-  if (onglet === "souche_cheques" && !estClient(req.session))
-    return res.status(403).json({ error: "La souche est remplie par la société : complétez « État des chèques émis »" });
   if (await tableauNonDemande(req.session, c, onglet))
     return res.status(403).json({ error: "Ce tableau ne vous a pas été demandé par le cabinet" });
   if (await isOngletLocked(req.session, c, onglet))

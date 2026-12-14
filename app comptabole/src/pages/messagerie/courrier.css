@@ -192,3 +192,28 @@
   .sc-onglet { transition: none; }
 }
 .sc-personne__sans { width: 24px; }
+
+/* Fonctions d'app comptabole : dossier lié, réponses prêtes, fichiers échangés. */
+.sc-dossier { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0; padding: 10px 18px 10px 30px; border-bottom: 1px solid var(--tt-filet); background: var(--tt-pale); }
+.sc-dossier > svg { width: 18px; height: 18px; color: var(--cs-kraft); flex: none; }
+.sc-dossier > span { display: grid; min-width: 0; flex: 1; }
+.sc-dossier small { color: var(--tt-gris); font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.sc-dossier b { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.sc-dossier__statut { padding: 1px 9px; border-radius: 999px; background: var(--tt-filet); font-size: 12px; font-style: normal; font-weight: 700; }
+.sc-dossier__statut.is-transmis { background: hsl(var(--primary) / 0.14); }
+.sc-dossier__statut.is-a_corriger { background: hsl(38 92% 50% / 0.2); }
+.sc-dossier__statut.is-valide { background: hsl(var(--success) / 0.18); }
+.sc-dossier__lien { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--tt-filet); border-radius: 8px; background: var(--tt-carte); color: var(--tt-encre); font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.sc-dossier__lien svg { width: 14px; height: 14px; }
+.sc-pretes { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.sc-pretes button { flex: none; padding: 5px 11px; border: 1px solid var(--tt-filet); border-radius: 999px; background: var(--tt-carte); color: var(--tt-encre); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.sc-pretes button:hover { border-color: var(--tt-encre); }
+.sc-fichiers { display: grid; align-content: start; gap: 10px; min-height: 0; flex: 1; overflow: auto; padding: 16px 18px 16px 30px; }
+.sc-fichiers h3 { display: flex; align-items: baseline; gap: 8px; margin: 0; font: 800 22px var(--cs-titre); }
+.sc-fichiers h3 small { color: var(--tt-gris); font: 600 14px var(--cs-texte); font-variant-numeric: lining-nums; }
+.sc-fichiers ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.sc-fichiers li > small { display: block; margin-bottom: 4px; color: var(--tt-gris); font-size: 12px; }
+@media (max-width: 767px) {
+  .sc-dossier { padding: 8px 14px 8px 24px; }
+  .sc-fichiers { padding: 12px 14px 12px 24px; }
+}

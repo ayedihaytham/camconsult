@@ -41,8 +41,9 @@ export function estDemande(collecte: Pick<CollecteFull, "sections" | "statut">, 
 export function tableauxVisiblesClient(collecte: Pick<CollecteFull, "sections" | "statut" | "onglets">): string[] {
   return collecte.onglets.filter((k) => {
     if (TAB_BY_KEY[k]?.cabinetSeul) return false;
-    // La souche se remplit hors de la collecte, depuis le module « Souche de chèques » de la société.
-    if (k === "souche_cheques") return false;
+    // La souche de chèques est tenue par la société elle-même : elle n'a pas à être demandée, le responsable la remplit
+    // (ici ou dans « Ma souche de chèques ») et la transmet au cabinet.
+    if (k === "souche_cheques") return true;
     const st = sectionStatut(collecte, k);
     return estDemande(collecte, k) || st === "transmis" || st === "valide";
   });

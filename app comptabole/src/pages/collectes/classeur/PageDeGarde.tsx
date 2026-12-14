@@ -266,7 +266,7 @@ function LigneSuivi({ c, r, modifiable, envoyable, coche, onCocher, retirable, o
   const aPreparer = etat === "pas_demande" && envoyable;
   const saisieManuelle = modifiable && r.recu && !r.recuAuto;
   const action = aPreparer ? "Préparer" : etat === "transmis" ? "Examiner" : "Voir";
-  const sous = def?.module ? "Tenu dans son module" : r.onglet === "souche_cheques" ? "Remplie par le client dans son module" : familleTableau(r.onglet);
+  const sous = def?.module ? "Tenu dans son module" : r.onglet === "souche_cheques" ? "Saisie par le cabinet ou transmise par le client" : familleTableau(r.onglet);
 
   return (
     <tr className={coche ? "is-coche" : undefined}>

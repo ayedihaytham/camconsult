@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Check, Copy, KeyRound, Laptop, Mail, Plus, Search, Send, ShieldCheck, ShieldOff, Trash2 } from "lucide-react";
-import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
+import { Briefcase, Check, Copy, FileText, KeyRound, Laptop, Mail, Plus, Search, Send, ShieldCheck, ShieldOff, Trash2 } from "lucide-react";
+import { EnteteModule, ExportDouble } from "@/components/layout/tapis/EnteteModule";
+import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
+import { exportRows, type ExportFormat } from "@/lib/export";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
 import {
   ConfirmationCarte,
@@ -75,16 +77,58 @@ export function EquipePage() {
 
   const codeDe = useMemo(() => new Map(societes.map((s) => [s.id, s.code || s.raisonSociale])), [societes]);
   const tachesOuvertes = useMemo(() => openTasksByCollaborator(taches), [taches]);
+  // Filtre « Type de collaborateur » d'app comptabole (le statut se lit par rangée : à activer, actifs, accès rendus).
+  const [typeFiltre, setTypeFiltre] = useState("tous");
   const q = sansAccent(recherche.trim());
   const trouve = (e: Employe) =>
     !q || sansAccent(`${e.prenom} ${e.nom} ${e.identifiant} ${e.email} ${fonction(e)}`).includes(q);
   const cabinet = employes.filter((e) => e.role !== "societe_employe");
   const clients = employes.filter((e) => e.role === "societe_employe");
-  const visibles = cabinet.filter(trouve).sort((a, b) => Number(estResponsable(b)) - Number(estResponsable(a)) || a.prenom.localeCompare(b.prenom, "fr"));
+  const visibles = cabinet.filter((e) => typeFiltre === "tous" || e.type === typeFiltre).filter(trouve).sort((a, b) => Number(estResponsable(b)) - Number(estResponsable(a)) || a.prenom.localeCompare(b.prenom, "fr"));
   const aActiver = visibles.filter((e) => etat(e) === "lien");
   const actifs = visibles.filter((e) => etat(e) === "actif");
   const rendus = visibles.filter((e) => etat(e) === "inactif");
   const choisi = employes.find((e) => e.id === ouvert) ?? null;
+  const types = [...new Set(cabinet.map((e) => e.type).filter(Boolean))].sort((x, y) => x.localeCompare(y, "fr"));
+  // Export de l'équipe affichée (app comptabole) : Excel, CSV ou PDF à l'en-tête du cabinet.
+  const libelleStatut = (e: Employe) => (e.statut === "inactif" ? "Inactif" : e.statut === "actif" ? "Actif" : "En attente");
+  const exporter = (format: ExportFormat) => {
+    exportRows(
+      "employes",
+      visibles,
+      [
+        { header: "Prénom", value: (e: Employe) => e.prenom },
+        { header: "Nom", value: (e: Employe) => e.nom },
+        { header: "Identifiant", value: (e: Employe) => e.identifiant },
+        { header: "Type", value: (e: Employe) => e.type },
+        { header: "Email", value: (e: Employe) => e.email },
+        { header: "Statut", value: (e: Employe) => libelleStatut(e) },
+        { header: "Sociétés assignées", value: (e: Employe) => e.societesAssignees.map((id) => codeDe.get(id) ?? id).join(" | ") },
+        { header: "Permissions", value: (e: Employe) => (Object.keys(PERMISSION_LABELS) as PermissionKey[]).filter((k) => e.permissions?.[k]).map((k) => PERMISSION_LABELS[k]).join(" | ") },
+      ],
+      format,
+    );
+    toast.success(`Export ${format.toUpperCase()} généré`);
+  };
+  async function exporterPdf() {
+    try {
+      const { downloadTablesPdf } = await import("@/lib/pdfTables");
+      await downloadTablesPdf({
+        title: "Collaborateurs du cabinet",
+        sheets: [{
+          name: "Équipe",
+          headerRow: true,
+          rows: [
+            ["Prénom", "Nom", "Identifiant", "Type", "Email", "Statut", "Sociétés", "Tâches ouvertes"],
+            ...visibles.map((e) => [e.prenom, e.nom, e.identifiant, e.type, e.email, libelleStatut(e), e.societesAssignees.length, tachesOuvertes.get(e.id) ?? 0]),
+          ],
+        }],
+        fileName: "equipe.pdf",
+      });
+    } catch {
+      toast.error("PDF impossible");
+    }
+  }
 
   const badge = (e: Employe, k: number) => {
     const et = etat(e);
@@ -142,11 +186,33 @@ export function EquipePage() {
             { cle: "clients", valeur: clients.length, libelle: "chez les clients", actif: pile === "clients", onChoisir: () => setPile("clients") },
           ]}
           outils={
+            <>
             <label className="tt-recherche bd-recherche" data-tour="page-recherche">
               <Search aria-hidden="true" />
               <span className="sr-only">Trouver quelqu'un</span>
               <input type="search" value={recherche} onChange={(ev) => setRecherche(ev.target.value)} placeholder="Trouver quelqu'un" />
             </label>
+            {types.length > 1 && (
+              <ChoixTable
+                ton="sombre"
+                aria-label="Filtrer par type de collaborateur"
+                icone={<Briefcase aria-hidden="true" />}
+                className="bd-filtre"
+                value={typeFiltre}
+                onChange={setTypeFiltre}
+                options={[{ value: "tous", label: "Tous les types" }, ...types.map((t) => ({ value: t, label: t }))]}
+              />
+            )}
+            </>
+          }
+          actions={
+            <>
+              <ExportDouble desactive={visibles.length === 0} onExporter={exporter} />
+              <button type="button" className="em-b" disabled={visibles.length === 0} onClick={() => void exporterPdf()}>
+                <FileText aria-hidden="true" />
+                PDF
+              </button>
+            </>
           }
         />
 

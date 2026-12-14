@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Archive, ArchiveRestore, ArrowLeft, Bell, Check, Download, FileText, Mail, Printer, Send, Trash2, Undo2, Upload, X } from "lucide-react";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
@@ -63,7 +63,6 @@ function Classeur({ c }: { c: CollecteFull }) {
   const cabinet = !client && (isAdmin || isCollaborateur);
   const gere = !client && (isAdmin || canManageCollaborateurs);
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
   const societes = useSocietes();
   const employes = useEmployes();
@@ -72,8 +71,7 @@ function Classeur({ c }: { c: CollecteFull }) {
   const remove = useCollectes((s) => s.remove);
   const societe = societes.find((s) => s.id === c.societeId);
   const archivee = c.statut === "archive";
-  const dansDossier = pathname.startsWith("/dossiers/");
-  const retour = dansDossier ? `/dossiers/${c.societeId}/collectes` : `/collectes?collecte=${c.id}`;
+  const retour = `/collectes?collecte=${c.id}`;
   const onglets = useMemo(() => ordonnerTableaux(client ? tableauxVisiblesClient(c) : c.onglets), [c, client]);
   const manques = useMemo(() => computeManques(c), [c]);
   const grille = useRef<GrilleRef>(null);
@@ -152,7 +150,7 @@ function Classeur({ c }: { c: CollecteFull }) {
         surtitre={
           <Link className="cl-retour" to={retour}>
             <ArrowLeft aria-hidden="true" />
-            {dansDossier ? "Le dossier" : "Les collectes"}
+            Les collectes
           </Link>
         }
         titre={
@@ -201,7 +199,7 @@ function Classeur({ c }: { c: CollecteFull }) {
                 } else {
                   await remove(c.id);
                   toast.success("Collecte supprimée");
-                  navigate(dansDossier ? `/dossiers/${c.societeId}/collectes` : "/collectes");
+                  navigate("/collectes");
                 }
               } catch {
                 // Le store affiche l'erreur.

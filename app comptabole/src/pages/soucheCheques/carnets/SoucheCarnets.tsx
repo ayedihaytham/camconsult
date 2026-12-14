@@ -42,9 +42,9 @@ type Nouveau = { banque: string } | null;
 /**
  * La souche de chèques d'une société, « les carnets » (docs/souche-carnets.md) : un carnet par banque, chaque chèque est un talon dans
  * l'ordre des n°, avec son tampon (débité, à débiter, en attente). Le tampon débite d'un geste ; un talon s'ouvre sur place pour être modifié.
- * `integre` : dans le dossier du client.
+ *
  */
-export function SoucheCarnets({ integre = false }: { integre?: boolean }) {
+export function SoucheCarnets() {
   const { societeId = "" } = useParams();
   const navigate = useNavigate();
   const societe = useSocieteById(societeId);
@@ -166,13 +166,13 @@ export function SoucheCarnets({ integre = false }: { integre?: boolean }) {
 
   const outils = list.length > 0 && (
     <>
-      <label className={integre ? "ef5-cherche-sombre" : "tt-recherche"}>
+      <label className="tt-recherche">
         <Search aria-hidden="true" />
         <span className="sr-only">Chercher un chèque</span>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="N°, bénéficiaire, motif, banque" />
       </label>
       {nomsBanques.length > 1 && (
-        <div className={cn("ef2-choix", !integre && "is-sombre")} role="group" aria-label="Banque">
+        <div className="ef2-choix is-sombre" role="group" aria-label="Banque">
           <button type="button" aria-pressed={!banque} onClick={() => setBanque(null)}>
             Toutes les banques
           </button>
@@ -184,14 +184,14 @@ export function SoucheCarnets({ integre = false }: { integre?: boolean }) {
         </div>
       )}
       {filtrant && (
-        <button type="button" className={integre ? "efq-lien" : "efq-lien-sombre"} onClick={toutAfficher}>
+        <button type="button" className="efq-lien-sombre" onClick={toutAfficher}>
           Tout afficher
         </button>
       )}
     </>
   );
 
-  const bouton = integre ? "efq-b is-petit" : "em-b";
+  const bouton = "em-b";
   const actions = (
     <>
       {!lectureSeule && (
@@ -278,61 +278,37 @@ export function SoucheCarnets({ integre = false }: { integre?: boolean }) {
   };
 
   return (
-    <div className={cn(!integre && "tt", "ef bq sc", integre && "is-integre")}>
-      <div className={cn(!integre && "tt__large")}>
-        {!integre && <CoinEtats retour={{ libelle: "Souches", to: "/souche-cheques" }} />}
-        {integre ? (
-          <>
-            <header className="efu-tete is-integre" data-tour="page-identity">
-              <div>
-                <h3 className="ef-titre-integre">Souche de chèques</h3>
-                <p>{phrase}</p>
-              </div>
-              <span className="efu-tete__actions">{actions}</span>
-            </header>
-            {list.length > 0 && (
-              <div className="ef5-filtres" data-tour="cheques-filters">
-                {totaux
-                  .filter((t) => t.onChoisir && t.valeur)
-                  .map((t) => (
-                    <button key={t.cle} type="button" className="efq-b is-petit" aria-pressed={t.actif ?? undefined} onClick={t.onChoisir}>
-                      {t.valeur} {t.libelle}
-                    </button>
-                  ))}
-                {outils}
-              </div>
-            )}
-          </>
-        ) : (
-          <EnteteModule
-            dataTour="page-identity"
-            surtitre={`${societe?.code ? `${societe.code}, ` : ""}chèques émis`}
-            titre={
-              autres.length > 1 ? (
-                <MenuEtats
-                  libelle="Changer de société"
-                  texte={nom}
-                  icone={ChevronDown}
-                  inverse
-                  choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/souche-cheques/${s.id}`) }))}
-                />
-              ) : (
-                nom
-              )
-            }
-            titreReplie={nom}
-            phrase={phrase}
-            libelleTotaux="Ce que la banque n'a pas encore débité"
-            chargement={!aCharge}
-            totaux={totaux}
-            tours={{ outils: "cheques-filters", actions: "cheques-actions" }}
-            outils={outils || undefined}
-            actions={actions}
-          />
-        )}
+    <div className="tt ef bq sc">
+      <div className="tt__large">
+        <CoinEtats retour={{ libelle: "Souches", to: "/souche-cheques" }} />
+        <EnteteModule
+          dataTour="page-identity"
+          surtitre={`${societe?.code ? `${societe.code}, ` : ""}chèques émis`}
+          titre={
+            autres.length > 1 ? (
+              <MenuEtats
+                libelle="Changer de société"
+                texte={nom}
+                icone={ChevronDown}
+                inverse
+                choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/souche-cheques/${s.id}`) }))}
+              />
+            ) : (
+              nom
+            )
+          }
+          titreReplie={nom}
+          phrase={phrase}
+          libelleTotaux="Ce que la banque n'a pas encore débité"
+          chargement={!aCharge}
+          totaux={totaux}
+          tours={{ outils: "cheques-filters", actions: "cheques-actions" }}
+          outils={outils || undefined}
+          actions={actions}
+        />
 
         {!aCharge ? (
-          <p className={cn("bq-attente", !integre && "is-sombre")}>La souche arrive sur la table…</p>
+          <p className="bq-attente is-sombre">La souche arrive sur la table…</p>
         ) : list.length === 0 && !nouveau ? (
           <div className="bq-vide">
             <Receipt aria-hidden="true" />

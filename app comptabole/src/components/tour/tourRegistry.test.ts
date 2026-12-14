@@ -9,11 +9,9 @@ describe("guided tour route coverage", () => {
       expect(getPageTour("/tableau-de-bord", role ? session(role) : session())?.id).toBe("accueil-cabinet");
     }
     expect(getPageTour("/", session("societe_employe"), "?tab=tasks")?.version).toBe(2);
-    expect(getPageTour("/dossiers", session())?.id).toBe("dossiers");
-    expect(getPageTour("/dossiers/s1/collectes", session())?.id).toBe("dossier-client");
   });
   it.each([
-    "/", "/tableau-de-bord", "/dossiers", "/dossiers/1", "/societes", "/employes", "/taches", "/collectes", "/collectes/1",
+    "/", "/tableau-de-bord", "/societes", "/employes", "/taches", "/collectes", "/collectes/1",
     "/stock", "/stock/1", "/etats-financiers", "/etats-financiers/1",
     "/etats-financiers/1/2", "/grille-affectat", "/bordereaux", "/honoraires",
     "/honoraires/1", "/souche-cheques", "/souche-cheques/1", "/suivi-devise",

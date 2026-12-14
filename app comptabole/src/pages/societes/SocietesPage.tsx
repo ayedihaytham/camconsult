@@ -35,6 +35,7 @@ import { logJournal } from "@/store/journal";
 import type { Employe, Societe, SocieteTheme } from "@/types";
 import { useComptesSociete } from "./useComptesSociete";
 import "./cartes-de-visite.css";
+import { lienSociete } from "@/lib/societeContext";
 
 const pluriel = (n: number, mot: string, pl = `${mot}s`) => `${n} ${n > 1 ? pl : mot}`;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -439,9 +440,9 @@ function CarteOuverte({
         <small>
           {m ? "Cliquez sur un texte pour le corriger ; il s'enregistre en sortant du champ." : "Lecture seule : la fiche se modifie par un responsable."}
         </small>
-        <Link className="tt-b is-plein" to={`/dossiers/${s.id}`}>
+        <Link className="tt-b is-plein" to={lienSociete(s.id)}>
           <FolderOpen aria-hidden="true" />
-          Ouvrir le dossier client
+          Ouvrir la société
         </Link>
       </footer>
     </>

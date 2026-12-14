@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Route, Routes, Navigate, useLocation, useParams } from "react-router-dom";
+import { MODULES_PAR_SOCIETE, lienSociete } from "@/lib/societeContext";
 import { toast } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -59,10 +60,6 @@ const EnveloppesPage = lazy(() =>
     default: m.EnveloppesPage,
   })),
 );
-const EspaceDossier = lazy(() => import("@/pages/dossiers/EspaceDossier").then((m) => ({ default: m.EspaceDossier })));
-const VueDossier = lazy(() => import("@/pages/dossiers/VueDossier").then((m) => ({ default: m.VueDossier })));
-const SectionCollectes = lazy(() => import("@/pages/dossiers/SectionCollectes").then((m) => ({ default: m.SectionCollectes })));
-const DossiersPage = lazy(() => import("@/pages/dossiers/PortefeuilleDossiers").then((m) => ({ default: m.DossiersPage })));
 const ClasseurPage = lazy(() =>
   import("@/pages/collectes/classeur/ClasseurPage").then((m) => ({
     default: m.ClasseurPage,
@@ -122,19 +119,14 @@ const SocietesEtatsPage = lazy(() =>
     default: m.SocietesEtats,
   })),
 );
-const SuiviDeviseSocietesPage = lazy(() =>
-  import("@/pages/suiviDevise/SuiviDeviseSocietesPage").then((m) => ({
-    default: m.SuiviDeviseSocietesPage,
+const DeviseSocietes = lazy(() =>
+  import("@/pages/suiviDevise/releve/DeviseSocietes").then((m) => ({
+    default: m.DeviseSocietes,
   })),
 );
-const SuiviDeviseListPage = lazy(() =>
-  import("@/pages/suiviDevise/SuiviDeviseListPage").then((m) => ({
-    default: m.SuiviDeviseListPage,
-  })),
-);
-const SuiviDeviseEditorPage = lazy(() =>
-  import("@/pages/suiviDevise/SuiviDeviseEditorPage").then((m) => ({
-    default: m.SuiviDeviseEditorPage,
+const ReleveDevise = lazy(() =>
+  import("@/pages/suiviDevise/releve/ReleveDevise").then((m) => ({
+    default: m.ReleveDevise,
   })),
 );
 const ClotureEtatsPage = lazy(() =>
@@ -178,11 +170,15 @@ const NotFoundPage = lazy(() =>
   import("@/pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })),
 );
 
-/** Ancienne adresse d'une collecte dans le dossier client : elle s'ouvre désormais dans le classeur (/collectes/:id). */
-function VersClasseur() {
-  const { id } = useParams();
+/** Ancienne adresse d'un dossier client (module retiré) : une collecte s'ouvre dans le classeur, une section dans son module ;
+ * sinon la société devient active, comme depuis la barre du haut. */
+function AncienDossier() {
+  const { societeId = "", "*": reste = "" } = useParams();
   const { search } = useLocation();
-  return <Navigate to={`/collectes/${id}${search}`} replace />;
+  const [section, id] = reste.split("/");
+  if (section === "collectes") return <Navigate to={id ? `/collectes/${id}${search}` : "/collectes"} replace />;
+  if (section && (MODULES_PAR_SOCIETE as readonly string[]).includes(`/${section}`)) return <Navigate to={`/${section}/${societeId}${id ? `/${id}` : ""}`} replace />;
+  return <Navigate to={lienSociete(societeId)} replace />;
 }
 
 const PageFallback = TableEnAttente;
@@ -420,7 +416,7 @@ export default function App() {
                   path="/suivi-devise"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <SuiviDeviseSocietesPage />
+                      <DeviseSocietes />
                     </Suspense>
                   }
                 />
@@ -428,7 +424,7 @@ export default function App() {
                   path="/suivi-devise/:societeId"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <SuiviDeviseListPage />
+                      <ReleveDevise />
                     </Suspense>
                   }
                 />
@@ -436,37 +432,14 @@ export default function App() {
                   path="/suivi-devise/:societeId/:suiviId"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <SuiviDeviseEditorPage />
+                      <ReleveDevise />
                     </Suspense>
                   }
                 />
               </Route>
-              {/* Dossiers clients : un espace par client ; ses sections reprennent les modules « par société » avec leurs gardes. */}
-              <Route path="/dossiers" element={<Suspense fallback={<PageFallback />}><DossiersPage /></Suspense>} />
-              <Route path="/dossiers/:societeId" element={<Suspense fallback={<PageFallback />}><EspaceDossier /></Suspense>}>
-                <Route index element={<Suspense fallback={<PageFallback />}><VueDossier /></Suspense>} />
-                <Route path="collectes" element={<Suspense fallback={<PageFallback />}><SectionCollectes /></Suspense>} />
-                <Route path="collectes/:id" element={<VersClasseur />} />
-                <Route path="etat-swift" element={<Suspense fallback={<PageFallback />}><EtatSwiftSocietePage /></Suspense>} />
-                <Route element={<RequireEquipe />}>
-                  <Route path="stock" element={<Suspense fallback={<PageFallback />}><LotsPage integre /></Suspense>} />
-                  <Route path="etats-financiers" element={<Suspense fallback={<PageFallback />}><ClotureEtatsPage integre /></Suspense>} />
-                  <Route path="etats-financiers/:balanceId" element={<Suspense fallback={<PageFallback />}><ClotureEtatsPage integre /></Suspense>} />
-                  <Route path="suivi-devise" element={<Suspense fallback={<PageFallback />}><SuiviDeviseListPage /></Suspense>} />
-                  <Route path="suivi-devise/:suiviId" element={<Suspense fallback={<PageFallback />}><SuiviDeviseEditorPage /></Suspense>} />
-                  <Route path="apurement" element={<Suspense fallback={<PageFallback />}><ApurementAutorisations integre /></Suspense>} />
-                </Route>
-                <Route element={<RequireSuiviFournisseur />}>
-                  <Route path="fournisseurs" element={<Suspense fallback={<PageFallback />}><ComptesFournisseurs integre /></Suspense>} />
-                  <Route path="banque" element={<Suspense fallback={<PageFallback />}><ReleveBanque integre /></Suspense>} />
-                </Route>
-                <Route element={<RequireEtatClient />}>
-                  <Route path="honoraires" element={<Suspense fallback={<PageFallback />}><HonorairesCompte integre /></Suspense>} />
-                </Route>
-                <Route element={<RequireAdmin />}>
-                  <Route path="souche-cheques" element={<Suspense fallback={<PageFallback />}><SoucheCarnets integre /></Suspense>} />
-                </Route>
-              </Route>
+              {/* Anciennes adresses des dossiers clients (module retiré) : la société devient active, ou la page du module s'ouvre. */}
+              <Route path="/dossiers" element={<Navigate to="/societes" replace />} />
+              <Route path="/dossiers/:societeId/*" element={<AncienDossier />} />
               <Route
                 path="/collectes"
                 element={

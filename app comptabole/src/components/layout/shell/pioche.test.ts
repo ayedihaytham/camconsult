@@ -27,20 +27,20 @@ describe("module ouvert", () => {
   });
 
   it("retombe sur le libellé de l'adresse hors menu", () => {
-    expect(moduleDuChemin(groupes, "/dossiers/abc")).toMatchObject({ groupe: null, libelle: "Dossiers clients" });
+    expect(moduleDuChemin(groupes, "/tableau-de-bord/x")).toMatchObject({ groupe: null });
   });
 });
 
 describe("pioche", () => {
   const societes = [{ ...society("s1"), raisonSociale: "Banque Atlas" }, { ...society("s2"), raisonSociale: "Medina Textile" }];
 
-  it("pioche les modules puis les dossiers, sans accents et ceux qui commencent par la saisie d'abord", () => {
+  it("pioche les modules puis les sociétés, sans accents et ceux qui commencent par la saisie d'abord", () => {
     expect(piocher(groupes, societes, "banq").map((c) => [c.type, c.libelle])).toEqual([
       ["module", "Suivi bancaire"],
       ["dossier", "Banque Atlas"],
     ]);
     expect(piocher(groupes, societes, "societes").map((c) => c.to)).toEqual(["/societes"]);
-    expect(piocher(groupes, societes, "medina")[0]).toMatchObject({ type: "dossier", to: "/dossiers/s2" });
+    expect(piocher(groupes, societes, "medina")[0]).toMatchObject({ type: "dossier", to: "/?societe=s2" });
   });
 
   it("mène le tableau de bord à /tableau-de-bord et ne pioche rien sans saisie", () => {

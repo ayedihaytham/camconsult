@@ -13,7 +13,6 @@ Choisi le 2026-12-14 (prototype `prototypes/zk-apurement.html`, direction 1), po
 | `/apurement/:societeId/bcs/:bcId` | idem | Ouvre la fiche du BC dans le Dossier. |
 | `/apurement/:societeId/imports` | idem | Ouvre l'import des achats. |
 | `/apurement/:societeId/declarations/:declarationId` | idem | Montre cette version dans la bande Déclaration. |
-| `/dossiers/:societeId/apurement` | `ApurementAutorisations integre` | La même page dans le dossier du client (équipe interne). |
 
 La période est dans l'adresse (`?annee=&trimestre=`, le trimestre en cours par défaut, heure de Tunis). `?stockId=` (lien « Voir dans l'apurement TVA »
 de Stock) ouvre la facture déjà liée à cet achat, sinon la saisie préremplie avec l'achat ; la facture enregistrée lui est liée (résolution « Stock », désactivable). Les anciens

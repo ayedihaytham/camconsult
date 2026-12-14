@@ -9,7 +9,6 @@ l'ancien écran (`LedgerSheet`, `FinancialTable`, `PageHeaderBar`, dialogues sha
 | --- | --- | --- |
 | `/etats-financiers` | Les dossiers en chemises, par statut, avec recherche | `src/pages/etatsFinanciers/cloture/SocietesEtats.tsx` |
 | `/etats-financiers/:societeId[/:balanceId]` | La clôture d'un exercice (le plus récent si aucun n'est choisi) | `cloture/CloturePage.tsx` |
-| `/dossiers/:societeId/etats-financiers[/:balanceId]` | Le même écran dans le dossier client (`integre`) | `cloture/CloturePage.tsx` |
 | `/etats-financiers/:societeId/imprimer[/:section]?balance=` | La liasse à imprimer | `cloture/LiassePage.tsx` |
 | `/grille-affectat` (admin) | Grille AFFECTAT | `cloture/GrillePage.tsx` |
 

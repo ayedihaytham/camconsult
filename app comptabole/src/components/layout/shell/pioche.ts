@@ -4,6 +4,7 @@ import { isRouteActive, type NavGroup } from "../sidebar/navigation";
 import { labelDeChemin } from "../breadcrumbs";
 import { correspond } from "../CommandPalette";
 import { CHEMIN_TABLEAU_DE_BORD } from "@/lib/accueil/piles";
+import { lienSociete } from "@/lib/societeContext";
 
 /**
  * Règles de la barre Pioche, sans React : quel module est ouvert (pour le fil d'Ariane en cartes) et quelles cartes une saisie pioche.
@@ -65,7 +66,7 @@ export function piocher(groupes: NavGroup[], societes: Societe[], saisie: string
   }
   const dossiers: CartePiochee[] = [...societes]
     .sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr", { numeric: true }))
-    .map((s) => ({ id: `d-${s.id}`, type: "dossier", libelle: s.raisonSociale, detail: "Dossier client", to: `/dossiers/${s.id}`, icone: null }));
+    .map((s) => ({ id: `d-${s.id}`, type: "dossier", libelle: s.raisonSociale, detail: "Société", to: lienSociete(s.id), icone: null }));
   const filtre = (cartes: CartePiochee[], max: number) =>
     cartes
       .map((c) => ({ c, rang: correspond(`${c.libelle} ${c.detail}`, saisie) }))

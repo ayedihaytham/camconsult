@@ -87,7 +87,7 @@ describe("Mes tâches, sur la table de l'accueil", () => {
   it("met tout sur la carte : le lien vers le dossier, puis Remettre à faire, Modifier et Supprimer dans le menu", async () => {
     monter();
     const carte = screen.getByRole("article", { name: "Rapprochement bancaire" });
-    expect(within(carte).getByRole("link", { name: "Delta SARL" }).getAttribute("href")).toBe("/dossiers/s2");
+    expect(within(carte).getByRole("link", { name: "Delta SARL" }).getAttribute("href")).toBe("/?societe=s2");
     fireEvent.keyDown(within(carte).getByRole("button", { name: "Autres actions : Rapprochement bancaire" }), { key: "Enter" });
     const menu = await screen.findByRole("menu");
     expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Remettre à faire", "Modifier", "Supprimer"]);

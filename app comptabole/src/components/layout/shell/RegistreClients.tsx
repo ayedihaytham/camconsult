@@ -3,7 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LIBELLE_NIVEAU, type ResumeDossier } from "@/lib/dossier/portefeuille";
-import { usePortefeuille } from "@/pages/dossiers/useDossier";
+import { usePortefeuille } from "@/hooks/usePortefeuille";
+import { lienSociete } from "@/lib/societeContext";
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
@@ -40,17 +41,17 @@ export function RegistreClients({ onChoisir }: { onChoisir: () => void }) {
 
   const ouvrir = (d: ResumeDossier) => {
     onChoisir();
-    navigate(`/dossiers/${d.societe.id}`);
+    navigate(lienSociete(d.societe.id));
   };
 
   return (
     <section className="registre" aria-labelledby={idTitre}>
       <div className="registre__tete">
         <h2 id={idTitre} className="sommaire__rubrique">
-          Dossiers clients
+          Clients
         </h2>
-        <Link to="/dossiers" onClick={onChoisir} className="registre__tous">
-          Les {dossiers.length} dossiers
+        <Link to="/societes" onClick={onChoisir} className="registre__tous">
+          Les {dossiers.length} sociétés
         </Link>
       </div>
 
@@ -98,15 +99,15 @@ export function RegistreClients({ onChoisir }: { onChoisir: () => void }) {
             </ul>
           )}
           {urgents.length > EN_TETE && (
-            <Link to="/dossiers" onClick={onChoisir} className="registre__suite">
-              Et {urgents.length - EN_TETE} autres dossiers à traiter
+            <Link to="/societes" onClick={onChoisir} className="registre__suite">
+              Et {urgents.length - EN_TETE} autres sociétés à traiter
             </Link>
           )}
           {autres.length > 0 && (
-            <ul className="registre__autres" aria-label="Autres dossiers">
+            <ul className="registre__autres" aria-label="Autres sociétés">
               {autres.slice(0, AUTRES).map((d) => (
                 <li key={d.societe.id}>
-                  <Link to={`/dossiers/${d.societe.id}`} onClick={onChoisir}>
+                  <Link to={lienSociete(d.societe.id)} onClick={onChoisir}>
                     {d.societe.raisonSociale}
                   </Link>
                 </li>
@@ -122,7 +123,7 @@ export function RegistreClients({ onChoisir }: { onChoisir: () => void }) {
 function Ligne({ d, rang = 0, onChoisir }: { d: ResumeDossier; rang?: number; onChoisir: () => void }) {
   return (
     <li>
-      <Link to={`/dossiers/${d.societe.id}`} onClick={onChoisir} className={cn("registre__ligne", `is-${d.niveau}`)} style={{ "--rang": rang } as React.CSSProperties}>
+      <Link to={lienSociete(d.societe.id)} onClick={onChoisir} className={cn("registre__ligne", `is-${d.niveau}`)} style={{ "--rang": rang } as React.CSSProperties}>
         <span className="registre__nom">
           <span>{d.societe.raisonSociale}</span>
         </span>

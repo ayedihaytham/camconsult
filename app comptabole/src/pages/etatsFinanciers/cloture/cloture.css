@@ -291,10 +291,6 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
 .ef5-lus span { color:var(--gris); font-size:13.5px; }
 .ef5-vers-grille { justify-self:start; }
 /* sociétés */
-.ef5-filtres { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:22px; }
-.ef5-cherche-sombre { display:flex; align-items:center; gap:8px; height:40px; min-width:0; flex:0 1 320px; padding:0 12px; border:1px solid var(--trait); border-radius:10px; background:var(--profond); color:var(--doux); }
-.ef5-cherche-sombre input { min-width:0; flex:1; border:0; background:none; color:var(--clair); font:inherit; outline:none; }
-.ef5-cherche-sombre:focus-within { border-color:var(--doux); }
 .ef2-choix.is-sombre { background:var(--profond); }
 .ef2-choix.is-sombre > button { color:var(--doux); font:600 14px var(--corps); }
 .ef2-choix.is-sombre > button[aria-pressed="true"] { background:var(--clair); color:var(--encre); }
@@ -392,7 +388,6 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
   .ef5-page { padding:24px 18px; }
   .ef5-garde h2 { font-size:36px; }
   .ef5-compare th[scope="row"], .ef5-sig th[scope="row"], .ef5-note th[scope="row"] { min-width:200px; }
-  .ef5-cherche-sombre { flex-basis:100%; }
 }
 @media (max-width: 1100px) {
   .ef4-cote { grid-template-columns:minmax(0, 1fr); }
@@ -422,15 +417,7 @@ a.efq-b { text-decoration:none; }
 @keyframes ef-reflet { to { background-position:-200% 0; } }
 @media (prefers-reduced-motion: reduce) { .ef-chargement { animation:none; } }
 .ef-texte { text-align:left !important; white-space:normal !important; color:var(--gris); }
-.efu-tete.is-integre { margin-top:0; }
-.efu-tete.is-integre p { color:var(--gris); }
-.ef-titre-integre { margin:0; color:var(--encre); font:800 34px/1 var(--titre); }
-.ef.is-integre { --clair:var(--encre); --doux:var(--gris); --texte:var(--encre); --tapis-2:var(--pale); --profond:var(--pale); }
 /* Dans le dossier client, la clôture est posée sur la feuille blanche : sélecteurs, chiffres et étapes passent en clair. */
-.ef.is-integre :is(.ef-exercices, .ef2-choix) button[aria-pressed="true"] { background:var(--encre); color:var(--carte); }
-.ef.is-integre .ef3-chiffre { border:1px solid var(--filet); }
-.ef.is-integre .ef3-chiffre:first-child { border-color:var(--encre); }
-.ef.is-integre .ef3-etapes > li { border:1px solid var(--filet); box-shadow:none; }
 .ef5-depot.is-survol { border-color:var(--bleu); background:var(--bleu-pale); }
 .ef5-erreur { color:var(--rouge); font-size:12.5px; font-weight:600; }
 .ef5-grille.is-trois { grid-template-columns:repeat(3, minmax(0, 1fr)); }
@@ -453,7 +440,6 @@ a.efq-b { text-decoration:none; }
 .ef5-poste span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (max-width: 767px) {
   .ef5-grille, .ef5-grille.is-trois { grid-template-columns:minmax(0, 1fr); }
-  .ef-titre-integre { font-size:28px; }
 }
 @media print {
   .ef5-sans-impr, .tt-coin, .cs-coin { display:none !important; }

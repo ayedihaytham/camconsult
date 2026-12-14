@@ -45,10 +45,9 @@ function useCompteSociete(societeId: string | undefined) {
 
 /**
  * Honoraires, « le compte courant » (docs/honoraires-compte.md). Le cabinet voit une ligne par client (déclaré, honoraires, reçu, solde)
- * et le compte d'un client s'ouvre dessous ; le responsable d'une société ne voit que son état, en lecture. `integre` : la section
- * Honoraires du dossier client.
+ * et le compte d'un client s'ouvre dessous ; le responsable d'une société ne voit que son état, en lecture.
  */
-export function HonorairesCompte({ integre = false }: { integre?: boolean }) {
+export function HonorairesCompte() {
   const { societeId } = useParams();
   const { isAdmin, isResponsableSociete, societeIds } = usePermissions();
   const propre = societeIds?.[0];
@@ -57,12 +56,12 @@ export function HonorairesCompte({ integre = false }: { integre?: boolean }) {
     if (!societeId) return propre ? <Navigate to={`/honoraires/${propre}`} replace /> : <Navigate to="/" replace />;
     if (!(societeIds ?? []).includes(societeId)) return <Navigate to="/" replace />;
   }
-  if (integre || !isAdmin) return societeId ? <EtatSociete societeId={societeId} integre={integre} lecture={!isAdmin} /> : <Navigate to="/" replace />;
+  if (!isAdmin) return societeId ? <EtatSociete societeId={societeId} lecture /> : <Navigate to="/" replace />;
   return <ComptesClients ouvert={societeId ?? null} />;
 }
 
 /** L'état d'une seule société : section du dossier client, ou « votre état » pour son responsable. */
-function EtatSociete({ societeId, integre, lecture }: { societeId: string; integre: boolean; lecture: boolean }) {
+function EtatSociete({ societeId, lecture }: { societeId: string; lecture: boolean }) {
   const societe = useSocieteById(societeId);
   const list = useHonoraires((s) => s.list);
   useCompteSociete(societeId);
@@ -75,7 +74,7 @@ function EtatSociete({ societeId, integre, lecture }: { societeId: string; integ
     : "Ce que le cabinet a déclaré pour ce client, ses honoraires et ce qu'il a réglé ; le solde court à droite.";
 
   const corps = (
-    <section className={cn("hb-feuille", integre && "is-integre")} aria-label={`État de ${nom}`} data-tour="honoraires-register">
+    <section className="hb-feuille" aria-label={`État de ${nom}`} data-tour="honoraires-register">
       {lecture && depuis && (
         <p className="hb-note">
           <AlertTriangle aria-hidden="true" />
@@ -85,31 +84,6 @@ function EtatSociete({ societeId, integre, lecture }: { societeId: string; integ
       <Compte societeId={societeId} societeNom={nom} lecture={lecture} />
     </section>
   );
-
-  if (integre)
-    return (
-      <div className="ef bq hb is-integre">
-        <header className="efu-tete is-integre" data-tour="page-identity">
-          <div>
-            <h3 className="ef-titre-integre">Honoraires</h3>
-            <p>{phrase}</p>
-          </div>
-          {lignes.length > 0 && (
-            <dl className="hb-resume">
-              <div className={cn(t.solde > 0.0005 && "is-du")}>
-                <dt>{t.solde < -0.0005 ? "En avance" : "Solde dû"}</dt>
-                <dd>{formatTnd(Math.abs(t.solde))} TND</dd>
-              </div>
-              <div>
-                <dt>Dernier règlement</dt>
-                <dd>{t.dernierReglement ? formatDate(t.dernierReglement) : "Aucun"}</dd>
-              </div>
-            </dl>
-          )}
-        </header>
-        {corps}
-      </div>
-    );
 
   const totaux: TotalEntete[] = lignes.length
     ? [

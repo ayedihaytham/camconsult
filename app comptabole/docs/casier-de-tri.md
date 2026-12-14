@@ -69,6 +69,6 @@ Every `toast.*()` call opens the modal in `src/components/ui/sonner.tsx`, styled
 ## Bande « Exercice » (old component)
 
 The month band (« Exercice 2026 », months, Client / Transmis / Corriger / Validées counts) belongs to the Collectes de pièces
-module only: `estModuleCollectes()` in `src/components/layout/BandeExercice.tsx` limits it to `/collectes`, `/collectes/:id`
-and `/dossiers/:id/collectes/:id`, both in the shell and in `PageHeaderBar`. It is an old component: do not reuse it as a
+module only: `estModuleCollectes()` in `src/components/layout/BandeExercice.tsx` limits it to `/collectes` and `/collectes/:id`,
+both in the shell and in `PageHeaderBar`. It is an old component: do not reuse it as a
 design reference; it will be redrawn with the Collectes module (user decision, 2026-12-08).

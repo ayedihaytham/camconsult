@@ -22,7 +22,7 @@ import { useAuth } from "@/store/auth";
 import { useConversations } from "@/store/data";
 import { useCollectes } from "@/store/collectes";
 import { JourTable } from "@/components/layout/tapis/CoinTable";
-import { usePortefeuille } from "../dossiers/useDossier";
+import { usePortefeuille } from "@/hooks/usePortefeuille";
 import { salutation } from "./TableauDeBord";
 import "@/components/layout/casier/casier.css";
 import "@/components/layout/tapis/tapis.css";

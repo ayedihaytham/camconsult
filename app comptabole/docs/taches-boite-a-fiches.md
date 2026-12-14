@@ -25,8 +25,8 @@ keeps its view model and every rule. Same table as the dashboard
   active or locked), origin (cabinet/société, when company tasks are visible),
   accent-insensitive search, « Tout afficher ».
 - **Cards**, self-contained (no detail panel: it only repeated the card,
-  removed 2026-12-09 at the user's request): the société as a link to
-  `/dossiers/:id`, the title, the description (two lines), the « Tâche de la
+  removed 2026-12-09 at the user's request): the société as a link that
+  chooses it (`lienSociete`, as the top bar does), the title, the description (two lines), the « Tâche de la
   société » badge, module, planned dates, assignee initials (managers), last
   activity, and the one gesture `actionTache` gives (Commencer, Terminer,
   Rouvrir) when `peutChangerStatut` allows it. A « ⋯ » menu (Radix dropdown)

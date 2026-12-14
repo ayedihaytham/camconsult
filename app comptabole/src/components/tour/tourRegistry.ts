@@ -195,58 +195,27 @@ const TOURS = {
     ],
   },
 
-  deviseList: {
-    id: "suivi-devise-list",
-    version: 1,
+  deviseRegistry: {
+    id: "suivi-devise-societes",
+    version: 2,
     title: "Suivi client devise",
     steps: [
-      {
-        target: "page-identity",
-        title: "Clients en devise",
-        body: "Retrouvez les suivis de la société sélectionnée.",
-      },
-      {
-        target: responsiveSearch,
-        title: "Rechercher",
-        body: "Cherchez un client ou un exercice dans la liste.",
-      },
-      {
-        target: "devise-register",
-        title: "Ouvrir un suivi",
-        body: "Chaque ligne donne accès aux ventes, lots et mouvements du client.",
-      },
-      {
-        target: "page-primary-action",
-        title: "Créer un suivi",
-        body: "Si la commande est disponible, créez un suivi depuis cette page.",
-      },
+      { target: "page-identity", title: "Ce que les clients doivent", body: "Pour chaque société, le restant dû par ses clients étrangers, devise par devise, et les ventes du stock à reprendre." },
+      { target: "page-recherche", title: "Chercher une société", body: "Par nom, code ou RNE. « Toutes » montre aussi les sociétés sans fiche." },
+      { target: "devise-societes", title: "Ouvrir une société", body: "Celles qui ont des soldes ou des ventes à reprendre passent devant. Une chemise ouvre ses fiches clients." },
     ],
   },
-  deviseEditor: {
-    id: "suivi-devise-editor",
-    version: 1,
-    title: "Suivi en devise",
+  deviseReleve: {
+    id: "suivi-devise-releve",
+    version: 2,
+    title: "Suivi client devise",
     steps: [
-      {
-        target: "page-identity",
-        title: "Dossier client en devise",
-        body: "Vérifiez le client, l’exercice et la devise avant de travailler.",
-      },
-      {
-        target: "devise-tabs",
-        title: "Choisir une section",
-        body: "Passez entre les factures, les lots et les mouvements.",
-      },
-      {
-        target: "devise-editor",
-        title: "Lire et compléter",
-        body: "La section active présente les données et les commandes disponibles.",
-      },
-      {
-        target: { desktop: "devise-actions", mobile: "page-primary-action" },
-        title: "Outils",
-        body: "Utilisez les actions autorisées pour ajouter, enregistrer ou exporter.",
-      },
+      { target: "page-identity", title: "Les fiches clients", body: "Une fiche par client, exercice et devise. Les totaux sont des filtres : restant dû par devise, fiches soldées, ventes du stock à reprendre." },
+      { target: "page-recherche", title: "Exercice et recherche", body: "Choisissez l'exercice, ou cherchez un client, une devise ou un n° de facture." },
+      { target: { desktop: "devise-actions", mobile: "page-primary-action" }, title: "Nouvelle fiche", body: "Elle s'ouvre en tête de la liste ; le client se choisit parmi ceux du stock." },
+      { target: "devise-register", title: "Ouvrir une fiche", body: "Le nom du client ouvre son relevé sur place : le calcul du solde, puis chaque facture, lettre de crédit et règlement, avec le solde courant." },
+      { target: "devise-gestes", title: "Compléter le relevé", body: "Facture, règlement, lettre de crédit, reprise du stock : la saisie s'ouvre en tête du relevé. Le menu ⋯ importe, exporte ou modifie la fiche." },
+      { target: "devise-releve", title: "Lire une ligne", body: "La pièce ouvre son détail dessous : ce qui a été payé, le lien avec la banque, ou l'écart d'un lot." },
     ],
   },
   honorairesDetail: {
@@ -424,28 +393,10 @@ export function getPageTour(
         { target: "accueil-portefeuille", title: "Dossiers en retard", body: "Les clients dont une collecte a dépassé son échéance, le plus grand retard en premier. Le responsable relance d'un clic toutes les collectes en retard." },
         { target: "accueil-file", title: "Collectes à valider", body: "Les collectes transmises par les clients, la plus ancienne d'abord. Chacune ouvre sa collecte." },
         { target: "accueil-taches", title: "Les tâches", body: "Les tâches en cours et à faire ; pour l'équipe, le nombre de tâches ouvertes par personne." },
-        { target: "accueil-chiffres", title: "Tous les dossiers", body: "Le tableau de tous vos clients, le plus urgent en haut. Filtrez par état, cherchez un client ; un clic sur une ligne ouvre le dossier." },
+        { target: "accueil-chiffres", title: "Toutes les sociétés", body: "Le tableau de tous vos clients, le plus urgent en haut. Filtrez par état, cherchez un client ; un clic sur une ligne choisit la société, comme la barre du haut." },
       ],
     };
   }
-  if (pathname === "/dossiers") return {
-    id: "dossiers", version: 3, title: "Les dossiers",
-    steps: [
-      { target: "dossier-liste", title: "Le répertoire", body: "Tous vos clients, rangés par urgence (en retard, à traiter, en cours, à jour) ou de A à Z. Chaque ligne dit ce qui presse ; un clic ouvre le dossier." },
-      { target: "page-recherche", title: "Retrouver un client", body: "La recherche porte sur la raison sociale et le code, sans tenir compte des accents." },
-      { target: "page-identity", title: "Le dossier", body: "Le client choisi s'ouvre ici, avec ses intercalaires : vue d'ensemble, collectes et les autres modules du client." },
-    ],
-  };
-  if (/^\/dossiers\/[^/]+\/collectes\/[^/]+$/.test(pathname)) return TOURS.collecteWorkspace;
-  if (/^\/dossiers\/[^/]+\/collectes\/[^/]+$/.test(pathname)) return TOURS.collecteWorkspace;
-  if (/^\/dossiers\/[^/]+/.test(pathname)) return {
-    id: "dossier-client", version: 2, title: "Dossier client",
-    steps: [
-      { target: "dossier-identite", title: "Le client", body: "Son état, ce qui presse, son code, ses coordonnées et ses identifiants fiscaux." },
-      { target: "dossier-sections", title: "Les intercalaires", body: "Vue d'ensemble, collectes, banque, états financiers et les autres modules de ce client. Seuls ceux que vos droits ouvrent apparaissent." },
-      { target: "dossier-liste", title: "Changer de client", body: "Le répertoire reste à portée : passer d'un client à l'autre garde l'intercalaire ouvert." },
-    ],
-  };
   if (pathname === "/societes") return TOURS.societes;
   if (pathname === "/employes") return TOURS.employes;
   if (pathname === "/taches") return TOURS.taches;
@@ -467,16 +418,8 @@ export function getPageTour(
   if (/^\/honoraires\/[^/]+$/.test(pathname)) return TOURS.honorairesDetail;
   if (pathname === "/souche-cheques") return TOURS.chequesRegistry;
   if (/^\/souche-cheques\/[^/]+$/.test(pathname)) return TOURS.chequesDetail;
-  if (pathname === "/suivi-devise")
-    return registry(
-      "suivi-devise-registry",
-      "Suivi client devise",
-      "Choisissez une société pour consulter ses suivis en devise.",
-      "Ouvrez une société pour voir ses clients et exercices.",
-    );
-  if (/^\/suivi-devise\/[^/]+$/.test(pathname)) return TOURS.deviseList;
-  if (/^\/suivi-devise\/[^/]+\/[^/]+$/.test(pathname))
-    return TOURS.deviseEditor;
+  if (pathname === "/suivi-devise") return TOURS.deviseRegistry;
+  if (/^\/suivi-devise\/[^/]+(\/[^/]+)?$/.test(pathname)) return TOURS.deviseReleve;
   if (pathname === "/structuration") return TOURS.structuration;
   if (pathname === "/messagerie") return TOURS.messagerie;
   if (pathname === "/conversions") return TOURS.conversions;

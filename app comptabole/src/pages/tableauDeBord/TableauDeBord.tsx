@@ -12,7 +12,7 @@ import { useCollaborateurs, useTaches } from "@/store/data";
 import { useCollectes } from "@/store/collectes";
 import { useUi } from "@/store/ui";
 import { CoinTable, JourTable } from "@/components/layout/tapis/CoinTable";
-import { usePortefeuille } from "../dossiers/useDossier";
+import { usePortefeuille } from "@/hooks/usePortefeuille";
 import "@/components/layout/casier/casier.css";
 import "@/components/layout/tapis/tapis.css";
 import "./tableau-de-bord.css";

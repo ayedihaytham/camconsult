@@ -23,7 +23,6 @@
 .sk-dus__lien { display:inline-flex; align-items:center; gap:4px; color:var(--clair); font:600 13.5px var(--corps); text-decoration:underline; text-underline-offset:3px; }
 .sk-dus__lien svg { width:14px; height:14px; }
 
-.sk .ef5-filtres { margin-top:18px; }
 .sk-attente { margin:24px 0 0; color:var(--gris); }
 .sk-attente.is-sombre { color:var(--doux); }
 .sk-vide-filtre { margin-top:22px; }
@@ -216,10 +215,6 @@ a.sk-ton-vert:hover { text-decoration:underline; }
 .sk-groupe__alerte svg { width:14px; height:14px; }
 
 /* Dans le dossier client, posée sur la feuille blanche : les fiches gardent un filet au lieu de l'ombre. */
-.sk.is-integre .sk-dus { border-color:var(--filet); }
-.sk.is-integre .sk-du + .sk-du { border-color:var(--filet); }
-.sk.is-integre :is(.sk-fiche, .sk-vide, .sk-nouveau) { border:1px solid var(--filet); box-shadow:none; }
-.sk.is-integre .sk-fiche.is-a-completer { box-shadow:inset 5px 0 0 var(--ambre); }
 
 @media (max-width: 1024px) {
   .sk-trois { grid-template-columns:minmax(0, 1fr); }
@@ -230,7 +225,6 @@ a.sk-ton-vert:hover { text-decoration:underline; }
   .sk-dus { grid-template-columns:minmax(0, 1fr); }
   .sk-du { padding:12px 0; }
   .sk-du + .sk-du { padding-left:0; border-left:0; border-top:1px solid var(--trait); }
-  .sk.is-integre .sk-du + .sk-du { border-color:var(--filet); }
   .sk-du:first-child dd { font-size:28px; }
   .sk-fiches { grid-template-columns:minmax(0, 1fr); }
   .sk-cases { grid-template-columns:minmax(0, 1fr); margin-right:16px; }

@@ -19,7 +19,7 @@ const TACHES = [{ ...task("t1", "en_cours", "emp-1"), titre: "Contrôler la TVA"
 const DOSSIERS = construirePortefeuille(SOCIETES, COLLECTES, TACHES, NOW);
 const etat = { dossiers: DOSSIERS, chargement: false, erreur: false, recharger: vi.fn() };
 
-vi.mock("../dossiers/useDossier", () => ({ usePortefeuille: () => etat }));
+vi.mock("@/hooks/usePortefeuille", () => ({ usePortefeuille: () => etat }));
 vi.mock("@/store/data", () => ({ useSocietes: () => SOCIETES, useTaches: () => TACHES, useCollaborateurs: () => [] }));
 const relanceNow = vi.fn().mockResolvedValue(undefined);
 vi.mock("@/store/collectes", () => ({ useCollectes: (choisir: (s: unknown) => unknown) => choisir({ list: COLLECTES, relanceNow }) }));
@@ -63,7 +63,7 @@ describe("tableau de bord du cabinet, sur la table de l'accueil", () => {
     expect(within(retards).getByRole("link", { name: /Atlas Conseil/ })).toBeTruthy();
     expect(within(retards).getByLabelText("12 jours de retard")).toBeTruthy();
     expect(within(retards).getByText("Les relances partent du responsable.")).toBeTruthy();
-    expect(within(carte("Collectes à valider")).getByRole("link", { name: /Medina Textile/ }).getAttribute("href")).toBe("/dossiers/s2/collectes/c2");
+    expect(within(carte("Collectes à valider")).getByRole("link", { name: /Medina Textile/ }).getAttribute("href")).toBe("/collectes/c2");
     expect(within(carte("Mes tâches")).getByText("Contrôler la TVA")).toBeTruthy();
   });
 

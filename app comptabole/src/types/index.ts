@@ -818,6 +818,21 @@ export interface SuiviDeviseFull extends SuiviDevise {
   solde: number;
 }
 
+/** Une société à l'entrée du Suivi client devise (GET /suivi-devise/synthese). */
+export interface SyntheseDevise {
+  societeId: string;
+  fiches: number;
+  /** Solde dû par devise, jamais additionné entre devises. */
+  dus: { devise: string; montant: number }[];
+  /** Fiches soldées ou en faveur du client. */
+  soldees: number;
+  /** Ventes du stock qu'une fiche existante peut reprendre. */
+  aReprendre: number;
+  /** Ventes du stock d'un client qui n'a pas encore de fiche. */
+  sansFiche: number;
+  majLe: string | null;
+}
+
 /** Un point de la table 4 : total du solde pour un code AFFECTAT donné. */
 export interface AffectatSynthese {
   code: string;

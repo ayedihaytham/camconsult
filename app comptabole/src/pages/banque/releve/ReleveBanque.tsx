@@ -56,9 +56,9 @@ function Bande({ etats }: { etats: (EtatMois | null)[] }) {
 
 /**
  * La banque d'une société, « le relevé » (docs/banque-releve.md) : un intercalaire par compte, le compte est une feuille, chaque mois sa ligne
- * de rapprochement. Un mois s'ouvre sur place : solde réel, lignes, pistes de l'écart, opérations en cours. `integre` : dans le dossier du client.
+ * de rapprochement. Un mois s'ouvre sur place : solde réel, lignes, pistes de l'écart, opérations en cours.
  */
-export function ReleveBanque({ integre = false }: { integre?: boolean }) {
+export function ReleveBanque() {
   const { societeId = "" } = useParams();
   const navigate = useNavigate();
   const societe = useSocieteById(societeId);
@@ -137,8 +137,7 @@ export function ReleveBanque({ integre = false }: { integre?: boolean }) {
     [ps, filtrant, duCompte, filtre, q],
   );
   const dernier = ps[ps.length - 1];
-  const base = integre ? `/dossiers/${societeId}` : "";
-  const routeFournisseurs = integre ? `${base}/fournisseurs` : `/fournisseurs/${societeId}`;
+  const routeFournisseurs = `/fournisseurs/${societeId}`;
 
   /** Ouvre un mois d'un compte et le montre. */
   function ouvrir(compteId: string, mois: string) {
@@ -165,13 +164,13 @@ export function ReleveBanque({ integre = false }: { integre?: boolean }) {
 
   /** Ouvre la fiche du suivi client devise du client nommé dans l'encaissement, avec le règlement prérempli ; sinon la liste des fiches. */
   async function rapprocherClient(m: MouvementBancaire) {
-    const liste = () => navigate(integre ? `${base}/suivi-devise` : `/suivi-devise/${societeId}`);
+    const liste = () => navigate(`/suivi-devise/${societeId}`);
     try {
       const fiches = await api.get<{ id: string; client: string; devise: string; exercice: string }[]>(`/suivi-devise?societeId=${societeId}`);
       const candidates = fiches.filter((f) => f.devise === (compte?.devise ?? "") && libelleNommeLeClient(`${m.libelle} ${m.details}`, f.client));
       const duExercice = candidates.filter((f) => f.exercice === m.dateOp.slice(0, 4));
       const choisie = candidates.length === 1 ? candidates[0] : duExercice.length === 1 ? duExercice[0] : null;
-      if (choisie) navigate(integre ? `${base}/suivi-devise/${choisie.id}` : `/suivi-devise/${societeId}/${choisie.id}`, { state: { encaissementId: m.id } });
+      if (choisie) navigate(`/suivi-devise/${societeId}/${choisie.id}`, { state: { encaissementId: m.id } });
       else {
         toast.info(candidates.length > 1 ? "Plusieurs fiches correspondent à ce client : ouvrez la bonne, puis « Nouveau mouvement » et choisissez l'encaissement." : "Aucune fiche de suivi client devise ne correspond à ce libellé : choisissez ou créez la fiche du client.");
         liste();
@@ -263,16 +262,16 @@ export function ReleveBanque({ integre = false }: { integre?: boolean }) {
 
   const outils = compte && (
     <>
-      <label className={integre ? "ef5-cherche-sombre" : "tt-recherche"}>
+      <label className="tt-recherche">
         <Search aria-hidden="true" />
         <span className="sr-only">Chercher une ligne</span>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Libellé, tiers, n° de pièce" />
       </label>
-      <button type="button" className={integre ? "efq-b is-petit" : "em-b"} aria-pressed={filtre === "frais"} onClick={() => setFiltre(filtre === "frais" ? null : "frais")}>
+      <button type="button" className="em-b" aria-pressed={filtre === "frais"} onClick={() => setFiltre(filtre === "frais" ? null : "frais")}>
         <Receipt aria-hidden="true" />
         Frais bancaires{compteurs.frais ? `, ${compteurs.frais}` : ""}
       </button>
-      <div className={cn("ef2-choix", !integre && "is-sombre")} role="group" aria-label="Sens des montants">
+      <div className="ef2-choix is-sombre" role="group" aria-label="Sens des montants">
         <button type="button" aria-pressed={!vueSociete} onClick={() => setVueSociete(false)}>
           Comme la banque
         </button>
@@ -281,7 +280,7 @@ export function ReleveBanque({ integre = false }: { integre?: boolean }) {
         </button>
       </div>
       {filtrant && (
-        <button type="button" className={integre ? "efq-lien" : "efq-lien-sombre"} onClick={() => (setFiltre(null), setQ(""))}>
+        <button type="button" className="efq-lien-sombre" onClick={() => (setFiltre(null), setQ(""))}>
           Tout afficher
         </button>
       )}
@@ -290,15 +289,15 @@ export function ReleveBanque({ integre = false }: { integre?: boolean }) {
   const actions = compte
     ? !lectureSeule && (
         <>
-          <button type="button" className={integre ? "efq-b is-petit" : "em-b"} onClick={() => void exporterCompte(compte, duCompte, releves, enCours)}>
+          <button type="button" className="em-b" onClick={() => void exporterCompte(compte, duCompte, releves, enCours)}>
             <Download aria-hidden="true" />
             Excel
           </button>
-          <button type="button" className={integre ? "efq-b is-petit" : "em-b"} onClick={() => setCarte({ t: "rapide" })}>
+          <button type="button" className="em-b" onClick={() => setCarte({ t: "rapide" })}>
             <Table2 aria-hidden="true" />
             Saisie rapide
           </button>
-          <button type="button" data-tour="page-primary-action" className={integre ? "efq-b is-petit is-plein" : "em-b is-plein"} onClick={() => setCarte({ t: "import" })}>
+          <button type="button" data-tour="page-primary-action" className="em-b is-plein" onClick={() => setCarte({ t: "import" })}>
             <Upload aria-hidden="true" />
             Importer un relevé
           </button>
@@ -306,66 +305,44 @@ export function ReleveBanque({ integre = false }: { integre?: boolean }) {
       )
     : aCharge &&
       !lectureSeule && (
-        <button type="button" data-tour="page-primary-action" className={integre ? "efq-b is-petit is-plein" : "em-b is-plein"} onClick={() => setCarte({ t: "compte", compte: null })}>
+        <button type="button" data-tour="page-primary-action" className="em-b is-plein" onClick={() => setCarte({ t: "compte", compte: null })}>
           <Plus aria-hidden="true" />
           Nouveau compte
         </button>
       );
 
   return (
-    <div className={cn(!integre && "tt", "ef bq", integre && "is-integre")}>
-      <div className={cn(!integre && "tt__large")}>
-        {!integre && <CoinEtats retour={{ libelle: "Banque", to: "/banque" }} />}
-        {integre ? (
-          <>
-            <header className="efu-tete is-integre" data-tour="page-identity">
-              <div>
-                <h3 className="ef-titre-integre">Banque</h3>
-                <p>{phrase}</p>
-              </div>
-              <span className="efu-tete__actions">{actions}</span>
-            </header>
-            {compte && (
-              <div className="ef5-filtres" data-tour="page-recherche">
-                {totaux.filter((t) => t.onChoisir && t.valeur).map((t) => (
-                  <button key={t.cle} type="button" className="efq-b is-petit" aria-pressed={t.actif ?? undefined} onClick={t.onChoisir}>
-                    {t.valeur} {t.libelle}
-                  </button>
-                ))}
-                {outils}
-              </div>
-            )}
-          </>
-        ) : (
-          <EnteteModule
-            dataTour="page-identity"
-            surtitre={`${societe?.code ? `${societe.code}, ` : ""}banque`}
-            titre={
-              autres.length > 1 ? (
-                <MenuEtats
-                  libelle="Changer de société"
-                  texte={societe?.raisonSociale ?? "Société"}
-                  icone={ChevronDown}
-                  inverse
-                  choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/banque/${s.id}`) }))}
-                />
-              ) : (
-                (societe?.raisonSociale ?? "Banque")
-              )
-            }
-            titreReplie={societe?.raisonSociale ?? "Banque"}
-            phrase={phrase}
-            libelleTotaux="Ce qu'il reste à faire"
-            chargement={!aCharge}
-            totaux={totaux}
-            tours={{ outils: "page-recherche", actions: "banque-actions" }}
-            outils={outils}
-            actions={actions}
-          />
-        )}
+    <div className="tt ef bq">
+      <div className="tt__large">
+        <CoinEtats retour={{ libelle: "Banque", to: "/banque" }} />
+        <EnteteModule
+          dataTour="page-identity"
+          surtitre={`${societe?.code ? `${societe.code}, ` : ""}banque`}
+          titre={
+            autres.length > 1 ? (
+              <MenuEtats
+                libelle="Changer de société"
+                texte={societe?.raisonSociale ?? "Société"}
+                icone={ChevronDown}
+                inverse
+                choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/banque/${s.id}`) }))}
+              />
+            ) : (
+              (societe?.raisonSociale ?? "Banque")
+            )
+          }
+          titreReplie={societe?.raisonSociale ?? "Banque"}
+          phrase={phrase}
+          libelleTotaux="Ce qu'il reste à faire"
+          chargement={!aCharge}
+          totaux={totaux}
+          tours={{ outils: "page-recherche", actions: "banque-actions" }}
+          outils={outils}
+          actions={actions}
+        />
 
         {!aCharge ? (
-          <p className={cn("bq-attente", !integre && "is-sombre")}>Le relevé arrive sur la table…</p>
+          <p className="bq-attente is-sombre">Le relevé arrive sur la table…</p>
         ) : !compte ? (
           <div className="bq-vide">
             <Landmark aria-hidden="true" />

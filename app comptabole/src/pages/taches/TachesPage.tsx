@@ -60,6 +60,7 @@ import { taskPlanningError } from "../../../shared/taskPlanning.js";
 import "@/components/layout/casier/casier.css";
 import "@/components/layout/tapis/tapis.css";
 import "./taches.css";
+import { lienSociete } from "@/lib/societeContext";
 
 const TOUS = "tous";
 const REMETTRE = {
@@ -890,7 +891,7 @@ function CarteTache({
       aria-labelledby={`kt-t-${t.id}`}
     >
       <header className="kt-carte__haut">
-        <Link className="kt-carte__societe" to={`/dossiers/${t.societeId}`}>
+        <Link className="kt-carte__societe" to={lienSociete(t.societeId)}>
           <Building2 aria-hidden="true" />
           <span>{fiche.societe}</span>
         </Link>

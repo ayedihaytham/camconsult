@@ -27,12 +27,6 @@ export function fichesAffichees(liste: SuiviDeviseResume[], filtre: FiltreFiches
   return liste.filter(filtres[filtre]).filter((f) => !q || [f.client, f.exercice, f.devise].some((v) => (v || "").toLowerCase().includes(q)));
 }
 
-/** Fiche choisie : celle de l'utilisateur tant qu'elle est affichée ; sinon la première avec un solde dû, ou la première de la liste. */
-export function ficheChoisie(affichees: SuiviDeviseResume[], choix: string | null): string | null {
-  if (choix && affichees.some((f) => f.id === choix)) return choix;
-  return (affichees.find(aSoldeDu) ?? affichees[0])?.id ?? null;
-}
-
 /** Part d'une fiche déjà soldée (0 à 100) : tout ce qui a été déduit du total des ventes (règlements, avoirs, charges, report). Null sans vente. */
 export function partSoldee(f: Pick<SuiviDeviseResume, "totalVentes" | "solde">): number | null {
   if (!(f.totalVentes > 0)) return null;

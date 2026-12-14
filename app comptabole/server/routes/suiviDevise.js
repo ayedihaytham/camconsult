@@ -103,10 +103,12 @@ const jourLocal = (d) => {
 };
 
 
-async function loadFull(suiviId) {
-  const [suivi, lots, factures, mouvements, affectations] = await Promise.all([
-    query("select * from suivi_devise where id = $1", [suiviId]),
-    query("select * from suivi_devise_lots where suivi_id = $1 order by ordre", [suiviId]),
+/** Fiches complètes, toutes chargées en cinq requêtes quel que soit leur nombre (liste, synthèse) : pas une série par fiche. */
+async function loadFulls(suivis) {
+  if (suivis.length === 0) return [];
+  const ids = suivis.map((s) => s.id);
+  const [lots, factures, mouvements, affectations] = await Promise.all([
+    query("select * from suivi_devise_lots where suivi_id = any($1::uuid[]) order by ordre", [ids]),
     // Les champs d'une facture reprise du stock se lisent en direct sur la vente du mouvement.
     query(
       `select f.id, f.suivi_id, f.lot_id, f.ordre, f.n_secondaire, f.mode_paiement, f.avoir_montant, f.avoir_date,
@@ -120,24 +122,38 @@ async function loadFull(suiviId) {
               case when s.id is null then f.pu else case when s.qte_tonnes > 0 then round(s.montant_total / s.qte_tonnes, 3) else 0 end end as pu,
               case when s.id is null then f.montant_total else s.montant_total end as montant_total
          from suivi_devise_factures f
-         left join (${STOCK_VENTE_SQL("m.id in (select mouvement_stock_id from suivi_devise_factures where suivi_id = $1)")}) s
+         left join (${STOCK_VENTE_SQL("m.id in (select mouvement_stock_id from suivi_devise_factures where suivi_id = any($1::uuid[]))")}) s
                 on s.id = f.mouvement_stock_id
-        where f.suivi_id = $1
+        where f.suivi_id = any($1::uuid[])
         order by f.ordre`,
-      [suiviId],
+      [ids],
     ),
     query(
       `select mv.*, b.date_op as bank_date, b.libelle as bank_libelle
          from suivi_devise_mouvements mv left join mouvements_bancaires b on b.id = mv.mouvement_bancaire_id
-        where mv.suivi_id = $1 order by mv.ordre`,
-      [suiviId],
+        where mv.suivi_id = any($1::uuid[]) order by mv.ordre`,
+      [ids],
     ),
     query(
-      `select a.* from suivi_devise_affectations a join suivi_devise_mouvements mv on mv.id = a.mouvement_id where mv.suivi_id = $1`,
-      [suiviId],
+      `select a.*, mv.suivi_id from suivi_devise_affectations a join suivi_devise_mouvements mv on mv.id = a.mouvement_id where mv.suivi_id = any($1::uuid[])`,
+      [ids],
     ),
   ]);
-  return suiviDeviseFullDto(suivi.rows[0], lots.rows, factures.rows, mouvements.rows, affectations.rows);
+  const parFiche = (rows) => {
+    const m = new Map();
+    for (const r of rows) {
+      if (!m.has(r.suivi_id)) m.set(r.suivi_id, []);
+      m.get(r.suivi_id).push(r);
+    }
+    return m;
+  };
+  const [l, f, mv, a] = [lots, factures, mouvements, affectations].map((r) => parFiche(r.rows));
+  return suivis.map((s) => suiviDeviseFullDto(s, l.get(s.id) ?? [], f.get(s.id) ?? [], mv.get(s.id) ?? [], a.get(s.id) ?? []));
+}
+
+async function loadFull(suiviId) {
+  const suivi = (await query("select * from suivi_devise where id = $1", [suiviId])).rows[0];
+  return (await loadFulls([suivi]))[0];
 }
 
 // ── Fiche (suivi_devise) ───────────────────────────
@@ -160,31 +176,75 @@ suiviDeviseRouter.get("/", async (req, res) => {
     "select * from suivi_devise where societe_id = $1 order by exercice desc, client",
     [societeId],
   );
-  // Solde par fiche pour la liste — un aller-retour par fiche reste léger
-  // (peu de fiches par société, comme les exercices de balance).
-  const libres = await ventesStockLibres(societeId);
-  const withSolde = await Promise.all(
-    rows.map(async (r) => {
-      const full = await loadFull(r.id);
-      // Aperçu pour le volet du registre : calculé à partir de la fiche déjà chargée (aucune requête de plus).
-      const parDateDesc = (champ) => (a, b) => String(b[champ] ?? "").localeCompare(String(a[champ] ?? "")) || b.ordre - a.ordre;
-      const reglements = full.mouvements.filter((m) => m.type === "reglement").sort(parDateDesc("date"));
-      return {
-        ...suiviDeviseDto(r),
-        solde: full.solde,
-        totalVentes: full.totalVentes,
-        stockAReprendre: libres.filter((v) => convientA(r, v)).length,
-        nbFactures: full.factures.length,
-        totalReglements: full.totalReglements,
-        dernierReglement: reglements[0]?.date ?? null,
-        apercu: {
-          factures: [...full.factures].sort(parDateDesc("dateFacture")).slice(0, 4).map((f) => ({ nFacture: f.nFacture, dateFacture: f.dateFacture, montantTotal: f.montantTotal, reste: f.reste })),
-          reglements: reglements.slice(0, 3).map((m) => ({ date: m.date, libelle: m.libelle, montant: m.montant })),
-        },
-      };
-    }),
-  );
+  // Toutes les fiches de la société en une passe (loadFulls), puis les ventes du stock encore libres.
+  const [fulls, libres] = await Promise.all([loadFulls(rows), ventesStockLibres(societeId)]);
+  const withSolde = rows.map((r, i) => {
+    const full = fulls[i];
+    // Aperçu : calculé à partir de la fiche déjà chargée (aucune requête de plus).
+    const parDateDesc = (champ) => (a, b) => String(b[champ] ?? "").localeCompare(String(a[champ] ?? "")) || b.ordre - a.ordre;
+    const reglements = full.mouvements.filter((m) => m.type === "reglement").sort(parDateDesc("date"));
+    return {
+      ...suiviDeviseDto(r),
+      solde: full.solde,
+      totalVentes: full.totalVentes,
+      stockAReprendre: libres.filter((v) => convientA(r, v)).length,
+      nbFactures: full.factures.length,
+      totalReglements: full.totalReglements,
+      dernierReglement: reglements[0]?.date ?? null,
+      apercu: {
+        factures: [...full.factures].sort(parDateDesc("dateFacture")).slice(0, 4).map((f) => ({ nFacture: f.nFacture, dateFacture: f.dateFacture, montantTotal: f.montantTotal, reste: f.reste })),
+        reglements: reglements.slice(0, 3).map((m) => ({ date: m.date, libelle: m.libelle, montant: m.montant })),
+      },
+    };
+  });
   res.json(withSolde);
+});
+
+/** Entrée du module : pour chaque société du périmètre, ses fiches, le solde dû par devise (jamais additionné entre devises) et les ventes
+ * du stock à reprendre. Toutes les sociétés en une passe : les fiches par loadFulls, les ventes libres en une requête. */
+suiviDeviseRouter.get("/synthese", async (req, res) => {
+  const session = req.session;
+  if (session.poste === "societe_employe") return res.status(403).json({ error: "Accès non autorisé" });
+  const tout = session.role === "admin" || session.poste === "responsable_collaborateurs";
+  const portee = tout ? null : (session.societeIds || []);
+  const { rows: fiches } = await query("select * from suivi_devise where ($1::uuid[] is null or societe_id = any($1::uuid[]))", [portee]);
+  const [fulls, { rows: libres }] = await Promise.all([
+    loadFulls(fiches),
+    query(
+      STOCK_VENTE_SQL(`($1::uuid[] is null or m.societe_id = any($1::uuid[])) and m.vente_num_facture <> ''
+        and not exists (select 1 from suivi_devise_factures f where f.mouvement_stock_id = m.id)`),
+      [portee],
+    ),
+  ]);
+  const par = new Map();
+  const ligne = (id) => {
+    if (!par.has(id)) par.set(id, { societeId: id, fiches: 0, dus: {}, soldees: 0, aReprendre: 0, sansFiche: 0, majLe: null });
+    return par.get(id);
+  };
+  fiches.forEach((r, i) => {
+    const l = ligne(r.societe_id);
+    const solde = fulls[i].solde;
+    l.fiches += 1;
+    if (solde > 0.01) l.dus[r.devise] = Math.round(((l.dus[r.devise] ?? 0) + solde) * 100) / 100;
+    else l.soldees += 1;
+    const maj = r.maj_le ? new Date(r.maj_le).toISOString() : null;
+    if (maj && (!l.majLe || maj > l.majLe)) l.majLe = maj;
+  });
+  const fichesPar = new Map();
+  for (const f of fiches) fichesPar.set(f.societe_id, [...(fichesPar.get(f.societe_id) ?? []), f]);
+  for (const v of libres) {
+    const siennes = fichesPar.get(v.societe_id) ?? [];
+    if (siennes.some((f) => convientA(f, v))) ligne(v.societe_id).aReprendre += 1;
+    else if (v.date_facture) ligne(v.societe_id).sansFiche += 1;
+  }
+  res.json(
+    [...par.values()].map((l) => ({
+      ...l,
+      dus: Object.entries(l.dus)
+        .map(([devise, montant]) => ({ devise, montant }))
+        .sort((a, b) => b.montant - a.montant),
+    })),
+  );
 });
 
 suiviDeviseRouter.post("/", async (req, res) => {

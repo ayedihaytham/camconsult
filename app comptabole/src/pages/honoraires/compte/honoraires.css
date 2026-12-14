@@ -42,8 +42,6 @@
 .hb-resume { display:flex; gap:26px; margin:0; }
 .hb-resume > div { display:grid; }
 .hb-resume dd { margin:0; font:800 22px/1.1 var(--titre); font-variant-numeric:tabular-nums; }
-.hb.is-integre .hb-resume dt { color:var(--doux); }
-.hb.is-integre .hb-resume dd { color:var(--clair); }
 
 /* Le compte d'un client. */
 .hb-compte { display:grid; gap:12px; min-width:0; }

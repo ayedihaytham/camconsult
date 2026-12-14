@@ -18,7 +18,7 @@ const col = (o: Partial<Collecte> & Pick<Collecte, "id" | "societeId" | "statut"
   ({ periode: "Novembre 2026", echeance: null, creeLe: "2026-11-01T00:00:00Z", majLe: "2026-11-02T00:00:00Z", transmisLe: null, ...o }) as Collecte;
 
 function Chemin() {
-  return <output data-testid="chemin">{useLocation().pathname}</output>;
+  return <output data-testid="chemin">{useLocation().pathname + useLocation().search}</output>;
 }
 const onChoisir = vi.fn();
 const monter = () =>
@@ -45,16 +45,16 @@ describe("registre des clients du Sommaire", () => {
       expect.stringMatching(/Atlas Conseil.*1 collecte en retard.*En retard/),
       expect.stringMatching(/Carthage Digital.*1 à valider/),
     ]);
-    expect(within(screen.getByRole("list", { name: "Autres dossiers" })).getByRole("link", { name: "Delta SARL" })).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "Autres sociétés" })).getByRole("link", { name: "Delta SARL" })).toBeTruthy();
   });
 
-  it("la recherche filtre le portefeuille ; Entrée ouvre le premier dossier et ferme le Sommaire", () => {
+  it("la recherche filtre le portefeuille ; Entrée choisit la première société et ferme le Sommaire", () => {
     monter();
     const champ = screen.getByRole("searchbox", { name: "Rechercher un client" });
     fireEvent.change(champ, { target: { value: "delt" } });
     expect(within(screen.getByRole("list", { name: "Résultats" })).getAllByRole("link")).toHaveLength(1);
     fireEvent.keyDown(champ, { key: "Enter" });
-    expect(screen.getByTestId("chemin").textContent).toBe("/dossiers/s2");
+    expect(screen.getByTestId("chemin").textContent).toBe("/?societe=s2");
     expect(onChoisir).toHaveBeenCalled();
   });
 

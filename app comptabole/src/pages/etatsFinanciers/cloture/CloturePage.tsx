@@ -43,15 +43,15 @@ export type ActionBien = "ajouter" | "modifier" | "ceder" | "annuler-cession" | 
 
 /**
  * Une société, son exercice : « la clôture, du compte au poste » (docs/etats-financiers-cloture.md). Cinq étapes qui s'ouvrent sur
- * place ; un exercice prêt montre d'abord ses états. `integre` : la même page dans le dossier du client (sans coin ni grand titre).
+ * place ; un exercice prêt montre d'abord ses états.
  */
-export function CloturePage({ integre = false }: { integre?: boolean }) {
+export function CloturePage() {
   const { societeId = "", balanceId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const { isAdmin } = usePermissions();
   const c = useCloture(societeId, balanceId);
-  const base = integre ? `/dossiers/${societeId}/etats-financiers` : `/etats-financiers/${societeId}`;
+  const base = `/etats-financiers/${societeId}`;
   const [carte, setCarte] = useState<CarteOuverte | null>(null);
   const [ouverte, setOuverte] = useState<CleEtape | "" | null>(null);
   const [revoir, setRevoir] = useState(false);
@@ -100,9 +100,9 @@ export function CloturePage({ integre = false }: { integre?: boolean }) {
 
   if (!c.societe && !c.chargementListe) {
     return (
-      <div className={cn(!integre && "tt", "ef")}>
+      <div className="tt ef">
         <div className="tt__large">
-          {!integre && <CoinEtats retour={{ libelle: "États financiers", to: "/etats-financiers" }} />}
+          <CoinEtats retour={{ libelle: "États financiers", to: "/etats-financiers" }} />
           <div className="ef5-rien" role="alert">
             <p>Ce dossier est introuvable ou hors de votre périmètre.</p>
           </div>
@@ -122,7 +122,7 @@ export function CloturePage({ integre = false }: { integre?: boolean }) {
     <>
       {c.exercices.length > 0 && (
         <ChoixExercice
-          sombre={!integre}
+          sombre
           exercices={c.exercices.map((x) => x.exercice)}
           courant={c.exercice}
           onChoisir={choisirExercice}
@@ -132,7 +132,7 @@ export function CloturePage({ integre = false }: { integre?: boolean }) {
       {c.balance && (
         <Exporter
           section="Classeur"
-          sombre={!integre}
+          sombre
           onClasseur={() => void exporterClasseur("xlsx", c)}
           onPdf={() => void exporterClasseur("pdf", c)}
           onImprimer={imprimer}
@@ -140,24 +140,14 @@ export function CloturePage({ integre = false }: { integre?: boolean }) {
       )}
       {c.balance && !c.lecture && (
         <MenuEtats
-          sombre={!integre}
+          sombre
           libelle={`Plus d'actions sur l'exercice ${c.exercice}`}
           choix={[{ libelle: `Supprimer l'exercice ${c.exercice}`, icone: Trash2, rouge: true, onChoisir: () => setCarte({ t: "suppr-exercice" }) }]}
         />
       )}
     </>
   );
-  const enTete = integre ? (
-    <header className="efu-tete is-integre" data-tour="finance-identity">
-      <div>
-        <h3 className="ef-titre-integre">Exercice {c.exercice || "à créer"}</h3>
-        <p>{phrase}</p>
-      </div>
-      <span className="efu-tete__actions" data-tour="finance-tools">
-        {outilsExercice}
-      </span>
-    </header>
-  ) : (
+  const enTete = (
     <EnteteModule
       dataTour="finance-identity"
       surtitre={`${c.societe?.code ? `${c.societe.code}, ` : ""}États financiers`}
@@ -171,9 +161,9 @@ export function CloturePage({ integre = false }: { integre?: boolean }) {
   const chiffres = chiffresCles(c.postes, c.avant);
 
   return (
-    <div className={cn(!integre && "tt", "ef", integre && "is-integre")}>
+    <div className="tt ef">
       <div className="tt__large">
-        {!integre && <CoinEtats retour={{ libelle: "États financiers", to: "/etats-financiers" }} />}
+        <CoinEtats retour={{ libelle: "États financiers", to: "/etats-financiers" }} />
         {enTete}
 
         {!c.chargementListe && !c.balance && (

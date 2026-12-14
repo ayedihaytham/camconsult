@@ -114,9 +114,10 @@ pure rule changes there. The dashboard, Mes tâches and the company home share
 the home's card table (`src/components/layout/tapis/`); login uses
 `src/components/auth/EcranAcces.tsx`.
 
-The dossiers list (`/dossiers`) and each client file (`/dossiers/:societeId`, its sections included) are « le répertoire »,
-documented in `docs/dossiers-repertoire.md`; its models are `src/lib/dossier/repertoire.ts` and `src/lib/dossier/caseClient.ts`,
-which reuses the dashboard rules.
+There is no client-file module (the former « Dossiers clients », `/dossiers`, was removed on 2026-12-14 at the user's
+request). To see one société, the user chooses it in the top bar: every module then shows only that société's data. A link
+that opens a société uses `lienSociete()` (`/?societe=:id`, `src/lib/societeContext.ts`); old `/dossiers/...` addresses
+redirect. The dashboard portfolio rules stay in `src/lib/dossier/portefeuille.ts` and `src/hooks/usePortefeuille.ts`.
 
 Collectes (`/collectes`, « les enveloppes », 2026-12-10) is documented in
 `docs/collectes-enveloppes.md`; its view model is `src/lib/collecte/enveloppes.ts`.
@@ -138,6 +139,8 @@ Souche de chèques (`/souche-cheques`, `/souche-cheques/:societeId`, `/ma-souche
 `docs/souche-carnets.md`; its rules are `src/lib/soucheCarnets.ts`.
 Apurement TVA (`/apurement`, `/apurement/:societeId`, « les autorisations », 2026-12-14) is documented in
 `docs/apurement-autorisations.md`; its rules are `src/lib/apurementAutorisations.ts`.
+Suivi devise (`/suivi-devise`, `/suivi-devise/:societeId`, « le relevé », 2026-12-14) is documented in
+`docs/suivi-devise-releve.md`; its rules are `src/lib/suiviDeviseReleve.ts`.
 Conversions (`/conversions`, « l'établi », 2026-12-11) is documented in `docs/conversions-etabli.md`.
 Paramètres (`/parametres`, « le carnet », 2026-12-11) is documented in `docs/parametres-carnet.md`.
 Messagerie (`/messagerie`, « les correspondants », 2026-12-11: client card → responsable/délégué → conversation) is documented in `docs/messagerie-correspondants.md`.

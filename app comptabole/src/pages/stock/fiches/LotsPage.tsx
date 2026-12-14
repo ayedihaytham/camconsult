@@ -44,9 +44,9 @@ interface InfoReglements {
 
 /**
  * Le stock d'une société, « les fiches de lot » (docs/stock-fiches.md) : un lot = une fiche à trois cases (achat, douane, vente).
- * Les fiches à compléter passent devant ; une fiche s'ouvre sur place. `integre` : la même page dans le dossier du client.
+ * Les fiches à compléter passent devant ; une fiche s'ouvre sur place.
  */
-export function LotsPage({ integre = false }: { integre?: boolean }) {
+export function LotsPage() {
   const { societeId = "" } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -243,16 +243,16 @@ export function LotsPage({ integre = false }: { integre?: boolean }) {
   const phrase = "Une fiche par lot : achat, douane, vente. Ce qui manque se voit sur la fiche ; les fiches à compléter passent devant.";
   const actions = (
     <>
-      <button type="button" data-tour="page-primary-action" className={integre ? "efq-b is-petit is-plein" : "em-b is-plein"} onClick={() => (setNouveau(true), setOuvert(null))}>
+      <button type="button" data-tour="page-primary-action" className="em-b is-plein" onClick={() => (setNouveau(true), setOuvert(null))}>
         <Plus aria-hidden="true" />
         Nouveau lot
       </button>
-      <button type="button" className={integre ? "efq-b is-petit" : "em-b"} onClick={() => setImport(true)}>
+      <button type="button" className="em-b" onClick={() => setImport(true)}>
         <Layers aria-hidden="true" />
         Depuis des pièces
       </button>
       <MenuEtats
-        classe={integre ? undefined : "em-b"}
+        classe="em-b"
         libelle="Exporter le stock"
         texte="Exporter"
         icone={Download}
@@ -267,13 +267,13 @@ export function LotsPage({ integre = false }: { integre?: boolean }) {
   );
   const filtres = (
     <>
-      <label className={integre ? "ef5-cherche-sombre" : "tt-recherche"}>
+      <label className="tt-recherche">
         <Search aria-hidden="true" />
         <span className="sr-only">Chercher un lot</span>
         <input type="search" value={criteres.recherche} onChange={(e) => setCriteres((c) => ({ ...c, recherche: e.target.value }))} placeholder="Marchandise, facture, client, fournisseur" />
       </label>
       <MenuEtats
-        classe={integre ? undefined : "em-b"}
+        classe="em-b"
         inverse
         libelle="Situation des lots"
         texte={SITUATIONS.find(([k]) => k === criteres.situation)?.[1] ?? "Tous"}
@@ -282,7 +282,7 @@ export function LotsPage({ integre = false }: { integre?: boolean }) {
       />
       {clients.length > 1 && (
         <MenuEtats
-          classe={integre ? undefined : "em-b"}
+          classe="em-b"
           inverse
           libelle="Client"
           texte={criteres.clients.size ? clients.find((x) => criteres.clients.has(x.cle))?.nom ?? "Client" : "Tous les clients"}
@@ -295,7 +295,7 @@ export function LotsPage({ integre = false }: { integre?: boolean }) {
       )}
       {fournisseurs.length > 1 && (
         <MenuEtats
-          classe={integre ? undefined : "em-b"}
+          classe="em-b"
           inverse
           libelle="Fournisseur"
           texte={criteres.fournisseurs.size ? fournisseurs.find((x) => criteres.fournisseurs.has(x.cle))?.nom ?? "Fournisseur" : "Tous les fournisseurs"}
@@ -306,7 +306,7 @@ export function LotsPage({ integre = false }: { integre?: boolean }) {
           ]}
         />
       )}
-      <div className={cn("ef2-choix", !integre && "is-sombre")} role="group" aria-label="Monnaie des montants">
+      <div className="ef2-choix is-sombre" role="group" aria-label="Monnaie des montants">
         {(["TND", "USD"] as const).map((m) => (
           <button key={m} type="button" aria-pressed={base === m} onClick={() => setBase(m)}>
             En {m}
@@ -314,7 +314,7 @@ export function LotsPage({ integre = false }: { integre?: boolean }) {
         ))}
       </div>
       {filtre && (
-        <button type="button" className={integre ? "efq-lien" : "efq-lien-sombre"} onClick={() => setCriteres(CRITERES_VIDES)}>
+        <button type="button" className="efq-lien-sombre" onClick={() => setCriteres(CRITERES_VIDES)}>
           Tout afficher
         </button>
       )}
@@ -322,43 +322,31 @@ export function LotsPage({ integre = false }: { integre?: boolean }) {
   );
 
   return (
-    <div className={cn(!integre && "tt", "ef sk", integre && "is-integre")}>
-      <div className={cn(!integre && "tt__large")}>
-        {!integre && <CoinEtats retour={{ libelle: "Stock", to: "/stock" }} />}
-        {integre ? (
-          <header className="efu-tete is-integre" data-tour="page-identity">
-            <div>
-              <h3 className="ef-titre-integre">Stock</h3>
-              <p>{phrase}</p>
-            </div>
-            <span className="efu-tete__actions" data-tour="stock-actions">
-              {actions}
-            </span>
-          </header>
-        ) : (
-          <EnteteModule
-            dataTour="page-identity"
-            surtitre={`${societe?.code ? `${societe.code}, ` : ""}stock`}
-            titre={
-              autres.length > 1 ? (
-                  <MenuEtats
-                    libelle="Changer de société"
-                    texte={societe?.raisonSociale ?? "Société"}
-                    icone={ChevronDown}
-                    inverse
-                    choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/stock/${s.id}`) }))}
-                  />
-              ) : (
-                (societe?.raisonSociale ?? "Stock")
-              )
-            }
-            titreReplie={societe?.raisonSociale ?? "Stock"}
-            phrase={phrase}
-            tours={{ outils: "page-recherche", actions: "stock-actions" }}
-            outils={filtres}
-            actions={actions}
-          />
-        )}
+    <div className="tt ef sk">
+      <div className="tt__large">
+        <CoinEtats retour={{ libelle: "Stock", to: "/stock" }} />
+        <EnteteModule
+          dataTour="page-identity"
+          surtitre={`${societe?.code ? `${societe.code}, ` : ""}stock`}
+          titre={
+            autres.length > 1 ? (
+                <MenuEtats
+                  libelle="Changer de société"
+                  texte={societe?.raisonSociale ?? "Société"}
+                  icone={ChevronDown}
+                  inverse
+                  choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/stock/${s.id}`) }))}
+                />
+            ) : (
+              (societe?.raisonSociale ?? "Stock")
+            )
+          }
+          titreReplie={societe?.raisonSociale ?? "Stock"}
+          phrase={phrase}
+          tours={{ outils: "page-recherche", actions: "stock-actions" }}
+          outils={filtres}
+          actions={actions}
+        />
 
         <dl className="sk-dus" data-tour="stock-summary">
           <Du icone={Coins} libelle="Reste à payer aux fournisseurs">
@@ -374,11 +362,6 @@ export function LotsPage({ integre = false }: { integre?: boolean }) {
           </Du>
         </dl>
 
-        {integre && (
-          <div className="ef5-filtres" data-tour="page-recherche">
-            {filtres}
-          </div>
-        )}
 
         {nouveau && (
           <div className="sk-nouveau">
@@ -395,7 +378,7 @@ export function LotsPage({ integre = false }: { integre?: boolean }) {
 
         <div data-tour="stock-register">
           {loading && lots.length === 0 ? (
-            <p className={cn("sk-attente", !integre && "is-sombre")}>Les lots arrivent sur la table…</p>
+            <p className="sk-attente is-sombre">Les lots arrivent sur la table…</p>
           ) : lots.length === 0 ? (
             <div className="sk-vide">
               <h2>Aucun lot pour cette société</h2>
@@ -406,7 +389,7 @@ export function LotsPage({ integre = false }: { integre?: boolean }) {
               </span>
             </div>
           ) : affiches.length === 0 ? (
-            <p className={cn("ef5-vide sk-vide-filtre", !integre && "is-sombre")}>Aucun lot ne répond à ces critères.</p>
+            <p className="ef5-vide sk-vide-filtre is-sombre">Aucun lot ne répond à ces critères.</p>
           ) : (
             <>
               {aCompleter.length > 0 && (

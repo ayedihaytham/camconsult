@@ -7,7 +7,7 @@
 .bq :is(.efu-tete, .em) h1 .efq-b svg { width:.5em; height:.5em; color:var(--doux); }
 .bq :is(.efu-tete, .em) h1 .efq-b:hover svg { color:var(--clair); }
 .bq .efu-tete__actions { flex-wrap:wrap; }
-.bq .ef5-filtres .efq-b[aria-pressed="true"], .bq .em-b[aria-pressed="true"] { border-color:var(--vif); box-shadow:inset 0 0 0 1px var(--vif); }
+.bq .em-b[aria-pressed="true"] { border-color:var(--vif); box-shadow:inset 0 0 0 1px var(--vif); }
 .bq-n { text-align:right; font-variant-numeric:tabular-nums; }
 .bq-fort { font-weight:700; }
 .bq-vert { color:var(--vert); }
@@ -230,8 +230,6 @@
 .bq-chemise__taches { display:flex; flex-wrap:wrap; gap:5px; }
 
 /* Dans le dossier du client. */
-.bq.is-integre .bq-onglets > [role="tab"] { background:var(--pale); color:var(--gris); }
-.bq.is-integre .bq-onglets > [role="tab"][aria-selected="true"] { background:var(--carte); color:var(--encre); box-shadow:0 -1px 0 var(--filet); }
 
 @media (max-width: 1100px) {
   .bq-mois__ligne { grid-template-columns:minmax(0, 1fr) auto 22px; }

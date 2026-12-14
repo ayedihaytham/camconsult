@@ -1,0 +1,260 @@
+/* Suivi client devise, « le relevé » (docs/suivi-devise-releve.md) : une fiche par client, exercice et devise ; ouverte, elle se lit
+   comme le relevé de compte du client, une ligne ouvre son détail dessous. Les pièces communes (chemises, attente, cohérence) viennent
+   de la banque (releve.css) et de la clôture (cloture.css). */
+
+/* L'entrée : ce que les clients de la société doivent, devise par devise. */
+.sd-chemise__dus { display:flex; flex-wrap:wrap; gap:2px 14px; margin:2px 0 0; padding:0; list-style:none; color:var(--gris); font-size:13.5px; }
+.sd-chemise__dus b { color:var(--rouge); font:800 19px/1.1 var(--titre); font-variant-numeric:tabular-nums; }
+
+/* Les fiches */
+.sd-fiches { display:grid; gap:10px; margin:22px 0 0; padding:0; list-style:none; }
+.sd-fiche { border-radius:14px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); scroll-margin-top:90px; }
+.sd-fiche__tete { position:relative; display:grid; grid-template-columns:minmax(0, 1.3fr) 70px minmax(0, 1fr) 120px minmax(170px, auto) 22px; align-items:center; gap:14px; padding:14px 18px; }
+.sd-fiche.is-ouvert .sd-fiche__tete { border-bottom:2px solid var(--encre); border-radius:14px 14px 0 0; background:linear-gradient(var(--kraft), var(--kraft)) top / 100% 6px no-repeat, var(--pale); }
+.sd-fiche h2 { min-width:0; margin:0; font:inherit; }
+.sd-fiche h2 button { padding:0; border:0; background:none; color:inherit; font:800 24px/1.05 var(--titre); text-align:left; overflow-wrap:anywhere; cursor:pointer; }
+.sd-fiche h2 button::after { content:""; position:absolute; inset:0; }
+.sd-fiche h2 button:focus-visible { outline:none; }
+.sd-fiche h2 button:focus-visible::after { outline:2px solid var(--bleu); outline-offset:-3px; border-radius:14px; }
+.sd-fiche__tete:hover h2 button { text-decoration:underline; text-underline-offset:4px; }
+.sd-fiche__dev { display:grid; justify-items:center; padding:4px 0; border:2px solid var(--encre); border-radius:8px; font:800 18px/1 var(--titre); letter-spacing:.04em; }
+.sd-fiche__dev small { color:var(--gris); font:600 11.5px var(--corps); letter-spacing:0; }
+.sd-fiche__sous { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; min-width:0; color:var(--gris); font-size:14px; }
+.sd-fiche__sous .efq-ton { display:inline-flex; align-items:center; gap:4px; }
+.sd-fiche__sous svg { width:13px; height:13px; }
+.sd-fiche__part { height:6px; border-radius:4px; background:var(--filet); overflow:hidden; }
+.sd-fiche__part span { display:block; height:100%; background:var(--vert); }
+.sd-fiche__solde { justify-self:end; display:grid; justify-items:end; font:800 24px/1 var(--titre); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sd-fiche__solde small { color:var(--gris); font:600 12.5px var(--corps); }
+.sd-fiche__solde.is-du { color:var(--rouge); }
+.sd-fiche__solde.is-credit { color:var(--bleu); }
+.sd-fiche__solde.is-solde { color:var(--vert); font-size:19px; }
+.sd-fleche { color:var(--gris); transition:transform .18s ease; }
+.sd-fiche.is-ouvert .sd-fleche { transform:rotate(180deg); }
+.sd-fiche__corps { display:grid; gap:14px; padding:14px 18px 20px; animation:sd-fondu .18s ease-out; }
+.sd-fiche__corps > .bq-attente { margin:0; }
+
+.sd-dus { margin:14px 0 0; color:var(--doux); }
+.sd-dus b { color:var(--clair); font-variant-numeric:tabular-nums; }
+
+/* Clients du stock sans fiche */
+.sd-sans-fiche { display:grid; gap:8px; margin:14px 0 0; padding:12px 16px; border:1px dashed var(--trait); border-radius:12px; color:var(--doux); }
+.sd-sans-fiche p { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:0; }
+.sd-sans-fiche p > svg { width:20px; height:20px; flex:none; color:var(--kraft); }
+.sd-sans-fiche p > span { flex:1 1 300px; }
+.sd-sans-fiche b { color:var(--clair); }
+
+.sd-coherence { margin-top:18px; }
+
+/* Une saisie neuve s'ouvre en tête de ce qu'elle complète. */
+.sd-nouvelle { animation:sd-fondu .18s ease-out; }
+.sd-nouvelle.is-fiche { margin-top:22px; padding:16px 18px; border-radius:14px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); }
+
+/* Les gestes de la fiche */
+.sd-outils { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.sd-outils__fin { margin-left:auto; }
+.sd-compte { display:inline-grid; place-items:center; min-width:20px; height:20px; margin-left:2px; padding:0 5px; border-radius:10px; background:var(--ambre); color:var(--carte); font-size:12px; }
+.sd-gestes { display:flex; flex-wrap:wrap; gap:8px; }
+.sd-alerte { display:flex; align-items:center; gap:8px; margin:0; padding:10px 12px; border-radius:9px; background:var(--ambre-pale); font-weight:600; }
+.sd-alerte svg { width:18px; height:18px; flex:none; color:var(--ambre); }
+.sd-erreur { margin:0; color:var(--rouge); font-weight:700; }
+
+/* Panneaux : reprise du stock, import */
+.sd-panneau { display:grid; gap:12px; padding:14px 16px; border:1px solid var(--ligne); border-radius:12px; background:var(--pale); animation:sd-fondu .18s ease-out; }
+.sd-panneau > header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.sd-panneau h4 { margin:0; font:800 20px var(--titre); }
+.sd-panneau header p { margin:2px 0 0; color:var(--gris); font-size:14px; }
+.sd-panneau header svg { width:18px; height:18px; }
+.sd-panneau p { margin:0; }
+.sd-panneau__pied { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; }
+.sd-reprises, .sd-apercu { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+.sd-reprises li { display:grid; grid-template-columns:minmax(0, 1fr) auto auto; align-items:center; gap:14px; padding:8px 10px; border-radius:9px; background:var(--carte); }
+.sd-reprises small { display:block; color:var(--gris); }
+.sd-reprises b { display:inline-flex; align-items:center; gap:6px; }
+.sd-reprises b.is-doublon { color:var(--ambre); }
+.sd-reprises b svg { width:16px; height:16px; }
+.sd-apercu { max-height:320px; overflow:auto; }
+.sd-apercu li { display:grid; grid-template-columns:120px minmax(0, 1fr) auto; align-items:center; gap:12px; padding:6px 10px; border-radius:8px; background:var(--carte); font-size:14px; }
+.sd-apercu li > span:nth-child(2) { min-width:0; overflow:hidden; color:var(--gris); text-overflow:ellipsis; white-space:nowrap; }
+.sd-apercu li.efq-doux { display:block; background:none; }
+.sd-depot { cursor:pointer; }
+.sd-mt { justify-self:end; font:800 18px var(--titre); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sd-mt small { margin-left:5px; color:var(--gris); font:600 12px var(--corps); }
+
+/* Le calcul */
+.sd-calcul { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:end; gap:10px 24px; padding:14px 16px; border-radius:12px; background:var(--pale); }
+.sd-calcul ol { display:flex; flex-wrap:wrap; gap:6px 18px; margin:0; padding:0; list-style:none; }
+.sd-calcul li { display:grid; }
+.sd-calcul li small { color:var(--gris); font-size:12.5px; font-weight:600; }
+.sd-calcul li b { font:800 19px var(--titre); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sd-calcul li.is-nul b { color:var(--gris); }
+.sd-signe { margin-right:3px; color:var(--gris); }
+.sd-solde { display:grid; justify-items:end; margin:0; padding-left:18px; border-left:2px solid var(--encre); }
+.sd-solde small { color:var(--gris); font-size:13px; font-weight:700; }
+.sd-solde b { font:800 32px/1 var(--titre); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sd-solde b span { font-size:18px; }
+.sd-solde.is-du b { color:var(--rouge); }
+.sd-solde.is-credit b { color:var(--bleu); }
+.sd-solde.is-solde b { color:var(--vert); }
+.sd-calcul__note { grid-column:1 / -1; margin:0; color:var(--gris); font-size:13px; }
+
+/* Le relevé */
+.sd-releve { display:grid; }
+.sd-releve__tete, .sd-ligne__tete { display:grid; grid-template-columns:92px 110px minmax(0, 1fr) 120px 120px 130px; align-items:center; gap:12px; padding:0 12px; }
+.sd-releve__tete { padding-bottom:6px; border-bottom:2px solid var(--encre); color:var(--gris); font-size:12.5px; font-weight:700; }
+.sd-releve__tete span:nth-child(n+4) { text-align:right; }
+.sd-lignes { margin:0; padding:0; list-style:none; }
+.sd-ligne { border-bottom:1px solid var(--filet); scroll-margin-top:90px; }
+.sd-ligne.is-ouvert { background:linear-gradient(var(--pale), var(--carte) 140px); }
+.sd-ligne__tete { min-height:44px; padding-top:6px; padding-bottom:6px; font-size:14.5px; }
+.sd-ligne__date { color:var(--gris); font-variant-numeric:tabular-nums; }
+.sd-ligne__piece { min-width:0; font:800 17px var(--titre); letter-spacing:.02em; }
+.sd-ligne__piece button { max-width:100%; padding:0; border:0; background:none; color:inherit; font:inherit; letter-spacing:inherit; text-align:left; overflow-wrap:anywhere; cursor:pointer; text-decoration:underline; text-decoration-color:var(--ligne); text-underline-offset:3px; }
+.sd-ligne__piece button:hover, .sd-ligne__piece button[aria-expanded="true"] { text-decoration-color:var(--encre); }
+.sd-ligne__lib { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; min-width:0; overflow-wrap:anywhere; }
+.sd-ligne__banque, .sd-ligne__icone, .sd-ligne__alerte { width:15px; height:15px; flex:none; }
+.sd-ligne__banque { color:var(--vert); }
+.sd-ligne__icone { color:var(--gris); }
+.sd-ligne__alerte { color:var(--ambre); }
+.sd-ligne__n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sd-ligne__n.is-avoir { color:var(--gris); }
+.sd-ligne__n.is-solde { font-weight:700; }
+.sd-ligne__n.is-credit { color:var(--bleu); }
+.sd-ligne.is-lot .sd-ligne__piece { color:var(--kraft-2); }
+.sd-ligne.is-ouverture .sd-ligne__piece { color:var(--gris); }
+.sd-releve__pied { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:6px 16px; margin:0; padding:10px 12px 0; border-top:3px double var(--encre); }
+.sd-releve__pied span { color:var(--gris); font-weight:700; }
+.sd-releve__pied b { font:800 24px var(--titre); font-variant-numeric:tabular-nums; }
+.sd-releve__vide { display:grid; justify-items:start; gap:10px; padding:18px; border:1px dashed var(--ligne); border-radius:12px; }
+.sd-releve__vide p { margin:0; color:var(--gris); }
+
+/* Les détails ouverts sur place */
+.sd-detail { display:grid; gap:12px; padding:6px 14px 16px; animation:sd-fondu .18s ease-out; }
+.sd-dit { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px 18px; margin:0; }
+.sd-dit dt { color:var(--gris); font-size:12.5px; font-weight:700; }
+.sd-dit dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
+.sd-dit dd small { display:block; color:var(--gris); font-weight:500; }
+.sd-note { margin:0; padding:10px 12px; border-radius:9px; background:var(--bleu-pale); }
+.sd-par { display:grid; gap:4px; margin:0; padding:0; list-style:none; max-width:620px; }
+.sd-par li { display:grid; grid-template-columns:18px minmax(0, 1fr) auto; align-items:center; gap:8px; padding:6px 10px; border-radius:8px; background:var(--pale); }
+.sd-par li > span:first-child { grid-column:1 / 3; }
+.sd-par li > svg { width:16px; height:16px; color:var(--gris); }
+.sd-par li b { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sd-par li b svg { width:18px; height:18px; color:var(--vert); vertical-align:-4px; }
+.sd-par li.efq-doux { display:block; background:none; }
+.sd-par li.is-reste { background:var(--ambre-pale); font-weight:700; }
+.sd-par li.is-ok { background:var(--vert-pale); font-weight:700; }
+.sd-banque { display:flex; align-items:center; gap:8px; margin:0; }
+.sd-banque svg { width:18px; height:18px; flex:none; color:var(--vert); }
+.sd-banque.is-sans svg { color:var(--gris); }
+.sd-formule { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px 16px; margin:0; padding:10px 12px; border-radius:9px; background:var(--pale); }
+.sd-formule span { color:var(--gris); font-weight:600; }
+.sd-formule b { font:800 19px var(--titre); font-variant-numeric:tabular-nums; }
+.sd-lot { display:grid; margin:0; padding:0; list-style:none; border-top:1px solid var(--filet); }
+.sd-lot > li { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, auto) auto 36px; align-items:center; gap:12px; padding:8px 4px; border-bottom:1px solid var(--filet); }
+.sd-lot > li > .sd-saisie { grid-column:1 / -1; }
+.sd-lot small { display:block; color:var(--gris); }
+.sd-lot__formule { color:var(--gris); font-size:13.5px; font-variant-numeric:tabular-nums; }
+
+/* Répartir un règlement sur les factures */
+.sd-repartir { display:grid; gap:10px; padding:12px 14px; border:2px solid var(--encre); border-radius:12px; background:var(--carte); animation:sd-fondu .18s ease-out; }
+.sd-repartir.is-vide { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; border-style:dashed; color:var(--gris); }
+.sd-repartir__dit { display:flex; align-items:flex-start; gap:8px; margin:0; }
+.sd-repartir__dit svg { width:18px; height:18px; flex:none; margin-top:2px; }
+.sd-repartir ul { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+.sd-repartir li { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:12px; }
+.sd-repartir li small { display:block; color:var(--gris); }
+.sd-repartir footer { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.sd-repartir__vide { flex:1; }
+
+/* Les saisies */
+.sd-saisie { display:grid; gap:14px; padding:14px 16px 16px; border:2px solid var(--encre); border-radius:12px; background:var(--carte); color:var(--encre); animation:sd-fondu .18s ease-out; }
+.sd-saisie__tete { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.sd-saisie__tete h4 { margin:0; font:800 21px/1.1 var(--titre); }
+.sd-saisie__tete p { margin:2px 0 0; color:var(--gris); font-size:14px; }
+.sd-saisie__tete svg { width:18px; height:18px; }
+.sd-saisie__grille { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px 14px; }
+.sd-saisie__grille > .is-large, .sd-saisie__grille > .ef5-champ.is-large { grid-column:1 / -1; }
+.sd-saisie__pied { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.sd-saisie .ef5-champ input[readonly] { background:var(--pale); color:var(--gris); }
+.sd-saisie .ef5-champ small.is-erreur { color:var(--rouge); }
+.sd-chiffre { text-align:right; font-variant-numeric:tabular-nums; }
+.sd-choix { width:fit-content; max-width:100%; }
+.sd-choix > button { height:30px; padding:0 12px; font:600 14px var(--corps); }
+.sd-repartir .sd-chiffre, .sd-repartition .sd-chiffre { width:150px; height:36px; padding:0 10px; border:1px solid var(--ligne); border-radius:8px; background:var(--carte); color:var(--encre); font:600 15px var(--corps); }
+.sd-repartir .sd-chiffre:focus, .sd-repartition .sd-chiffre:focus { border-color:var(--encre); outline:2px solid var(--bleu-pale); }
+
+.sd-radios { display:grid; gap:4px; min-width:0; margin:0; padding:0; border:0; }
+.sd-radios legend { margin-bottom:5px; padding:0; font-size:13.5px; font-weight:700; }
+.sd-radios label { display:grid; grid-template-columns:18px minmax(0, 1fr) auto; align-items:center; gap:4px 10px; padding:7px 10px; border:1px solid var(--ligne); border-radius:9px; cursor:pointer; }
+.sd-radios label:has(input:checked) { border-color:var(--encre); box-shadow:inset 0 0 0 1px var(--encre); background:var(--pale); }
+.sd-radios input { width:16px; height:16px; margin:0; accent-color:var(--encre); }
+.sd-radios b { display:inline-flex; align-items:center; gap:6px; min-width:0; overflow-wrap:anywhere; }
+.sd-radios small { color:var(--gris); font-size:13px; white-space:nowrap; }
+.sd-radios__nomme { width:15px; height:15px; flex:none; color:var(--vert); }
+
+.sd-repartition { display:grid; gap:6px; min-width:0; margin:0; padding:12px 14px; border:1px solid var(--ligne); border-radius:10px; }
+.sd-repartition legend { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; padding:0 6px; font-size:13.5px; font-weight:700; }
+.sd-repartition legend svg { width:15px; height:15px; }
+.sd-repartition > div { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:12px; }
+.sd-repartition > div small { display:block; color:var(--gris); }
+.sd-repartition > div.is-trop .sd-chiffre { border-color:var(--rouge); }
+.sd-repartition__total { margin:4px 0 0; color:var(--gris); font-size:13.5px; font-variant-numeric:tabular-nums; }
+.sd-repartition__total.is-erreur { color:var(--rouge); font-weight:700; }
+
+@keyframes sd-fondu { from { opacity:0; transform:translateY(-4px); } }
+
+@media (max-width: 1100px) {
+  /* Des montants dans plusieurs devises ne tiennent pas à côté du titre : ils passent dessous, alignés à gauche. */
+  .em.sd-entete { grid-template-columns:minmax(0, 1fr); gap:14px; }
+  .sd-entete .em-compte { flex-wrap:wrap; row-gap:8px; }
+  .sd-entete .em-compte > :first-child .em-total { padding-left:0; }
+  .sd-fiche__tete { grid-template-columns:minmax(0, 1fr) 64px minmax(150px, auto) 22px; }
+  .sd-fiche__sous { grid-column:1; grid-row:2; }
+  .sd-fiche__part { grid-column:2 / 4; grid-row:2; }
+  .sd-releve__tete, .sd-ligne__tete { grid-template-columns:86px 96px minmax(0, 1fr) 104px 104px 112px; gap:10px; }
+  .sd-saisie__grille { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .sd-dit { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .sd-fiche__tete { grid-template-columns:minmax(0, 1fr) auto; gap:6px 10px; padding:12px; }
+  .sd-fiche h2 button { font-size:21px; }
+  .sd-fiche__dev { grid-column:2; grid-row:1; padding:3px 8px; }
+  .sd-fiche__sous { grid-column:1 / -1; grid-row:2; }
+  .sd-fiche__solde { grid-column:1 / -1; grid-row:3; justify-self:start; justify-items:start; }
+  .sd-fiche__part { grid-column:1 / -1; grid-row:4; }
+  .sd-fleche { display:none; }
+  .sd-fiche__corps { padding:12px 10px 16px; }
+  .sd-outils__fin { margin-left:0; }
+  .sd-calcul { grid-template-columns:minmax(0, 1fr); }
+  .sd-solde { justify-items:start; padding:8px 0 0; border-left:0; border-top:2px solid var(--encre); }
+  .sd-releve__tete { display:none; }
+  .sd-ligne__tete { grid-template-columns:minmax(0, 1fr) auto; gap:2px 10px; padding:8px 6px; }
+  .sd-ligne__date { grid-column:1; grid-row:1; font-size:13px; }
+  .sd-ligne__piece { grid-column:1; grid-row:2; }
+  .sd-ligne__lib { grid-column:1 / -1; grid-row:3; font-size:14px; }
+  .sd-ligne__n { grid-column:2; grid-row:2; }
+  .sd-ligne__n:empty { display:none; }
+  .sd-ligne__n.is-doit::before { content:"+ "; }
+  .sd-ligne__n.is-avoir::before { content:"− "; }
+  .sd-ligne__n.is-solde { grid-row:1; color:var(--gris); font-size:13px; font-weight:600; }
+  .sd-ligne__n.is-solde::before { content:"Solde "; }
+  .sd-detail { padding:6px 4px 14px; }
+  .sd-saisie { padding:12px; }
+  .sd-saisie__grille { grid-template-columns:minmax(0, 1fr); }
+  .sd-dit { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 12px; }
+  .sd-repartir li, .sd-repartition > div { grid-template-columns:minmax(0, 1fr); }
+  .sd-repartir .sd-chiffre, .sd-repartition .sd-chiffre { width:100%; }
+  .sd-radios label { grid-template-columns:18px minmax(0, 1fr); }
+  .sd-radios small { grid-column:2; white-space:normal; }
+  .sd-reprises li { grid-template-columns:minmax(0, 1fr) auto; }
+  .sd-reprises li > button { grid-column:1 / -1; justify-self:start; }
+  .sd-apercu li { grid-template-columns:minmax(0, 1fr) auto; }
+  .sd-apercu li > span:nth-child(2) { grid-column:1 / -1; grid-row:2; }
+  .sd-lot > li { grid-template-columns:minmax(0, 1fr) auto 36px; }
+  .sd-lot__formule { grid-column:1 / -1; grid-row:2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-fiche__corps, .sd-detail, .sd-panneau, .sd-repartir, .sd-saisie, .sd-nouvelle { animation:none; }
+  .sd-fleche { transition:none; }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effectifs, fichesAffichees, ficheChoisie, partSoldee, soldeDuParDevise } from "./suiviDeviseListe";
+import { effectifs, fichesAffichees, partSoldee, soldeDuParDevise } from "./suiviDeviseListe";
 import type { SuiviDeviseResume } from "@/store/suiviDevise";
 
 const fiche = (id: string, client: string, patch: Partial<SuiviDeviseResume> = {}): SuiviDeviseResume => ({
@@ -27,14 +27,6 @@ describe("registre des fiches du suivi client devise", () => {
     expect(fichesAffichees(liste, "toutes", "usd").map((f) => f.id)).toEqual(["e"]);
     expect(fichesAffichees(liste, "du", "khalij")).toEqual([]);
     expect(fichesAffichees(liste, "toutes", "  ruspina ").map((f) => f.id)).toEqual(["c"]);
-  });
-
-  it("la fiche choisie reste celle de l'utilisateur tant qu'elle est affichée ; sinon la première avec un solde dû, sinon la première", () => {
-    expect(ficheChoisie(liste, "c")).toBe("c");
-    expect(ficheChoisie(fichesAffichees(liste, "du", ""), "d")).toBe("a");
-    expect(ficheChoisie(fichesAffichees(liste, "soldees", ""), null)).toBe("d");
-    expect(ficheChoisie([], "a")).toBeNull();
-    expect(ficheChoisie([liste[3], liste[0]], null)).toBe("a");
   });
 
   it("la part soldée : tout ce qui est déduit du total des ventes, bornée à 0–100 ; rien sans vente", () => {

@@ -41,9 +41,9 @@ const REGISTRES: Record<string, Onglet> = { autorisations: "autorisations", bcs:
  * L'apurement TVA d'une société pour un trimestre, « les autorisations » (docs/apurement-autorisations.md) : une chemise par autorisation
  * avec la jauge de son plafond, ses BC en intercalaires et les factures du trimestre dessous ; « À affecter » d'abord. Une facture s'ouvre
  * sur place avec ce qui reste à régler et le geste qui le règle. La bande Déclaration dit où en est le trimestre et propose le geste suivant.
- * `integre` : dans le dossier du client.
+ *
  */
-export function ApurementAutorisations({ integre = false }: { integre?: boolean }) {
+export function ApurementAutorisations() {
   const { societeId = "", factureId, bcId, declarationId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -186,7 +186,7 @@ export function ApurementAutorisations({ integre = false }: { integre?: boolean 
         { cle: "tva", valeur: montant(cpt.tva), libelle: "TND de TVA suspendue" },
       ];
 
-  const sombre = !integre;
+  const sombre = true;
   const choixPeriode = (
     <div className={cn("ap-periode", sombre && "is-sombre")} data-tour="apurement-periode">
       <button type="button" className={sombre ? "efq-lien-sombre" : "efq-lien"} aria-label={`Année ${annee - 1}`} onClick={() => periode(annee - 1, trimestre)}>
@@ -209,21 +209,21 @@ export function ApurementAutorisations({ integre = false }: { integre?: boolean 
     <>
       {choixPeriode}
       {factures.length > 0 && (
-        <label className={integre ? "ef5-cherche-sombre" : "tt-recherche"}>
+        <label className="tt-recherche">
           <Search aria-hidden="true" />
           <span className="sr-only">Chercher une facture</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Facture, fournisseur, BC" />
         </label>
       )}
       {filtrant && (
-        <button type="button" className={integre ? "efq-lien" : "efq-lien-sombre"} onClick={toutAfficher}>
+        <button type="button" className="efq-lien-sombre" onClick={toutAfficher}>
           Tout afficher
         </button>
       )}
     </>
   );
 
-  const bouton = integre ? "efq-b is-petit" : "em-b";
+  const bouton = "em-b";
   const ouvrirOnglet = (onglet: Onglet) => () => setDossier({ onglet });
   const actions = (
     <>
@@ -309,56 +309,34 @@ export function ApurementAutorisations({ integre = false }: { integre?: boolean 
   const nouveauSur = (bc?: string) => nouveau && !nouveau.stock && nouveau.bcId === bc;
 
   return (
-    <div className={cn(!integre && "tt", "ef bq ap", integre && "is-integre")}>
-      <div className={cn(!integre && "tt__large")}>
-        {!integre && <CoinEtats retour={{ libelle: "Apurement", to: `/apurement?annee=${annee}&trimestre=${trimestre}` }} />}
-        {integre ? (
-          <>
-            <header className="efu-tete is-integre" data-tour="page-identity">
-              <div>
-                <h3 className="ef-titre-integre">Apurement TVA</h3>
-                <p>{phrase}</p>
-              </div>
-              <span className="efu-tete__actions">{actions}</span>
-            </header>
-            <div className="ef5-filtres" data-tour="apurement-filtres">
-              {totaux
-                .filter((t) => t.onChoisir && t.valeur)
-                .map((t) => (
-                  <button key={t.cle} type="button" className="efq-b is-petit" aria-pressed={t.actif ?? undefined} onClick={t.onChoisir}>
-                    {t.valeur} {t.libelle}
-                  </button>
-                ))}
-              {outils}
-            </div>
-          </>
-        ) : (
-          <EnteteModule
-            dataTour="page-identity"
-            surtitre={`${societe?.code ? `${societe.code}, ` : ""}achats en suspension de TVA, ${MOIS_TRIMESTRE[trimestre]} ${annee}`}
-            titre={
-              autres.length > 1 ? (
-                <MenuEtats
-                  libelle="Changer de société"
-                  texte={nom}
-                  icone={ChevronDown}
-                  inverse
-                  choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/apurement/${s.id}?annee=${annee}&trimestre=${trimestre}`) }))}
-                />
-              ) : (
-                nom
-              )
-            }
-            titreReplie={`${nom}, ${trimestre} ${annee}`}
-            phrase={phrase}
-            libelleTotaux={`Les factures du ${trimestre} ${annee}`}
-            chargement={!charge}
-            totaux={totaux}
-            tours={{ outils: "apurement-filtres", actions: "apurement-actions" }}
-            outils={outils}
-            actions={actions}
-          />
-        )}
+    <div className="tt ef bq ap">
+      <div className="tt__large">
+        <CoinEtats retour={{ libelle: "Apurement", to: `/apurement?annee=${annee}&trimestre=${trimestre}` }} />
+        <EnteteModule
+          dataTour="page-identity"
+          surtitre={`${societe?.code ? `${societe.code}, ` : ""}achats en suspension de TVA, ${MOIS_TRIMESTRE[trimestre]} ${annee}`}
+          titre={
+            autres.length > 1 ? (
+              <MenuEtats
+                libelle="Changer de société"
+                texte={nom}
+                icone={ChevronDown}
+                inverse
+                choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/apurement/${s.id}?annee=${annee}&trimestre=${trimestre}`) }))}
+              />
+            ) : (
+              nom
+            )
+          }
+          titreReplie={`${nom}, ${trimestre} ${annee}`}
+          phrase={phrase}
+          libelleTotaux={`Les factures du ${trimestre} ${annee}`}
+          chargement={!charge}
+          totaux={totaux}
+          tours={{ outils: "apurement-filtres", actions: "apurement-actions" }}
+          outils={outils}
+          actions={actions}
+        />
 
         <div ref={haut} className="ap-haut" />
         {dossier && (
@@ -376,7 +354,7 @@ export function ApurementAutorisations({ integre = false }: { integre?: boolean 
         )}
 
         {!charge ? (
-          <p className={cn("bq-attente", !integre && "is-sombre")}>Les autorisations arrivent sur la table…</p>
+          <p className="bq-attente is-sombre">Les autorisations arrivent sur la table…</p>
         ) : erreur ? (
           <div className="ef5-rien">
             <p role="alert">{erreur}</p>

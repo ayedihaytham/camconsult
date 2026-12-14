@@ -131,9 +131,9 @@ function CarteFusion({
 /**
  * Les fournisseurs d'une société, « le compte » (docs/fournisseurs-compte.md) : une ligne par fournisseur avec ce qu'il a facturé, ce qui
  * est réglé et le solde dû ; un fournisseur s'ouvre sur place sur son grand-livre. Les paiements du relevé sans règlement attendent en tête
- * de leur fournisseur. `integre` : dans le dossier du client.
+ * de leur fournisseur.
  */
-export function ComptesFournisseurs({ integre = false }: { integre?: boolean }) {
+export function ComptesFournisseurs() {
   const { societeId = "" } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -270,16 +270,16 @@ export function ComptesFournisseurs({ integre = false }: { integre?: boolean }) 
           ...dus.slice(0, 3).map(([devise, v]) => ({ cle: `du-${devise}`, valeur: fmtMontant(v), libelle: `${devise} dus` })),
         ];
 
-  const bouton = integre ? "efq-b is-petit" : "em-b";
+  const bouton = "em-b";
   const outils = recap.length > 0 && (
     <>
-      <label className={integre ? "ef5-cherche-sombre" : "tt-recherche"}>
+      <label className="tt-recherche">
         <Search aria-hidden="true" />
         <span className="sr-only">Chercher un fournisseur</span>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Fournisseur ou n° de facture" />
       </label>
       {(filtre || q.trim()) && (
-        <button type="button" className={integre ? "efq-lien" : "efq-lien-sombre"} onClick={() => (setFiltre(null), setQ(""))}>
+        <button type="button" className="efq-lien-sombre" onClick={() => (setFiltre(null), setQ(""))}>
           Tout afficher
         </button>
       )}
@@ -300,7 +300,7 @@ export function ComptesFournisseurs({ integre = false }: { integre?: boolean }) 
         </button>
       )}
       {!lectureSeule && aCharge && (
-        <button type="button" data-tour="page-primary-action" className={integre ? "efq-b is-petit is-plein" : "em-b is-plein"} onClick={() => setCarte({ t: "import" })}>
+        <button type="button" data-tour="page-primary-action" className="em-b is-plein" onClick={() => setCarte({ t: "import" })}>
           <Upload aria-hidden="true" />
           Importer un état
         </button>
@@ -309,61 +309,37 @@ export function ComptesFournisseurs({ integre = false }: { integre?: boolean }) 
   );
 
   return (
-    <div className={cn(!integre && "tt", "ef bq fo", integre && "is-integre")}>
-      <div className={cn(!integre && "tt__large")}>
-        {!integre && <CoinEtats retour={{ libelle: "Fournisseurs", to: "/fournisseurs" }} />}
-        {integre ? (
-          <>
-            <header className="efu-tete is-integre" data-tour="page-identity">
-              <div>
-                <h3 className="ef-titre-integre">Fournisseurs</h3>
-                <p>{phrase}</p>
-              </div>
-              <span className="efu-tete__actions">{actions}</span>
-            </header>
-            {recap.length > 0 && (
-              <div className="ef5-filtres" data-tour="page-recherche">
-                {totaux
-                  .filter((t) => t.onChoisir && t.valeur)
-                  .map((t) => (
-                    <button key={t.cle} type="button" className="efq-b is-petit" aria-pressed={t.actif ?? undefined} onClick={t.onChoisir}>
-                      {t.valeur} {t.libelle}
-                    </button>
-                  ))}
-                {outils}
-              </div>
-            )}
-          </>
-        ) : (
-          <EnteteModule
-            dataTour="page-identity"
-            surtitre={`${societe?.code ? `${societe.code}, ` : ""}fournisseurs`}
-            titre={
-              autres.length > 1 ? (
-                <MenuEtats
-                  libelle="Changer de société"
-                  texte={societe?.raisonSociale ?? "Société"}
-                  icone={ChevronDown}
-                  inverse
-                  choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/fournisseurs/${s.id}`) }))}
-                />
-              ) : (
-                (societe?.raisonSociale ?? "Fournisseurs")
-              )
-            }
-            titreReplie={societe?.raisonSociale ?? "Fournisseurs"}
-            phrase={phrase}
-            libelleTotaux="Ce qu'il reste à faire"
-            chargement={!aCharge}
-            totaux={totaux}
-            tours={{ outils: "page-recherche", actions: "fournisseurs-actions" }}
-            outils={outils || undefined}
-            actions={actions}
-          />
-        )}
+    <div className="tt ef bq fo">
+      <div className="tt__large">
+        <CoinEtats retour={{ libelle: "Fournisseurs", to: "/fournisseurs" }} />
+        <EnteteModule
+          dataTour="page-identity"
+          surtitre={`${societe?.code ? `${societe.code}, ` : ""}fournisseurs`}
+          titre={
+            autres.length > 1 ? (
+              <MenuEtats
+                libelle="Changer de société"
+                texte={societe?.raisonSociale ?? "Société"}
+                icone={ChevronDown}
+                inverse
+                choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/fournisseurs/${s.id}`) }))}
+              />
+            ) : (
+              (societe?.raisonSociale ?? "Fournisseurs")
+            )
+          }
+          titreReplie={societe?.raisonSociale ?? "Fournisseurs"}
+          phrase={phrase}
+          libelleTotaux="Ce qu'il reste à faire"
+          chargement={!aCharge}
+          totaux={totaux}
+          tours={{ outils: "page-recherche", actions: "fournisseurs-actions" }}
+          outils={outils || undefined}
+          actions={actions}
+        />
 
         {!aCharge ? (
-          <p className={cn("bq-attente", !integre && "is-sombre")}>Les comptes fournisseurs arrivent sur la table…</p>
+          <p className="bq-attente is-sombre">Les comptes fournisseurs arrivent sur la table…</p>
         ) : recap.length === 0 ? (
           <div className="bq-vide">
             <Truck aria-hidden="true" />

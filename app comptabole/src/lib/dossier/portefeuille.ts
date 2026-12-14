@@ -104,7 +104,7 @@ export interface ActionDossier {
 /** L'action que demande une collecte au cabinet (retard, validation, correction), ou rien. */
 function actionCollecte(c: Collecte, now: Date): ActionDossier | null {
   const libelle = collectionLabel(c);
-  const chemin = `/dossiers/${c.societeId}/collectes/${c.id}`;
+  const chemin = `/collectes/${c.id}`;
   if (c.statut !== "transmis" && isOverdueCollection(c, now)) {
     const jours = -daysBetween(c.echeance!, now);
     return { id: `r-${c.id}`, type: "retard", titre: `Collecte ${libelle} en retard`, detail: `Échéance dépassée de ${jours} jour${jours > 1 ? "s" : ""}`, chemin, date: c.echeance };

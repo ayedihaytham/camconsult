@@ -9,7 +9,6 @@ Choisi le 2026-12-14 (prototype `prototypes/zg-honoraires.html`, direction 1), p
 | `/honoraires` | administrateur | Une ligne par client, la plus grosse dette d'abord. |
 | `/honoraires/:societeId` | administrateur | La même liste, le compte du client ouvert sur place. |
 | `/honoraires/:societeId` | responsable de la société | « Votre état », en lecture ; un responsable est renvoyé vers sa société. |
-| `/dossiers/:societeId/honoraires` | selon les droits | `HonorairesCompte integre`, dans le dossier du client. |
 
 Composant unique : `src/pages/honoraires/compte/HonorairesCompte.tsx`.
 

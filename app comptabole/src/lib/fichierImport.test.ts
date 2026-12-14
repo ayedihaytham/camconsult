@@ -104,7 +104,7 @@ describe("les huit écrans d'import passent tous par le contrôle commun (vérif
     "pages/etatsFinanciers/cloture/saisies.tsx",
     "pages/honoraires/compte/Compte.tsx",
     "pages/soucheCheques/carnets/ImportCheques.tsx",
-    "pages/suiviDevise/SuiviDeviseImportDialog.tsx",
+    "pages/suiviDevise/releve/Panneaux.tsx",
     "pages/conversions/etabli/useConversions.ts",
   ];
 

@@ -1,5 +1,6 @@
 import type { Collecte, Employe, Tache } from "@/types";
 import { LIBELLE_NIVEAU, type NiveauDossier, type ResumeDossier } from "@/lib/dossier/portefeuille";
+import { lienSociete } from "@/lib/societeContext";
 import { collectionLabel, daysBetween, isClosedCollection, isOpenTask, isOverdueCollection } from "./dashboardData";
 import { exerciceDuJour, type ExerciceDuJour } from "./exercice";
 
@@ -175,7 +176,7 @@ export function pliDeCollecte(c: Collecte, societe: string, now: Date): Pli | nu
     etat = "client";
     jours = c.echeance ? daysBetween(c.echeance, now) : null;
   }
-  return { id: c.id, societeId: c.societeId, societe, libelle: collectionLabel(c), etat, jours, raison: raisonPli(etat, jours), chemin: `/dossiers/${c.societeId}/collectes/${c.id}` };
+  return { id: c.id, societeId: c.societeId, societe, libelle: collectionLabel(c), etat, jours, raison: raisonPli(etat, jours), chemin: `/collectes/${c.id}` };
 }
 
 /** Plis d'une case : retards les plus anciens, puis à valider, à corriger, et chez le client l'échéance la plus proche d'abord. */
@@ -227,7 +228,7 @@ export function construireTableauDeBord({
       plis,
       tachesOuvertes: d.tachesOuvertes,
       pireRetard: retards.length ? Math.max(...retards) : null,
-      chemin: `/dossiers/${d.societe.id}`,
+      chemin: lienSociete(d.societe.id),
     };
   });
 
@@ -274,7 +275,7 @@ export function construireTableauDeBord({
     prochaine: d.prochaine ? { libelle: d.prochaine.libelle, echeance: d.prochaine.echeance } : null,
     suivi: equipe.filter((e) => e.societesAssignees?.includes(d.societe.id)).map((e) => ({ id: e.id, nom: `${e.prenom} ${e.nom}`.trim(), initiales: initialesDe(e.prenom, e.nom) })),
     tachesOuvertes: d.tachesOuvertes,
-    chemin: `/dossiers/${d.societe.id}`,
+    chemin: lienSociete(d.societe.id),
   }));
   // Même ordre que les cartes : par état, puis le plus grand retard d'abord (tri stable pour le reste).
   lignes.sort((a, b) => rang(a.niveau) - rang(b.niveau) || (b.pireRetard ?? -1) - (a.pireRetard ?? -1));

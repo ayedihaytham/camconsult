@@ -24,5 +24,4 @@ Les ancres de la table ont un `scroll-margin-top` pour ne pas passer sous la ran
 ## Règles
 
 - Pas de second bouton « Nouveau » dans l'en-tête quand la page a déjà sa carte vierge (Sociétés, Équipe, Collectes).
-- Les pages intégrées à un dossier client (`integre`) gardent leur en-tête de carte blanche.
 - Le tableau de bord et l'accueil gardent leur en-tête d'accueil (calendrier, salutation).

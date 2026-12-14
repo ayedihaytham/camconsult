@@ -9,6 +9,7 @@ import type {
   SuiviDeviseMouvement,
   SuiviDeviseStockClient,
   SuiviDeviseStockVente,
+  SyntheseDevise,
 } from "@/types";
 
 function fail(err: unknown): never {
@@ -32,6 +33,16 @@ export type SuiviDeviseResume = SuiviDevise & {
   };
 };
 
+/** La ligne de liste d'une fiche, recalculée depuis la fiche complète renvoyée par le serveur. */
+function resumeDe(full: SuiviDeviseFull, avant?: SuiviDeviseResume): SuiviDeviseResume {
+  const { lots: _l, factures, mouvements, totalVentesLots: _v, totalCharges: _c, totalAvoir: _a, totalEcartsLots: _e, ...fiche } = full;
+  const dates = mouvements.filter((m) => m.type === "reglement" && m.date).map((m) => m.date as string).sort();
+  return { ...avant, ...fiche, nbFactures: factures.length, dernierReglement: dates.at(-1) ?? null };
+}
+
+/** Garde la ligne de la liste alignée sur la fiche ouverte après chaque geste. */
+const avecCourant = (list: SuiviDeviseResume[], current: SuiviDeviseFull) => list.map((x) => (x.id === current.id ? resumeDe(current, x) : x));
+
 export type LotInput = Omit<SuiviDeviseLot, "id" | "suiviId" | "ordre" | "ecart">;
 export type FactureInput = Omit<
   SuiviDeviseFacture,
@@ -48,6 +59,9 @@ interface SuiviDeviseState {
   loadingList: boolean;
   current: SuiviDeviseFull | null;
   loadingCurrent: boolean;
+  /** Entrée du module : une ligne par société du périmètre. */
+  synthese: SyntheseDevise[] | null;
+  fetchSynthese: () => Promise<void>;
 
   fetchList: (societeId: string) => Promise<void>;
   clearList: () => void;
@@ -101,6 +115,16 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
   loadingList: false,
   current: null,
   loadingCurrent: false,
+  synthese: null,
+
+  fetchSynthese: async () => {
+    try {
+      set({ synthese: await api.get<SyntheseDevise[]>("/suivi-devise/synthese") });
+    } catch (e) {
+      set({ synthese: [] });
+      fail(e);
+    }
+  },
 
   fetchList: async (societeId) => {
     set({ loadingList: true });
@@ -119,7 +143,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
     try {
       const full = await api.post<SuiviDeviseFull>("/suivi-devise", data);
       set((st) => ({
-        list: [{ ...full, solde: full.solde, totalVentes: full.totalVentes }, ...st.list],
+        list: [resumeDe(full), ...st.list],
       }));
       return full;
     } catch (e) {
@@ -131,7 +155,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
     try {
       const full = await api.patch<SuiviDeviseFull>(`/suivi-devise/${id}`, data);
       set((st) => ({
-        list: st.list.map((x) => (x.id === id ? { ...full, solde: full.solde, totalVentes: full.totalVentes } : x)),
+        list: st.list.map((x) => (x.id === id ? resumeDe(full, x) : x)),
         current: st.current && st.current.id === id ? full : st.current,
       }));
     } catch (e) {
@@ -142,7 +166,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
   remove: async (id) => {
     try {
       await api.del(`/suivi-devise/${id}`);
-      set((st) => ({ list: st.list.filter((x) => x.id !== id) }));
+      set((st) => ({ list: st.list.filter((x) => x.id !== id), current: st.current?.id === id ? null : st.current }));
     } catch (e) {
       fail(e);
     }
@@ -152,7 +176,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
     set({ loadingCurrent: true });
     try {
       const current = await api.get<SuiviDeviseFull>(`/suivi-devise/${id}`);
-      set({ current, loadingCurrent: false });
+      set((st) => ({ current, loadingCurrent: false, list: avecCourant(st.list, current) }));
     } catch (e) {
       set({ loadingCurrent: false });
       fail(e);
@@ -164,7 +188,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
   addLot: async (suiviId, data) => {
     try {
       const current = await api.post<SuiviDeviseFull>(`/suivi-devise/${suiviId}/lots`, data);
-      set({ current });
+      set((st) => ({ current, list: avecCourant(st.list, current) }));
     } catch (e) {
       fail(e);
     }
@@ -172,7 +196,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
   updateLot: async (lotId, data) => {
     try {
       const current = await api.patch<SuiviDeviseFull>(`/suivi-devise/lots/${lotId}`, data);
-      set({ current });
+      set((st) => ({ current, list: avecCourant(st.list, current) }));
     } catch (e) {
       fail(e);
     }
@@ -180,7 +204,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
   removeLot: async (lotId) => {
     try {
       const current = await api.del<SuiviDeviseFull>(`/suivi-devise/lots/${lotId}`);
-      set({ current });
+      set((st) => ({ current, list: avecCourant(st.list, current) }));
     } catch (e) {
       fail(e);
     }
@@ -189,7 +213,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
   addFacture: async (suiviId, data) => {
     try {
       const current = await api.post<SuiviDeviseFull>(`/suivi-devise/${suiviId}/factures`, data);
-      set({ current });
+      set((st) => ({ current, list: avecCourant(st.list, current) }));
     } catch (e) {
       fail(e);
     }
@@ -199,7 +223,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
       const current = await api.post<SuiviDeviseFull>(`/suivi-devise/${suiviId}/factures/import`, {
         factures: data,
       });
-      set({ current });
+      set((st) => ({ current, list: avecCourant(st.list, current) }));
     } catch (e) {
       fail(e);
     }
@@ -221,7 +245,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
   reprendreDuStock: async (suiviId, mouvementIds) => {
     try {
       const current = await api.post<SuiviDeviseFull>(`/suivi-devise/${suiviId}/factures/depuis-stock`, { mouvementIds });
-      set({ current });
+      set((st) => ({ current, list: avecCourant(st.list, current) }));
     } catch (e) {
       fail(e);
     }
@@ -229,7 +253,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
   updateFacture: async (factureId, data) => {
     try {
       const current = await api.patch<SuiviDeviseFull>(`/suivi-devise/factures/${factureId}`, data);
-      set({ current });
+      set((st) => ({ current, list: avecCourant(st.list, current) }));
     } catch (e) {
       fail(e);
     }
@@ -237,7 +261,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
   removeFacture: async (factureId) => {
     try {
       const current = await api.del<SuiviDeviseFull>(`/suivi-devise/factures/${factureId}`);
-      set({ current });
+      set((st) => ({ current, list: avecCourant(st.list, current) }));
     } catch (e) {
       fail(e);
     }
@@ -246,7 +270,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
   addMouvement: async (suiviId, data) => {
     try {
       const current = await api.post<SuiviDeviseFull>(`/suivi-devise/${suiviId}/mouvements`, data);
-      set({ current });
+      set((st) => ({ current, list: avecCourant(st.list, current) }));
     } catch (e) {
       fail(e);
     }
@@ -254,7 +278,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
   updateMouvement: async (mouvementId, data) => {
     try {
       const current = await api.patch<SuiviDeviseFull>(`/suivi-devise/mouvements/${mouvementId}`, data);
-      set({ current });
+      set((st) => ({ current, list: avecCourant(st.list, current) }));
     } catch (e) {
       fail(e);
     }
@@ -262,7 +286,7 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
   removeMouvement: async (mouvementId) => {
     try {
       const current = await api.del<SuiviDeviseFull>(`/suivi-devise/mouvements/${mouvementId}`);
-      set({ current });
+      set((st) => ({ current, list: avecCourant(st.list, current) }));
     } catch (e) {
       fail(e);
     }

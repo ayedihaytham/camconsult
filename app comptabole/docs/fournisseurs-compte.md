@@ -8,7 +8,6 @@ Choisi le 2026-12-13 (prototype `prototypes/ze-fournisseurs.html`, direction 1 ;
 | --- | --- | --- |
 | `/fournisseurs` | `src/pages/fournisseurs/compte/FournisseursSocietes.tsx` | Une chemise par société avec ses plus gros soldes dus ; « À traiter » avant « À jour ». Une société active ouvre directement ses fournisseurs. |
 | `/fournisseurs/:societeId` | `src/pages/fournisseurs/compte/ComptesFournisseurs.tsx` | Les comptes fournisseurs de la société. |
-| `/dossiers/:societeId/fournisseurs` | `ComptesFournisseurs integre` | La même page dans le dossier du client. |
 
 ## La page d'une société
 

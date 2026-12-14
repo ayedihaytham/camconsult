@@ -8,7 +8,6 @@ Choisi le 2026-12-14 (prototype `prototypes/zj-souche.html`, direction 1 et sa v
 | --- | --- | --- |
 | `/souche-cheques` | `src/pages/soucheCheques/carnets/SoucheSocietes.tsx` | Une ligne par société : chèques dans la souche, reste à débiter par devise, chèques en attente. « À débiter » avant « À jour » ; « Sans chèque » quand « Toutes » est choisi. Lu en une requête (`GET /souche-cheques/synthese`). |
 | `/souche-cheques/:societeId` | `SoucheCarnets.tsx` | Les carnets de la société. |
-| `/dossiers/:societeId/souche-cheques` | `SoucheCarnets integre` | La même page dans le dossier du client. |
 | `/ma-souche` | `MaSouche.tsx` | La souche remplie par le responsable ou délégué de la société. |
 
 Le registre du cabinet reste réservé aux administrateurs (`RequireAdmin`, `requireAdmin` sur `/api/souche-cheques`). AppLayout ne pose pas la barre du casier

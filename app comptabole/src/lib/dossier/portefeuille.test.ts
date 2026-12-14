@@ -1,29 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Collecte, Societe, Tache } from "@/types";
 import { actionsDossier, construirePortefeuille, fileCabinet } from "./portefeuille";
-import { cheminSection, sectionCourante, sectionsVisibles, SECTIONS_DOSSIER } from "./sections";
 
 const NOW = new Date("2026-12-07T10:00:00");
 const soc = (id: string, raisonSociale: string) => ({ id, raisonSociale, code: id.toUpperCase() }) as Societe;
 const col = (p: Partial<Collecte> & Pick<Collecte, "id" | "societeId" | "statut">): Collecte =>
   ({ periode: "Novembre 2026", echeance: null, creeLe: "2026-11-01T00:00:00Z", majLe: "2026-11-02T00:00:00Z", transmisLe: null, tableauxDemandes: 4, tableauxTransmis: 0, tableauxValides: 0, ...p }) as Collecte;
 const tache = (p: Partial<Tache> & Pick<Tache, "id" | "societeId" | "statut">): Tache => ({ titre: "Relancer", majLe: "2026-12-01T00:00:00Z", ...p }) as Tache;
-
-describe("sections d'un dossier", () => {
-  it("ne montre que les modules présents dans la navigation de l'utilisateur", () => {
-    const cles = sectionsVisibles(new Set(["/collectes", "/banque"])).map((s) => s.cle);
-    expect(cles).toEqual(["vue", "collectes", "banque"]);
-  });
-
-  it("construit l'adresse et retrouve la section courante, sous-pages comprises", () => {
-    const collectes = SECTIONS_DOSSIER.find((s) => s.cle === "collectes")!;
-    expect(cheminSection("s1", collectes)).toBe("/dossiers/s1/collectes");
-    expect(cheminSection("s1", SECTIONS_DOSSIER[0])).toBe("/dossiers/s1");
-    expect(sectionCourante("/dossiers/s1/collectes/c9", "s1", SECTIONS_DOSSIER)?.cle).toBe("collectes");
-    expect(sectionCourante("/dossiers/s1", "s1", SECTIONS_DOSSIER)?.cle).toBe("vue");
-    expect(sectionCourante("/dossiers/s1/inconnu", "s1", SECTIONS_DOSSIER)).toBeNull();
-  });
-});
 
 describe("portefeuille", () => {
   const societes = [soc("a", "Atlas"), soc("b", "Belle Vue"), soc("c", "Carthage")];
@@ -51,7 +34,7 @@ describe("portefeuille", () => {
     const liste = [...collectes, col({ id: "5", societeId: "b", statut: "transmis", transmisLe: "2026-12-05T00:00:00Z" })];
     const actions = actionsDossier("b", liste, [tache({ id: "t3", societeId: "b", statut: "en_cours" })], NOW);
     expect(actions.map((a) => a.type)).toEqual(["retard", "valider", "tache"]);
-    expect(actions[0]).toMatchObject({ chemin: "/dossiers/b/collectes/1", detail: "Échéance dépassée de 6 jours" });
+    expect(actions[0]).toMatchObject({ chemin: "/collectes/1", detail: "Échéance dépassée de 6 jours" });
   });
 
   it("file du cabinet : collectes en attente de tous les dossiers visibles, sans les tâches ni les dossiers masqués", () => {

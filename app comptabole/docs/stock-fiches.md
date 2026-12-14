@@ -8,7 +8,6 @@ Choisi le 2026-12-11 (prototype `prototypes/y-stock.html`, direction 2), posé s
 | --- | --- | --- |
 | `/stock` | `src/pages/stock/fiches/SocietesStock.tsx` | Une boîte par société ; « À regarder » (cours manquant, lot non soldé) avant « En ordre ». Une société active ouvre directement son stock. |
 | `/stock/:societeId` | `src/pages/stock/fiches/LotsPage.tsx` | Les fiches de lot de la société. |
-| `/dossiers/:societeId/stock` | `LotsPage integre` | La même page dans le dossier du client, sur la feuille blanche. |
 
 AppLayout ne pose pas la barre du casier sur `/stock` et `/stock/…` (`estStock`).
 

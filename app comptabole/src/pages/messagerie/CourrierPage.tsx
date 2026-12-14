@@ -37,6 +37,7 @@ import { useAuth } from "@/store/auth";
 import { useConversations, useData, useEmployes, useNoeuds, useSocietes } from "@/store/data";
 import type { Conversation, Message, Noeud } from "@/types";
 import "./courrier.css";
+import { lienSociete } from "@/lib/societeContext";
 
 const pluriel = (n: number, mot: string, pl = `${mot}s`) => `${n} ${n > 1 ? pl : mot}`;
 const MAX_OCTETS = 8 * 1024 * 1024;
@@ -218,8 +219,8 @@ export function CourrierPage() {
             aide="À qui écrire ?"
             teinte={TEINTE_TYPE[c.societe.theme]}
             lien={{
-              vers: `/dossiers/${id}`,
-              libelle: `Dossier ${c.societe.code || c.societe.raisonSociale}`,
+              vers: lienSociete(id),
+              libelle: `Ouvrir ${c.societe.code || c.societe.raisonSociale}`,
             }}
             personnes={c.personnes.map(ligne)}
             vide={
@@ -725,9 +726,9 @@ function Lettre({
           <small>{qui}</small>
         </div>
         {societe && (
-          <Link className="sc-etiquette" to={`/dossiers/${societe.id}`}>
+          <Link className="sc-etiquette" to={lienSociete(societe.id)}>
             <FolderOpen aria-hidden="true" />
-            Dossier {societe.code || societe.raisonSociale}
+            Ouvrir {societe.code || societe.raisonSociale}
           </Link>
         )}
         <MenuCarte libelle={`Autres actions : ${nom}`} actions={actions} />

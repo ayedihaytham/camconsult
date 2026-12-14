@@ -32,11 +32,24 @@ export function useChoisirSociete() {
 /** Une adresse /<module>/:societeId rend cette société active (lien partagé,
  * page ouverte depuis une liste) ; une société devenue inaccessible est retirée. */
 export function useSocieteRouteSync() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
   const societes = useSocietes();
   const { canSeeSociete } = usePermissions();
   const id = useSocieteActiveStore((s) => s.societeId);
   const setSocieteId = useSocieteActiveStore((s) => s.setSocieteId);
+
+  // `?societe=` (lien « ouvrir la société » : tâche, courrier, tableau de bord) : la société devient active, le paramètre disparaît.
+  useEffect(() => {
+    const params = new URLSearchParams(search);
+    const demandee = params.get("societe");
+    if (demandee === null || societes.length === 0) return;
+    if (societes.some((s) => s.id === demandee) && canSeeSociete(demandee)) setSocieteId(demandee);
+    params.delete("societe");
+    const reste = params.toString();
+    navigate(`${pathname}${reste ? `?${reste}` : ""}`, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, societes]);
 
   useEffect(() => {
     const dansLUrl = societeIdFromPath(pathname);

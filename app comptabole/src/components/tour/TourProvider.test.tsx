@@ -41,7 +41,7 @@ describe("guided tour lifecycle", () => {
     expect(await screen.findByRole("dialog")).toBeTruthy();
     expect(screen.getByText("Collectes à valider")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Suivant" }));
-    await waitFor(() => expect(screen.getByText("Tous les dossiers")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Toutes les sociétés")).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "Terminer" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(localStorage.getItem("camconsult:visite-guidee:tour-test:accueil-cabinet:v4")).toBe("done");

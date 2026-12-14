@@ -1,7 +1,7 @@
 # Collectes : « le classeur » (éditeur `/collectes/:id`)
 
 Choisi le 2026-12-10 parmi les trois directions de `prototypes/u-editeur.html`. Remplace `CollecteEditorPage` sur `/collectes/:id` ;
-l'ancienne adresse `/dossiers/:societeId/collectes/:id` redirige vers le classeur (query conservée).
+l'ancienne adresse `/dossiers/:societeId/collectes/:id` (module Dossiers clients, retiré) redirige vers le classeur (query conservée).
 
 ## Fichiers
 

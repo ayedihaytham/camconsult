@@ -20,7 +20,7 @@ const CIRCUIT: Array<{ statut: Collecte["statut"]; label: string; classe: string
 
 /** La bande ne sert qu'au module Collectes de pièces (/collectes et l'éditeur d'une collecte) ; ailleurs elle ne s'affiche pas. */
 export function estModuleCollectes(pathname: string): boolean {
-  return pathname === "/collectes" || pathname.startsWith("/collectes/") || /^\/dossiers\/[^/]+\/collectes\/[^/]+/.test(pathname);
+  return pathname === "/collectes" || pathname.startsWith("/collectes/");
 }
 
 /** Bande sous la barre du haut (maquette) : fil d'Ariane, exercice en cours (mois écoulés et mois courant) et circuit des collectes

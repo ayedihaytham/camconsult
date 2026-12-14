@@ -16,7 +16,6 @@ export interface BreadcrumbData {
 const STATIC_ROUTES: Record<string, string> = {
   "/": "Tableau de bord",
   "/tableau-de-bord": "Tableau de bord",
-  "/dossiers": "Dossiers clients",
   "/societes": "Sociétés",
   "/employes": "Équipe",
   "/taches": "Mes tâches",

@@ -292,12 +292,17 @@ export function TachesPage() {
   }
 
   // « Nouvelle tâche » d'un autre écran : /taches?nouvelle=1 déplie la ligne d'ajout et place le curseur sur le titre.
+  // /taches?personne=<id> (charge de l'équipe, tableau de bord) : les tâches de cette personne seulement.
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
-    if (searchParams.get("nouvelle") !== "1") return;
-    if (isManager) openCreate();
+    const nouvelle = searchParams.get("nouvelle") === "1";
+    const personne = searchParams.get("personne");
+    if (!nouvelle && personne === null) return;
+    if (nouvelle && isManager) openCreate();
+    if (personne && canManageCollaborateurs) setPersonneFiltre(personne);
     const next = new URLSearchParams(searchParams);
     next.delete("nouvelle");
+    next.delete("personne");
     setSearchParams(next, { replace: true });
     // openCreate ne dépend que de setters : seul le paramètre d'adresse compte.
     // eslint-disable-next-line react-hooks/exhaustive-deps

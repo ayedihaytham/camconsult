@@ -276,6 +276,15 @@ export function isClosedCollection(collecte: Pick<Collecte, "statut">): boolean 
   return collecte.statut === "valide" || collecte.statut === "archive";
 }
 
+/**
+ * Une collecte ouverte attend le cabinet quand le client lui a transmis au moins un tableau (même règle que l'enveloppe « à examiner »
+ * de Collectes). Sans le compte des tableaux (fiche hors liste), l'état « transmis » suffit.
+ */
+export function attendLeCabinet(collecte: Pick<Collecte, "statut" | "tableauxTransmis">): boolean {
+  if (isClosedCollection(collecte)) return false;
+  return (collecte.tableauxTransmis ?? Number(collecte.statut === "transmis")) > 0;
+}
+
 export function isOverdueCollection(
   collecte: Pick<Collecte, "statut" | "echeance">,
   now: Date,

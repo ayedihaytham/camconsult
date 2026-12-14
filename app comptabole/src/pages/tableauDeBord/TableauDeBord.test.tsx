@@ -60,7 +60,7 @@ describe("tableau de bord du cabinet, sur la table de l'accueil", () => {
   it("met les retards, les collectes à valider et mes tâches en cartes", () => {
     monter();
     const retards = carte("Dossiers en retard");
-    expect(within(retards).getByRole("link", { name: /Atlas Conseil/ })).toBeTruthy();
+    expect(within(retards).getByRole("link", { name: /Atlas Conseil/ }).getAttribute("href")).toBe("/collectes?societe=s1");
     expect(within(retards).getByLabelText("12 jours de retard")).toBeTruthy();
     expect(within(retards).getByText("Les relances partent du responsable.")).toBeTruthy();
     expect(within(carte("Collectes à valider")).getByRole("link", { name: /Medina Textile/ }).getAttribute("href")).toBe("/collectes/c2");

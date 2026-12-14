@@ -1,6 +1,7 @@
 import type { Collecte, Societe, Tache } from "@/types";
 import {
   collectionLabel,
+  attendLeCabinet,
   collectionProgress,
   daysBetween,
   isClosedCollection,
@@ -58,11 +59,11 @@ export function resumerDossier(societe: Societe, collectes: Collecte[], taches: 
   const base = {
     societe,
     ouvertes: ouvertes.length,
-    chezClient: ouvertes.filter((c) => c.statut === "brouillon").length,
-    aValider: ouvertes.filter((c) => c.statut === "transmis").length,
-    aCorriger: ouvertes.filter((c) => c.statut === "a_corriger").length,
-    // Une collecte transmise attend le cabinet : elle compte à valider, pas en retard, même après son échéance.
-    enRetard: ouvertes.filter((c) => c.statut !== "transmis" && isOverdueCollection(c, now)).length,
+    chezClient: ouvertes.filter((c) => c.statut === "brouillon" && !attendLeCabinet(c)).length,
+    aValider: ouvertes.filter(attendLeCabinet).length,
+    aCorriger: ouvertes.filter((c) => c.statut === "a_corriger" && !attendLeCabinet(c)).length,
+    // Une collecte dont le client a transmis des tableaux attend le cabinet : elle compte à valider, pas en retard, même après son échéance.
+    enRetard: ouvertes.filter((c) => !attendLeCabinet(c) && isOverdueCollection(c, now)).length,
     tachesOuvertes,
     prochaine: aVenir[0] ?? null,
     derniereActivite: derniere,
@@ -105,11 +106,12 @@ export interface ActionDossier {
 function actionCollecte(c: Collecte, now: Date): ActionDossier | null {
   const libelle = collectionLabel(c);
   const chemin = `/collectes/${c.id}`;
-  if (c.statut !== "transmis" && isOverdueCollection(c, now)) {
+  const attend = attendLeCabinet(c);
+  if (!attend && isOverdueCollection(c, now)) {
     const jours = -daysBetween(c.echeance!, now);
     return { id: `r-${c.id}`, type: "retard", titre: `Collecte ${libelle} en retard`, detail: `Échéance dépassée de ${jours} jour${jours > 1 ? "s" : ""}`, chemin, date: c.echeance };
   }
-  if (c.statut === "transmis") {
+  if (attend) {
     const p = collectionProgress(c);
     return { id: `v-${c.id}`, type: "valider", titre: `Collecte ${libelle} à valider`, detail: p === null ? "Transmise par le client" : `Transmise par le client · ${p} %`, chemin, date: c.transmisLe };
   }

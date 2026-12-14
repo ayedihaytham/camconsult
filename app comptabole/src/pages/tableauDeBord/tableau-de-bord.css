@@ -30,7 +30,9 @@
 .tdb-liste em { color: var(--tt-rouge); font: 800 22px var(--cs-titre); font-style: normal; font-variant-numeric: tabular-nums; }
 .tdb-liste__depuis { color: var(--tt-gris); font-size: 13px; white-space: nowrap; }
 .tdb-charge { display: grid; min-height: 0; gap: 7px; margin: 2px 0 0; padding: 0; list-style: none; }
-.tdb-charge li { display: grid; grid-template-columns: 70px minmax(0, 1fr) 24px; align-items: center; gap: 10px; font-size: 13.5px; }
+.tdb-charge a { display: grid; grid-template-columns: 70px minmax(0, 1fr) 24px; align-items: center; gap: 10px; border-radius: 6px; color: inherit; font-size: 13.5px; text-decoration: none; }
+.tdb-charge a:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.tdb-charge a:focus-visible { outline: 2px solid var(--tt-encre); outline-offset: 2px; }
 .tdb-charge span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tdb-charge i { height: 8px; min-width: 4px; border-radius: 4px; background: hsl(var(--primary) / 0.55); }
 .tdb-charge b { text-align: right; font-variant-numeric: tabular-nums; }
@@ -74,8 +76,8 @@
   .tdb-plan { min-height: 0; flex: 1; grid-template-rows: auto minmax(0, 1fr); gap: 20px; }
   .tdb-cartes { height: clamp(150px, 25vh, 290px); }
   .tdb-carte { min-height: 0; overflow: hidden; padding: 16px 18px; gap: 8px; }
-  .tdb-carte .tdb-liste { overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
-  .tdb-carte .tdb-charge { overflow: hidden; }
+  /* Les listes des cartes défilent : chaque ligne reste lisible entière et les suivantes restent atteignables. */
+  .tdb-carte :is(.tdb-liste, .tdb-charge) { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .tdb-zone { min-height: 0; }
   .tdb-table { --pagine: 1; display: flex; min-height: 0; flex: 1; flex-direction: column; }
   .tdb-table tbody tr { height: 45px; }

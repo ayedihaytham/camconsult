@@ -246,9 +246,11 @@ function CarteTaches({ vue, equipe }: { vue: VueTableauDeBord; equipe: boolean }
           <ul className="tdb-charge" aria-label="Tâches ouvertes par personne">
             {vue.charge.map((c) => (
               <li key={c.id}>
-                <span>{c.nom.split(" ")[0]}</span>
-                <i aria-hidden="true" style={{ width: `${(c.ouvertes / max) * 100}%` }} />
-                <b>{c.ouvertes}</b>
+                <Link to={`/taches?personne=${encodeURIComponent(c.id)}`} aria-label={`${c.nom} : ${pluriel(c.ouvertes, "tâche ouverte", "tâches ouvertes")}`}>
+                  <span>{c.nom.split(" ")[0]}</span>
+                  <i aria-hidden="true" style={{ width: `${(c.ouvertes / max) * 100}%` }} />
+                  <b>{c.ouvertes}</b>
+                </Link>
               </li>
             ))}
           </ul>

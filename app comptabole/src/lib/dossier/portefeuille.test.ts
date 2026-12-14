@@ -12,7 +12,7 @@ describe("portefeuille", () => {
   const societes = [soc("a", "Atlas"), soc("b", "Belle Vue"), soc("c", "Carthage")];
   const collectes = [
     col({ id: "1", societeId: "b", statut: "brouillon", echeance: "2026-12-01" }), // en retard
-    col({ id: "2", societeId: "c", statut: "transmis" }),
+    col({ id: "2", societeId: "c", statut: "transmis", tableauxTransmis: 2 }),
     col({ id: "3", societeId: "c", statut: "valide" }),
     col({ id: "4", societeId: "a", statut: "archive" }),
   ];
@@ -30,8 +30,18 @@ describe("portefeuille", () => {
     expect(p[2]).toMatchObject({ ouvertes: 0, tachesOuvertes: 1 });
   });
 
+  it("une collecte « transmise » sans aucun tableau transmis n'attend pas le cabinet : elle reste chez le client", () => {
+    const vide = [col({ id: "5", societeId: "a", statut: "transmis", tableauxTransmis: 0, echeance: "2026-12-01" })];
+    const [ligne] = construirePortefeuille([soc("a", "Atlas")], vide, [], NOW);
+    expect(ligne).toMatchObject({ aValider: 0, enRetard: 1, niveau: "retard" });
+    expect(actionsDossier("a", vide, [], NOW).map((a) => a.type)).toEqual(["retard"]);
+    // Des tableaux transmis sur une collecte renvoyée : le cabinet a de nouveau quelque chose à examiner.
+    const renvoyee = [col({ id: "6", societeId: "a", statut: "a_corriger", tableauxTransmis: 1 })];
+    expect(construirePortefeuille([soc("a", "Atlas")], renvoyee, [], NOW)[0]).toMatchObject({ aValider: 1, aCorriger: 0 });
+  });
+
   it("actions d'un dossier : retard avant validation, puis tâches ouvertes", () => {
-    const liste = [...collectes, col({ id: "5", societeId: "b", statut: "transmis", transmisLe: "2026-12-05T00:00:00Z" })];
+    const liste = [...collectes, col({ id: "5", societeId: "b", statut: "transmis", tableauxTransmis: 1, transmisLe: "2026-12-05T00:00:00Z" })];
     const actions = actionsDossier("b", liste, [tache({ id: "t3", societeId: "b", statut: "en_cours" })], NOW);
     expect(actions.map((a) => a.type)).toEqual(["retard", "valider", "tache"]);
     expect(actions[0]).toMatchObject({ chemin: "/collectes/1", detail: "Échéance dépassée de 6 jours" });

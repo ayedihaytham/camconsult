@@ -37,9 +37,9 @@ vi.mock("@/components/layout/casier/OutilsCasier", () => ({ OutilsCasier: () => 
 vi.mock("@/store/auth", () => ({ useAuth: (choisir: (s: unknown) => unknown) => choisir({ session: { poste: null } }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 
-function monter() {
+function monter(url = "/taches") {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[url]}>
       <TachesPage />
     </MemoryRouter>,
   );
@@ -168,6 +168,12 @@ describe("Mes tâches, sur la table de l'accueil", () => {
   it("filtre par collaborateur avec la liste de la table", async () => {
     monter();
     await choisir(screen.getByRole("combobox", { name: "Filtrer par collaborateur" }), "Amira Ben Salah");
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["1à faire", "0en cours", "1terminées"]);
+    expect(screen.getByRole("combobox", { name: "Filtrer par collaborateur" }).textContent).toContain("Amira Ben Salah");
+  });
+
+  it("ouvre les tâches d'une personne depuis la charge de l'équipe (?personne=)", () => {
+    monter("/taches?personne=e1");
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["1à faire", "0en cours", "1terminées"]);
     expect(screen.getByRole("combobox", { name: "Filtrer par collaborateur" }).textContent).toContain("Amira Ben Salah");
   });

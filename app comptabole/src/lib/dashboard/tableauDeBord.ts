@@ -1,7 +1,7 @@
 import type { Collecte, Employe, Tache } from "@/types";
 import { LIBELLE_NIVEAU, type NiveauDossier, type ResumeDossier } from "@/lib/dossier/portefeuille";
 import { lienCollectesSociete } from "@/lib/societeContext";
-import { collectionLabel, daysBetween, isClosedCollection, isOpenTask, isOverdueCollection } from "./dashboardData";
+import { attendLeCabinet, collectionLabel, daysBetween, isClosedCollection, isOpenTask, isOverdueCollection } from "./dashboardData";
 import { exerciceDuJour, type ExerciceDuJour } from "./exercice";
 
 /**
@@ -162,8 +162,8 @@ export function pliDeCollecte(c: Collecte, societe: string, now: Date): Pli | nu
   if (isClosedCollection(c)) return null;
   let etat: EtatPli;
   let jours: number | null;
-  // Une collecte transmise attend le cabinet, même après son échéance : elle va à valider, pas en retard.
-  if (c.statut === "transmis") {
+  // Une collecte dont le client a transmis des tableaux attend le cabinet, même après son échéance : elle va à valider, pas en retard.
+  if (attendLeCabinet(c)) {
     etat = "valider";
     jours = joursDepuis(c.transmisLe, now);
   } else if (isOverdueCollection(c, now)) {

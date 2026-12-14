@@ -65,43 +65,34 @@ origin <ancien-sha>:production` (ou relancer l'image `app-comptable:prod-<ancien
 > chaque push sur `main` jusqu'ici. Désormais `main` ne publie plus que `:test` ; `:latest` ne change que sur `production`.
 > La nouvelle image de production applique par défaut la liste de modules validés même si `MODULES_ACTIFS` est absent du `.env`.
 
-## 0 bis. Troisième environnement : application (nouvelle interface)
+## 0 bis. Troisième environnement : application (nouvelle interface, base de production)
 
 | | **Application** |
 | --- | --- |
 | Adresse | `https://application.camconsult.com.tn` |
 | Branche Git | `application` (refonte de l'interface + toutes les fonctionnalités de `main`) |
 | Image Docker | `merba7/app-comptable:application` |
-| Pile Docker | `docker-compose.application.yml` (projet `camconsult-application`) |
-| Base de données | propre (volume `camconsult_application_pgdata`), données de démonstration, jamais de données réelles |
+| Pile Docker | `docker-compose.application.yml` (projet `camconsult-application`, un seul conteneur) |
+| Base de données | **celle de la production** (`camconsult-db`), en direct : choix du cabinet du 14/12/2026 |
 | Port interne | `127.0.0.1:5183` |
-| Modules | **tous** (`MODULES_ACTIFS="*"`) + bandeau « Environnement de test » |
+| Modules | les mêmes que la production (`MODULES_ACTIFS` du `.env`) |
 
-Rien n'est partagé avec la production ni le test : ni base, ni volume, ni secret (`JWT_SECRET` différent), ni port. Le cookie de
-session est propre à chaque adresse (`HttpOnly`, `SameSite=Strict`, sans attribut `Domain`) : une session ouverte sur un domaine
-n'existe pas sur les deux autres. Les étapes ci-dessous n'arrêtent, ne recréent et ne modifient aucun conteneur existant.
+Garde-fous : `ENVIRONNEMENT=production` ; `TACHES_PLANIFIEES=non` (relances et suivi TTN faits par la production seule) ; aucun
+SMTP ; secret de session propre (`.env.application`) ; le conteneur et la base de la production ne sont ni redémarrés ni modifiés.
+**Toute évolution du schéma passe d'abord par `main` puis `production`** : poussée sur `application`, elle toucherait la base de
+production au redémarrage.
 
-1. **DNS** : enregistrement A `application.camconsult.com.tn` → `102.204.205.214` (comme `cabinet.` et `test.`).
-2. **Image** : `git push origin application` construit l'image `:application` (après types, tests, construction et tests
-   d'intégration). Elle doit exister avant l'étape 3.
-3. **VPS** : copier `docker-compose.application.yml` et `.env.application.example` dans `/opt/camconsult` (sans remplacer les autres
-   fichiers), puis :
-   ```bash
-   cd /opt/camconsult
-   cp .env.application.example .env.application && nano .env.application   # mots de passe et JWT_SECRET propres à cette pile
-   docker compose -f docker-compose.application.yml --env-file .env.application up -d
-   docker compose -f docker-compose.application.yml --env-file .env.application ps
-   docker exec app-comptable-application node server/seedDemoCollectes.js   # facultatif : données de démonstration
-   ```
-   Toujours passer `-f docker-compose.application.yml` : un `docker compose up` sans `-f` agit sur la pile de production.
-4. **Nginx** : comme le test, un fichier à part (le fichier de la production n'est pas ouvert) : copier le bloc
-   `application.camconsult.com.tn` de `nginx-camconsult.conf` dans `/etc/nginx/sites-available/application.camconsult.com.tn`, puis
-   `ln -s /etc/nginx/sites-available/application.camconsult.com.tn /etc/nginx/sites-enabled/` et `nginx -t && systemctl reload nginx`.
-5. **HTTPS** : `certbot --nginx -d application.camconsult.com.tn` (certificat séparé : ceux de `cabinet.` et `test.` ne changent pas).
-6. **Vérifier** les trois adresses : `curl -sI https://{cabinet,test,application}.camconsult.com.tn/api/health`.
+```bash
+cd /opt/camconsult
+docker exec camconsult-db pg_dump -U cabinet -d cabinet > backup-avant-application-$(date +%F-%H%M).sql   # sauvegarde d'abord
+docker compose -f docker-compose.application.yml --env-file .env --env-file .env.application up -d --remove-orphans
+```
+Toujours passer `-f docker-compose.application.yml` : un `docker compose up` sans `-f` agit sur la pile de production.
+Nginx : fichier à part `/etc/nginx/sites-available/application.camconsult.com.tn` (bloc dans `nginx-camconsult.conf`) ; HTTPS :
+certificat séparé (`certbot --nginx -d application.camconsult.com.tn`).
 
-Retirer cet environnement : `docker compose -f docker-compose.application.yml --env-file .env.application down` (ajouter `-v`
-seulement pour effacer aussi sa base de démonstration), retirer son bloc nginx, `certbot delete --cert-name application.camconsult.com.tn`.
+Retirer cet environnement : `docker compose -f docker-compose.application.yml --env-file .env --env-file .env.application down`
+(la base de production n'est pas touchée), retirer son fichier nginx, `certbot delete --cert-name application.camconsult.com.tn`.
 
 ## 1. Prérequis GitHub (une seule fois)
 

@@ -1,64 +1,59 @@
 # Environnement APPLICATION (nouvelle interface) — https://application.camconsult.com.tn
 #
-# Troisième pile, indépendante de la production (cabinet.) et du test (test.) : sa propre base PostgreSQL (volume distinct),
-# son propre secret de session, son propre port. Elle suit la branche `application` (image « :application ») : la refonte de
-# l'interface avec toutes les fonctionnalités de l'application. Aucune donnée réelle : données de démonstration seulement.
+# Branchée EN DIRECT sur la base de PRODUCTION (choix du cabinet, 14/12/2026) : ce qui est fait ici apparaît aussitôt sur
+# cabinet.camconsult.com.tn, et inversement. Elle suit la branche `application` (image « :application »).
 #
 #   cd /opt/camconsult
-#   cp .env.application.example .env.application && nano .env.application
-#   docker compose -f docker-compose.application.yml --env-file .env.application up -d
+#   docker compose -f docker-compose.application.yml --env-file .env --env-file .env.application up -d --remove-orphans
 #
-# Rien n'est partagé avec les deux autres piles (ni base, ni volume, ni réseau, ni secret) : une erreur ici ne peut pas toucher
-# la production ni le test. Watchtower (lancé par docker-compose.yml) met l'image « :application » à jour toute seule.
+# .env (celui de la production) fournit DB_PASSWORD, ADMIN_*, MODULES_ACTIFS et la clé de lecture des pièces ; .env.application,
+# lu en second, ne contient que JWT_SECRET (propre à cette application : une session ouverte ici ne vaut pas sur cabinet.).
+#
+# Garde-fous :
+# - ENVIRONNEMENT production et mêmes modules que la production : aucun module non validé n'écrit dans les vraies données, et le
+#   script de données de démonstration refuse de tourner.
+# - TACHES_PLANIFIEES=non : relances des collectes et suivi TTN restent faits par la production seule (sinon en double).
+# - Aucun SMTP : cette application n'envoie aucun e-mail.
+# - Le conteneur et la base de la production ne sont ni redémarrés ni modifiés ; on rejoint seulement leur réseau.
+# ⚠ Une modification du schéma de la base poussée sur la branche `application` s'appliquerait à la base de production au
+#   redémarrage (Watchtower) : toute évolution de schéma passe d'abord par main (test), puis production.
 
 name: camconsult-application
 
 services:
-  db-application:
-    image: postgres:16-alpine
-    container_name: camconsult-application-db
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: cabinet
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Definissez DB_PASSWORD dans .env.application}
-      POSTGRES_DB: cabinet
-    volumes:
-      - camconsult_application_pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U cabinet -d cabinet"]
-      interval: 5s
-      timeout: 5s
-      retries: 15
-
   app-comptable-application:
     image: merba7/app-comptable:application
     container_name: app-comptable-application
     restart: unless-stopped
-    depends_on:
-      db-application:
-        condition: service_healthy
     environment:
       NODE_ENV: production
       API_PORT: 8080
-      DATABASE_URL: postgres://cabinet:${DB_PASSWORD}@db-application:5432/cabinet
-      JWT_SECRET: ${JWT_SECRET:?Definissez JWT_SECRET dans .env.application (différent de la production et du test)}
+      DATABASE_URL: postgres://cabinet:${DB_PASSWORD:?DB_PASSWORD manquant (.env de la production)}@camconsult-db:5432/cabinet
+      ENVIRONNEMENT: production
+      MODULES_ACTIFS: ${MODULES_ACTIFS:-tableau-de-bord,taches,messagerie,societes,collectes,structuration,journal,equipe,conversions,parametres,etats-financiers,affectat}
+      TACHES_PLANIFIEES: "non"
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant (.env.application)}
       CORS_ORIGIN: https://application.camconsult.com.tn
       APP_URL: https://application.camconsult.com.tn
-      # Comme le test : bandeau « Environnement de test », TOUS les modules ouverts, données de démonstration autorisées.
-      ENVIRONNEMENT: test
-      MODULES_ACTIFS: "*"
-      ADMIN_IDENTIFIANT: ${ADMIN_IDENTIFIANT:-admin.application}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Definissez ADMIN_PASSWORD dans .env.application}
-      ADMIN_NOM: ${ADMIN_NOM:-Administrateur Application}
-      ADMIN_ROLE: ${ADMIN_ROLE:-Expert-comptable — Responsable du cabinet}
-      # Pas d'envoi d'e-mails réels : SMTP volontairement absent. Clé de lecture des pièces : facultative.
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       SIGNATURE_CLE_SECRET: ${SIGNATURE_CLE_SECRET:-}
+      ADMIN_IDENTIFIANT: ${ADMIN_IDENTIFIANT:-mohamed.ayedi}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD manquant (.env de la production)}
+      ADMIN_NOM: ${ADMIN_NOM:-Mohamed Ayedi}
+      ADMIN_ROLE: ${ADMIN_ROLE:-Expert-comptable — Responsable du cabinet}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
+      CLAUDE_EXTRACT_MODEL: ${CLAUDE_EXTRACT_MODEL:-}
+      DOUANE_ECONOMIQUE: ${DOUANE_ECONOMIQUE:-}
     ports:
       # Nginx (sur l'hôte) fait le reverse-proxy depuis application.camconsult.com.tn ; 5181 = production, 5182 = test.
       - "127.0.0.1:5183:8080"
+    networks:
+      - production
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
 
-volumes:
-  camconsult_application_pgdata:
+networks:
+  # Réseau de la pile de production (projet « camconsult ») : seulement pour joindre camconsult-db.
+  production:
+    name: camconsult_default
+    external: true

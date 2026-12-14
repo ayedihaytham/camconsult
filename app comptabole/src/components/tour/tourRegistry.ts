@@ -271,30 +271,40 @@ const TOURS = {
       },
     ],
   },
+  chequesRegistry: {
+    id: "souche-cheques-registry",
+    version: 2,
+    title: "Souches de chèques",
+    steps: [
+      { target: "page-identity", title: "Les souches du cabinet", body: "Pour chaque société, ce que la banque n'a pas encore débité ; les chèques en attente depuis plus de 30 jours sont comptés en rouge." },
+      { target: "page-recherche", title: "Chercher une société", body: "Par nom, code ou RNE. « Toutes » montre aussi les sociétés sans chèque." },
+      { target: "cheques-societes", title: "Ouvrir une souche", body: "Les sociétés qui ont des chèques à débiter passent devant. Une ligne s'ouvre sur ses carnets." },
+    ],
+  },
   chequesDetail: {
     id: "souche-cheques-detail",
-    version: 1,
+    version: 2,
     title: "Souche de chèques",
     steps: [
       {
         target: "page-identity",
-        title: "Chèques de la société",
-        body: "Retrouvez les chèques enregistrés pour ce dossier.",
+        title: "Ce que la banque n'a pas encore débité",
+        body: "Les totaux de l'en-tête sont des filtres : chèques à débiter, et ceux émis il y a plus de 30 jours.",
       },
       {
         target: "cheques-filters",
-        title: "Filtrer",
-        body: "Choisissez le statut et recherchez un chèque.",
+        title: "Chercher, choisir une banque",
+        body: "Par n°, bénéficiaire ou motif ; une banque n'affiche que son carnet.",
       },
       {
         target: "cheques-register",
-        title: "Consulter la souche",
-        body: "Les lignes indiquent les montants et le suivi du débit.",
+        title: "Un carnet par banque",
+        body: "Chaque chèque est un talon, dans l'ordre des n°. Son tampon le marque débité d'un clic ; le menu ⋯ le modifie sur place.",
       },
       {
         target: "page-primary-action",
-        title: "Créer et exporter",
-        body: "Les commandes de saisie et d’export restent sous votre contrôle.",
+        title: "Nouveau chèque",
+        body: "La saisie s'ouvre au bout du carnet. « Importer » et « Exporter » sont juste à côté.",
       },
     ],
   },
@@ -436,13 +446,7 @@ export function getPageTour(
       "Ouvrez une société pour retrouver ses déclarations et règlements.",
     );
   if (/^\/honoraires\/[^/]+$/.test(pathname)) return TOURS.honorairesDetail;
-  if (pathname === "/souche-cheques")
-    return registry(
-      "souche-cheques-registry",
-      "Souche de chèques",
-      "Choisissez une société pour consulter ses chèques.",
-      "Ouvrez une société pour voir sa souche et le suivi des débits.",
-    );
+  if (pathname === "/souche-cheques") return TOURS.chequesRegistry;
   if (/^\/souche-cheques\/[^/]+$/.test(pathname)) return TOURS.chequesDetail;
   if (pathname === "/suivi-devise")
     return registry(

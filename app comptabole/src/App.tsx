@@ -85,8 +85,8 @@ const EtatSwiftListPage = lazy(() =>
 const EtatSwiftSocietePage = lazy(() =>
   import("@/pages/etatSwift/EtatSwiftSocietePage").then((m) => ({ default: m.EtatSwiftSocietePage })),
 );
-const SoucheClientPage = lazy(() =>
-  import("@/pages/soucheCheques/SoucheClientPage").then((m) => ({ default: m.SoucheClientPage })),
+const MaSouche = lazy(() =>
+  import("@/pages/soucheCheques/carnets/MaSouche").then((m) => ({ default: m.MaSouche })),
 );
 const ApurementPage = lazy(() => import("@/pages/apurement/ApurementPage").then(m => ({ default: m.ApurementPage })));
 const SocietesStock = lazy(() =>
@@ -110,15 +110,11 @@ const ReleveBanque = lazy(() =>
 const HonorairesCompte = lazy(() =>
   import("@/pages/honoraires/compte/HonorairesCompte").then((m) => ({ default: m.HonorairesCompte })),
 );
-const SoucheChequesListPage = lazy(() =>
-  import("@/pages/soucheCheques/SoucheChequesListPage").then((m) => ({
-    default: m.SoucheChequesListPage,
-  })),
+const SoucheSocietes = lazy(() =>
+  import("@/pages/soucheCheques/carnets/SoucheSocietes").then((m) => ({ default: m.SoucheSocietes })),
 );
-const SoucheChequesSocietePage = lazy(() =>
-  import("@/pages/soucheCheques/SoucheChequesSocietePage").then((m) => ({
-    default: m.SoucheChequesSocietePage,
-  })),
+const SoucheCarnets = lazy(() =>
+  import("@/pages/soucheCheques/carnets/SoucheCarnets").then((m) => ({ default: m.SoucheCarnets })),
 );
 const SocietesEtatsPage = lazy(() =>
   import("@/pages/etatsFinanciers/cloture/SocietesEtats").then((m) => ({
@@ -467,7 +463,7 @@ export default function App() {
                   <Route path="honoraires" element={<Suspense fallback={<PageFallback />}><HonorairesCompte integre /></Suspense>} />
                 </Route>
                 <Route element={<RequireAdmin />}>
-                  <Route path="souche-cheques" element={<Suspense fallback={<PageFallback />}><SoucheChequesSocietePage /></Suspense>} />
+                  <Route path="souche-cheques" element={<Suspense fallback={<PageFallback />}><SoucheCarnets integre /></Suspense>} />
                 </Route>
               </Route>
               <Route
@@ -523,7 +519,7 @@ export default function App() {
                   path="/ma-souche"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <SoucheClientPage />
+                      <MaSouche />
                     </Suspense>
                   }
                 />
@@ -601,7 +597,7 @@ export default function App() {
                   path="/souche-cheques"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <SoucheChequesListPage />
+                      <SoucheSocietes />
                     </Suspense>
                   }
                 />
@@ -609,7 +605,7 @@ export default function App() {
                   path="/souche-cheques/:societeId"
                   element={
                     <Suspense fallback={<PageFallback />}>
-                      <SoucheChequesSocietePage />
+                      <SoucheCarnets />
                     </Suspense>
                   }
                 />

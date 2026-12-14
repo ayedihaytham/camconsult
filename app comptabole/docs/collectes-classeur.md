@@ -24,4 +24,5 @@ l'ancienne adresse `/dossiers/:societeId/collectes/:id` redirige vers le classeu
 
 ## Pas repris de l'ancien éditeur
 
-Import d'un PDF quelconque en lignes (`ImportDocumentDialog`) et « Voir comme le client ».
+Import d'un PDF quelconque en lignes et « Voir comme le client ». L'ancienne grille (`CollecteGrid`, `SectionCircuit`, `ImportDocumentDialog`),
+qui ne servait plus qu'à « Ma souche », a été supprimée le 2026-12-14 avec la Souche refaite (`docs/souche-carnets.md`).

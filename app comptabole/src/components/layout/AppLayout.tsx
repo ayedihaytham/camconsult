@@ -23,8 +23,11 @@ const estDossiers = (pathname: string) => pathname === "/dossiers" || pathname.s
 const estEtats = (pathname: string) => pathname === "/etats-financiers" || pathname.startsWith("/etats-financiers/") || pathname === "/grille-affectat";
 /** Le stock (sociétés et fiches de lot) est posé sur la table (docs/stock-fiches.md). */
 const estStock = (pathname: string) => pathname === "/stock" || pathname.startsWith("/stock/");
-/** La banque (« le relevé ») et les fournisseurs (« le compte ») sont posés sur la table (docs/banque-releve.md, docs/fournisseurs-compte.md). */
-const estBanqueFournisseurs = (pathname: string) => ["/banque", "/fournisseurs"].some((r) => pathname === r || pathname.startsWith(`${r}/`));
+/** Modules posés sur la table, qui portent leur coin (CoinEtats) : banque, fournisseurs, souche de chèques, facturation, honoraires,
+ * bordereaux, journal (docs/banque-releve.md, fournisseurs-compte.md, souche-carnets.md, facturation-carnet.md, honoraires-compte.md,
+ * bordereaux-liasse.md, journal-main-courante.md). */
+const MODULES_TABLE = ["/banque", "/fournisseurs", "/souche-cheques", "/facturation", "/honoraires", "/bordereaux", "/journal"];
+const estModuleTable = (pathname: string) => MODULES_TABLE.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 /** Compte de société : le Sommaire s'ouvre seul une fois par session de navigateur, à l'arrivée sur son tableau de bord. */
 const CLE_SOMMAIRE_VU = "cabinet-sommaire-vu";
 
@@ -85,7 +88,7 @@ export function AppLayout() {
       )}
       <div className="shell flex h-full min-h-0 flex-col bg-[hsl(var(--sheet))] print:bg-card">
         {/* L'accueil, le tableau de bord et Mes tâches du cabinet n'ont pas de barre : la table porte son propre coin du compte. */}
-        {!((PAGES_TABLE.has(pathname) || estClasseur(pathname) || estDossiers(pathname) || estEtats(pathname) || estStock(pathname) || estBanqueFournisseurs(pathname)) && !espaceSociete) && <BarreCasier />}
+        {!((PAGES_TABLE.has(pathname) || estClasseur(pathname) || estDossiers(pathname) || estEtats(pathname) || estStock(pathname) || estModuleTable(pathname)) && !espaceSociete) && <BarreCasier />}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto print-full">
           {/* Module Collectes seulement : dans la zone qui défile, même largeur utile que le tableau, et reste en haut. */}
           {/* flex-1 plutôt que min-h-full (%) : une page courte remplit vraiment la hauteur restante. */}

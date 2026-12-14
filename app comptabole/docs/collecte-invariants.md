@@ -50,7 +50,7 @@ L’interface utilise `usePermissions()` et `src/store/collectes.ts`; les routes
 ## Brouillons et création avec grand-livre
 
 - **Création :** « Nouvelle collecte » propose en option l'import d'un ou plusieurs grand-livres (PDF Sage 100). Les tableaux détectés (`TABLEAU_PAR_NATURE`) sont ajoutés à la sélection, restent décochables, et seuls ceux finalement demandés sont pré-remplis : chaque tableau est enregistré juste après la création (`saveLignes`), puis la collecte s'ouvre. Un échec d'enregistrement n'annule pas la collecte ; il est signalé.
-- **Brouillons (`src/lib/brouillons.ts`) :** les modifications non enregistrées d'un tableau (`CollecteGrid`, prop `brouillonCle`) et d'un justificatif SWIFT survivent à un changement de page (boutons précédent/suivant, lien) et à un rechargement de l'onglet (mémoire + `sessionStorage`, jamais envoyés au serveur). Le brouillon n'est repris que si le tableau enregistré n'a pas changé depuis ; il est effacé à l'enregistrement, à l'annulation et à la déconnexion.
+- **Brouillons (`src/lib/brouillons.ts`) :** les modifications non enregistrées d'un justificatif SWIFT survivent à un changement de page (boutons précédent/suivant, lien) et à un rechargement de l'onglet (mémoire + `sessionStorage`, jamais envoyés au serveur). Le brouillon n'est repris que si le tableau enregistré n'a pas changé depuis ; il est effacé à l'enregistrement, à l'annulation et à la déconnexion.
 
 ## Modèle commun des PDF de tableaux
 

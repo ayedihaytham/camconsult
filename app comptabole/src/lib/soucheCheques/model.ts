@@ -1,11 +1,11 @@
 import { round3 } from "@/lib/amount";
+import { formatMontant } from "@/lib/utils";
 import type { PdfCell } from "@/lib/pdfTables";
 import type { SoucheCheque, SoucheChequeDevise } from "@/types";
 
 export const DEVISES: SoucheChequeDevise[] = ["TND", "EUR", "USD"];
 
-export const fmtMontant = (n: number) =>
-  n.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+export const fmtMontant = (n: number) => formatMontant(n);
 
 /** « 2026-09-24 » → « 24/09/2026 » (— si vide). */
 export const fmtDate = (iso: string | null) => {

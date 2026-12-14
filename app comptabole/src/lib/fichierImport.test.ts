@@ -103,7 +103,7 @@ describe("les huit écrans d'import passent tous par le contrôle commun (vérif
   const directs = [
     "pages/etatsFinanciers/cloture/saisies.tsx",
     "pages/honoraires/compte/Compte.tsx",
-    "pages/soucheCheques/SoucheChequeImportDialog.tsx",
+    "pages/soucheCheques/carnets/ImportCheques.tsx",
     "pages/suiviDevise/SuiviDeviseImportDialog.tsx",
     "pages/conversions/etabli/useConversions.ts",
   ];

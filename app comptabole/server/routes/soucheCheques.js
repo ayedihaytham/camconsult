@@ -55,6 +55,27 @@ async function doublon(client, societeId, banque, numCheque, excludeId = null) {
 const messageDoublon = (numCheque) =>
   `Le chèque n° ${numCheque} existe déjà pour cette banque.`;
 
+/** Au-delà de ce délai, un chèque émis et toujours pas débité est « en attente » (même seuil que src/lib/soucheCheques/model.ts). */
+const SEUIL_ATTENTE_JOURS = 30;
+
+/**
+ * Entrée du module : pour chaque société, par devise, le nombre de chèques, ceux qui restent à débiter, leur montant et ceux en attente.
+ * Une seule requête groupée, jamais une par société (route réservée à l'admin, comme tout ce routeur).
+ */
+soucheChequesRouter.get("/synthese", async (_req, res) => {
+  const { rows } = await query(
+    `select societe_id, devise, count(*)::int as nb,
+            count(*) filter (where not debite)::int as a_debiter,
+            coalesce(sum(montant) filter (where not debite), 0) as reste,
+            count(*) filter (where not debite and date_emission < current_date - $1::int)::int as attente
+       from souche_cheques group by societe_id, devise`,
+    [SEUIL_ATTENTE_JOURS],
+  );
+  res.json(
+    rows.map((r) => ({ societeId: r.societe_id, devise: r.devise || "TND", nb: r.nb, aDebiter: r.a_debiter, reste: Number(r.reste) || 0, attente: r.attente })),
+  );
+});
+
 soucheChequesRouter.get("/", async (req, res) => {
   const societeId = req.query.societeId;
   if (!societeId) return res.status(400).json({ error: "societeId requis" });
@@ -94,7 +115,7 @@ soucheChequesRouter.post("/", async (req, res) => {
   res.status(201).json(await lignesFor(v.societeId));
 });
 
-// Import en masse depuis un fichier Excel (voir SoucheChequeImportDialog.tsx) :
+// Import en masse depuis un fichier Excel (voir src/pages/soucheCheques/carnets/ImportCheques.tsx) :
 // s'ajoute aux chèques existants ; un n° déjà présent pour la même banque
 // (en base ou plus haut dans le fichier) est ignoré, jamais dupliqué.
 soucheChequesRouter.post("/import", async (req, res) => {

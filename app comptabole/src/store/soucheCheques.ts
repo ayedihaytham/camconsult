@@ -10,6 +10,16 @@ function fail(err: unknown): never {
   throw err;
 }
 
+/** Une ligne de la synthèse du cabinet : une société, une devise (GET /souche-cheques/synthese). */
+export interface SyntheseSouche {
+  societeId: string;
+  devise: SoucheCheque["devise"];
+  nb: number;
+  aDebiter: number;
+  reste: number;
+  attente: number;
+}
+
 export type SoucheChequeInput = Omit<
   SoucheCheque,
   "id" | "societeId" | "ordre" | "creeLe" | "majLe"
@@ -18,6 +28,11 @@ export type SoucheChequeInput = Omit<
 interface SoucheChequesState {
   list: SoucheCheque[];
   loading: boolean;
+  synthese: SyntheseSouche[];
+  syntheseChargee: boolean;
+
+  /** Toutes les sociétés en une requête : l'entrée du module. */
+  fetchSynthese: () => Promise<void>;
 
   fetchList: (societeId: string) => Promise<void>;
   clear: () => void;
@@ -34,6 +49,19 @@ interface SoucheChequesState {
 export const useSoucheCheques = create<SoucheChequesState>((set, get) => ({
   list: [],
   loading: false,
+  synthese: [],
+  syntheseChargee: false,
+
+  fetchSynthese: async () => {
+    if (SOUCHE_MOCK_ACTIF) return set({ synthese: [], syntheseChargee: true }); // [mock]
+    try {
+      const synthese = await api.get<SyntheseSouche[]>("/souche-cheques/synthese");
+      set({ synthese, syntheseChargee: true });
+    } catch (e) {
+      set({ syntheseChargee: true });
+      fail(e);
+    }
+  },
 
   fetchList: async (societeId) => {
     if (SOUCHE_MOCK_ACTIF) return set({ list: soucheMock(societeId), loading: false }); // [mock]

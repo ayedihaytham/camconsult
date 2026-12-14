@@ -7,13 +7,17 @@ import { OutilsCasier } from "@/components/layout/casier/OutilsCasier";
 import { GrandeCarte } from "@/components/layout/tapis/Cartes";
 import { lireMontant, montant } from "@/lib/etatsFinanciers/cloture";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/store/auth";
 import "@/components/layout/tapis/tapis.css";
 import "./cloture.css";
 
 /* Les pièces communes de l'écran des états financiers (docs/etats-financiers-cloture.md). */
 
-/** Le coin de la page : retour à gauche, outils du compte à droite (le même coin que la table de l'accueil). */
+/** Le coin de la page : retour à gauche, outils du compte à droite (le même coin que la table de l'accueil). Un compte de société garde
+ * la barre du casier (elle porte son Sommaire) : le coin ne s'affiche pas, comme CoinTable. */
 export function CoinEtats({ retour }: { retour: { libelle: string; to: string } }) {
+  const espaceSociete = useAuth((s) => s.session?.poste === "societe_employe");
+  if (espaceSociete) return null;
   return (
     <div className="tt-coin">
       <Link className="tt-retour" to={retour.to}>

@@ -10,7 +10,7 @@ Choisi le 2026-12-13 (prototype `prototypes/zd-banque.html`, direction 1, avec l
 | `/banque/:societeId` | `src/pages/banque/releve/ReleveBanque.tsx` | Le relevé de la société. |
 | `/dossiers/:societeId/banque` | `ReleveBanque integre` | La même page dans le dossier du client. |
 
-AppLayout ne pose pas la barre du casier sur `/banque` et `/fournisseurs` (`estBanqueFournisseurs`).
+AppLayout ne pose pas la barre du casier sur `/banque` et `/fournisseurs` (`MODULES_TABLE`, avec la souche de chèques et les modules du cabinet).
 
 ## La page d'une société
 

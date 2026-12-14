@@ -1,0 +1,9 @@
+/* Page 404 sur la table (NotFoundPage.tsx) : jetons de tapis.css, polices de casier.css. */
+.nf { display: flex; flex-direction: column; align-items: center; margin: clamp(40px, 12vh, 120px) auto 0; max-width: 520px; text-align: center; }
+.nf-place { width: 132px; height: 168px; border: 2px dashed color-mix(in srgb, var(--tt-doux) 45%, transparent); border-radius: 6px; transform: rotate(-4deg); }
+.nf h1 { margin: 28px 0 0; color: var(--tt-fort); font: 800 clamp(40px, 5vw, 54px) / 0.95 var(--cs-titre); letter-spacing: 0; }
+.nf p { margin: 10px 0 0; color: var(--tt-doux); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.nf code { padding: 1px 6px; border-radius: 4px; background: var(--tt-dos); color: var(--tt-texte); font: 600 14px var(--cs-texte); }
+.nf-b { display: inline-flex; height: 40px; align-items: center; gap: 8px; margin-top: 22px; padding: 0 16px; border-radius: 10px; background: var(--tt-vif); color: var(--tt-vif-texte); font-weight: 600; text-decoration: none; transition: filter var(--duree) var(--courbe); }
+.nf-b:hover { filter: brightness(1.08); }
+.nf-b svg { width: 17px; height: 17px; }

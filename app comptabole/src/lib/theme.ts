@@ -48,7 +48,7 @@ export const THEMES: readonly ThemeOption[] = [
   },
 ];
 
-export const THEME_PAR_DEFAUT: ThemeId = "registre";
+export const THEME_PAR_DEFAUT: ThemeId = "graphite";
 
 export function estThemeId(valeur: unknown): valeur is ThemeId {
   return typeof valeur === "string" && THEMES.some((t) => t.id === valeur);

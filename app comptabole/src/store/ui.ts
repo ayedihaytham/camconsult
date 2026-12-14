@@ -36,7 +36,7 @@ export const useUi = create<UiState>()(
       sommaireOpen: false,
       setSommaireOpen: (v) => set({ sommaireOpen: v }),
 
-      theme: typeof window === "undefined" ? "registre" : lireTheme(),
+      theme: typeof window === "undefined" ? "graphite" : lireTheme(),
       setTheme: (id) => {
         enregistrerTheme(id);
         set({ theme: id });

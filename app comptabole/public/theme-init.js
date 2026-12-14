@@ -3,8 +3,8 @@
   var ids = ["registre", "graphite", "bordeaux", "marine"];
   try {
     var v = window.localStorage.getItem("cabinet-theme");
-    document.documentElement.setAttribute("data-theme", ids.indexOf(v) >= 0 ? v : "registre");
+    document.documentElement.setAttribute("data-theme", ids.indexOf(v) >= 0 ? v : "graphite");
   } catch (e) {
-    document.documentElement.setAttribute("data-theme", "registre");
+    document.documentElement.setAttribute("data-theme", "graphite");
   }
 })();

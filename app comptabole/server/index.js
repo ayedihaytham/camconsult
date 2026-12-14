@@ -166,8 +166,15 @@ async function start() {
         (existsSync(dist) ? " — sert dist/" : ""),
     );
   });
-  startRelancesScheduler();
-  demarrerSuiviTtn();
+  // Relances des collectes et suivi TTN : une seule application doit les faire tourner sur une base donnée. Une seconde application
+  // branchée sur la même base (ex. application.camconsult.com.tn sur la base de production) les coupe avec TACHES_PLANIFIEES=non :
+  // sinon les relances partiraient en double, ou seraient marquées faites par une application sans envoi d'e-mails.
+  if (process.env.TACHES_PLANIFIEES !== "non") {
+    startRelancesScheduler();
+    demarrerSuiviTtn();
+  } else {
+    console.log("[api] tâches planifiées coupées (TACHES_PLANIFIEES=non) : relances et suivi TTN laissés à l'autre application");
+  }
   server.on("error", (err) => {
     if (err.code === "EADDRINUSE") {
       console.error(

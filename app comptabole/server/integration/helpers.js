@@ -57,7 +57,22 @@ const portLibre = () =>
 
 /** Démarre le vrai serveur (server/index.js, mode production) sur la base jetable. Les secrets sont aléatoires et propres au test. */
 export async function demarrerServeur(urlBase, extra = {}) {
-  const port = await portLibre();
+  // Le port libre est relâché avant que le serveur ne le prenne : une autre suite lancée en parallèle peut le prendre entre-temps.
+  // Le serveur qui arrive second s'arrête (EADDRINUSE), mais la santé répondrait quand même… celle du serveur de l'AUTRE suite, qui
+  // recevrait alors nos requêtes (constaté en CI : sociétés en trop dans une base, « other side closed » à l'arrêt de l'autre
+  // serveur). On n'accepte donc le serveur qu'après SA ligne « écoute sur le port », et on réessaie sur un autre port s'il est pris.
+  for (let essai = 1; ; essai++) {
+    try {
+      return await lancerServeur(urlBase, extra, await portLibre());
+    } catch (e) {
+      if (!(e instanceof PortPris) || essai >= 5) throw e;
+    }
+  }
+}
+
+class PortPris extends Error {}
+
+async function lancerServeur(urlBase, extra, port) {
   const env = {
     PATH: process.env.PATH,
     SystemRoot: process.env.SystemRoot,
@@ -93,8 +108,22 @@ export async function demarrerServeur(urlBase, extra = {}) {
   enfant.stderr.on("data", (d) => journal.push(String(d)));
   const base = `http://127.0.0.1:${port}`;
   const debut = Date.now();
+  const ecoute = `écoute sur le port ${port}`;
   for (;;) {
-    if (enfant.exitCode !== null) throw new Error(`Le serveur s'est arrêté au démarrage : ${journal.join("").slice(-600)}`);
+    if (enfant.exitCode !== null || enfant.signalCode !== null) {
+      const texte = journal.join("");
+      if (texte.includes("EADDRINUSE")) throw new PortPris(`port ${port} déjà pris`);
+      throw new Error(`Le serveur s'est arrêté au démarrage : ${texte.slice(-600)}`);
+    }
+    // Tant que notre serveur n'a pas annoncé écouter sur CE port, une réponse sur ce port peut venir d'un autre serveur.
+    if (!journal.join("").includes(ecoute)) {
+      if (Date.now() - debut > 30_000) {
+        enfant.kill();
+        throw new Error("Le serveur n'a pas démarré en 30 s");
+      }
+      await new Promise((r) => setTimeout(r, 100));
+      continue;
+    }
     try {
       const r = await fetch(`${base}/api/health`);
       if (r.ok) break;

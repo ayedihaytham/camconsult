@@ -252,3 +252,10 @@ a.sk-ton-vert:hover { text-decoration:underline; }
 .sk-boite__lots small { font:600 13px var(--corps); }
 .sk-boite__pied { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:4px; }
 .sk-boite:focus-visible { outline:2px solid var(--clair); outline-offset:3px; }
+
+/* Vue « Récapitulatif » : le tableau du cabinet sur une carte claire, défilant en largeur. */
+.sk-recap { background:var(--tt-carte, #fff); color:var(--tt-encre, #1c1c1c); border-radius:12px; padding:12px; overflow:auto; max-width:100%; font-variant-numeric:lining-nums tabular-nums; }
+.ef2-choix.is-sombre > button svg { width:14px; height:14px; margin-right:4px; vertical-align:-2px; }
+@media (max-width:767px) { .sk-recap { padding:8px; border-radius:10px; } }
+.sk-recap[data-densite="aere"] td, .sk-recap[data-densite="aere"] th { padding-top: 10px; padding-bottom: 10px; }
+.sk-recap[data-densite="aere"] table { font-size: 0.875rem; }

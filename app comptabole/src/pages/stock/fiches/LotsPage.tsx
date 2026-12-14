@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  AlertTriangle, ArrowRight, Check, ChevronDown, Coins, Download, FileSpreadsheet, FileText, Layers, Plus, Search, type LucideIcon,
+  AlertTriangle, ArrowRight, Check, ChevronDown, Coins, Download, Eye, EyeOff, FileSpreadsheet, FileText, Layers, Plus, Search, type LucideIcon,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { classerDansStructuration } from "@/lib/classement";
@@ -11,6 +11,8 @@ import { soldesFactures, type StatutFacture } from "@/lib/fournisseurs";
 import { mouvementVide, champsVidesCote, type CoteMouvement } from "@/lib/stockLot";
 import { CRITERES_VIDES, filtrerMouvements, valeursTiers, type CriteresStock, type FiltreSituation } from "@/lib/stockFiltres";
 import { fmtMontant, trierParNumero } from "@/lib/stockRecap";
+import { recapSociete } from "@/lib/stockRecapSociete";
+import { appliquerFiltresRecap, FILTRES_RECAP_VIDES, sansFiltresDouane, type FiltresRecap } from "@/lib/filtresRecapSociete";
 import { margeTotale, piles } from "@/lib/stock/fiches";
 import { cn } from "@/lib/utils";
 import { useData, useNoeuds, useSocieteById, useSocietes } from "@/store/data";
@@ -24,6 +26,7 @@ import { FicheLot } from "./FicheLot";
 import { ImportPieces } from "./ImportPieces";
 import { EditeurLot } from "./saisie";
 import { exporterLots, exporterRecap } from "./exports";
+import { StockRecapSocieteTable } from "./StockRecapSocieteTable";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "./fiches.css";
@@ -46,6 +49,9 @@ interface InfoReglements {
  * Le stock d'une société, « les fiches de lot » (docs/stock-fiches.md) : un lot = une fiche à trois cases (achat, douane, vente).
  * Les fiches à compléter passent devant ; une fiche s'ouvre sur place.
  */
+const CLE_DOUANE = "camconsult:stock:recap-douane";
+const CLE_DENSITE = "camconsult:stock:recap-densite";
+
 export function LotsPage() {
   const { societeId = "" } = useParams();
   const navigate = useNavigate();
@@ -83,11 +89,48 @@ export function LotsPage() {
   const [reglements, setReglements] = useState<ReadonlyMap<string, StatutFacture>>(new Map());
   const [reglesInfo, setReglesInfo] = useState<ReadonlyMap<string, InfoReglements>>(new Map());
   const [resteAPayer, setResteAPayer] = useState<{ devise: string; montant: number }[] | null>(null);
+  // Vue « Récapitulatif » d'app comptabole : le tableau du cabinet (ventes, écart, achats, douane en option), filtrable colonne par colonne.
+  const [vue, setVue] = useState<"fiches" | "recap">("fiches");
+  const [filtresRecap, setFiltresRecap] = useState<FiltresRecap>(FILTRES_RECAP_VIDES);
+  const [douane, setDouane] = useState(() => {
+    try {
+      return localStorage.getItem(CLE_DOUANE) !== "non";
+    } catch {
+      return true;
+    }
+  });
+  // Densité du tableau (app comptabole : « Compact » ou « Aéré »), gardée dans ce navigateur.
+  const [densite, setDensite] = useState<"compact" | "aere">(() => {
+    try {
+      return localStorage.getItem(CLE_DENSITE) === "aere" ? "aere" : "compact";
+    } catch {
+      return "compact";
+    }
+  });
+  const changerDensite = (d: "compact" | "aere") => {
+    setDensite(d);
+    try {
+      localStorage.setItem(CLE_DENSITE, d);
+    } catch {
+      // Préférence non gardée : sans effet sur l'affichage.
+    }
+  };
+  const basculerDouane = () => {
+    const v = !douane;
+    setDouane(v);
+    if (!v) setFiltresRecap(sansFiltresDouane);
+    try {
+      localStorage.setItem(CLE_DOUANE, v ? "oui" : "non");
+    } catch {
+      // Préférence non gardée : sans effet sur l'affichage.
+    }
+  };
 
   useEffect(() => {
     void fetchList(societeId).catch(() => undefined);
     setOuvert(null);
     setCriteres(CRITERES_VIDES);
+    setFiltresRecap(FILTRES_RECAP_VIDES);
     return () => clear();
   }, [societeId, fetchList, clear]);
   useEffect(() => {
@@ -139,6 +182,8 @@ export function LotsPage() {
   }, [lots]);
   const affiches = useMemo(() => filtrerMouvements(lots, criteres), [lots, criteres]);
   const { aCompleter, complets } = useMemo(() => piles(affiches, doublons), [affiches, doublons]);
+  const recapBase = useMemo(() => recapSociete(affiches), [affiches]);
+  const recapAffiche = useMemo(() => appliquerFiltresRecap(recapBase, filtresRecap), [recapBase, filtresRecap]);
   const marge = useMemo(() => margeTotale(lots), [lots]);
   const clients = useMemo(() => valeursTiers(lots, "client"), [lots]);
   const fournisseurs = useMemo(() => valeursTiers(lots, "fournisseur"), [lots]);
@@ -207,7 +252,7 @@ export function LotsPage() {
   const exporter = (format: "csv" | "xlsx" | "recap-xlsx" | "recap-pdf") => {
     const nom = societe?.raisonSociale ?? "Société";
     const code = societe?.code || "societe";
-    const tache = format === "csv" || format === "xlsx" ? exporterLots(lots, nom, format) : exporterRecap(affiches, lots.length, { nom, code, logo, cabinet }, format === "recap-xlsx" ? "xlsx" : "pdf");
+    const tache = format === "csv" || format === "xlsx" ? exporterLots(lots, nom, format) : exporterRecap(affiches, lots.length, { nom, code, logo, cabinet }, format === "recap-xlsx" ? "xlsx" : "pdf", vue === "recap" ? { recap: recapAffiche, douane } : undefined);
     void tache.catch(() => toast.error("Export impossible"));
   };
 
@@ -306,6 +351,22 @@ export function LotsPage() {
           ]}
         />
       )}
+      <div className="ef2-choix is-sombre" role="group" aria-label="Présentation des lots">
+        <button type="button" aria-pressed={vue === "fiches"} onClick={() => setVue("fiches")}>Fiches</button>
+        <button type="button" aria-pressed={vue === "recap"} onClick={() => setVue("recap")}>Récapitulatif</button>
+      </div>
+      {vue === "recap" && (
+        <div className="ef2-choix is-sombre" role="group" aria-label="Colonnes de douane">
+          <button type="button" aria-pressed={douane} onClick={() => douane || basculerDouane()}><Eye aria-hidden="true" />Douane</button>
+          <button type="button" aria-pressed={!douane} onClick={() => douane && basculerDouane()}><EyeOff aria-hidden="true" />Sans douane</button>
+        </div>
+      )}
+      {vue === "recap" && (
+        <div className="ef2-choix is-sombre" role="group" aria-label="Densité du tableau">
+          <button type="button" aria-pressed={densite === "compact"} onClick={() => changerDensite("compact")}>Compact</button>
+          <button type="button" aria-pressed={densite === "aere"} onClick={() => changerDensite("aere")}>Aéré</button>
+        </div>
+      )}
       <div className="ef2-choix is-sombre" role="group" aria-label="Monnaie des montants">
         {(["TND", "USD"] as const).map((m) => (
           <button key={m} type="button" aria-pressed={base === m} onClick={() => setBase(m)}>
@@ -390,6 +451,21 @@ export function LotsPage() {
             </div>
           ) : affiches.length === 0 ? (
             <p className="ef5-vide sk-vide-filtre is-sombre">Aucun lot ne répond à ces critères.</p>
+          ) : vue === "recap" ? (
+            <section className="sk-recap" data-densite={densite} aria-label="Récapitulatif des lots">
+              <StockRecapSocieteTable
+                douane={douane}
+                base={recapBase}
+                recap={recapAffiche}
+                filtres={filtresRecap}
+                onFiltres={setFiltresRecap}
+                onOuvrir={(id) => {
+                  setVue("fiches");
+                  setOuvert(id);
+                  setRecent(id);
+                }}
+              />
+            </section>
           ) : (
             <>
               {aCompleter.length > 0 && (

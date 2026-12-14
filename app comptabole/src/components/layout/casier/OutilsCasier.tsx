@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Building2, X } from "lucide-react";
+import { Building2, Mail, MailOpen, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { listerSessions, revoquerSession, type SessionAppareil } from "@/lib/appareils";
 import { usePageTour } from "@/components/tour/TourProvider";
@@ -328,11 +328,33 @@ function useCourrier() {
 function VoletCourrier({ courrier, onFini }: { courrier: ReturnType<typeof useCourrier>; onFini: () => void }) {
   const navigate = useNavigate();
   const markRead = useData((s) => s.markNotificationsRead);
+  const markUnread = useData((s) => s.markNotificationsUnread);
+  const supprimer = useData((s) => s.deleteNotification);
   const effacerLues = useData((s) => s.clearReadNotifications);
   const typesMasques = useNotificationPrefs((s) => s.typesMasques);
   const basculerCategorie = useNotificationPrefs((s) => s.basculerCategorie);
+  const toutActiver = useNotificationPrefs((s) => s.toutActiver);
+  const societes = useSocietes();
   const [reglages, setReglages] = useState(false);
+  const [filtre, setFiltre] = useState<"toutes" | "non_lues">("toutes");
+  const [aSupprimer, setASupprimer] = useState<string | null>(null);
   const lues = courrier.liste.length - courrier.nonLues;
+  const montrees = filtre === "non_lues" ? courrier.liste.filter((n) => !n.lu) : courrier.liste;
+  const groupes = useMemo(() => {
+    const jour = new Date().toDateString();
+    const duJour = montrees.filter((n) => new Date(n.creeLe).toDateString() === jour);
+    const avant = montrees.filter((n) => new Date(n.creeLe).toDateString() !== jour);
+    return [
+      { titre: "Aujourd'hui", items: duJour },
+      { titre: "Plus tôt", items: avant },
+    ].filter((g) => g.items.length > 0);
+  }, [montrees]);
+  /** « Atlas Conseil SARL, Collectes » : la société citée dans le lien, si on la connaît, et le module de destination. */
+  const contexte = (n: AppNotification) => {
+    const chemin = (n.lien || "").split("?")[0];
+    const societe = chemin.split("/").filter(Boolean).map((seg) => societes.find((x) => x.id === seg)?.raisonSociale).find(Boolean);
+    return [societe, n.lien ? labelDeChemin(n.lien) : null].filter(Boolean).join(", ");
+  };
 
   const ouvrir = (n: AppNotification) => {
     if (!n.lu) void markRead([n.id]);
@@ -349,6 +371,9 @@ function VoletCourrier({ courrier, onFini }: { courrier: ReturnType<typeof useCo
             Revenir au courrier
           </button>
         </h2>
+        <button type="button" className="cs-lien-texte" disabled={typesMasques.length === 0} onClick={toutActiver}>
+          Tout activer
+        </button>
         <ul>
           {CATEGORIES_NOTIFICATION.map((c) => (
             <li key={c.cle}>
@@ -375,29 +400,57 @@ function VoletCourrier({ courrier, onFini }: { courrier: ReturnType<typeof useCo
           </button>
         )}
       </h2>
+      {courrier.liste.length > 0 && (
+        <div className="cs-filtre" role="group" aria-label="Filtrer le courrier">
+          <button type="button" aria-pressed={filtre === "toutes"} onClick={() => setFiltre("toutes")}>Tout ({courrier.liste.length})</button>
+          <button type="button" aria-pressed={filtre === "non_lues"} onClick={() => setFiltre("non_lues")}>Non lues ({courrier.nonLues})</button>
+        </div>
+      )}
       {courrier.liste.length === 0 ? (
         <p>Aucun courrier. Les tâches assignées, les collectes transmises et les messages arriveront ici.</p>
+      ) : montrees.length === 0 ? (
+        <p>Tout est lu.</p>
       ) : (
-        <ul>
-          {courrier.liste.slice(0, 30).map((n) => (
-            <li key={n.id}>
-              <button type="button" className={cn("cs-lettre", n.lu && "is-lue")} onClick={() => ouvrir(n)}>
-                <span className={cn("cs-enveloppe", `is-${ETAT_NOTIFICATION[n.type] ?? "suivi"}`)} aria-hidden="true" />
-                <span>
-                  <b>
-                    {!n.lu && <span className="sr-only">Non lu : </span>}
-                    {n.titre}
-                  </b>
-                  {n.corps && <span>{n.corps}</span>}
-                  <small>
-                    {formatRelative(n.creeLe)}
-                    {n.lien ? `, ${labelDeChemin(n.lien)}` : ""}
-                  </small>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        groupes.map((g) => (
+          <section key={g.titre} aria-label={g.titre}>
+            <h3>{g.titre}</h3>
+            <ul>
+              {g.items.slice(0, 60).map((n) => (
+                <li key={n.id} className="cs-lettre-ligne">
+                  <button type="button" className={cn("cs-lettre", n.lu && "is-lue")} onClick={() => ouvrir(n)}>
+                    <span className={cn("cs-enveloppe", `is-${ETAT_NOTIFICATION[n.type] ?? "suivi"}`)} aria-hidden="true" />
+                    <span>
+                      <b>
+                        {!n.lu && <span className="sr-only">Non lu : </span>}
+                        {n.titre}
+                      </b>
+                      {n.corps && <span>{n.corps}</span>}
+                      <small>
+                        {formatRelative(n.creeLe)}
+                        {contexte(n) ? `, ${contexte(n)}` : ""}
+                      </small>
+                    </span>
+                  </button>
+                  {aSupprimer === n.id ? (
+                    <span className="cs-lettre-actions" role="group" aria-label="Supprimer cette notification ?">
+                      <button type="button" className="cs-lien-texte is-rouge" onClick={() => (void supprimer(n.id), setASupprimer(null))}>Supprimer</button>
+                      <button type="button" className="cs-lien-texte" onClick={() => setASupprimer(null)}>Annuler</button>
+                    </span>
+                  ) : (
+                    <span className="cs-lettre-actions">
+                      {n.lu ? (
+                        <button type="button" className="cs-mini" aria-label="Marquer comme non lu" title="Marquer comme non lu" onClick={() => void markUnread([n.id])}><Mail aria-hidden="true" /></button>
+                      ) : (
+                        <button type="button" className="cs-mini" aria-label="Marquer comme lu" title="Marquer comme lu" onClick={() => void markRead([n.id])}><MailOpen aria-hidden="true" /></button>
+                      )}
+                      <button type="button" className="cs-mini" aria-label="Supprimer la notification" title="Supprimer" onClick={() => setASupprimer(n.id)}><Trash2 aria-hidden="true" /></button>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
       )}
       <div className="cs-actions">
         <button type="button" className="cs-lien-texte" onClick={() => setReglages(true)}>

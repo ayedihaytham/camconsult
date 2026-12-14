@@ -1,8 +1,9 @@
 import type { Collecte, CollecteFull, Societe } from "@/types";
-import { isOverdueCollection } from "@/lib/dashboard/dashboardData";
+import { getDeadlineBucket, isOverdueCollection } from "@/lib/dashboard/dashboardData";
 import { joursAvantEcheance } from "./echeance";
 import { estDemande, sectionStatut } from "./sections";
 import { TAB_BY_KEY } from "./tabs";
+import { moisDeCollecte } from "./moisExercice";
 
 /*
  * Modèle des « enveloppes » (/collectes, docs/collectes-enveloppes.md) : une carte par collecte, rangée selon qui doit agir.
@@ -103,7 +104,7 @@ export function rangerEnveloppes({
   };
 }
 
-export type EtatTableau = "pas_demande" | "chez_client" | "repondu" | "transmis" | "a_corriger" | "valide" | "archive" | "cabinet";
+export type EtatTableau = "pas_demande" | "chez_client" | "repondu" | "transmis" | "a_corriger" | "valide" | "archive" | "cabinet" | "souche";
 
 export const LIBELLE_ETAT_TABLEAU: Record<EtatTableau, string> = {
   pas_demande: "Pas encore demandé",
@@ -114,6 +115,7 @@ export const LIBELLE_ETAT_TABLEAU: Record<EtatTableau, string> = {
   valide: "Validé",
   archive: "Archivé",
   cabinet: "Tenu par le cabinet",
+  souche: "Tenue par le client",
 };
 
 /** Où en est un tableau, vu du cabinet : demandé ou non au client, transmis, renvoyé, validé. */
@@ -121,7 +123,48 @@ export function etatTableau(c: Pick<CollecteFull, "sections" | "statut">, onglet
   if (TAB_BY_KEY[onglet]?.cabinetSeul) return "cabinet";
   const st = sectionStatut(c, onglet);
   if (st !== "brouillon") return st;
+  // La souche se remplit chez le client, dans son module « Souche de chèques » : elle ne se demande pas, elle arrive.
+  if (onglet === "souche_cheques") return "souche";
   const recap = c.sections.find((s) => s.onglet === onglet)?.recapStatut ?? "none";
   if (recap === "repondu") return "repondu";
   return estDemande(c, onglet) ? "chez_client" : "pas_demande";
 }
+
+export type FiltreStatutCollecte = "tous" | Collecte["statut"];
+export type FiltreEcheanceCollecte = "toutes" | "retard" | "aujourdhui" | "avenir" | "sans";
+
+export interface FiltresCollectes {
+  /** Mois de la bande d'exercice (AAAA-MM), ou null pour tous les mois. */
+  mois: string | null;
+  statut: FiltreStatutCollecte;
+  echeance: FiltreEcheanceCollecte;
+  /** Tableau demandé dans la collecte (clé d'onglet), ou null. */
+  tableau: string | null;
+}
+
+export const FILTRES_COLLECTES_VIDES: FiltresCollectes = { mois: null, statut: "tous", echeance: "toutes", tableau: null };
+
+/** Les filtres de la liste des collectes d'app comptabole : mois de l'exercice, statut, échéance et type de tableau. */
+export function filtrerCollectes(collectes: Collecte[], f: FiltresCollectes, maintenant: Date): Collecte[] {
+  const mois = f.mois ? /^(\d{4})-(\d{2})$/.exec(f.mois) : null;
+  return collectes.filter((c) => {
+    if (mois) {
+      const m = moisDeCollecte(c);
+      if (!m || m.annee !== Number(mois[1]) || m.mois !== Number(mois[2]) - 1) return false;
+    }
+    if (f.statut !== "tous" && c.statut !== f.statut) return false;
+    if (f.tableau && !c.onglets.includes(f.tableau)) return false;
+    if (f.echeance === "retard" && !isOverdueCollection(c, maintenant)) return false;
+    if (f.echeance === "sans" && c.echeance) return false;
+    if (f.echeance === "aujourdhui" || f.echeance === "avenir") {
+      if (!c.echeance) return false;
+      const b = getDeadlineBucket(c.echeance, maintenant);
+      if (f.echeance === "aujourdhui" && b !== "today") return false;
+      if (f.echeance === "avenir" && b !== "week" && b !== "later") return false;
+    }
+    return true;
+  });
+}
+
+/** Nombre de filtres actifs (le mois compris). */
+export const nombreFiltresCollectes = (f: FiltresCollectes) => Number(Boolean(f.mois)) + Number(f.statut !== "tous") + Number(f.echeance !== "toutes") + Number(Boolean(f.tableau));

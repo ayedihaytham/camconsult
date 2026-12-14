@@ -1,7 +1,7 @@
 import { montantCote } from "@/lib/coursStock";
 import { download } from "@/lib/export";
 import { changeDe, montantTndCote, quantiteEn, uniteCommune } from "@/lib/stockRecap";
-import { feuilleRecapSociete, recapSociete } from "@/lib/stockRecapSociete";
+import { feuilleRecapSociete, recapSociete, type RecapSociete } from "@/lib/stockRecapSociete";
 import type { StockLigne, StockMouvement } from "@/types";
 import type { useIdentiteCabinet } from "@/pages/conversions/useIdentiteCabinet";
 
@@ -43,13 +43,15 @@ export async function exporterRecap(
   total: number,
   s: { nom: string; code: string } & Pick<ReturnType<typeof useIdentiteCabinet>, "logo" | "cabinet">,
   format: "xlsx" | "pdf",
+  /** Vue « Récapitulatif » : les lignes affichées (filtres de colonnes et tri compris) et la douane affichée ou non. */
+  vue?: { recap: RecapSociete; douane: boolean },
 ) {
-  const recap = recapSociete(lots);
+  const recap = vue?.recap ?? recapSociete(lots);
   const base = `Recapitulatif-stock-${s.code}`;
   const titre = `Récapitulatif des lots, ${s.nom}`;
   const n = recap.lignes.length;
-  const sousTitre = `${n} lot${n > 1 ? "s" : ""}${lots.length < total ? ` sur ${total} (filtré)` : ""}, édité le ${new Date().toLocaleDateString("fr-FR")}`;
-  const feuille = feuilleRecapSociete(recap, { douane: true });
+  const sousTitre = `${n} lot${n > 1 ? "s" : ""}${n < total ? ` sur ${total} (filtré)` : ""}, édité le ${new Date().toLocaleDateString("fr-FR")}`;
+  const feuille = feuilleRecapSociete(recap, { douane: vue?.douane ?? true });
   if (format === "xlsx") {
     const { classeurExcelModele } = await import("@/lib/modeleExcelCabinet");
     const octets = await classeurExcelModele([feuille], { titre, sousTitre, cabinet: s.cabinet?.nom });

@@ -7,10 +7,11 @@ import { CoinTable } from "@/components/layout/tapis/CoinTable";
 import { GrandeCarte, RangTable } from "@/components/layout/tapis/Cartes";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
-import { dateCourte, pluriel, rangerEnveloppes, type Enveloppe, type TonEnveloppe } from "@/lib/collecte/enveloppes";
+import { dateCourte, FILTRES_COLLECTES_VIDES, filtrerCollectes, nombreFiltresCollectes, pluriel, rangerEnveloppes, type Enveloppe, type FiltresCollectes, type TonEnveloppe } from "@/lib/collecte/enveloppes";
 import { useCollectes } from "@/store/collectes";
 import { useEmployes, useSocietes } from "@/store/data";
 import { useSocieteActiveStore } from "@/store/societeActive";
+import { BandeMois, BoutonFiltres, PanneauFiltres } from "./BandeMois";
 import { EnveloppeOuverte } from "./EnveloppeOuverte";
 import { NouvelleEnveloppe } from "./NouvelleEnveloppe";
 import { PiecesClient } from "./PiecesClient";
@@ -74,10 +75,38 @@ function Enveloppes() {
   const filtreNom = societeFiltre ? societes.find((s) => s.id === societeFiltre)?.raisonSociale : null;
 
   const maintenant = useMemo(() => new Date(), []);
+  // Bande des mois (?mois=AAAA-MM, comme app comptabole) et filtres de statut, d'échéance et de tableau.
+  const moisParam = /^(20\d{2})-(0[1-9]|1[0-2])$/.test(params.get("mois") ?? "") ? params.get("mois") : null;
+  const [annee, setAnnee] = useState(() => (moisParam ? Number(moisParam.slice(0, 4)) : new Date().getFullYear()));
+  useEffect(() => {
+    if (moisParam) setAnnee(Number(moisParam.slice(0, 4)));
+  }, [moisParam]);
+  const [autresFiltres, setAutresFiltres] = useState<Omit<FiltresCollectes, "mois">>(FILTRES_COLLECTES_VIDES);
+  const [voirFiltres, setVoirFiltres] = useState(false);
+  const filtres: FiltresCollectes = { ...autresFiltres, mois: moisParam };
+  const nbFiltres = nombreFiltresCollectes(filtres);
+  const choisirMois = (m: string | null) => {
+    const q = new URLSearchParams(params);
+    if (m) q.set("mois", m);
+    else q.delete("mois");
+    setParams(q, { replace: true });
+  };
+  const changerFiltres = (f: FiltresCollectes) => {
+    const { mois, ...reste } = f;
+    setAutresFiltres(reste);
+    if (mois !== moisParam) choisirMois(mois);
+  };
+  const effacerFiltres = () => {
+    setAutresFiltres(FILTRES_COLLECTES_VIDES);
+    choisirMois(null);
+  };
+  const duClient = useMemo(() => (societeFiltre ? collectes.filter((c) => c.societeId === societeFiltre) : collectes), [collectes, societeFiltre]);
+  const filtrees = useMemo(() => filtrerCollectes(duClient, filtres, maintenant), [duClient, filtres.mois, filtres.statut, filtres.echeance, filtres.tableau, maintenant]); // eslint-disable-line react-hooks/exhaustive-deps
   const { preparer, examiner, client, validees } = useMemo(
-    () => rangerEnveloppes({ collectes: societeFiltre ? collectes.filter((c) => c.societeId === societeFiltre) : collectes, societes, recherche, maintenant }),
-    [collectes, societes, recherche, maintenant, societeFiltre],
+    () => rangerEnveloppes({ collectes: filtrees, societes, recherche, maintenant }),
+    [filtrees, societes, recherche, maintenant],
   );
+  const nbAffichees = preparer.length + examiner.length + client.length + validees.length;
   const enRetard = client.filter((e) => e.retard > 0).length;
   const suiviPar = (societeId: string) => employes.find((e) => e.role !== "societe_employe" && e.statut !== "inactif" && e.societesAssignees.includes(societeId));
 
@@ -182,11 +211,19 @@ function Enveloppes() {
             </label>
           }
         />
+        <BandeMois collectes={duClient} annee={annee} onAnnee={setAnnee} mois={moisParam} onMois={choisirMois} maintenant={maintenant} />
+        <div className="ev-filtres-barre">
+          <BoutonFiltres ouvert={voirFiltres} actifs={nbFiltres} onClick={() => setVoirFiltres((v) => !v)} />
+          {nbFiltres > 0 && !voirFiltres && (
+            <button type="button" className="tt-lien" onClick={effacerFiltres}>Effacer les filtres ({nbAffichees} affichée{nbAffichees > 1 ? "s" : ""})</button>
+          )}
+        </div>
+        {voirFiltres && <PanneauFiltres filtres={filtres} onFiltres={changerFiltres} collectes={duClient} resultat={nbAffichees} onEffacer={effacerFiltres} />}
 
-        {(preparer.length > 0 || (isCollaborateur && !recherche)) && (
+        {(preparer.length > 0 || (isCollaborateur && !recherche && nbFiltres === 0)) && (
           <RangTable id="ev-preparer" titre="À préparer" aide="Créez la collecte, remplissez ses tableaux, puis envoyez-les au client.">
             <ul className="ev-envs" data-tour="page-primary-action">
-            {isCollaborateur && !recherche && (
+            {isCollaborateur && !recherche && nbFiltres === 0 && (
               <li>
                 <button type="button" data-tour="page-nouveau" className="ev-env is-vierge" onClick={() => setNouvelle({ societe: societeFiltre ?? undefined })}>
                   <Plus aria-hidden="true" />
@@ -209,11 +246,14 @@ function Enveloppes() {
             {client.map(carte)}
           </ul>
           {vide && <p className="ev-doux">Aucune collecte pour l'instant. La première se crée ici.</p>}
-          {recherche && preparer.length + examiner.length + client.length + validees.length === 0 && <p className="ev-doux">Aucune collecte ne répond à « {recherche} ».</p>}
+          {recherche && nbAffichees === 0 && <p className="ev-doux">Aucune collecte ne répond à « {recherche} ».</p>}
+          {!recherche && !vide && nbFiltres > 0 && nbAffichees === 0 && (
+            <p className="ev-doux">Aucune collecte ne répond à ces filtres. <button type="button" className="tt-lien" onClick={effacerFiltres}>Effacer les filtres</button></p>
+          )}
         </RangTable>
         {validees.length > 0 && (
           <RangTable id="ev-validees" titre="Validées" aide={pluriel(validees.length, "collecte terminée", "collectes terminées")}>
-            {pile || recherche ? (
+            {pile || recherche || nbFiltres > 0 ? (
               <ul className="ev-envs">{validees.map(carte)}</ul>
             ) : (
               <button type="button" className="ev-pile" onClick={() => setPile(true)}>

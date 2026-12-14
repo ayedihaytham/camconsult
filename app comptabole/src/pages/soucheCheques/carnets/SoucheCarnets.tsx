@@ -160,6 +160,7 @@ export function SoucheCarnets() {
       ? []
       : [
           { cle: "adebiter", valeur: cpt.aDebiter, libelle: cpt.aDebiter > 1 ? "chèques à débiter" : "chèque à débiter", actif: filtre === "adebiter", onChoisir: () => choisirFiltre("adebiter") },
+          { cle: "debites", valeur: cpt.debites, libelle: cpt.debites > 1 ? "chèques débités" : "chèque débité", actif: filtre === "debites", onChoisir: () => choisirFiltre("debites") },
           ...cpt.restes.map((t) => ({ cle: `reste-${t.devise}`, valeur: fmtMontant(t.restant), libelle: `${t.devise} pas encore débités` })),
           { cle: "attente", valeur: cpt.attente, libelle: `émis il y a plus de ${SEUIL_ATTENTE_JOURS} jours`, alerte: cpt.attente > 0, actif: filtre === "attente", onChoisir: () => choisirFiltre("attente") },
         ];

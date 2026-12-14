@@ -60,7 +60,7 @@ export function carnets(list: SoucheCheque[]): Carnet[] {
     });
 }
 
-export type FiltreSouche = "adebiter" | "attente" | null;
+export type FiltreSouche = "adebiter" | "debites" | "attente" | null;
 export interface FiltresSouche {
   q: string;
   banque: string | null;
@@ -73,6 +73,7 @@ const sansAccents = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu,
 export function garde(c: SoucheCheque, f: FiltresSouche): boolean {
   if (f.banque && (c.banque.trim() || SANS_BANQUE) !== f.banque) return false;
   if (f.filtre === "adebiter" && c.debite) return false;
+  if (f.filtre === "debites" && !c.debite) return false;
   if (f.filtre === "attente" && !enAttente(c)) return false;
   const q = sansAccents(f.q.trim());
   return !q || sansAccents(`${c.banque} ${c.numCheque} ${c.beneficiaire} ${c.motif}`).includes(q);
@@ -83,6 +84,7 @@ export function compteurs(list: SoucheCheque[]) {
   const aDebiter = list.filter((c) => !c.debite);
   return {
     aDebiter: aDebiter.length,
+    debites: list.length - aDebiter.length,
     restes: totauxParDevise(aDebiter).filter((t) => t.restant > 0.0005),
     attente: list.filter(enAttente).length,
   };

@@ -202,3 +202,32 @@
 @media (prefers-reduced-motion: reduce) {
   .cl-page, .cl-intercalaires button { animation: none; transition: none; }
 }
+
+/* Aperçu avant export d'un tableau (Excel ou PDF), en grande carte. */
+.ct-grande.cl-apx { width: min(1180px, calc(100vw - 24px)); height: calc(100dvh - 32px); }
+.ct-grande.cl-apx > * { flex-shrink: 0; }
+.cl-apx__tete { display: flex; align-items: flex-start; gap: 10px; padding: 22px 18px 10px 34px; }
+.cl-apx__tete > div { min-width: 0; flex: 1; }
+.cl-apx__tete h2 { margin: 0; font: 800 28px/1.05 var(--cs-titre); }
+.cl-apx__tete p { margin: 6px 0 0; color: var(--tt-gris); font-size: 14px; overflow-wrap: anywhere; }
+.ct-grande.cl-apx > .cl-apx__corps { display: grid; min-height: 0; flex: 1 1 auto; margin: 0 18px 18px 34px; overflow: auto; border-radius: 12px; background: var(--tt-pale); }
+.cl-apx__message { display: flex; align-items: center; justify-content: center; gap: 10px; margin: auto; padding: 40px 20px; color: var(--tt-gris); text-align: center; }
+.cl-apx__tourne { animation: cl-apx-tourne 1s linear infinite; }
+@keyframes cl-apx-tourne { to { transform: rotate(360deg); } }
+.cl-apx__feuille { align-self: start; margin: 16px; padding: 16px; border: 1px solid var(--tt-filet); border-radius: 10px; background: var(--tt-carte); min-width: 0; }
+.cl-apx__feuille h3 { margin: 0; font-size: 14px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.cl-apx__feuille > p { margin: 2px 0 12px; color: var(--tt-gris); font-size: 12.5px; }
+.cl-apx__defile { overflow-x: auto; }
+.cl-apx__feuille table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: lining-nums tabular-nums; }
+.cl-apx__feuille th, .cl-apx__feuille td { padding: 6px 8px; border: 1px solid var(--tt-filet); text-align: left; white-space: nowrap; }
+.cl-apx__feuille th { background: var(--tt-encre); color: var(--tt-carte); font-weight: 700; }
+.cl-apx__feuille tbody tr:nth-child(even) { background: var(--tt-pale); }
+.cl-apx__feuille tr.is-total { font-weight: 800; background: var(--tt-pale); }
+.cl-apx__feuille .is-droite { text-align: right; }
+.cl-apx__feuille td.is-vide { padding: 18px; color: var(--tt-gris); text-align: center; }
+@media (max-width: 767px) {
+  .cl-apx__tete { flex-wrap: wrap; padding: 20px 14px 8px 26px; }
+  .cl-apx__tete h2 { font-size: 24px; }
+  .ct-grande.cl-apx > .cl-apx__corps { margin: 0 12px 12px 24px; }
+  .cl-apx__feuille { margin: 8px; padding: 10px; }
+}

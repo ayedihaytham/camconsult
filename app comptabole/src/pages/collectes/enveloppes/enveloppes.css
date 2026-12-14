@@ -198,3 +198,47 @@ button.ev-tache:hover { transform: translateY(-4px); }
 @media (prefers-reduced-motion: reduce) {
   .ev-env, .ev-tache, .ev-liasse .ev-feuille, .ev-renvoi { animation: none; transition: none; }
 }
+
+/* Bande des mois de l'exercice et filtres de la liste (fonctions d'app comptabole). */
+.ev-mois { display: flex; align-items: center; gap: 8px; margin: 14px 0 4px; padding: 6px; overflow-x: auto; border-radius: 12px; background: var(--tt-dos); scrollbar-width: none; }
+.ev-mois::-webkit-scrollbar { display: none; }
+.ev-mois button { flex: none; border: 0; background: none; color: var(--tt-doux); font: 600 13px var(--cs-texte); cursor: pointer; }
+.ev-mois__annee { display: inline-flex; flex: none; align-items: center; gap: 2px; padding-right: 6px; border-right: 1px solid var(--tt-trait); color: var(--tt-texte); font-variant-numeric: lining-nums tabular-nums; }
+.ev-mois__annee b { min-width: 42px; text-align: center; font-size: 14px; }
+.ev-mois__annee button { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 7px; }
+.ev-mois__annee button:hover { background: var(--tt-trait); color: var(--tt-texte); }
+.ev-mois__annee svg { width: 16px; height: 16px; }
+.ev-mois__tous { height: 32px; padding: 0 12px; border-radius: 8px; white-space: nowrap; }
+.ev-mois ol { display: flex; flex: 1; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.ev-mois li { flex: 1; }
+.ev-mois ol button { position: relative; width: 100%; min-width: 46px; height: 32px; padding: 0 8px; border-radius: 8px; }
+.ev-mois button:hover { color: var(--tt-texte); }
+.ev-mois button[aria-current="date"] { color: var(--tt-texte); box-shadow: inset 0 -2px 0 var(--tt-vif); }
+.ev-mois button[aria-pressed="true"] { background: var(--tt-carte); color: var(--tt-encre); }
+.ev-mois__point { position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; }
+.ev-mois__point.is-retard { background: var(--tt-rouge); }
+.ev-mois__point.is-en_cours { background: var(--cs-kraft, var(--tt-vif)); }
+.ev-mois__point.is-validees { background: hsl(var(--success)); }
+
+.ev-filtrer { position: relative; }
+.ev-filtrer__nb { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 5px; border-radius: 10px; background: var(--tt-vif); color: var(--tt-vif-texte); font-size: 12px; font-weight: 800; font-variant-numeric: lining-nums; }
+.ev-filtres { display: grid; gap: 12px; margin: 8px 0 4px; padding: 14px 16px; border-radius: 12px; background: var(--tt-dos); }
+.ev-filtres__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.ev-filtres__titre { width: 80px; flex: none; color: var(--tt-doux); font-size: 13px; font-weight: 700; }
+.ev-choix { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: var(--tt-trait); }
+.ev-choix button { height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--tt-doux); font: 600 13.5px var(--cs-texte); white-space: nowrap; cursor: pointer; }
+.ev-choix button:hover { color: var(--tt-texte); }
+.ev-choix button[aria-pressed="true"] { background: var(--tt-carte); color: var(--tt-encre); }
+.ev-select { height: 36px; min-width: 240px; max-width: 100%; padding: 0 10px; border: 1px solid var(--tt-trait); border-radius: 9px; background: var(--tt-carte); color: var(--tt-encre); font: 500 14px var(--cs-texte); }
+.ev-filtres__pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding-top: 10px; border-top: 1px dashed var(--tt-trait); color: var(--tt-doux); font-size: 13.5px; font-variant-numeric: lining-nums; }
+.ev-filtres__pied b { color: var(--tt-texte); }
+.ev-filtres__pied .tt-lien { display: inline-flex; align-items: center; gap: 4px; }
+.ev-filtres__pied svg { width: 14px; height: 14px; }
+@media (max-width: 767px) {
+  .ev-mois ol button { min-width: 44px; }
+  .ev-filtres { padding: 12px; }
+  .ev-filtres__titre { width: 100%; }
+  .ev-choix { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .ev-select { width: 100%; min-width: 0; }
+}
+.ev-filtres-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px 0 0; }

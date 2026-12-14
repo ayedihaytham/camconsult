@@ -626,6 +626,13 @@ function Coherence({ alertes }: { alertes: AlerteCoherence[] }) {
 }
 
 /** Ce que le compte coûte : total des frais, part des débits et natures principales. */
+const MOIS_FRAIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+/** « 2026-03 » → « mars 2026 ». */
+const moisLong = (m: string) => {
+  const [a, n] = m.split("-").map(Number);
+  return a && n ? `${MOIS_FRAIS[n - 1]} ${a}` : m;
+};
+
 function Frais({ frais, devise }: { frais: ReturnType<typeof syntheseFrais>; devise: string }) {
   if (frais.nb === 0) return <p className="efq-doux bq-frais">Aucun frais bancaire (commission, TVA, agios, tenue de compte) sur ce compte.</p>;
   return (
@@ -648,8 +655,10 @@ function Frais({ frais, devise }: { frais: ReturnType<typeof syntheseFrais>; dev
           </div>
         )}
       </dl>
-      <ul>
-        {frais.parNature.slice(0, 6).map((n) => (
+      <div className="bq-frais__bloc">
+      <h4 className="bq-frais__titre">Par nature</h4>
+      <ul aria-label="Frais par nature">
+        {frais.parNature.slice(0, 12).map((n) => (
           <li key={n.libelle}>
             <span>{n.libelle}</span>
             <small>{n.nb} ligne{n.nb > 1 ? "s" : ""}</small>
@@ -657,6 +666,22 @@ function Frais({ frais, devise }: { frais: ReturnType<typeof syntheseFrais>; dev
           </li>
         ))}
       </ul>
+      {frais.parNature.length > 12 && <p className="efq-doux">… et {frais.parNature.length - 12} autres natures.</p>}
+      </div>
+      {frais.parMois.length > 1 && (
+        <div className="bq-frais__bloc">
+          <h4 className="bq-frais__titre">Par mois</h4>
+          <ul aria-label="Frais par mois">
+            {frais.parMois.map((m) => (
+              <li key={m.mois}>
+                <span>{moisLong(m.mois)}</span>
+                <small>{m.nb} ligne{m.nb > 1 ? "s" : ""}</small>
+                <b>{fmtMontant(m.total)}</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

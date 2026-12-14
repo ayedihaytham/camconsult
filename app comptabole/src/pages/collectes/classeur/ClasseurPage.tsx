@@ -7,7 +7,8 @@ import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { ConfirmationCarte, GrandeCarte, MenuCarte, type ActionCarte } from "@/components/layout/tapis/Cartes";
 import { usePermissions } from "@/hooks/usePermissions";
 import { LIBELLE_ETAT_TABLEAU, dateCourte, etatTableau, pluriel, type EtatTableau } from "@/lib/collecte/enveloppes";
-import { downloadCollecteSectionPdf, exportCollecteSectionXlsx, exportCollecteXlsx, printCollecteSection } from "@/lib/collecte/exportXlsx";
+import { exportCollecteXlsx, printCollecteSection } from "@/lib/collecte/exportXlsx";
+import { ApercuExport, type DemandeApercu } from "./ApercuExport";
 import { computeManques } from "@/lib/collecte/manques";
 import { sectionOuverte, sectionStatut, tableauxVisiblesClient } from "@/lib/collecte/sections";
 import { TAB_BY_KEY, ordonnerTableaux } from "@/lib/collecte/tabs";
@@ -79,6 +80,7 @@ function Classeur({ c }: { c: CollecteFull }) {
   const grille = useRef<GrilleRef>(null);
   const [modifie, setModifie] = useState(false);
   const [importer, setImporter] = useState(false);
+  const [apercuExport, setApercuExport] = useState<DemandeApercu | null>(null);
   const [confirmer, setConfirmer] = useState<"archiver" | "supprimer" | null>(null);
   const [occupe, setOccupe] = useState(false);
 
@@ -308,8 +310,8 @@ function Classeur({ c }: { c: CollecteFull }) {
                     <MenuCarte
                       libelle="Exporter ce tableau"
                       actions={[
-                        { libelle: "Classeur Excel", icone: Download, onChoisir: () => void exportCollecteSectionXlsx(c, page, societe?.raisonSociale ?? "").catch(() => toast.error("Export impossible")) },
-                        { libelle: "PDF", icone: FileText, onChoisir: () => void downloadCollecteSectionPdf(c, page, societe?.raisonSociale ?? "").catch(() => toast.error("Export impossible")) },
+                        { libelle: "Classeur Excel", icone: Download, onChoisir: () => setApercuExport({ format: "excel", section: page }) },
+                        { libelle: "PDF", icone: FileText, onChoisir: () => setApercuExport({ format: "pdf", section: page }) },
                         { libelle: "Imprimer", icone: Printer, onChoisir: () => printCollecteSection(c, page, societe?.raisonSociale ?? "") },
                       ]}
                     />
@@ -320,7 +322,14 @@ function Classeur({ c }: { c: CollecteFull }) {
                 <p className="ev-motif"><b>{client ? "Le cabinet demande" : "Renvoyé au client"} :</b> {c.sections.find((s) => s.onglet === page)!.motifRenvoi}</p>
               )}
               {client && def.aide && <p className="ev-aide">{def.aide}</p>}
-              {page === "souche_cheques" && <p className="ev-aide">La souche se remplit dans « Souche de chèques » ; elle se lit ici.</p>}
+              {page === "souche_cheques" && (
+                <p className="ev-aide">
+                  {client
+                    ? "Votre souche se remplit dans « Ma souche de chèques » ; elle se lit ici."
+                    : "Le client remplit sa souche dans son module « Souche de chèques », puis la transfère au cabinet ; elle se lit ici, et se reprend dans « État des chèques émis »."}{" "}
+                  {!client && isAdmin && <Link className="tt-lien" to={`/souche-cheques/${c.societeId}`}>Ouvrir la souche de {societe?.raisonSociale ?? "la société"}</Link>}
+                </p>
+              )}
               {def.module ? (
                 <p className="cl-module">
                   Ce tableau est tenu dans son propre module.{" "}
@@ -345,6 +354,7 @@ function Classeur({ c }: { c: CollecteFull }) {
           )}
         </section>
       </div>
+      <ApercuExport demande={apercuExport} c={c} societeNom={societe?.raisonSociale ?? ""} onFermer={() => setApercuExport(null)} />
       <GrandeCarte ouverte={importer} onFermer={() => setImporter(false)} titre="Importer le grand-livre" teinte="var(--cs-kraft)" className="ev-grande">
         {importer && <ImportGrandLivre c={c} modifiable={modifiable} onFermer={() => setImporter(false)} />}
       </GrandeCarte>
@@ -433,7 +443,7 @@ function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille }: {
         <button type="button" className="tt-lien" disabled={occupe} onClick={() => void agir(() => retirer(c.id, onglet), `Demande « ${def.label} » retirée`)}>Retirer la demande</button>
       </div>
     );
-  return <p className="ev-aide">{etat === "valide" ? "Validé : le client ne peut plus le modifier." : etat === "a_corriger" ? "Renvoyé : le client corrige." : etat === "cabinet" ? "Tenu par le cabinet : le client le consulte." : LIBELLE_ETAT_TABLEAU[etat as EtatTableau]}</p>;
+  return <p className="ev-aide">{etat === "valide" ? "Validé : le client ne peut plus le modifier." : etat === "a_corriger" ? "Renvoyé : le client corrige." : etat === "cabinet" ? "Tenu par le cabinet : le client le consulte." : etat === "souche" ? "Tenue par le client : elle arrive ici quand il la transfère au cabinet." : LIBELLE_ETAT_TABLEAU[etat as EtatTableau]}</p>;
 }
 
 /** Le client transmet son tableau au cabinet ; s'il reste des cases vides, il confirme d'abord. */

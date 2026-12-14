@@ -45,6 +45,8 @@ export function EtabliPage() {
                     icone={Download}
                     choix={[
                       { libelle: "Chacun dans son format : Excel pour les PDF, PDF pour les classeurs", icone: FileSpreadsheet, onChoisir: () => void e.toutTelecharger("naturel") },
+                      { libelle: "Tout en Excel", icone: FileSpreadsheet, onChoisir: () => void e.toutTelecharger("xlsx") },
+                      { libelle: "Tout en PDF", icone: FileText, onChoisir: () => void e.toutTelecharger("pdf") },
                       { libelle: "Tout en texte brut (.txt)", icone: FileText, onChoisir: () => void e.toutTelecharger("txt") },
                     ]}
                   />

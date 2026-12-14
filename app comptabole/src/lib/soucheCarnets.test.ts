@@ -34,6 +34,7 @@ describe("les carnets", () => {
     const c = compteurs(liste);
     expect(c.aDebiter).toBe(3);
     expect(c.attente).toBe(1);
+    expect(c.debites).toBe(liste.length - 3);
     expect(c.restes.map((r) => [r.devise, r.restant])).toEqual([["TND", 130], ["EUR", 20]]);
   });
 
@@ -41,6 +42,7 @@ describe("les carnets", () => {
     expect(liste.filter((c) => garde(c, { q: "", banque: SANS_BANQUE, filtre: null })).map((c) => c.id)).toEqual(["c"]);
     expect(liste.filter((c) => garde(c, { q: "", banque: null, filtre: "attente" })).map((c) => c.id)).toEqual(["d"]);
     expect(liste.filter((c) => garde(c, { q: "", banque: null, filtre: "adebiter" })).map((c) => c.id)).toEqual(["a", "c", "d"]);
+    expect(liste.filter((c) => garde(c, { q: "", banque: null, filtre: "debites" })).map((c) => c.id)).toEqual(["b"]);
     const accent = [cheque("e", "BIAT", "1", 1, { beneficiaire: "Société Électricité" })];
     expect(accent.filter((c) => garde(c, { q: "electricite", banque: null, filtre: null }))).toHaveLength(1);
   });

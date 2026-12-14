@@ -291,6 +291,17 @@
 .cs-bouton { height: 32px; padding: 0 12px; border: 1px solid var(--cs-encre); border-radius: 2px; color: var(--cs-encre); font-size: 13px; font-weight: 600; }
 .cs-bouton.is-plein { background: var(--cs-encre); color: #fff; }
 .cs-actions { display: flex; gap: 8px; margin-top: 12px; }
+.cs-filtre { display: inline-flex; gap: 4px; margin: 0 0 6px; padding: 3px; border-radius: 9px; background: var(--cs-papier-2); }
+.cs-filtre button { min-height: 32px; padding: 0 10px; border-radius: 7px; color: var(--cs-acier-3); font-size: 12.5px; font-weight: 600; }
+.cs-filtre button[aria-pressed="true"] { background: var(--cs-papier, #fff); color: var(--cs-encre); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.cs-lettre-ligne { position: relative; }
+.cs-lettre-ligne .cs-lettre { padding-right: 74px; }
+.cs-lettre-actions { position: absolute; top: 8px; right: 2px; display: inline-flex; align-items: center; gap: 2px; }
+.cs-mini { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 7px; color: var(--cs-acier-3); }
+.cs-mini:hover { background: var(--cs-papier-trait); color: var(--cs-encre); }
+.cs-mini svg { width: 15px; height: 15px; }
+.cs-lien-texte.is-rouge { color: var(--cs-tampon); }
+.cs-lien-texte:disabled { opacity: 0.5; text-decoration: none; }
 /* Mes appareils, dans le volet du compte. */
 .cs-appareils { display: grid; margin-top: 8px !important; }
 .cs-appareils li { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-top: 1px solid var(--cs-papier-trait); }

@@ -299,12 +299,12 @@ export function useConversions() {
     }
   }
 
-  /** Téléchargement groupé : chaque fichier prêt dans son format de sortie naturel, ou tout en texte brut. */
-  async function toutTelecharger(quoi: "naturel" | "txt") {
+  /** Téléchargement groupé (comme app comptabole) : chaque fichier prêt dans son format naturel, ou tout en Excel, en PDF ou en texte brut. */
+  async function toutTelecharger(quoi: "naturel" | FormatSortie) {
     for (const f of fichiers) {
       if (f.status !== "ok") continue;
-      if (f.sorte === "pdf") await telechargerPdf(f, quoi === "txt" ? "txt" : "xlsx");
-      else if (retenuesClasseur(f, reglagesClasseur.seulementTableaux).length > 0) await telechargerClasseur(f, quoi === "txt" ? "txt" : "pdf");
+      if (f.sorte === "pdf") await telechargerPdf(f, quoi === "naturel" ? "xlsx" : quoi);
+      else if (retenuesClasseur(f, reglagesClasseur.seulementTableaux).length > 0) await telechargerClasseur(f, quoi === "naturel" ? "pdf" : quoi);
     }
   }
 

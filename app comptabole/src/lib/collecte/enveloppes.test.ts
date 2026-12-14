@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Collecte, CollecteFull, CollecteSection } from "@/types";
-import { dateCourte, enveloppe, etatTableau, rangerEnveloppes } from "./enveloppes";
+import { dateCourte, enveloppe, etatTableau, FILTRES_COLLECTES_VIDES, filtrerCollectes, nombreFiltresCollectes, rangerEnveloppes } from "./enveloppes";
 
 const MAINTENANT = new Date(2026, 11, 10, 9);
 const collecte = (p: Partial<Collecte>): Collecte => ({
@@ -77,5 +77,34 @@ describe("enveloppes des collectes", () => {
     expect(etatTableau(c, "chiffre_affaires")).toBe("transmis");
     expect(etatTableau(c, "etat_caisse")).toBe("pas_demande");
     expect(dateCourte("2026-12-05")).toBe("5 déc.");
+  });
+});
+
+describe("filtres de la liste des collectes (app comptabole)", () => {
+  const liste = [
+    collecte({ id: "nov", periode: "Novembre 2026", echeance: "2026-12-05" }),
+    collecte({ id: "dec", periode: "Décembre 2026", statut: "transmis", echeance: "2026-12-10", onglets: ["caisse"] }),
+    collecte({ id: "oct", periode: "Octobre 2026", statut: "valide" }),
+    collecte({ id: "arc", periode: "Octobre 2026", statut: "archive", echeance: "2026-12-20" }),
+  ];
+  const ids = (f: Partial<typeof FILTRES_COLLECTES_VIDES>) => filtrerCollectes(liste, { ...FILTRES_COLLECTES_VIDES, ...f }, MAINTENANT).map((c) => c.id);
+
+  it("garde tout sans filtre, et filtre par mois de l'exercice, statut et tableau", () => {
+    expect(ids({})).toEqual(["nov", "dec", "oct", "arc"]);
+    expect(ids({ mois: "2026-10" })).toEqual(["oct", "arc"]);
+    expect(ids({ statut: "archive" })).toEqual(["arc"]);
+    expect(ids({ tableau: "caisse" })).toEqual(["dec"]);
+  });
+
+  it("filtre par échéance : en retard, aujourd'hui, à venir, sans échéance", () => {
+    expect(ids({ echeance: "retard" })).toEqual(["nov"]);
+    expect(ids({ echeance: "aujourdhui" })).toEqual(["dec"]);
+    expect(ids({ echeance: "avenir" })).toEqual(["arc"]);
+    expect(ids({ echeance: "sans" })).toEqual(["oct"]);
+  });
+
+  it("compte les filtres actifs, le mois compris", () => {
+    expect(nombreFiltresCollectes(FILTRES_COLLECTES_VIDES)).toBe(0);
+    expect(nombreFiltresCollectes({ mois: "2026-10", statut: "valide", echeance: "sans", tableau: "caisse" })).toBe(4);
   });
 });

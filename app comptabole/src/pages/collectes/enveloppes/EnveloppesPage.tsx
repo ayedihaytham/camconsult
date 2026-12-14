@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Bell, Plus, Search } from "lucide-react";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
@@ -18,6 +18,7 @@ import "./enveloppes.css";
 
 /** Teinte du rabat : qui doit agir (catégorie), jamais une décoration. */
 export const TEINTE_ENVELOPPE: Record<TonEnveloppe, string> = {
+  preparer: "var(--tt-doux)",
   examiner: "var(--tt-vif)",
   client: "var(--cs-kraft)",
   retard: "var(--tt-rouge)",
@@ -44,6 +45,7 @@ function Enveloppes() {
   const societes = useSocietes();
   const employes = useEmployes();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const [recherche, setRecherche] = useState("");
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [nouvelle, setNouvelle] = useState<{ societe?: string } | null>(null);
@@ -72,7 +74,7 @@ function Enveloppes() {
   const filtreNom = societeFiltre ? societes.find((s) => s.id === societeFiltre)?.raisonSociale : null;
 
   const maintenant = useMemo(() => new Date(), []);
-  const { examiner, client, validees } = useMemo(
+  const { preparer, examiner, client, validees } = useMemo(
     () => rangerEnveloppes({ collectes: societeFiltre ? collectes.filter((c) => c.societeId === societeFiltre) : collectes, societes, recherche, maintenant }),
     [collectes, societes, recherche, maintenant, societeFiltre],
   );
@@ -101,7 +103,12 @@ function Enveloppes() {
     return (
       <li key={c.id} style={{ "--k": k, "--ev-teinte": TEINTE_ENVELOPPE[e.ton] } as CSSProperties}>
         <article className={`ev-env is-${e.ton}`}>
-          <button type="button" className="ev-env__ouvrir" onClick={() => setOuverte(c.id)} aria-label={`Ouvrir la collecte ${c.periode} de ${e.societe?.raisonSociale ?? "la société"}`} />
+          {e.phase === "preparer" ? (
+            // À préparer : on va droit au classeur pour remplir les tableaux, puis les envoyer au client depuis la page de garde.
+            <button type="button" className="ev-env__ouvrir" onClick={() => navigate(`/collectes/${c.id}`)} aria-label={`Préparer la collecte ${c.periode} de ${e.societe?.raisonSociale ?? "la société"}`} />
+          ) : (
+            <button type="button" className="ev-env__ouvrir" onClick={() => setOuverte(c.id)} aria-label={`Ouvrir la collecte ${c.periode} de ${e.societe?.raisonSociale ?? "la société"}`} />
+          )}
           <header>
             <b>{e.societe?.code || "—"}</b>
             <span>{c.periode}</span>
@@ -114,7 +121,7 @@ function Enveloppes() {
               ))}
             </span>
           )}
-          <p className="ev-env__phrase">{e.phrase}</p>
+          <p className="ev-env__phrase">{e.phase === "preparer" ? "À remplir, puis à envoyer au client." : e.phrase}</p>
           <footer>
             <span className={e.ton === "retard" ? "is-rouge" : ""}>
               {e.phase === "validee" ? pluriel(c.onglets.length, "tableau") : c.echeance ? `Avant le ${dateCourte(c.echeance)}` : "Sans échéance"}
@@ -161,6 +168,7 @@ function Enveloppes() {
           libelleTotaux="Les collectes, par rangée"
           chargement={chargement && collectes.length === 0}
           totaux={[
+                  ...(preparer.length ? [{ cle: "preparer", valeur: preparer.length, libelle: "à préparer", vers: "ev-preparer" }] : []),
                   { cle: "examiner", valeur: examiner.length, libelle: "à examiner", vers: examiner.length ? "ev-examiner" : undefined },
                   { cle: "client", valeur: client.length, libelle: "chez les clients", vers: "ev-client" },
                   ...(enRetard ? [{ cle: "retard", valeur: enRetard, libelle: "en retard", alerte: true, vers: "ev-client" }] : []),
@@ -175,13 +183,9 @@ function Enveloppes() {
           }
         />
 
-        {examiner.length > 0 && (
-          <RangTable id="ev-examiner" titre="À examiner" aide="Le client a transmis ; c'est à vous.">
-            <ul className="ev-envs">{examiner.map(carte)}</ul>
-          </RangTable>
-        )}
-        <RangTable id="ev-client" titre="Chez le client" aide={client.length ? "Les plus en retard d'abord." : "Personne ne vous doit de pièces."}>
-          <ul className="ev-envs" data-tour="page-primary-action">
+        {(preparer.length > 0 || (isCollaborateur && !recherche)) && (
+          <RangTable id="ev-preparer" titre="À préparer" aide="Créez la collecte, remplissez ses tableaux, puis envoyez-les au client.">
+            <ul className="ev-envs" data-tour="page-primary-action">
             {isCollaborateur && !recherche && (
               <li>
                 <button type="button" data-tour="page-nouveau" className="ev-env is-vierge" onClick={() => setNouvelle({ societe: societeFiltre ?? undefined })}>
@@ -191,10 +195,21 @@ function Enveloppes() {
                 </button>
               </li>
             )}
+              {preparer.map(carte)}
+            </ul>
+          </RangTable>
+        )}
+        {examiner.length > 0 && (
+          <RangTable id="ev-examiner" titre="À examiner" aide="Le client a transmis ; c'est à vous.">
+            <ul className="ev-envs">{examiner.map(carte)}</ul>
+          </RangTable>
+        )}
+        <RangTable id="ev-client" titre="Chez le client" aide={client.length ? "Les plus en retard d'abord." : "Personne ne vous doit de pièces."}>
+          <ul className="ev-envs">
             {client.map(carte)}
           </ul>
           {vide && <p className="ev-doux">Aucune collecte pour l'instant. La première se crée ici.</p>}
-          {recherche && examiner.length + client.length + validees.length === 0 && <p className="ev-doux">Aucune collecte ne répond à « {recherche} ».</p>}
+          {recherche && preparer.length + examiner.length + client.length + validees.length === 0 && <p className="ev-doux">Aucune collecte ne répond à « {recherche} ».</p>}
         </RangTable>
         {validees.length > 0 && (
           <RangTable id="ev-validees" titre="Validées" aide={pluriel(validees.length, "collecte terminée", "collectes terminées")}>
@@ -218,9 +233,11 @@ function Enveloppes() {
         {nouvelle && (
           <NouvelleEnveloppe
             societeInitiale={nouvelle.societe}
-            onCree={(id) => {
+            onCree={(id, envoyee) => {
               setNouvelle(null);
-              setOuverte(id);
+              // Envoyée aussitôt : l'enveloppe s'ouvre ; sinon le classeur, pour remplir les tableaux avant de les envoyer au client.
+              if (envoyee) setOuverte(id);
+              else navigate(`/collectes/${id}`);
             }}
           />
         )}

@@ -6,11 +6,12 @@ import { TAB_BY_KEY } from "./tabs";
 
 /*
  * Modèle des « enveloppes » (/collectes, docs/collectes-enveloppes.md) : une carte par collecte, rangée selon qui doit agir.
+ * À préparer : créée, rien n'est encore envoyé au client (le cabinet remplit ses tableaux, puis les envoie depuis la page de garde).
  * À examiner : le client a transmis au moins un tableau. Chez le client : rien à examiner et la collecte n'est pas validée.
  * Validées : validées ou archivées, posées en pile. Les comptes viennent de la liste (aucune requête par collecte).
  */
 
-export type PhaseEnveloppe = "examiner" | "client" | "validee";
+export type PhaseEnveloppe = "preparer" | "examiner" | "client" | "validee";
 export type TonEnveloppe = PhaseEnveloppe | "retard" | "archivee";
 
 export interface Enveloppe {
@@ -43,7 +44,7 @@ export function enveloppe(c: Collecte, maintenant: Date, societe: Enveloppe["soc
   const reste = Math.max(0, demandes - transmis - valides);
   const pieces = c.piecesDemandees ?? 0;
   const ferme = c.statut === "valide" || c.statut === "archive";
-  const phase: PhaseEnveloppe = transmis > 0 ? "examiner" : ferme ? "validee" : "client";
+  const phase: PhaseEnveloppe = transmis > 0 ? "examiner" : ferme ? "validee" : demandes === 0 && pieces === 0 ? "preparer" : "client";
   const retard = phase !== "validee" && isOverdueCollection(c, maintenant) && c.echeance ? -joursAvantEcheance(c.echeance, maintenant) : 0;
   const ton: TonEnveloppe = c.statut === "archive" ? "archivee" : phase === "client" && retard > 0 ? "retard" : phase;
   const chezClient = [
@@ -84,7 +85,7 @@ export function rangerEnveloppes({
   societes: Pick<Societe, "id" | "code" | "raisonSociale">[];
   recherche: string;
   maintenant: Date;
-}): { examiner: Enveloppe[]; client: Enveloppe[]; validees: Enveloppe[] } {
+}): { preparer: Enveloppe[]; examiner: Enveloppe[]; client: Enveloppe[]; validees: Enveloppe[] } {
   const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const q = norm(recherche.trim());
   const parId = new Map(societes.map((s) => [s.id, s]));
@@ -93,6 +94,7 @@ export function rangerEnveloppes({
     .filter((e) => !q || norm(`${e.societe?.code ?? ""} ${e.societe?.raisonSociale ?? ""} ${e.collecte.periode}`).includes(q));
   const echeance = (e: Enveloppe) => e.collecte.echeance ?? "9999";
   return {
+    preparer: toutes.filter((e) => e.phase === "preparer").sort((a, b) => b.collecte.creeLe.localeCompare(a.collecte.creeLe)),
     examiner: toutes.filter((e) => e.phase === "examiner").sort((a, b) => b.feuillets.transmis - a.feuillets.transmis || echeance(a).localeCompare(echeance(b))),
     client: toutes.filter((e) => e.phase === "client").sort((a, b) => b.retard - a.retard || echeance(a).localeCompare(echeance(b))),
     validees: toutes

@@ -41,8 +41,10 @@ describe("enveloppes des collectes", () => {
     );
   });
 
-  it("dit quand rien n'est encore demandé, et range validées et archivées ensemble", () => {
-    expect(enveloppe(collecte({}), MAINTENANT).phrase).toBe("Rien n'est encore demandé au client.");
+  it("met à préparer une collecte dont rien n'est encore envoyé au client, et range validées et archivées ensemble", () => {
+    expect(enveloppe(collecte({}), MAINTENANT)).toMatchObject({ phase: "preparer", ton: "preparer", phrase: "Rien n'est encore demandé au client." });
+    expect(enveloppe(collecte({ piecesDemandees: 1 }), MAINTENANT).phase).toBe("client");
+    expect(enveloppe(collecte({ tableauxDemandes: 1 }), MAINTENANT).phase).toBe("client");
     expect(enveloppe(collecte({ statut: "valide", valideLe: "2026-12-04T10:00:00Z" }), MAINTENANT).phrase).toBe("Tout est validé le 4 déc.");
     expect(enveloppe(collecte({ statut: "archive", tableauxTransmis: 1 }), MAINTENANT)).toMatchObject({ phase: "validee", ton: "archivee" });
   });
@@ -50,9 +52,10 @@ describe("enveloppes des collectes", () => {
   it("range : les plus en retard d'abord chez le client, et cherche sans accents", () => {
     const r = rangerEnveloppes({
       collectes: [
-        collecte({ id: "a", echeance: "2026-12-08", societeId: "s1" }),
-        collecte({ id: "b", echeance: "2026-11-20", societeId: "s2" }),
+        collecte({ id: "a", echeance: "2026-12-08", societeId: "s1", tableauxDemandes: 1 }),
+        collecte({ id: "b", echeance: "2026-11-20", societeId: "s2", tableauxDemandes: 1 }),
         collecte({ id: "c", tableauxTransmis: 1, societeId: "s2" }),
+        collecte({ id: "d", societeId: "s1" }),
       ],
       societes: [{ id: "s1", code: "ATL", raisonSociale: "Atlas" }, { id: "s2", code: "DJE", raisonSociale: "Djerba Évasion" }],
       recherche: "",
@@ -60,8 +63,9 @@ describe("enveloppes des collectes", () => {
     });
     expect(r.client.map((e) => e.collecte.id)).toEqual(["b", "a"]);
     expect(r.examiner.map((e) => e.collecte.id)).toEqual(["c"]);
+    expect(r.preparer.map((e) => e.collecte.id)).toEqual(["d"]);
     const q = rangerEnveloppes({ collectes: [collecte({ societeId: "s2" })], societes: [{ id: "s2", code: "DJE", raisonSociale: "Djerba Évasion" }], recherche: "evasion", maintenant: MAINTENANT });
-    expect(q.client).toHaveLength(1);
+    expect(q.preparer).toHaveLength(1);
   });
 
   it("dit où en est un tableau, vu du cabinet", () => {

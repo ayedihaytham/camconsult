@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Check, Search, Send } from "lucide-react";
+import { Check, FilePen, Search, Send } from "lucide-react";
 import { ReposerCarte } from "@/components/layout/tapis/Cartes";
 import { usePermissions } from "@/hooks/usePermissions";
 import { periodesSuggerees } from "@/lib/collecte/periodes";
@@ -17,10 +17,11 @@ const dansJours = (n: number) => {
 };
 
 /**
- * Nouvelle collecte : le client, la période, les tableaux (repris de sa dernière collecte), l'échéance et la consigne. Les tableaux
- * peuvent être demandés aussitôt au client ; sinon le cabinet les prépare d'abord (import du grand-livre dans l'éditeur complet).
+ * Nouvelle collecte : le client, la période, les tableaux (repris de sa dernière collecte), l'échéance et la consigne. Par défaut le
+ * cabinet la prépare d'abord : le classeur s'ouvre pour remplir les tableaux (import du grand-livre), puis sa page de garde les envoie
+ * au client. Les tableaux peuvent aussi être demandés aussitôt, vides.
  */
-export function NouvelleEnveloppe({ societeInitiale, onCree }: { societeInitiale?: string; onCree: (id: string) => void }) {
+export function NouvelleEnveloppe({ societeInitiale, onCree }: { societeInitiale?: string; onCree: (id: string, envoyee: boolean) => void }) {
   const { isAdmin, canManageCollaborateurs, canSeeSociete } = usePermissions();
   const peutDemander = isAdmin || canManageCollaborateurs;
   const societes = useSocietes();
@@ -34,7 +35,7 @@ export function NouvelleEnveloppe({ societeInitiale, onCree }: { societeInitiale
   const [onglets, setOnglets] = useState<string[]>(() => (societeInitiale ? (derniere(societeInitiale)?.onglets ?? []) : []));
   const [echeance, setEcheance] = useState(dansJours(15));
   const [consigne, setConsigne] = useState("");
-  const [aussitot, setAussitot] = useState(peutDemander);
+  const [aussitot, setAussitot] = useState(false);
   const [q, setQ] = useState("");
   const [erreur, setErreur] = useState("");
   const [occupe, setOccupe] = useState(false);
@@ -77,8 +78,8 @@ export function NouvelleEnveloppe({ societeInitiale, onCree }: { societeInitiale
           await demander(c.id, o, 1);
         }
       }
-      toast.success(aussitot ? "Collecte créée et demandée au client" : "Collecte créée : demandez ses tableaux quand ils sont prêts");
-      onCree(c.id);
+      toast.success(aussitot ? "Collecte créée et demandée au client" : "Collecte créée : remplissez ses tableaux, puis envoyez-les au client depuis la page de garde");
+      onCree(c.id, aussitot);
     } catch {
       // Le store affiche l'erreur ; le formulaire reste rempli.
     } finally {
@@ -160,15 +161,15 @@ export function NouvelleEnveloppe({ societeInitiale, onCree }: { societeInitiale
         {peutDemander && (
           <label className="ev-case">
             <input type="checkbox" checked={aussitot} onChange={(e) => setAussitot(e.target.checked)} />
-            Demander tout de suite les tableaux au client (sinon, vous les préparez d'abord et les demandez un par un)
+            Envoyer tout de suite les tableaux vides au client, sans les préparer
           </label>
         )}
         {erreur && <p className="ct-erreur" role="alert">{erreur}</p>}
         <div className="ev-verdict">
           <span className="ev-verdict__reste" />
           <button type="submit" className="tt-b is-plein" disabled={occupe}>
-            <Send aria-hidden="true" />
-            {aussitot ? "Créer et envoyer au client" : "Créer la collecte"}
+            {aussitot ? <Send aria-hidden="true" /> : <FilePen aria-hidden="true" />}
+            {aussitot ? "Créer et envoyer au client" : "Créer et préparer"}
           </button>
         </div>
       </form>

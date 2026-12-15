@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, ClipboardList, FolderOpen, ListChecks, Search, Send } from "lucide-react";
 import { toast } from "sonner";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -16,6 +16,8 @@ import { CoinTable, JourTable } from "@/components/layout/tapis/CoinTable";
 import { usePortefeuille } from "@/hooks/usePortefeuille";
 import "@/components/layout/casier/casier.css";
 import "@/components/layout/tapis/tapis.css";
+import { useDashboardData } from "@/hooks/dashboard/useDashboardData";
+import { BarreVues, VueActivite, VueATraiter, VueEcheances, VueEquipe, vuesPermises, type VueTableau } from "./VuesTableau";
 import "./tableau-de-bord.css";
 
 export function salutation(date: Date) {
@@ -34,7 +36,17 @@ const sansAccents = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").to
 export function TableauDeBord() {
   const nom = toTitleCase(useAuth((s) => s.session?.nom ?? ""));
   const prenom = nom.split(" ")[0] ?? "";
-  const { employeId, canManageCollaborateurs } = usePermissions();
+  const { employeId, canManageCollaborateurs, isAdmin } = usePermissions();
+  const [params, setParams] = useSearchParams();
+  const demandee = params.get("vue") as VueTableau | null;
+  const vueActive: VueTableau = demandee && vuesPermises(isAdmin).some((v) => v.cle === demandee) ? demandee : "jour";
+  const choisirVue = (v: VueTableau) =>
+    setParams((p) => {
+      const n = new URLSearchParams(p);
+      if (v === "jour") n.delete("vue");
+      else n.set("vue", v);
+      return n;
+    }, { replace: true });
   const { dossiers: tousLesDossiers, chargement, erreur, recharger } = usePortefeuille();
   const collectes = useCollectes((s) => s.list);
   const relanceNow = useCollectes((s) => s.relanceNow);
@@ -108,6 +120,13 @@ export function TableauDeBord() {
           </p>
         )}
 
+        <BarreVues vue={vueActive} onVue={choisirVue} admin={isAdmin} />
+
+        {vueActive !== "jour" ? (
+          <div className="tdb-vue">
+            <VueDetaillee vue={vueActive} admin={isAdmin} />
+          </div>
+        ) : (
         <div className="tdb-plan">
           <section aria-labelledby="tdb-afaire">
             <h2 id="tdb-afaire" className="tt-titre tdb-titre-afaire">
@@ -129,8 +148,30 @@ export function TableauDeBord() {
             montrerSuivi={vueEquipe}
           />
         </div>
+        )}
       </div>
     </div>
+  );
+}
+
+/** Une vue détaillée (À traiter, Échéances, Activité, Équipe) : ses données (journal, bordereaux, messages) ne se chargent qu'à l'ouverture. */
+function VueDetaillee({ vue, admin }: { vue: VueTableau; admin: boolean }) {
+  const { data, canUseMessaging, collectesLoading, collectesError, retryCollectes, adminDataError, retryAdminData, now } = useDashboardData();
+  return (
+    <>
+      {(collectesError || adminDataError) && (
+        <p role="alert" className="tdb-alerte">
+          {collectesError ? "Les collectes n'ont pas pu être chargées : la vue est incomplète." : "Le journal ou les bordereaux n'ont pas pu être chargés."}
+          <button type="button" className="tt-b is-petit" onClick={() => (collectesError ? void retryCollectes() : retryAdminData())}>
+            Réessayer
+          </button>
+        </p>
+      )}
+      {vue === "traiter" && <VueATraiter data={data} chargement={collectesLoading} />}
+      {vue === "echeances" && <VueEcheances data={data} chargement={collectesLoading} />}
+      {vue === "activite" && <VueActivite data={data} canUseMessaging={canUseMessaging} now={now} admin={admin} />}
+      {vue === "equipe" && admin && <VueEquipe data={data} />}
+    </>
   );
 }
 

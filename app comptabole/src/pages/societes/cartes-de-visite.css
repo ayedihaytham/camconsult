@@ -12,13 +12,15 @@
 .cv-carte:hover { transform: translateY(-4px) rotate(-0.6deg); }
 .cv-carte__haut { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cv-carte__code { font: 800 30px/1 var(--cs-titre); letter-spacing: 0.06em; }
-.cv-carte__libre { padding: 1px 8px; border: 1px dashed var(--tt-rouge); border-radius: 6px; color: var(--tt-rouge); font-size: 12px; font-weight: 600; }
+/* Ce qui manque à une fiche est un rappel, pas une erreur : orange lisible sur la carte claire. */
+.cv-carte { --cv-rappel: hsl(var(--warning)); }
+.cv-carte__libre { padding: 1px 8px; border: 1px dashed var(--cv-rappel); border-radius: 6px; color: var(--cv-rappel); font-size: 12px; font-weight: 600; }
 .cv-carte__nom { margin-top: auto; padding-top: 10px; font-size: 17px; font-weight: 700; line-height: 1.2; }
 .cv-carte__ou { color: var(--tt-gris); font-size: 13px; }
 .cv-carte__contact { display: grid; gap: 1px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--tt-filet); font-size: 13px; }
 .cv-carte__contact span { display: flex; align-items: center; gap: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cv-carte__contact svg { width: 13px; height: 13px; flex: none; color: var(--tt-gris); }
-.cv-carte__manque { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--tt-filet); color: var(--tt-rouge); font-size: 13px; font-weight: 600; }
+.cv-carte__manque { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--tt-filet); color: var(--cv-rappel); font-size: 13px; font-weight: 600; }
 .cv-carte > .cv-ton { align-self: flex-start; margin-top: 8px; }
 .cv-carte.is-sommeil { background: var(--tt-pale); }
 .cv-carte.is-vierge { align-items: center; justify-content: center; gap: 6px; border: 2px dashed var(--tt-trait); background: none; color: var(--tt-texte); box-shadow: none; text-align: center; }

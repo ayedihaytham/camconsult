@@ -145,3 +145,54 @@
 @media (max-width: 767px) { .tdb-historique { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Le compte de société garde la barre du casier (son Sommaire) : la table occupe la hauteur sous la barre. */
 @media (min-width: 1024px) and (min-height: 680px) { .tdb.tdb-client { height: calc(100dvh - 58px); } }
+
+/* ---------- Vues reprises d'app comptobole : À traiter, Échéances, Activité, Équipe ---------- */
+.tdb-vues { margin-top: 16px; }
+.tdb-vue { display: grid; gap: 16px; margin-top: 16px; }
+.tdb-vue__vide { margin: 0; padding: 28px; color: var(--tt-gris); text-align: center; }
+.tdb-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; gap: clamp(12px, 1.6vw, 20px); }
+.tdb-marques li { padding-left: 10px; box-shadow: inset 3px 0 0 var(--tt-filet); }
+.tdb-marques li.is-rouge { box-shadow: inset 3px 0 0 var(--tt-rouge); }
+.tdb-marques li.is-ambre { box-shadow: inset 3px 0 0 hsl(var(--warning)); }
+.tdb-marques li.is-bleu { box-shadow: inset 3px 0 0 hsl(var(--primary)); }
+.tdb-activite .tt-filtres { margin-top: 2px; }
+.tdb-jour h4 { margin: 10px 0 2px; color: var(--tt-gris); font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.tdb-evenement { flex-wrap: wrap; }
+.tdb-evenement time { width: 52px; flex: none; color: var(--tt-gris); font-size: 13px; font-variant-numeric: tabular-nums lining-nums; }
+.tdb-jour:not(:first-of-type) .tdb-evenement time { width: 104px; }
+.tdb-evenement__corps { display: grid; min-width: 0; flex: 1; }
+.tdb-evenement__detail { flex-basis: 100%; margin: 4px 0 0 calc(52px + 12px); padding: 0; color: var(--tt-gris); font-size: 13px; list-style: none; }
+.tdb-source { flex: none; padding: 1px 8px; border-radius: 99px; background: var(--tt-pale); color: var(--tt-encre); font-size: 12px; font-weight: 600; }
+.tdb-source.is-message { background: hsl(var(--primary) / .1); color: hsl(var(--primary)); }
+.tdb-source.is-journal { background: hsl(var(--warning) / .12); color: hsl(var(--warning)); }
+.tdb-action { margin-left: 8px; padding: 0 7px; border-radius: 6px; background: var(--tt-pale); color: var(--tt-gris); font-size: 12px; font-weight: 600; }
+.tdb-action.is-crea { background: hsl(var(--success) / .12); color: hsl(var(--success)); }
+.tdb-action.is-modi { background: hsl(var(--primary) / .1); color: hsl(var(--primary)); }
+.tdb-action.is-supp { background: color-mix(in srgb, var(--tt-rouge) 12%, transparent); color: var(--tt-rouge); }
+.tdb-equipe { display: grid; margin: 0; padding: 0; list-style: none; }
+.tdb-equipe li { border-bottom: 1px solid var(--tt-filet); }
+.tdb-equipe li:last-child { border-bottom: 0; }
+.tdb-equipe li.is-inactif { opacity: .6; }
+.tdb-equipe a { display: grid; grid-template-columns: 36px minmax(140px, 1fr) minmax(80px, 2fr) 32px; align-items: center; gap: 14px; padding: 10px 0; color: inherit; text-decoration: none; }
+.tdb-equipe a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.tdb-equipe a:focus-visible { outline: 2px solid var(--tt-encre); outline-offset: 2px; }
+.tdb-equipe .tdb-ini { position: relative; }
+.tdb-presence { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border: 2px solid var(--tt-carte); border-radius: 50%; background: hsl(var(--success)); }
+.tdb-equipe__nom { display: grid; min-width: 0; }
+.tdb-equipe__nom b, .tdb-equipe__nom small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tdb-equipe__nom small { color: var(--tt-gris); font-size: 13px; }
+.tdb-equipe__barre { display: flex; height: 8px; overflow: hidden; border-radius: 4px; background: var(--tt-pale); }
+.tdb-equipe__barre .is-cours { background: hsl(var(--primary)); }
+.tdb-equipe__barre .is-faire { background: hsl(var(--primary) / .35); }
+.tdb-equipe__n { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+@media (min-width: 1024px) and (min-height: 680px) {
+  .tdb-vue { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 4px; }
+}
+@media (max-width: 767px) {
+  .tdb-vues { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .tdb-vues .tt-filtre { flex: none; height: 44px; }
+  .tdb-equipe a { grid-template-columns: 32px minmax(0, 1fr) 28px; }
+  .tdb-equipe__barre { grid-column: 2 / 3; grid-row: 2; }
+  .tdb-evenement time, .tdb-jour:not(:first-of-type) .tdb-evenement time { width: auto; }
+  .tdb-evenement__detail { margin-left: 0; }
+}

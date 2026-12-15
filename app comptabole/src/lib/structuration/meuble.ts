@@ -21,6 +21,18 @@ export function moisEcoules(annee: number | null, aujourdhui = new Date()): numb
   return annee === aujourdhui.getFullYear() ? aujourdhui.getMonth() : 0;
 }
 
+/**
+ * Rangement dans un mois passé : un fichier déposé alors qu'un mois écoulé est choisi y est daté du dernier jour de ce mois
+ * (aucun verrou sur les mois précédents, demande du cabinet du 15/12/2026). Mois en cours, à venir ou « Tout » : le jour du dépôt.
+ */
+export function rangementDuMois(annee: number | null, mois: number | null, aujourdhui = new Date()): { date: string; libelle: string } | undefined {
+  if (annee === null || mois === null) return undefined;
+  if (annee > aujourdhui.getFullYear() || (annee === aujourdhui.getFullYear() && mois >= aujourdhui.getMonth())) return undefined;
+  const fin = new Date(annee, mois + 1, 0);
+  const date = `${fin.getFullYear()}-${String(fin.getMonth() + 1).padStart(2, "0")}-${String(fin.getDate()).padStart(2, "0")}`;
+  return { date, libelle: `${fin.toLocaleDateString("fr-FR", { month: "long" })} ${annee}` };
+}
+
 /** Les trous d'un tiroir : mois écoulés sans aucun dépôt, seulement pour un tiroir mensuel. */
 export function moisSansPiece(libelle: string, comptes: number[], ecoules: number): number[] {
   if (!tiroirMensuel(libelle)) return [];

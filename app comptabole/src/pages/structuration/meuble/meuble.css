@@ -92,6 +92,7 @@
 .mb-depot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border: 2px dashed var(--tt-filet); border-radius: 12px; color: var(--tt-gris); font-size: 14px; transition: border-color 0.15s, background 0.15s; }
 .mb-depot.is-survol { border-color: hsl(var(--primary)); background: hsl(var(--primary) / 0.08); color: var(--tt-encre); }
 .mb-depot > span { flex: 1 1 280px; }
+.mb-depot__mois { color: var(--tt-encre); }
 .mb-depot__avance { display: grid; gap: 4px; }
 .mb-depot__avance b { color: var(--tt-encre); }
 .mb-depot__avance small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

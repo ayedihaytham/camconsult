@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ChevronRight, Copy, FileImage, FileSpreadsheet, FileText, FolderInput, FolderOpen, Pencil, Trash2 } from "lucide-react";
 import { ConfirmationCarte, MenuCarte, ReposerCarte, type ActionCarte } from "@/components/layout/tapis/Cartes";
-import { cheminDe, descendance, majuscule, moisEcoules, moisSansPiece } from "@/lib/structuration/meuble";
+import { cheminDe, descendance, majuscule, moisEcoules, moisSansPiece, rangementDuMois } from "@/lib/structuration/meuble";
 import { comptesParMois, MOIS_COMPLETS, MOIS_COURTS } from "@/lib/structurationMois";
 import { formatDate } from "@/lib/utils";
 import type { Noeud } from "@/types";
@@ -56,6 +56,8 @@ export function TiroirOuvert({ t, depart, nodes, annee, droits, initiaux, onInit
   const tous = useMemo(() => fichiersDe(courant, nodes), [courant, nodes]);
   const comptes = useMemo(() => (annee !== null ? comptesParMois(courant.id, nodes, annee) : []), [annee, courant.id, nodes]);
   const trous = annee !== null ? moisSansPiece(t.libelle, comptes, moisEcoules(annee)) : [];
+  // Un mois passé choisi : ce qui est déposé y est rangé (pas de verrou sur les mois précédents).
+  const rangement = rangementDuMois(annee, mois);
   const montres = mois === null ? tous : tous.filter(({ fichier }) => {
     const d = new Date(fichier.creeLe);
     return d.getMonth() === mois && d.getFullYear() === annee;
@@ -162,7 +164,7 @@ export function TiroirOuvert({ t, depart, nodes, annee, droits, initiaux, onInit
       )}
 
       <div className="mb-carte__corps">
-        {droits.deposer && <DepotFichiers parent={courant} initiaux={initiaux} onInitiauxPris={onInitiauxPris} />}
+        {droits.deposer && <DepotFichiers parent={courant} initiaux={initiaux} onInitiauxPris={onInitiauxPris} rangement={rangement} />}
 
         {(sous.length > 0 || droits.creer) && (
           <div className="mb-sous">

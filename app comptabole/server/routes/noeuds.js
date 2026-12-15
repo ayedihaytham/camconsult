@@ -60,6 +60,8 @@ const schema = z.object({
   format: z.string().optional(),
   taille: z.string().optional(),
   dataUrl: z.string().optional(),
+  /** Mois de rangement d'un fichier (AAAA-MM-JJ) : déposé dans un mois passé de la Structuration, il y est daté. Jamais dans le futur. */
+  creeLe: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date de rangement invalide").optional(),
 });
 
 /** Le responsable (ou délégué) d'une société peut déposer des FICHIERS dans les dossiers de sa société (voir la vérification de la route) ;
@@ -118,15 +120,22 @@ noeudsRouter.post("/", requireCreate, async (req, res) => {
     v.libelle = nomDeFichier(v.libelle);
     if (!v.libelle) return res.status(400).json({ error: "Nom de fichier invalide" });
   }
+  // Date de rangement : seulement pour un fichier, une vraie date, pas après aujourd'hui (le serveur la vérifie aussi en SQL).
+  let creeLe = null;
+  if (v.creeLe && v.type === "fichier") {
+    const d = new Date(`${v.creeLe}T12:00:00`);
+    if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v.creeLe) return res.status(400).json({ error: "Date de rangement invalide" });
+    creeLe = v.creeLe;
+  }
   const parent = v.parentId ? (await query("select * from noeuds where id=$1", [v.parentId])).rows[0] : null;
   if (v.parentId && (!parent || parent.type !== "dossier" || parent.societe_id !== v.societeId || !canReadNoeud(req.session, parent)))
     return res.status(403).json({ error: "Dossier parent inaccessible dans cette société" });
   const { rows } = await query(
-    `insert into noeuds (libelle, description, type, societe_id, parent_id, format, taille, data_url, maj_le, cabinet_only)
-     values ($1,$2,$3,$4,$5,$6,$7,$8, current_date,$9) returning *`,
+    `insert into noeuds (libelle, description, type, societe_id, parent_id, format, taille, data_url, maj_le, cabinet_only, cree_le)
+     values ($1,$2,$3,$4,$5,$6,$7,$8, current_date,$9, least(coalesce($10::date, current_date), current_date)) returning *`,
     [
       v.libelle, v.description, v.type, v.societeId, v.parentId,
-      v.format ?? null, v.taille ?? null, v.dataUrl ?? null, Boolean(parent?.cabinet_only),
+      v.format ?? null, v.taille ?? null, v.dataUrl ?? null, Boolean(parent?.cabinet_only), creeLe,
     ],
   );
   logAction(

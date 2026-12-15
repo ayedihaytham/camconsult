@@ -56,6 +56,21 @@ describe.skipIf(!actif)("intégration PostgreSQL : Structuration par rôle", () 
     expect((await api(serveur.base)("GET", "/api/noeuds")).status).toBe(401);
   });
 
+  it("rangement dans un mois passé : la date choisie est gardée ; jamais dans le futur ; date invalide refusée", async () => {
+    const d = (await dossier(sA, "Achat")).json.id;
+    const passe = await admin("POST", "/api/noeuds", fichier(sA, d, { creeLe: "2026-01-31" }));
+    expect(passe.status).toBe(201);
+    expect(passe.json.creeLe.slice(0, 10)).toBe("2026-01-31");
+    const aujourdhui = new Date().toISOString().slice(0, 10);
+    const futur = await admin("POST", "/api/noeuds", fichier(sA, d, { creeLe: "2999-12-31" }));
+    expect(futur.json.creeLe.slice(0, 10) <= aujourdhui).toBe(true);
+    expect((await admin("POST", "/api/noeuds", fichier(sA, d, { creeLe: "2026-02-31" }))).status).toBe(400);
+    // Le client de la société range aussi dans un mois passé.
+    const client = await clientA("POST", "/api/noeuds", fichier(sA, d, { creeLe: "2026-03-31" }));
+    expect(client.status).toBe(201);
+    expect(client.json.creeLe.slice(0, 10)).toBe("2026-03-31");
+  });
+
   it("droits d'écriture : stagiaire et clients ne créent pas de dossier, ne modifient ni ne suppriment", async () => {
     const d = (await dossier(sA, "Droits")).json.id;
     for (const [nom, qui] of [["stagiaire", stagiaire], ["client", clientA]]) {

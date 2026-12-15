@@ -22,7 +22,18 @@ type Avancement = { phase: "lecture" | "envoi"; fait: number; total: number; cou
  * Une archive .zip est décompressée dans un dossier du même nom ; au-delà de la limite, le fichier est classé sans son contenu.
  * `initiaux` : fichiers glissés sur le tiroir fermé, envoyés dès l'ouverture.
  */
-export function DepotFichiers({ parent, initiaux, onInitiauxPris }: { parent: Noeud; initiaux?: File[]; onInitiauxPris?: () => void }) {
+export function DepotFichiers({
+  parent,
+  initiaux,
+  onInitiauxPris,
+  rangement,
+}: {
+  parent: Noeud;
+  initiaux?: File[];
+  onInitiauxPris?: () => void;
+  /** Mois passé choisi dans le tiroir : les fichiers y sont rangés (date AAAA-MM-JJ et libellé « mars 2026 »). */
+  rangement?: { date: string; libelle: string };
+}) {
   const addNoeud = useData((s) => s.addNoeud);
   const refreshNoeuds = useData((s) => s.refreshNoeuds);
   const [survol, setSurvol] = useState(false);
@@ -77,7 +88,7 @@ export function DepotFichiers({ parent, initiaux, onInitiauxPris }: { parent: No
         setAvancement({ phase: "envoi", fait: i, total: lus.length, courant: f.libelle });
         try {
           const parentId = f.dossiers?.length ? await dossierDe(f.dossiers) : parent.id;
-          await addNoeud({ libelle: f.libelle, description: "", type: "fichier", societeId: parent.societeId, parentId, format: f.format || undefined, taille: f.taille, dataUrl: f.dataUrl });
+          await addNoeud({ libelle: f.libelle, description: "", type: "fichier", societeId: parent.societeId, parentId, format: f.format || undefined, taille: f.taille, dataUrl: f.dataUrl, ...(rangement ? { creeLe: rangement.date } : {}) });
           ajoutes++;
         } catch {
           // Le store a déjà dit pourquoi ce fichier est refusé ; on continue avec les suivants.
@@ -86,7 +97,8 @@ export function DepotFichiers({ parent, initiaux, onInitiauxPris }: { parent: No
       void refreshNoeuds();
       if (ajoutes > 0) {
         logJournal("creation", "fichier", ajoutes > 1 ? `${ajoutes} fichiers dans « ${parent.libelle} »` : lus[0].libelle);
-        toast.success(ajoutes > 1 ? `${ajoutes} fichiers rangés dans « ${parent.libelle} »` : `« ${lus[0].libelle} » rangé dans « ${parent.libelle} »`);
+        const mois = rangement ? ` en ${rangement.libelle}` : "";
+        toast.success(ajoutes > 1 ? `${ajoutes} fichiers rangés dans « ${parent.libelle} »${mois}` : `« ${lus[0].libelle} » rangé dans « ${parent.libelle} »${mois}`);
       }
       if (ajoutes < lus.length) toast.warning(`${lus.length - ajoutes} fichier(s) n'ont pas pu être rangés.`);
       if (ajoutes > 0 && sansContenu > 0)
@@ -141,6 +153,7 @@ export function DepotFichiers({ parent, initiaux, onInitiauxPris }: { parent: No
         </span>
       ) : (
         <span>
+          {rangement && <b className="mb-depot__mois">Rangés en {rangement.libelle}. </b>}
           Glissez des fichiers ici ou collez-les (Ctrl+V). Une archive .zip est décompressée dans un dossier du même nom.
         </span>
       )}
@@ -153,7 +166,7 @@ export function DepotFichiers({ parent, initiaux, onInitiauxPris }: { parent: No
         multiple
         className="sr-only"
         tabIndex={-1}
-        aria-label={`Fichiers à ranger dans ${parent.libelle}`}
+        aria-label={`Fichiers à ranger dans ${parent.libelle}${rangement ? ` en ${rangement.libelle}` : ""}`}
         onChange={(e) => {
           const f = Array.from(e.target.files ?? []);
           e.target.value = "";

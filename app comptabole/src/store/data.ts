@@ -172,7 +172,8 @@ interface DataState {
     permissions: EmployePermissions,
   ) => Promise<void>;
 
-  addNoeud: (data: Omit<Noeud, "id" | "majLe" | "creeLe">) => Promise<Noeud>;
+  /** `creeLe` (AAAA-MM-JJ) : range un fichier dans un mois passé de la Structuration ; sans lui, le jour du dépôt. */
+  addNoeud: (data: Omit<Noeud, "id" | "majLe" | "creeLe"> & { creeLe?: string }) => Promise<Noeud>;
   updateNoeud: (id: string, patch: Partial<Noeud>) => Promise<void>;
   duplicateArborescence: (id: string) => Promise<void>;
   /** Relit l'arborescence auprès du serveur (temps réel, ou réconciliation après un dépôt). Les appels simultanés sont regroupés. */

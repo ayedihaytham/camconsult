@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Noeud } from "@/types";
-import { cheminDe, correspond, descendance, moisEcoules, moisSansPiece, plaqueExercice, sigle, tiroirMensuel } from "./meuble";
+import { cheminDe, correspond, descendance, moisEcoules, moisSansPiece, plaqueExercice, rangementDuMois, sigle, tiroirMensuel } from "./meuble";
 
 const n = (id: string, parentId: string | null, libelle = id, type: Noeud["type"] = "dossier"): Noeud =>
   ({ id, parentId, libelle, description: "", type, societeId: "s", creeLe: "2026-03-02", majLe: "2026-03-02" });
@@ -31,5 +31,16 @@ describe("le meuble", () => {
     const noeuds = [n("r", null), n("e", "r"), n("t", "e"), n("f", "t", "x", "fichier")];
     expect(cheminDe("f", new Map(noeuds.map((x) => [x.id, x]))).map((x) => x.id)).toEqual(["r", "e", "t", "f"]);
     expect(descendance("e", noeuds).sort()).toEqual(["e", "f", "t"]);
+  });
+
+  it("un mois passé choisi range le dépôt à son dernier jour ; mois en cours, à venir ou « Tout » : le jour du dépôt", () => {
+    const now = new Date(2026, 11, 15);
+    expect(rangementDuMois(2026, 0, now)).toEqual({ date: "2026-01-31", libelle: "janvier 2026" });
+    expect(rangementDuMois(2026, 1, now)?.date).toBe("2026-02-28");
+    expect(rangementDuMois(2025, 11, now)?.date).toBe("2025-12-31");
+    expect(rangementDuMois(2026, 11, now)).toBeUndefined();
+    expect(rangementDuMois(2027, 0, now)).toBeUndefined();
+    expect(rangementDuMois(2026, null, now)).toBeUndefined();
+    expect(rangementDuMois(null, 3, now)).toBeUndefined();
   });
 });

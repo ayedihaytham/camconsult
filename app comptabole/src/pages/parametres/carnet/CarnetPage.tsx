@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { AlertTriangle, Archive, KeyRound, ShieldCheck, UserCog, Users, type LucideIcon } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { AlertTriangle, Archive, KeyRound, ShieldCheck, UserCog, Users, Wallet, type LucideIcon } from "lucide-react";
 import { listerAdministrateurs, type Administrateur } from "@/lib/administrateurs";
 import { statut2fa, type Statut2fa } from "@/lib/doubleAuth";
 import { cn, formatNumber } from "@/lib/utils";
 import { useAuth } from "@/store/auth";
+import { cheminActif } from "@/store/config";
 import { useData } from "@/store/data";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
@@ -26,6 +27,7 @@ interface Entree {
 /** Paramètres, « le carnet » (docs/parametres-carnet.md) : l'index des sujets à gauche, la page du sujet à droite. */
 export function CarnetPage() {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const session = useAuth((s) => s.session);
   const fichiers = useData((s) => s.noeuds.filter((n) => n.type === "fichier").length);
   const [verrou, setVerrou] = useState<string | null>(null);
@@ -95,7 +97,21 @@ export function CarnetPage() {
             <h2>Votre compte</h2>
             <ul>{compte.map(lien)}</ul>
             <h2>Le cabinet</h2>
-            <ul>{cabinet.map(lien)}</ul>
+            <ul>
+              {cabinet.map(lien)}
+              {/* Les règles légales de la paie ont leur propre page (Paramètres › Paie, docs/paie/README.md). */}
+              {cheminActif("/paie") && (
+                <li>
+                  <button type="button" disabled={verrou !== null} onClick={() => navigate("/paie/parametres")}>
+                    <Wallet aria-hidden="true" />
+                    <span>
+                      <b>Paie</b>
+                      <small>Barèmes CNSS, IRPP et CSS, corrections datées</small>
+                    </span>
+                  </button>
+                </li>
+              )}
+            </ul>
             <ul className="pm-index__sensible">{lien(sensible)}</ul>
             {verrou && <p className="pm-verrou" role="status">{verrou}</p>}
           </nav>

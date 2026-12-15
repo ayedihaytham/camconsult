@@ -1495,3 +1495,93 @@ create table if not exists encaissement_changes (
   primary key (encaissement_id, change_id)
 );
 create index if not exists encaissement_changes_change_idx on encaissement_changes(change_id);
+
+-- Paie des sociétés clientes (docs/paie/README.md). Montants en MILLIMES entiers (bigint), taux en points de base (50 = 0,5 %).
+-- Les bulletins ne sont calculés et figés qu'à la clôture du mois (paie_bulletins) : un mois clôturé n'est jamais recalculé.
+create table if not exists paie_societes (
+  societe_id         uuid primary key references societes(id) on delete cascade,
+  cnss_matricule     text not null default '',
+  cnss_cle           text not null default '',
+  code_exploitation  text not null default '0000',
+  taux_at_bp         int  not null default 50 check (taux_at_bp between 0 and 1000),
+  taux_tfp_bp        int  not null default 200 check (taux_tfp_bp between 0 and 1000),
+  taux_foprolos_bp   int  not null default 100 check (taux_foprolos_bp between 0 and 1000),
+  echeance_mensuelle int  not null default 28 check (echeance_mensuelle in (15, 28)),
+  maj_le             timestamptz not null default now()
+);
+create table if not exists paie_salaries (
+  id             uuid primary key default gen_random_uuid(),
+  societe_id     uuid not null references societes(id) on delete cascade,
+  nom            text not null,
+  prenom         text not null default '',
+  fonction       text not null default '',
+  cin            text not null default '',
+  cnss_matricule text not null default '',
+  cnss_cle       text not null default '',
+  date_entree    date,
+  date_sortie    date,
+  chef_famille   boolean not null default false,
+  enfants        int not null default 0 check (enfants between 0 and 20),
+  base           bigint not null default 0 check (base >= 0),
+  transport      bigint not null default 0 check (transport >= 0),
+  prime_fixe     bigint not null default 0 check (prime_fixe >= 0),
+  regime         int not null default 48 check (regime in (40, 48)),
+  banque         text not null default '',
+  rib            text not null default '',
+  cree_le        timestamptz not null default now(),
+  maj_le         timestamptz not null default now()
+);
+create index if not exists paie_salaries_societe_idx on paie_salaries(societe_id);
+-- État civil du salarié ('' = non renseigné). Il ne change pas le calcul : seule la case chef de famille compte pour l'IRPP.
+alter table paie_salaries add column if not exists etat_civil text not null default '' check (etat_civil in ('', 'celibataire', 'marie', 'divorce', 'veuf'));
+create table if not exists paie_variables (
+  salarie_id  uuid not null references paie_salaries(id) on delete cascade,
+  mois        text not null check (mois ~ '^\d{4}-(0[1-9]|1[0-2])$'),
+  jours       numeric(5,2) not null default 26 check (jours between 0 and 31),
+  absences    numeric(5,2) not null default 0 check (absences between 0 and 31),
+  hs_heures   numeric(6,2) not null default 0 check (hs_heures >= 0),
+  hs_montant  bigint not null default 0 check (hs_montant >= 0),
+  prime       bigint not null default 0 check (prime >= 0),
+  panier      bigint not null default 0 check (panier >= 0),
+  avance      bigint not null default 0 check (avance >= 0),
+  conges_pris numeric(5,2) not null default 0 check (conges_pris >= 0),
+  maj_le      timestamptz not null default now(),
+  primary key (salarie_id, mois)
+);
+create table if not exists paie_mois (
+  societe_id    uuid not null references societes(id) on delete cascade,
+  mois          text not null check (mois ~ '^\d{4}-(0[1-9]|1[0-2])$'),
+  statut        text not null default 'ouvert' check (statut in ('ouvert', 'cloture')),
+  publie        boolean not null default false,
+  confirmations jsonb not null default '[]'::jsonb,
+  cloture_le    timestamptz,
+  cloture_par   text,
+  primary key (societe_id, mois)
+);
+create table if not exists paie_bulletins (
+  salarie_id uuid not null references paie_salaries(id) on delete cascade,
+  mois       text not null,
+  societe_id uuid not null references societes(id) on delete cascade,
+  donnees    jsonb not null,
+  cree_le    timestamptz not null default now(),
+  primary key (salarie_id, mois)
+);
+create index if not exists paie_bulletins_societe_idx on paie_bulletins(societe_id, mois);
+create table if not exists paie_parametres (
+  id         uuid primary key default gen_random_uuid(),
+  cle        text not null,
+  valeur     jsonb,
+  date_effet date not null,
+  source     text not null default '',
+  cree_par   text not null default '',
+  cree_le    timestamptz not null default now()
+);
+create table if not exists paie_declarations (
+  societe_id uuid not null references societes(id) on delete cascade,
+  type       text not null check (type in ('mensuelle', 'cnss', 'annuelle')),
+  periode    text not null,
+  deposee_le date not null,
+  reference  text not null default '',
+  par        text not null default '',
+  primary key (societe_id, type, periode)
+);

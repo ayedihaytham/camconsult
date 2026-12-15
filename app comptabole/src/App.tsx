@@ -157,6 +157,9 @@ const CourrierPage = lazy(() =>
 const CarnetPage = lazy(() =>
   import("@/pages/parametres/carnet/CarnetPage").then((m) => ({ default: m.CarnetPage })),
 );
+const PaieAccueil = lazy(() => import("@/pages/paie/PaieAccueil").then((m) => ({ default: m.PaieAccueil })));
+const PaieSociete = lazy(() => import("@/pages/paie/PaieSociete").then((m) => ({ default: m.PaieSociete })));
+const ParametresPaie = lazy(() => import("@/pages/paie/ParametresPaie").then((m) => ({ default: m.ParametresPaie })));
 const SimulationPaiePage = lazy(() =>
   import("@/pages/SimulationPaiePage").then((m) => ({ default: m.SimulationPaiePage })),
 );
@@ -191,6 +194,18 @@ function StockAccueil() {
   return (
     <Suspense fallback={<PageFallback />}>
       <SocietesStock />
+    </Suspense>
+  );
+}
+
+/** /paie : la liste des sociétés pour le cabinet ; un compte de société va droit à la paie de sa société (lecture seule). */
+function PaieEntree() {
+  const session = useAuth((s) => s.session);
+  const sienne = session?.poste === "societe_employe" ? session.societeIds?.[0] : null;
+  if (sienne) return <Navigate to={`/paie/${sienne}`} replace />;
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <PaieAccueil />
     </Suspense>
   );
 }
@@ -356,6 +371,17 @@ export default function App() {
               {/* Stock : le cabinet, et le compte de société sur sa seule société (le serveur limite au périmètre de la session). */}
               <Route path="/stock" element={<StockAccueil />} />
               <Route path="/stock/:societeId" element={<Suspense fallback={<PageFallback />}><LotsPage /></Suspense>} />
+              {/* Paie : le cabinet sur ses sociétés ; le compte de société en lecture seule (mois clôturés et mis à disposition). Le serveur fait foi. */}
+              <Route path="/paie" element={<PaieEntree />} />
+              <Route path="/paie/parametres" element={<Suspense fallback={<PageFallback />}><ParametresPaie /></Suspense>} />
+              <Route path="/paie/:societeId" element={<Suspense fallback={<PageFallback />}><PaieSociete /></Suspense>} />
+              <Route path="/paie/:societeId/variables" element={<Suspense fallback={<PageFallback />}><PaieSociete vue="variables" /></Suspense>} />
+              <Route path="/paie/:societeId/calcul" element={<Suspense fallback={<PageFallback />}><PaieSociete vue="calcul" /></Suspense>} />
+              <Route path="/paie/:societeId/controle" element={<Suspense fallback={<PageFallback />}><PaieSociete vue="controle" /></Suspense>} />
+              <Route path="/paie/:societeId/cloture" element={<Suspense fallback={<PageFallback />}><PaieSociete vue="cloture" /></Suspense>} />
+              <Route path="/paie/:societeId/declaration" element={<Suspense fallback={<PageFallback />}><PaieSociete vue="declaration" /></Suspense>} />
+              <Route path="/paie/:societeId/bulletins/:salarieId" element={<Suspense fallback={<PageFallback />}><PaieSociete vue="bulletin" /></Suspense>} />
+              <Route path="/paie/:societeId/declarations" element={<Suspense fallback={<PageFallback />}><PaieSociete vue="declarations" /></Suspense>} />
               <Route element={<RequireEquipe />}>
                 {/* Simulation de paie : outil du cabinet, absente du menu des comptes de société. */}
                 <Route path="/simulation-paie" element={<Suspense fallback={<PageFallback />}><SimulationPaiePage /></Suspense>} />

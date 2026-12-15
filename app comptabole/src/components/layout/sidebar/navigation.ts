@@ -19,6 +19,7 @@ import {
   SlidersHorizontal,
   Truck,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { cheminActif } from "@/store/config";
@@ -86,6 +87,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Sociétés", description: "Fiches, contacts et accès", to: "/societes", icon: Building2, hideForSocieteEmploye: true },
       { label: "Collectes de pièces", description: "Pièces demandées, transmises, validées", to: "/collectes", icon: ClipboardList, badgeKey: "collectes" },
       { label: "Structuration", description: "Classement des dossiers et fichiers", to: "/structuration", icon: FolderTree },
+      { label: "Paie", description: "Salariés, variables, bulletins et déclarations", to: "/paie", icon: Wallet },
       {
         label: "Honoraires",
         description: "Honoraires convenus par société",
@@ -141,7 +143,7 @@ export const NAV_GROUPS: NavGroup[] = [
 export function cheminAutoriseClient(pathname: string): boolean {
   return (
     pathname === "/" ||
-    ["/tableau-de-bord", "/collectes", "/structuration", "/messagerie", "/stock", "/etat-swift", "/ma-souche", "/fournisseurs", "/banque", "/honoraires"].some((base) => pathname === base || pathname.startsWith(`${base}/`))
+    ["/tableau-de-bord", "/collectes", "/structuration", "/messagerie", "/stock", "/etat-swift", "/ma-souche", "/fournisseurs", "/banque", "/honoraires", "/paie"].some((base) => pathname === base || pathname.startsWith(`${base}/`))
   );
 }
 

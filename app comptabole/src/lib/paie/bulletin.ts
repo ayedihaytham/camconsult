@@ -1,0 +1,211 @@
+import { appliquerTaux, arrondi, impotAnnuel } from "./calcul";
+import type { Bareme } from "./baremes";
+
+/** Jours de référence d'un mois complet (régime de 48 heures, 6 jours par semaine). */
+export const JOURS_MOIS = 26;
+
+/** Ce que la fiche du salarié apporte au bulletin. Montants en millimes. */
+export interface FicheSalarie {
+  base: number;
+  transport: number;
+  primeFixe: number;
+  enfants: number;
+  chefFamille: boolean;
+  regime: 48 | 40;
+  /** Affiché sur le bulletin ; sans effet sur le calcul. */
+  etatCivil?: EtatCivil;
+}
+
+export type EtatCivil = "" | "celibataire" | "marie" | "divorce" | "veuf";
+
+export const ETATS_CIVILS: { valeur: Exclude<EtatCivil, "">; libelle: string }[] = [
+  { valeur: "celibataire", libelle: "Célibataire" },
+  { valeur: "marie", libelle: "Marié(e)" },
+  { valeur: "divorce", libelle: "Divorcé(e)" },
+  { valeur: "veuf", libelle: "Veuf / veuve" },
+];
+
+/** « marié(e), chef de famille, 2 enfants » : la situation imprimée sur le bulletin. */
+export function situationFamiliale(f: Pick<FicheSalarie, "chefFamille" | "enfants" | "etatCivil">): string {
+  const etat = ETATS_CIVILS.find((e) => e.valeur === f.etatCivil)?.libelle.toLowerCase() ?? "";
+  return [etat, f.chefFamille ? "chef de famille" : "", f.enfants ? `${f.enfants} enfant${f.enfants > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ");
+}
+
+/** Les variables du mois. Montants en millimes, jours et heures en nombres. */
+export interface VariablesMois {
+  jours: number;
+  absences: number;
+  hsHeures: number;
+  hsMontant: number;
+  prime: number;
+  panier: number;
+  avance: number;
+  congesPris: number;
+}
+
+export const VARIABLES_VIDES: VariablesMois = { jours: JOURS_MOIS, absences: 0, hsHeures: 0, hsMontant: 0, prime: 0, panier: 0, avance: 0, congesPris: 0 };
+
+/** Taux propres à la société employeur, en points de base. */
+export interface TauxSociete {
+  tauxAtBp: number;
+  tauxTfpBp: number;
+  tauxFoprolosBp: number;
+}
+
+export interface LigneBulletin {
+  cle: string;
+  libelle: string;
+  base?: number;
+  /** Taux en points de base. */
+  tauxBp?: number;
+  /** Texte de la colonne Base quand ce n'est pas un montant (« 26 j »). */
+  baseTexte?: string;
+  gain?: number;
+  retenue?: number;
+  /** Ligne de sous-total (brut, imposable). */
+  total?: boolean;
+}
+
+export interface Bulletin {
+  lignes: LigneBulletin[];
+  salaireBase: number;
+  brut: number;
+  cnss: number;
+  fonds: number;
+  imposableMois: number;
+  annuel: number;
+  fraisPro: number;
+  deductions: number;
+  revenuImposable: number;
+  impotAnnuel: number;
+  irpp: number;
+  css: number;
+  net: number;
+  avance: number;
+  netAPayer: number;
+  cnssPatronale: number;
+  fondsPatronal: number;
+  accidentTravail: number;
+  tfp: number;
+  foprolos: number;
+  chargesPatronales: number;
+  coutEmployeur: number;
+}
+
+const borne = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Number.isFinite(n) ? n : min));
+
+/**
+ * Bulletin d'un salarié pour un mois : les formules de la Simulation de paie (impôt annualisé, sans cumul), avec la CNSS et le fonds
+ * d'assurance perte d'emploi sur deux lignes dont la somme est la retenue au taux total, le salaire de base au prorata des jours travaillés et les
+ * charges patronales de la société (accident du travail, TFP, FOPROLOS).
+ */
+export function calculerBulletin(fiche: FicheSalarie, v: VariablesMois, bareme: Bareme, taux: TauxSociete): Bulletin {
+  const jours = borne(v.jours, 0, 31);
+  const salaireBase = jours >= JOURS_MOIS ? fiche.base : arrondi((fiche.base * jours) / JOURS_MOIS);
+  const gains: LigneBulletin[] = [
+    { cle: "base", libelle: "Salaire de base", baseTexte: `${jours} j`, gain: salaireBase },
+    { cle: "transport", libelle: "Indemnité de transport", gain: fiche.transport },
+    { cle: "primeFixe", libelle: "Prime fixe", gain: fiche.primeFixe },
+    { cle: "prime", libelle: "Prime du mois", gain: v.prime },
+    { cle: "hs", libelle: "Heures supplémentaires", baseTexte: v.hsHeures ? `${v.hsHeures} h` : undefined, gain: v.hsMontant },
+    { cle: "panier", libelle: "Panier (non imposable)", gain: v.panier },
+  ].filter((l) => l.cle === "base" || (l.gain ?? 0) > 0);
+  const brut = gains.reduce((s, l) => s + (l.gain ?? 0), 0);
+
+  // Comme la CNSS et les bulletins réels : la retenue totale est arrondie sur le taux entier (9,68 %), puis le fonds en est détaché.
+  // Arrondir les deux lignes séparément perdait un millime sur certains salaires (963,229 : 93,241 et non 93,240).
+  const fondsBp = Math.min(bareme.fondsPerteEmploiBp, bareme.cnssSalarieBp);
+  const fonds = appliquerTaux(brut, fondsBp);
+  const cnss = appliquerTaux(brut, bareme.cnssSalarieBp) - fonds;
+  const imposableMois = brut - v.panier - cnss - fonds;
+  const annuel = imposableMois * 12;
+  const fraisPro = Math.min(appliquerTaux(annuel, bareme.fraisProBp), bareme.fraisProPlafond);
+  const enfants = Math.max(0, Math.min(Math.trunc(fiche.enfants) || 0, bareme.enfantsMax));
+  const deductions = (fiche.chefFamille ? bareme.deductionChefFamille : 0) + enfants * bareme.deductionParEnfant;
+  const revenuImposable = Math.max(0, annuel - fraisPro - deductions);
+  const impot = impotAnnuel(revenuImposable, bareme);
+  const irpp = arrondi(impot / 12);
+  const exonere = bareme.cssSeuilExoneration !== null && revenuImposable <= bareme.cssSeuilExoneration;
+  const css = exonere ? 0 : appliquerTaux(arrondi(revenuImposable / 12), bareme.cssBp);
+  const net = brut - cnss - fonds - irpp - css;
+  const netAPayer = net - v.avance;
+
+  const fondsPatBp = Math.min(bareme.fondsPerteEmploiBp, bareme.cnssPatronaleBp);
+  const fondsPatronal = appliquerTaux(brut, fondsPatBp);
+  const cnssPatronale = appliquerTaux(brut, bareme.cnssPatronaleBp) - fondsPatronal;
+  const accidentTravail = appliquerTaux(brut, taux.tauxAtBp);
+  const tfp = appliquerTaux(brut, taux.tauxTfpBp);
+  const foprolos = appliquerTaux(brut, taux.tauxFoprolosBp);
+  const chargesPatronales = cnssPatronale + fondsPatronal + accidentTravail + tfp + foprolos;
+
+  const lignes: LigneBulletin[] = [
+    ...gains,
+    { cle: "brut", libelle: "Salaire brut", gain: brut, total: true },
+    { cle: "cnss", libelle: "CNSS", base: brut, tauxBp: bareme.cnssSalarieBp - fondsBp, retenue: cnss },
+    ...(fondsBp > 0 ? [{ cle: "fonds", libelle: "Fonds d'assurance perte d'emploi", base: brut, tauxBp: fondsBp, retenue: fonds }] : []),
+    { cle: "imposable", libelle: "Salaire imposable", gain: imposableMois, total: true },
+    { cle: "irpp", libelle: "Impôt sur le revenu (IRPP)", retenue: irpp },
+    { cle: "css", libelle: "Contribution sociale de solidarité", tauxBp: bareme.cssBp, retenue: css },
+    ...(v.avance > 0 ? [{ cle: "avance", libelle: "Avance ou prêt", retenue: v.avance }] : []),
+  ];
+
+  return {
+    lignes,
+    salaireBase,
+    brut,
+    cnss,
+    fonds,
+    imposableMois,
+    annuel,
+    fraisPro,
+    deductions,
+    revenuImposable,
+    impotAnnuel: impot,
+    irpp,
+    css,
+    net,
+    avance: v.avance,
+    netAPayer,
+    cnssPatronale,
+    fondsPatronal,
+    accidentTravail,
+    tfp,
+    foprolos,
+    chargesPatronales,
+    coutEmployeur: brut + chargesPatronales,
+  };
+}
+
+export type TotauxPaie = Pick<
+  Bulletin,
+  "brut" | "cnss" | "fonds" | "irpp" | "css" | "avance" | "netAPayer" | "cnssPatronale" | "fondsPatronal" | "accidentTravail" | "tfp" | "foprolos" | "chargesPatronales" | "coutEmployeur"
+>;
+
+const CLES_TOTAUX: (keyof TotauxPaie)[] = ["brut", "cnss", "fonds", "irpp", "css", "avance", "netAPayer", "cnssPatronale", "fondsPatronal", "accidentTravail", "tfp", "foprolos", "chargesPatronales", "coutEmployeur"];
+
+/** Totaux d'une liste de bulletins (un mois, un trimestre…). */
+export function totaliser(bulletins: TotauxPaie[]): TotauxPaie {
+  const t = Object.fromEntries(CLES_TOTAUX.map((k) => [k, 0])) as TotauxPaie;
+  for (const b of bulletins) for (const k of CLES_TOTAUX) t[k] += b[k] ?? 0;
+  return t;
+}
+
+export interface AlertePaie {
+  niveau: "ok" | "alerte";
+  texte: string;
+}
+
+/** Contrôle SMIG d'un salarié à temps plein au régime de 48 heures (salaire de base du mois complet). */
+export function controleSmig(fiche: FicheSalarie, bareme: Bareme): boolean {
+  if (fiche.regime !== 48 || bareme.smigMensuel48h === null) return true;
+  return fiche.base >= bareme.smigMensuel48h;
+}
+
+/** Variation du net à payer d'un mois sur l'autre, en pour cent arrondi ; null sans mois précédent. */
+export function variationNet(courant: number, precedent: number | null | undefined): number | null {
+  if (!precedent) return null;
+  return Math.round(((courant - precedent) / precedent) * 100);
+}
+
+/** Seuil d'alerte de la variation du net (point à valider par l'expert-comptable). */
+export const SEUIL_VARIATION = 5;

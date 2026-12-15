@@ -35,6 +35,7 @@ const STATIC_ROUTES: Record<string, string> = {
   "/structuration": "Structuration",
   "/messagerie": "Messagerie",
   "/conversions": "Conversions",
+  "/paie": "Paie",
   "/simulation-paie": "Simulation de paie",
   "/journal": "Journal",
   "/parametres": "Paramètres",

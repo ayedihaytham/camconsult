@@ -30,6 +30,22 @@ Tout ce dont un cabinet comptable a besoin pour tenir la paie de ses sociétés 
 9. **Congés** et **prêts**.
 10. **Déclaration annuelle de l'employeur** et certificats au format TEJ.
 
+### État dans l'application (module « Paie », `/paie`)
+
+| Fonction | Où | État |
+| --- | --- | --- |
+| Paramètres légaux corrigeables (admin, datés, sourcés, journalisés) | `/paie/parametres`, table `paie_parametres`, `appliquerCorrections` | Fait ; la Simulation de paie les applique aussi |
+| Salariés, paramètres employeur (CNSS, AT, TFP, FOPROLOS, échéance) | fiches dans la paie de la société | Fait |
+| Variables du mois, calcul, contrôle (SMIG, CNSS/CIN, variation du net) | `/paie/:societe?mois=`, `lib/paie/bulletin.ts`, `lib/paie/mois.ts` | Fait |
+| Parcours du mois en 5 étapes, une page chacune (variables, calcul, contrôle, clôture, déclaration) avec « Retour / Continuer » ; une étape n'est cochée que si celles d'avant le sont | `/paie/:societe/{variables,calcul,controle,cloture,declaration}?mois=`, `pages/paie/Parcours.tsx`, `pages/paie/VuesEtapes.tsx` | Fait (maquettes validées le 15/12/2026) ; la page du mois reste l'accueil |
+| Clôture : bulletins figés, jamais recalculés ; réouverture par l'admin | `paie_mois`, `paie_bulletins` | Fait |
+| Bulletin A5 (seul ou 2 par A4), ordre de virement, journal et livre de paie (PDF, Excel) | `lib/paie/pdf.ts` | Fait |
+| Déclaration mensuelle, CNSS trimestrielle (état PDF + fichier DS), suivi des dépôts | `/paie/:societe/declarations`, `lib/paie/declarations.ts` | Fait |
+| Déclaration annuelle : récapitulatif et certificats de retenue (PDF) | idem | Fait ; **le fichier XML TEJ n'est pas produit** (format officiel de la DGI à intégrer) |
+| Compte de société : le responsable saisit, le cabinet valide | « Ma paie » : « Préparer la paie » (fiches, variables des mois ouverts) pour le responsable ; bulletins et documents des mois clôturés **et mis à disposition**, en lecture, pour le responsable et le délégué | Fait (décision du 15/12/2026) |
+| Congés (solde, acquisition) et prêts (échéancier) | — | Seuls les congés pris et les avances du mois sont saisis |
+| Majorations d'heures supplémentaires | — | Montant saisi ; calcul automatique en attente (points-a-valider.md) |
+
 Non repris de paytn : le multilingue, le portail salarié, la pointeuse, l'accès multi-cabinets, ses rôles, ses tarifs et ses données de démonstration.
 
 ## Contraintes

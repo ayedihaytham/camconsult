@@ -207,3 +207,15 @@ requests and out-of-scope society IDs.
 - Création d'un compte : pas de mot de passe ; le lien d'activation à usage unique est renvoyé une fois à l'administrateur ou au responsable des collaborateurs
   (et envoyé par email si le SMTP est configuré). Même contrôle de rôle que la création : un responsable des collaborateurs ne gère que les comptes collaborateur et société.
 - Le journal d'activité n'est plus effaçable ; la réinitialisation des données est réservée à l'administrateur et désactivée en production par défaut.
+
+## Paie
+
+- Cabinet : admin et responsable des collaborateurs sur toutes les sociétés, collaborateur sur ses sociétés — saisie, calcul,
+  clôture, mise à disposition, déclarations (`estCabinet` dans `server/routes/paie.js`).
+- Réouverture d'un mois clôturé et correction des paramètres légaux (`/paie/parametres`) : admin seulement (`requireAdmin`).
+- Responsable de société : sur sa seule société, il **saisit** les fiches des salariés (création, modification, suppression sans
+  bulletin) et les variables des mois **ouverts** (`saisitPourSaSociete`) ; le cabinet valide (contrôle, clôture, déclarations) et
+  garde tous ses droits de saisie. Chaque saisie de la société est inscrite au Journal avec la mention « (société) ».
+- Délégué de société : lecture seule.
+- Bulletins et documents côté société (responsable ou délégué) : seulement les mois clôturés **et** mis à sa disposition.
+- Lecture des corrections du barème : toute session (la Simulation de paie les applique).

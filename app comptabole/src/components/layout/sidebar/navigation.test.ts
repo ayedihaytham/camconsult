@@ -43,6 +43,7 @@ describe("sidebar navigation policy", () => {
       "/societes",
       "/collectes",
       "/structuration",
+      "/paie",
       "/honoraires",
       "/facturation",
       "/apurement",
@@ -81,6 +82,7 @@ describe("sidebar navigation policy", () => {
       "/societes",
       "/collectes",
       "/structuration",
+      "/paie",
       "/apurement",
       "/fournisseurs",
       "/stock",
@@ -109,6 +111,7 @@ describe("sidebar navigation policy", () => {
       "/societes",
       "/collectes",
       "/structuration",
+      "/paie",
       "/apurement",
       "/fournisseurs",
       "/stock",
@@ -136,6 +139,7 @@ describe("sidebar navigation policy", () => {
       "/messagerie",
       "/collectes",
       "/structuration",
+      "/paie",
       "/ma-souche",
       "/etat-swift",
     ]);
@@ -153,6 +157,7 @@ describe("État client pour le responsable de société", () => {
       "/messagerie",
       "/collectes",
       "/structuration",
+      "/paie",
       "/honoraires",
       "/fournisseurs",
       "/banque",
@@ -278,7 +283,7 @@ describe("espace du compte de société cliente", () => {
     const routes = destinations(
       visibleNavigation({ isAdmin: false, lectureSeule: true, can: allowAll, isResponsableSociete: true, espaceCollecteSeul: true }),
     );
-    expect(routes).toEqual(["/", "/messagerie", "/collectes", "/structuration", "/honoraires", "/fournisseurs", "/stock", "/banque", "/ma-souche", "/etat-swift"]);
+    expect(routes).toEqual(["/", "/messagerie", "/collectes", "/structuration", "/paie", "/honoraires", "/fournisseurs", "/stock", "/banque", "/ma-souche", "/etat-swift"]);
   });
 
   it("nomme « Cabinet » le domaine que le cabinet appelle « Clients »", () => {
@@ -296,7 +301,7 @@ describe("espace du compte de société cliente", () => {
   });
 
   it("n'autorise que ces quatre espaces comme adresses", () => {
-    for (const ok of ["/", "/collectes", "/collectes/abc-123", "/structuration", "/messagerie", "/etat-swift", "/etat-swift/s1", "/ma-souche", "/fournisseurs/s1", "/banque/s1", "/honoraires", "/stock", "/stock/s1"]) expect(cheminAutoriseClient(ok)).toBe(true);
+    for (const ok of ["/", "/collectes", "/collectes/abc-123", "/structuration", "/messagerie", "/etat-swift", "/etat-swift/s1", "/ma-souche", "/fournisseurs/s1", "/banque/s1", "/honoraires", "/stock", "/stock/s1", "/paie", "/paie/s1"]) expect(cheminAutoriseClient(ok)).toBe(true);
     for (const non of ["/taches", "/apurement", "/parametres", "/collectes-autre"]) {
       expect(cheminAutoriseClient(non)).toBe(false);
     }

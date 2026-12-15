@@ -14,8 +14,8 @@ Colonne « lib/paie » : état dans `app comptabole/src/lib/paie/baremes.ts`, le
 | --- | --- | --- | --- | --- | --- |
 | CNSS salarié (hors fonds) | 9,18 % | depuis 2025 | Décret 74-499 modifié | moyenne | ✅ inclus dans 9,68 % |
 | CNSS employeur (hors fonds et accident du travail) | 16,57 % | depuis 2025 | Décret 74-499 modifié | moyenne | ✅ inclus dans 17,07 % |
-| Fonds d'assurance perte d'emploi, salarié | 0,5 % | depuis le 01/01/2025 | Loi 2024-48 (LF 2025), art. 17 | à confirmer (date d'exigibilité) | ⚠️ fusionné dans la CNSS ; le bulletin et la déclaration demandent une ligne distincte |
-| Fonds d'assurance perte d'emploi, employeur | 0,5 % | depuis le 01/01/2025 | Loi 2024-48, art. 17 | à confirmer | ⚠️ idem |
+| Fonds d'assurance perte d'emploi, salarié | 0,5 % | depuis le 01/01/2025 | Loi 2024-48 (LF 2025), art. 17 | à confirmer (date d'exigibilité) | ✅ compris dans la ligne « CNSS 9,68 % » du bulletin, comme sur les bulletins et l'état récapitulatif de la CNSS (décision du 15/12/2026) ; une ligne à part s'affiche seulement si l'administrateur saisit son taux dans Paramètres › Paie |
+| Fonds d'assurance perte d'emploi, employeur | 0,5 % | depuis le 01/01/2025 | Loi 2024-48, art. 17 | à confirmer | ✅ idem (dans 17,07 %) |
 | Accident du travail, employeur | taux propre à l'entreprise (0,4 % à 4 % selon l'activité) | — | — | à saisir par société | ➖ |
 | CNRPS (secteur public) | 10 % / 12 % | — | Loi 85-12 | à confirmer | ➖ (hors périmètre du cabinet) |
 

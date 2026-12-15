@@ -5,6 +5,7 @@ import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { baremeApplicable } from "@/lib/paie/baremes";
+import { useBaremes } from "@/lib/paie/donnees";
 import { calculerSimulation, etapesCalcul, type EntreeSimulation } from "@/lib/paie/calcul";
 import { salaireDepuisNet } from "@/lib/paie/inverse";
 import { enDinars, versMillimes } from "@/lib/paie/saisie";
@@ -45,7 +46,9 @@ export function SimulationPaiePage() {
   const [enfants, setEnfants] = useState("0");
   const [chefFamille, setChefFamille] = useState(false);
 
-  const bareme = baremeApplicable(mois);
+  // Barèmes de l'application corrigés par l'administrateur (Paramètres › Paie) ; ceux d'origine si la lecture échoue.
+  const baremes = useBaremes();
+  const bareme = baremeApplicable(mois, baremes);
 
   const autres: Omit<EntreeSimulation, "base"> = {
     transport: versMillimes(transport),

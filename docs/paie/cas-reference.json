@@ -1,0 +1,1024 @@
+{
+ "source": "moteur de reference Python, etape C (engine.py, cases.py)",
+ "cases": [
+  {
+   "id": "T01",
+   "description": "SMIG 48 h, célibataire",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "554.736"
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "554.736",
+    "BRUT": "554.736",
+    "base_cnss": "554.736",
+    "cnss_salarie_9_18": "50.925",
+    "fonds_perte_emploi_sal_0_5": "2.774",
+    "_cnss_pat_17_07": "94.694",
+    "_accident_travail": "2.774",
+    "base_imposable_annuelle": "5411.200",
+    "impot_retenue_source": "5.140",
+    "css_0_5": "2.255",
+    "NET_A_PAYER": "493.642",
+    "_tfp": "11.095",
+    "_foprolos": "5.547",
+    "COUT_EMPLOYEUR": "668.846",
+    "_sal_soc": "53.699"
+   }
+  },
+  {
+   "id": "T02",
+   "description": "SMIG 40 h, célibataire",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "470.251",
+    "regime": 40
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "470.251",
+    "BRUT": "470.251",
+    "base_cnss": "470.251",
+    "cnss_salarie_9_18": "43.169",
+    "fonds_perte_emploi_sal_0_5": "2.351",
+    "_cnss_pat_17_07": "80.272",
+    "_accident_travail": "2.351",
+    "base_imposable_annuelle": "4587.095",
+    "impot_retenue_source": "0.000",
+    "css_0_5": "0.000",
+    "NET_A_PAYER": "424.731",
+    "_tfp": "9.405",
+    "_foprolos": "4.703",
+    "COUT_EMPLOYEUR": "566.982",
+    "_sal_soc": "45.520"
+   }
+  },
+  {
+   "id": "T03",
+   "description": "Employé 1 200 DT, célibataire",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1200"
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "1200.000",
+    "BRUT": "1200.000",
+    "base_cnss": "1200.000",
+    "cnss_salarie_9_18": "110.160",
+    "fonds_perte_emploi_sal_0_5": "6.000",
+    "_cnss_pat_17_07": "204.840",
+    "_accident_travail": "6.000",
+    "base_imposable_annuelle": "11705.472",
+    "impot_retenue_source": "98.031",
+    "css_0_5": "4.877",
+    "NET_A_PAYER": "980.932",
+    "_tfp": "24.000",
+    "_foprolos": "12.000",
+    "COUT_EMPLOYEUR": "1446.840",
+    "_sal_soc": "116.160"
+   }
+  },
+  {
+   "id": "T04",
+   "description": "Cadre 4 500 DT, marié, 2 enfants, bureau (AT 0,4 %)",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "4500",
+    "situation": "marie",
+    "enfants": 2,
+    "taux_at": "0.004"
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "4500.000",
+    "BRUT": "4500.000",
+    "base_cnss": "4500.000",
+    "cnss_salarie_9_18": "413.100",
+    "fonds_perte_emploi_sal_0_5": "22.500",
+    "_cnss_pat_17_07": "768.150",
+    "_accident_travail": "18.000",
+    "base_imposable_annuelle": "46272.800",
+    "impot_retenue_source": "984.017",
+    "css_0_5": "19.280",
+    "NET_A_PAYER": "3061.103",
+    "_tfp": "90.000",
+    "_foprolos": "45.000",
+    "COUT_EMPLOYEUR": "5421.150",
+    "_sal_soc": "435.600"
+   }
+  },
+  {
+   "id": "T05",
+   "description": "Cadre supérieur 12 000 DT, marié, sans enfant",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "12000",
+    "situation": "marie",
+    "taux_at": "0.004"
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "12000.000",
+    "BRUT": "12000.000",
+    "base_cnss": "12000.000",
+    "cnss_salarie_9_18": "1101.600",
+    "fonds_perte_emploi_sal_0_5": "60.000",
+    "_cnss_pat_17_07": "2048.400",
+    "_accident_travail": "48.000",
+    "base_imposable_annuelle": "127760.800",
+    "impot_retenue_source": "3654.527",
+    "css_0_5": "53.234",
+    "NET_A_PAYER": "7130.639",
+    "_tfp": "240.000",
+    "_foprolos": "120.000",
+    "COUT_EMPLOYEUR": "14456.400",
+    "_sal_soc": "1161.600"
+   }
+  },
+  {
+   "id": "T06",
+   "description": "Marié, 4 enfants, 1 800 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1800",
+    "situation": "marie",
+    "enfants": 4
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "1800.000",
+    "BRUT": "1800.000",
+    "base_cnss": "1800.000",
+    "cnss_salarie_9_18": "165.240",
+    "fonds_perte_emploi_sal_0_5": "9.000",
+    "_cnss_pat_17_07": "307.260",
+    "_accident_travail": "9.000",
+    "base_imposable_annuelle": "16858.208",
+    "impot_retenue_source": "205.379",
+    "css_0_5": "7.024",
+    "NET_A_PAYER": "1413.357",
+    "_tfp": "36.000",
+    "_foprolos": "18.000",
+    "COUT_EMPLOYEUR": "2170.260",
+    "_sal_soc": "174.240"
+   }
+  },
+  {
+   "id": "T07",
+   "description": "Marié, 5 enfants (plafond de 4), 1 800 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1800",
+    "situation": "marie",
+    "enfants": 5
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "1800.000",
+    "BRUT": "1800.000",
+    "base_cnss": "1800.000",
+    "cnss_salarie_9_18": "165.240",
+    "fonds_perte_emploi_sal_0_5": "9.000",
+    "_cnss_pat_17_07": "307.260",
+    "_accident_travail": "9.000",
+    "base_imposable_annuelle": "16858.208",
+    "impot_retenue_source": "205.379",
+    "css_0_5": "7.024",
+    "NET_A_PAYER": "1413.357",
+    "_tfp": "36.000",
+    "_foprolos": "18.000",
+    "COUT_EMPLOYEUR": "2170.260",
+    "_sal_soc": "174.240"
+   }
+  },
+  {
+   "id": "T08",
+   "description": "Célibataire, 2 parents à charge, 2 500 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "2500",
+    "parents": 2
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "2500.000",
+    "BRUT": "2500.000",
+    "base_cnss": "2500.000",
+    "cnss_salarie_9_18": "229.500",
+    "fonds_perte_emploi_sal_0_5": "12.500",
+    "_cnss_pat_17_07": "426.750",
+    "_accident_travail": "12.500",
+    "base_imposable_annuelle": "24196.000",
+    "impot_retenue_source": "375.733",
+    "css_0_5": "10.082",
+    "NET_A_PAYER": "1872.185",
+    "_tfp": "50.000",
+    "_foprolos": "25.000",
+    "COUT_EMPLOYEUR": "3014.250",
+    "_sal_soc": "242.000"
+   }
+  },
+  {
+   "id": "T09",
+   "description": "Temps partiel 50 % (base 300 DT, régime 48 h)",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "300"
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "300.000",
+    "BRUT": "300.000",
+    "base_cnss": "300.000",
+    "cnss_salarie_9_18": "27.540",
+    "fonds_perte_emploi_sal_0_5": "1.500",
+    "_cnss_pat_17_07": "51.210",
+    "_accident_travail": "1.500",
+    "base_imposable_annuelle": "2926.368",
+    "impot_retenue_source": "0.000",
+    "css_0_5": "0.000",
+    "NET_A_PAYER": "270.960",
+    "_tfp": "6.000",
+    "_foprolos": "3.000",
+    "COUT_EMPLOYEUR": "361.710",
+    "_sal_soc": "29.040"
+   }
+  },
+  {
+   "id": "T10",
+   "description": "10 h supplémentaires de jour, base 1 000 DT, 48 h",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1000",
+    "hs": {
+     "jour": 10
+    }
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "1000.000",
+    "heures_sup": "60.096",
+    "BRUT": "1060.096",
+    "base_cnss": "1060.096",
+    "cnss_salarie_9_18": "97.317",
+    "fonds_perte_emploi_sal_0_5": "5.300",
+    "_cnss_pat_17_07": "180.958",
+    "_accident_travail": "5.300",
+    "base_imposable_annuelle": "10340.775",
+    "impot_retenue_source": "69.599",
+    "css_0_5": "4.309",
+    "NET_A_PAYER": "883.571",
+    "_tfp": "21.202",
+    "_foprolos": "10.601",
+    "COUT_EMPLOYEUR": "1278.157",
+    "_sal_soc": "102.617"
+   }
+  },
+  {
+   "id": "T11",
+   "description": "8 h de nuit + 4 h dimanche, base 1 000 DT, 40 h",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1000",
+    "regime": 40,
+    "hs": {
+     "nuit": 8,
+     "dim": 4
+    }
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "1000.000",
+    "heures_sup": "115.385",
+    "BRUT": "1115.385",
+    "base_cnss": "1115.385",
+    "cnss_salarie_9_18": "102.392",
+    "fonds_perte_emploi_sal_0_5": "5.577",
+    "_cnss_pat_17_07": "190.396",
+    "_accident_travail": "5.577",
+    "base_imposable_annuelle": "10880.089",
+    "impot_retenue_source": "80.835",
+    "css_0_5": "4.533",
+    "NET_A_PAYER": "922.048",
+    "_tfp": "22.308",
+    "_foprolos": "11.154",
+    "COUT_EMPLOYEUR": "1344.820",
+    "_sal_soc": "107.969"
+   }
+  },
+  {
+   "id": "T12",
+   "description": "Avantage en nature voiture 150 DT, base 2 000 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "2000",
+    "avantage_nature": "150"
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "2000.000",
+    "avantage_nature": "150.000",
+    "BRUT": "2150.000",
+    "base_cnss": "2150.000",
+    "cnss_salarie_9_18": "197.370",
+    "fonds_perte_emploi_sal_0_5": "10.750",
+    "_cnss_pat_17_07": "367.005",
+    "_accident_travail": "10.750",
+    "base_imposable_annuelle": "21302.560",
+    "impot_retenue_source": "303.397",
+    "css_0_5": "8.876",
+    "NET_A_PAYER": "1479.607",
+    "_tfp": "43.000",
+    "_foprolos": "21.500",
+    "COUT_EMPLOYEUR": "2592.255",
+    "_sal_soc": "208.120"
+   }
+  },
+  {
+   "id": "T13",
+   "description": "Tickets-restaurant 6 DT × 22 j (sous le plafond par repas), base 1 000 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1000",
+    "ticket": [
+     "6",
+     22
+    ]
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "1000.000",
+    "tickets_restaurant": "132.000",
+    "BRUT": "1132.000",
+    "base_cnss": "1075.400",
+    "cnss_salarie_9_18": "98.722",
+    "fonds_perte_emploi_sal_0_5": "5.377",
+    "_cnss_pat_17_07": "183.571",
+    "_accident_travail": "5.377",
+    "base_imposable_annuelle": "11101.331",
+    "impot_retenue_source": "85.444",
+    "css_0_5": "4.626",
+    "NET_A_PAYER": "805.831",
+    "_tfp": "22.640",
+    "_foprolos": "11.320",
+    "COUT_EMPLOYEUR": "1354.908",
+    "_sal_soc": "104.099"
+   }
+  },
+  {
+   "id": "T14",
+   "description": "Tickets-restaurant 9 DT × 22 j (plafonds par repas et global de 5 % atteints)",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1000",
+    "ticket": [
+     "9",
+     22
+    ]
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "1000.000",
+    "tickets_restaurant": "198.000",
+    "BRUT": "1198.000",
+    "base_cnss": "1138.100",
+    "cnss_salarie_9_18": "104.478",
+    "fonds_perte_emploi_sal_0_5": "5.691",
+    "_cnss_pat_17_07": "194.274",
+    "_accident_travail": "5.691",
+    "base_imposable_annuelle": "11748.575",
+    "impot_retenue_source": "98.929",
+    "css_0_5": "4.895",
+    "NET_A_PAYER": "786.007",
+    "_tfp": "23.960",
+    "_foprolos": "11.980",
+    "COUT_EMPLOYEUR": "1433.905",
+    "_sal_soc": "110.169"
+   }
+  },
+  {
+   "id": "T15",
+   "description": "Entrée en cours de mois : 18 jours sur 30, base 1 500 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1500",
+    "jours_payes": 18
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "900.000",
+    "BRUT": "900.000",
+    "base_cnss": "900.000",
+    "cnss_salarie_9_18": "82.620",
+    "fonds_perte_emploi_sal_0_5": "4.500",
+    "_cnss_pat_17_07": "153.630",
+    "_accident_travail": "4.500",
+    "base_imposable_annuelle": "14631.840",
+    "impot_retenue_source": "95.398",
+    "css_0_5": "3.658",
+    "NET_A_PAYER": "713.824",
+    "_tfp": "18.000",
+    "_foprolos": "9.000",
+    "COUT_EMPLOYEUR": "1085.130",
+    "_sal_soc": "87.120"
+   }
+  },
+  {
+   "id": "T16",
+   "description": "Sortie en cours de mois : 12 jours sur 30 + 5 jours de congés non pris (base/26), base 1 500 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1500",
+    "jours_payes": 12,
+    "prime_exceptionnelle": "288.462"
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "600.000",
+    "prime_exceptionnelle": "288.462",
+    "BRUT": "888.462",
+    "base_cnss": "888.462",
+    "cnss_salarie_9_18": "81.561",
+    "fonds_perte_emploi_sal_0_5": "4.442",
+    "_cnss_pat_17_07": "151.660",
+    "_accident_travail": "4.442",
+    "base_imposable_annuelle": "14631.843",
+    "impot_retenue_source": "122.220",
+    "css_0_5": "3.611",
+    "NET_A_PAYER": "676.628",
+    "_tfp": "17.769",
+    "_foprolos": "8.885",
+    "COUT_EMPLOYEUR": "1071.218",
+    "_sal_soc": "86.003"
+   }
+  },
+  {
+   "id": "T17",
+   "description": "Rappel SMIG janvier-avril : 4 × (554,736 − 528,320) = 105,664 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "554.736",
+    "rappel": "105.664"
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "554.736",
+    "rappel_salaire": "105.664",
+    "BRUT": "660.400",
+    "base_cnss": "660.400",
+    "cnss_salarie_9_18": "60.625",
+    "fonds_perte_emploi_sal_0_5": "3.302",
+    "_cnss_pat_17_07": "112.730",
+    "_accident_travail": "3.302",
+    "base_imposable_annuelle": "5411.203",
+    "impot_retenue_source": "18.024",
+    "css_0_5": "2.684",
+    "NET_A_PAYER": "575.765",
+    "_tfp": "13.208",
+    "_foprolos": "6.604",
+    "COUT_EMPLOYEUR": "796.244",
+    "_sal_soc": "63.927"
+   }
+  },
+  {
+   "id": "T18",
+   "description": "Prime annuelle (13e mois) 1 500 DT, marié, base 1 500 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1500",
+    "situation": "marie",
+    "prime_exceptionnelle": "1500"
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "1500.000",
+    "prime_exceptionnelle": "1500.000",
+    "BRUT": "3000.000",
+    "base_cnss": "3000.000",
+    "cnss_salarie_9_18": "275.400",
+    "fonds_perte_emploi_sal_0_5": "15.000",
+    "_cnss_pat_17_07": "512.100",
+    "_accident_travail": "15.000",
+    "base_imposable_annuelle": "14331.840",
+    "impot_retenue_source": "457.577",
+    "css_0_5": "12.068",
+    "NET_A_PAYER": "2239.955",
+    "_tfp": "60.000",
+    "_foprolos": "30.000",
+    "COUT_EMPLOYEUR": "3617.100",
+    "_sal_soc": "290.400"
+   }
+  },
+  {
+   "id": "T19",
+   "description": "Saisie-arrêt demandée 300 DT (quotité d'essai 20 % du net), base 1 000 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1000",
+    "retenues": {
+     "saisie": "300"
+    }
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "1000.000",
+    "BRUT": "1000.000",
+    "base_cnss": "1000.000",
+    "cnss_salarie_9_18": "91.800",
+    "fonds_perte_emploi_sal_0_5": "5.000",
+    "_cnss_pat_17_07": "170.700",
+    "_accident_travail": "5.000",
+    "base_imposable_annuelle": "9754.560",
+    "impot_retenue_source": "59.432",
+    "css_0_5": "4.064",
+    "retenue_saisie": "167.941",
+    "_reporte_saisie": "132.059",
+    "NET_A_PAYER": "671.763",
+    "_tfp": "20.000",
+    "_foprolos": "10.000",
+    "COUT_EMPLOYEUR": "1205.700",
+    "_sal_soc": "96.800"
+   }
+  },
+  {
+   "id": "T20",
+   "description": "Net insuffisant : avance 400 + prêt 300, base 600 DT (report du solde)",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "600",
+    "retenues": {
+     "avance": "400",
+     "pret": "300"
+    }
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "600.000",
+    "BRUT": "600.000",
+    "base_cnss": "600.000",
+    "cnss_salarie_9_18": "55.080",
+    "fonds_perte_emploi_sal_0_5": "3.000",
+    "_cnss_pat_17_07": "102.420",
+    "_accident_travail": "3.000",
+    "base_imposable_annuelle": "5852.736",
+    "impot_retenue_source": "10.659",
+    "css_0_5": "2.439",
+    "retenue_avance": "400.000",
+    "retenue_pret": "128.822",
+    "_reporte_pret": "171.178",
+    "NET_A_PAYER": "0.000",
+    "_tfp": "12.000",
+    "_foprolos": "6.000",
+    "COUT_EMPLOYEUR": "723.420",
+    "_sal_soc": "58.080"
+   }
+  },
+  {
+   "id": "T21",
+   "description": "Fonctionnaire (taux CNRPS FICTIFS), marié, 2 enfants, 1 800 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1800",
+    "regime_social": "CNRPS",
+    "situation": "marie",
+    "enfants": 2
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "1800.000",
+    "BRUT": "1800.000",
+    "base_cnss": "1800.000",
+    "cnrps_salarie_FICTIF": "180.000",
+    "_cnrps_pat_FICTIF": "216.000",
+    "_accident_travail": "9.000",
+    "base_imposable_annuelle": "16996.000",
+    "impot_retenue_source": "208.250",
+    "css_0_5": "7.082",
+    "NET_A_PAYER": "1404.668",
+    "_tfp": "36.000",
+    "_foprolos": "18.000",
+    "COUT_EMPLOYEUR": "2079.000",
+    "_sal_soc": "180.000"
+   }
+  },
+  {
+   "id": "T22",
+   "description": "Net garanti 1 500 DT, célibataire",
+   "kind": "garanti",
+   "param": "1500",
+   "input": {
+    "base": "0"
+   },
+   "resolved_base": "1949.322",
+   "expected": {
+    "base": "1949.322",
+    "BRUT": "1949.322",
+    "base_cnss": "1949.322",
+    "cnss_salarie_9_18": "178.948",
+    "fonds_perte_emploi_sal_0_5": "9.747",
+    "_cnss_pat_17_07": "332.750",
+    "_accident_travail": "9.747",
+    "base_imposable_annuelle": "19127.524",
+    "impot_retenue_source": "252.657",
+    "css_0_5": "7.970",
+    "NET_A_PAYER": "1500.000",
+    "_tfp": "38.986",
+    "_foprolos": "19.493",
+    "COUT_EMPLOYEUR": "2350.298",
+    "_sal_soc": "188.695"
+   }
+  },
+  {
+   "id": "T23",
+   "description": "Net garanti 600 DT, marié, 3 enfants",
+   "kind": "garanti",
+   "param": "600",
+   "input": {
+    "base": "0",
+    "situation": "marie",
+    "enfants": 3
+   },
+   "resolved_base": "681.610",
+   "expected": {
+    "base": "681.610",
+    "BRUT": "681.610",
+    "base_cnss": "681.610",
+    "cnss_salarie_9_18": "62.572",
+    "fonds_perte_emploi_sal_0_5": "3.408",
+    "_cnss_pat_17_07": "116.351",
+    "_accident_travail": "3.408",
+    "base_imposable_annuelle": "6048.804",
+    "impot_retenue_source": "13.110",
+    "css_0_5": "2.520",
+    "NET_A_PAYER": "600.000",
+    "_tfp": "13.632",
+    "_foprolos": "6.816",
+    "COUT_EMPLOYEUR": "821.817",
+    "_sal_soc": "65.980"
+   }
+  },
+  {
+   "id": "T24",
+   "description": "Entrée le 15/02/2028 (bissextile), base 30 jours : 15 j sur 30, base 1 500 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1500",
+    "jours_payes": 15,
+    "base_jours": 30
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "750.000",
+    "BRUT": "750.000",
+    "base_cnss": "750.000",
+    "cnss_salarie_9_18": "68.850",
+    "fonds_perte_emploi_sal_0_5": "3.750",
+    "_cnss_pat_17_07": "128.025",
+    "_accident_travail": "3.750",
+    "base_imposable_annuelle": "14631.840",
+    "impot_retenue_source": "79.498",
+    "css_0_5": "3.048",
+    "NET_A_PAYER": "594.854",
+    "_tfp": "15.000",
+    "_foprolos": "7.500",
+    "COUT_EMPLOYEUR": "904.275",
+    "_sal_soc": "72.600"
+   }
+  },
+  {
+   "id": "T25",
+   "description": "Entrée le 15/02/2028 (bissextile), base calendaire 29 jours : 15 j sur 29, base 1 500 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1500",
+    "jours_payes": 15,
+    "base_jours": 29
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "775.862",
+    "BRUT": "775.862",
+    "base_cnss": "775.862",
+    "cnss_salarie_9_18": "71.224",
+    "fonds_perte_emploi_sal_0_5": "3.879",
+    "_cnss_pat_17_07": "132.439",
+    "_accident_travail": "3.879",
+    "base_imposable_annuelle": "14631.849",
+    "impot_retenue_source": "82.240",
+    "css_0_5": "3.153",
+    "NET_A_PAYER": "615.366",
+    "_tfp": "15.517",
+    "_foprolos": "7.759",
+    "COUT_EMPLOYEUR": "935.456",
+    "_sal_soc": "75.103"
+   }
+  },
+  {
+   "id": "T26",
+   "description": "Base 26 jours : 22 j payés sur 26, base 1 300 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1300",
+    "jours_payes": 22,
+    "base_jours": 26
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "1100.000",
+    "BRUT": "1100.000",
+    "base_cnss": "1100.000",
+    "cnss_salarie_9_18": "100.980",
+    "fonds_perte_emploi_sal_0_5": "5.500",
+    "_cnss_pat_17_07": "187.770",
+    "_accident_travail": "5.500",
+    "base_imposable_annuelle": "12680.928",
+    "impot_retenue_source": "100.145",
+    "css_0_5": "4.471",
+    "NET_A_PAYER": "888.904",
+    "_tfp": "22.000",
+    "_foprolos": "11.000",
+    "COUT_EMPLOYEUR": "1326.270",
+    "_sal_soc": "106.480"
+   }
+  },
+  {
+   "id": "T27",
+   "description": "Maladie : 5 jours indemnisés par la CNSS (25 j payés sur 30), base 1 400 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1400",
+    "jours_payes": 25
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "1166.667",
+    "BRUT": "1166.667",
+    "base_cnss": "1166.667",
+    "cnss_salarie_9_18": "107.100",
+    "fonds_perte_emploi_sal_0_5": "5.833",
+    "_cnss_pat_17_07": "199.150",
+    "_accident_travail": "5.833",
+    "base_imposable_annuelle": "13656.388",
+    "impot_retenue_source": "115.562",
+    "css_0_5": "4.742",
+    "NET_A_PAYER": "933.430",
+    "_tfp": "23.333",
+    "_foprolos": "11.667",
+    "COUT_EMPLOYEUR": "1406.650",
+    "_sal_soc": "112.933"
+   }
+  },
+  {
+   "id": "T28",
+   "description": "Industrie (TFP 1 %, AT 2,4 %), 1 000 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1000",
+    "secteur": "industrie",
+    "taux_at": "0.024"
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "1000.000",
+    "BRUT": "1000.000",
+    "base_cnss": "1000.000",
+    "cnss_salarie_9_18": "91.800",
+    "fonds_perte_emploi_sal_0_5": "5.000",
+    "_cnss_pat_17_07": "170.700",
+    "_accident_travail": "24.000",
+    "base_imposable_annuelle": "9754.560",
+    "impot_retenue_source": "59.432",
+    "css_0_5": "4.064",
+    "NET_A_PAYER": "839.704",
+    "_tfp": "10.000",
+    "_foprolos": "10.000",
+    "COUT_EMPLOYEUR": "1214.700",
+    "_sal_soc": "96.800"
+   }
+  },
+  {
+   "id": "T29",
+   "description": "Revenu annuel sous 5 000 DT (40 h, base 480 DT)",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "480",
+    "regime": 40
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "480.000",
+    "BRUT": "480.000",
+    "base_cnss": "480.000",
+    "cnss_salarie_9_18": "44.064",
+    "fonds_perte_emploi_sal_0_5": "2.400",
+    "_cnss_pat_17_07": "81.936",
+    "_accident_travail": "2.400",
+    "base_imposable_annuelle": "4682.189",
+    "impot_retenue_source": "0.000",
+    "css_0_5": "0.000",
+    "NET_A_PAYER": "433.536",
+    "_tfp": "9.600",
+    "_foprolos": "4.800",
+    "COUT_EMPLOYEUR": "578.736",
+    "_sal_soc": "46.464"
+   }
+  },
+  {
+   "id": "T30",
+   "description": "Cadre complet : base 3 000 + transport 60 + panier 80 + voiture 200 + tickets 6 × 22, marié, 3 enfants",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "3000",
+    "situation": "marie",
+    "enfants": 3,
+    "primes": {
+     "transport": "60",
+     "panier": "80"
+    },
+    "avantage_nature": "200",
+    "ticket": [
+     "6",
+     22
+    ]
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "3000.000",
+    "prime_transport": "60.000",
+    "prime_panier": "80.000",
+    "avantage_nature": "200.000",
+    "tickets_restaurant": "132.000",
+    "BRUT": "3472.000",
+    "base_cnss": "3340.000",
+    "cnss_salarie_9_18": "306.612",
+    "fonds_perte_emploi_sal_0_5": "16.700",
+    "_cnss_pat_17_07": "570.138",
+    "_accident_travail": "16.700",
+    "base_imposable_annuelle": "35184.256",
+    "impot_retenue_source": "663.400",
+    "css_0_5": "14.660",
+    "NET_A_PAYER": "2138.628",
+    "_tfp": "69.440",
+    "_foprolos": "34.720",
+    "COUT_EMPLOYEUR": "4162.998",
+    "_sal_soc": "323.312"
+   }
+  },
+  {
+   "id": "T31",
+   "description": "Paie complémentaire : T03 avec +100 DT de prime oubliée (différence)",
+   "kind": "delta",
+   "param": "T03",
+   "input": {
+    "base": "1200",
+    "primes": {
+     "oubli": "100"
+    }
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "1200.000",
+    "prime_oubli": "100.000",
+    "BRUT": "1300.000",
+    "base_cnss": "1300.000",
+    "cnss_salarie_9_18": "119.340",
+    "fonds_perte_emploi_sal_0_5": "6.500",
+    "_cnss_pat_17_07": "221.910",
+    "_accident_travail": "6.500",
+    "base_imposable_annuelle": "12680.928",
+    "impot_retenue_source": "118.353",
+    "css_0_5": "5.284",
+    "NET_A_PAYER": "1050.523",
+    "_tfp": "26.000",
+    "_foprolos": "13.000",
+    "COUT_EMPLOYEUR": "1567.410",
+    "_sal_soc": "125.840",
+    "DELTA_BRUT": "100.000",
+    "DELTA_NET_A_PAYER": "69.591",
+    "DELTA_impot_retenue_source": "20.322",
+    "DELTA_COUT_EMPLOYEUR": "120.570"
+   }
+  },
+  {
+   "id": "T32",
+   "description": "Décès au 12e jour : 12 j sur 30 + 5 jours de congés dus aux ayants droit, base 1 500 DT",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "1500",
+    "jours_payes": 12,
+    "prime_exceptionnelle": "288.462"
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "600.000",
+    "prime_exceptionnelle": "288.462",
+    "BRUT": "888.462",
+    "base_cnss": "888.462",
+    "cnss_salarie_9_18": "81.561",
+    "fonds_perte_emploi_sal_0_5": "4.442",
+    "_cnss_pat_17_07": "151.660",
+    "_accident_travail": "4.442",
+    "base_imposable_annuelle": "14631.843",
+    "impot_retenue_source": "122.220",
+    "css_0_5": "3.611",
+    "NET_A_PAYER": "676.628",
+    "_tfp": "17.769",
+    "_foprolos": "8.885",
+    "COUT_EMPLOYEUR": "1071.218",
+    "_sal_soc": "86.003"
+   }
+  },
+  {
+   "id": "T33",
+   "description": "Salaire en devise : 1 000 EUR × 3,400 (taux d'essai) = 3 400 DT, marié, 1 enfant",
+   "kind": "calc",
+   "param": null,
+   "input": {
+    "base": "3400",
+    "situation": "marie",
+    "enfants": 1
+   },
+   "resolved_base": null,
+   "expected": {
+    "base": "3400.000",
+    "BRUT": "3400.000",
+    "base_cnss": "3400.000",
+    "cnss_salarie_9_18": "312.120",
+    "fonds_perte_emploi_sal_0_5": "17.000",
+    "_cnss_pat_17_07": "580.380",
+    "_accident_travail": "17.000",
+    "base_imposable_annuelle": "34450.560",
+    "impot_retenue_source": "643.224",
+    "css_0_5": "14.354",
+    "NET_A_PAYER": "2413.302",
+    "_tfp": "68.000",
+    "_foprolos": "34.000",
+    "COUT_EMPLOYEUR": "4099.380",
+    "_sal_soc": "329.120"
+   }
+  },
+  {
+   "id": "T34",
+   "description": "Non-résident étranger : retenue forfaitaire",
+   "kind": "bloque",
+   "param": "Règle de retenue forfaitaire absente du registre (statut fiscal non-résident) : calcul refusé",
+   "input": {},
+   "resolved_base": null,
+   "expected": {}
+  },
+  {
+   "id": "T35",
+   "description": "Salarié à employeur secondaire (art. 61 LF 2000)",
+   "kind": "bloque",
+   "param": "Règle de retenue sur rémunération accessoire absente du registre : calcul refusé",
+   "input": {},
+   "resolved_base": null,
+   "expected": {}
+  },
+  {
+   "id": "T36",
+   "description": "35 h supplémentaires en une semaine",
+   "kind": "alerte",
+   "param": "Plafond d'heures supplémentaires non validé dans le registre : bloquant tant que la règle est vide",
+   "input": {
+    "base": "1000",
+    "hs": {
+     "jour": 35
+    }
+   },
+   "resolved_base": null,
+   "expected": {}
+  }
+ ]
+}

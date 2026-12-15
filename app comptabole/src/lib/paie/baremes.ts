@@ -1,7 +1,9 @@
 /**
  * Barèmes de paie tunisiens utilisés par la simulation (CNSS, IRPP, CSS, déductions). Tous les montants sont en MILLIMES entiers
  * (1 DT = 1 000 millimes) et tous les taux en POINTS DE BASE (968 = 9,68 %), pour éviter tout calcul en virgule flottante.
- * Les déductions, le taux patronal, la TFP / le FOPROLOS et le fonds de 0,5 % restent à faire valider : voir docs/simulation-paie.md.
+ * Depuis 2025, la CNSS inclut le fonds d'assurance perte d'emploi (LF 2025, art. 17 : 0,5 % salarié + 0,5 % employeur).
+ * La CSS revient à 1 % en 2027 (taux de 0,5 % limité aux salaires 2023-2026).
+ * Les déductions, le taux patronal et la TFP / le FOPROLOS restent à faire valider : voir docs/simulation-paie.md.
  */
 
 export const DT = 1000;
@@ -63,8 +65,9 @@ export const BAREMES: Bareme[] = [
   { annee: 2022, dateEffet: "2022-01-01", cnssSalarieBp: 918, cnssPatronaleBp: 1657, cssBp: 100, cssSeuilExoneration: null, tranches: TRANCHES_2022, ...COMMUN },
   { annee: 2023, dateEffet: "2023-01-01", cnssSalarieBp: 918, cnssPatronaleBp: 1657, cssBp: 50, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2022, ...COMMUN },
   { annee: 2024, dateEffet: "2024-01-01", cnssSalarieBp: 918, cnssPatronaleBp: 1657, cssBp: 50, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2022, ...COMMUN },
-  { annee: 2025, dateEffet: "2025-01-01", cnssSalarieBp: 918, cnssPatronaleBp: 1657, cssBp: 50, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2025, ...COMMUN },
+  { annee: 2025, dateEffet: "2025-01-01", cnssSalarieBp: 968, cnssPatronaleBp: 1707, cssBp: 50, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2025, ...COMMUN },
   { annee: 2026, dateEffet: "2026-01-01", cnssSalarieBp: 968, cnssPatronaleBp: 1707, cssBp: 50, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2025, ...COMMUN },
+  { annee: 2027, dateEffet: "2027-01-01", cnssSalarieBp: 968, cnssPatronaleBp: 1707, cssBp: 100, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2025, ...COMMUN },
 ];
 
 /** Dernier jour d'un mois « AAAA-MM » (AAAA-MM-JJ). */

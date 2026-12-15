@@ -357,6 +357,8 @@ export default function App() {
               <Route path="/stock" element={<StockAccueil />} />
               <Route path="/stock/:societeId" element={<Suspense fallback={<PageFallback />}><LotsPage /></Suspense>} />
               <Route element={<RequireEquipe />}>
+                {/* Simulation de paie : outil du cabinet, absente du menu des comptes de société. */}
+                <Route path="/simulation-paie" element={<Suspense fallback={<PageFallback />}><SimulationPaiePage /></Suspense>} />
                 <Route path="/apurement" element={<Suspense fallback={<PageFallback />}><ApurementSocietes /></Suspense>} />
                 <Route path="/apurement/:societeId" element={<Suspense fallback={<PageFallback />}><ApurementAutorisations /></Suspense>} />
                 <Route path="/apurement/:societeId/bcs/:bcId" element={<Suspense fallback={<PageFallback />}><ApurementAutorisations /></Suspense>} />
@@ -436,14 +438,6 @@ export default function App() {
                 element={
                   <Suspense fallback={<PageFallback />}>
                     <EtabliPage />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="/simulation-paie"
-                element={
-                  <Suspense fallback={<PageFallback />}>
-                    <SimulationPaiePage />
                   </Suspense>
                 }
               />

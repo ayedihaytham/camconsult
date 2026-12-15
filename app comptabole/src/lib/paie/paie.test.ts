@@ -18,6 +18,7 @@ const E: EntreeSimulation = { ...A, base: 9_000_000, transport: 0 };
 
 describe("barème applicable à un mois", () => {
   it("prend celui dont la date d'effet est la plus récente, au plus tard le dernier jour du mois", () => {
+    expect(baremeApplicable("2027-01")?.annee).toBe(2027);
     expect(baremeApplicable("2026-10")?.annee).toBe(2026);
     expect(baremeApplicable("2026-01")?.annee).toBe(2026);
     expect(baremeApplicable("2025-12")?.annee).toBe(2025);
@@ -38,8 +39,9 @@ describe("barème applicable à un mois", () => {
       [2022, 918, 1657, 100, null],
       [2023, 918, 1657, 50, 5_000_000],
       [2024, 918, 1657, 50, 5_000_000],
-      [2025, 918, 1657, 50, 5_000_000],
+      [2025, 968, 1707, 50, 5_000_000],
       [2026, 968, 1707, 50, 5_000_000],
+      [2027, 968, 1707, 100, 5_000_000],
     ]);
     expect(BAREMES.find((b) => b.annee === 2024)?.tranches).toHaveLength(5);
     expect(BAREMES.find((b) => b.annee === 2025)?.tranches).toHaveLength(8);
@@ -58,6 +60,15 @@ describe("impôt annuel : tranches, bornes basses incluses et hautes exclues", (
 });
 
 describe("du brut au net : exemples de référence", () => {
+  it("A en barème 2027 : même CNSS et même IRPP, CSS à 1 %", () => {
+    const r = calculerSimulation(A, baremeApplicable("2027-01")!);
+    expect(r).toMatchObject({ cnss: 104_336, irpp: 73_207, css: 8_762, net: 891_542 });
+  });
+
+  it("A en barème 2025 : CNSS à 9,68 % (fonds perte d'emploi inclus)", () => {
+    expect(calculerSimulation(A, baremeApplicable("2025-06")!).cnss).toBe(104_336);
+  });
+
   it("A : célibataire, base 1 000 + transport 77,847, barème 2026 (octobre 2026)", () => {
     const r = calculerSimulation(A, b2026);
     expect(r).toMatchObject({

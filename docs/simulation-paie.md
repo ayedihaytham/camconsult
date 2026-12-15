@@ -2,10 +2,11 @@
 
 Écran `/simulation-paie` (menu Organisation, masqué aux comptes `societe_employe`) : estime le net à payer à partir du salaire de base, ou retrouve le salaire de base à partir d'un net souhaité.
 Tout est calculé dans le navigateur ; aucune donnée n'est envoyée ni enregistrée. Le résultat est **indicatif**.
+Valeurs légales, sources et points à valider pour une paie réelle : [paie/](./paie/README.md).
 
 ## Code
 
-- `app comptabole/src/lib/paie/baremes.ts` : barèmes 2022 à 2026 (CNSS, CSS, frais professionnels, déductions, tranches d'IRPP), en millimes et en points de base ; `baremeApplicable(mois)`.
+- `app comptabole/src/lib/paie/baremes.ts` : barèmes 2022 à 2027 (CNSS, CSS, frais professionnels, déductions, tranches d'IRPP), en millimes et en points de base ; `baremeApplicable(mois)`.
 - `app comptabole/src/lib/paie/calcul.ts` : `calculerSimulation` (brut → net) et `etapesCalcul` (le déroulé affiché avec les chiffres saisis).
 - `app comptabole/src/lib/paie/inverse.ts` : `salaireDepuisNet` (net → brut).
 - `app comptabole/src/lib/paie/saisie.ts` : saisie en dinars → millimes, affichage `1 077,847`.
@@ -16,16 +17,16 @@ Tout est calculé dans le navigateur ; aucune donnée n'est envoyée ni enregist
 Montants en millimes entiers (1 DT = 1 000), taux en points de base (968 = 9,68 %), arrondi au millime le plus proche.
 
 1. Brut = base + transport + primes + panier.
-2. CNSS salarié = brut × taux (9,18 % jusqu'en 2025, 9,68 % en 2026).
+2. CNSS salarié = brut × taux (9,18 % jusqu'en 2024, 9,68 % depuis 2025 : fonds d'assurance perte d'emploi de 0,5 % inclus, LF 2025 art. 17).
 3. Brut imposable = brut − panier (le panier est soumis à la CNSS mais pas à l'impôt).
 4. Net imposable du mois = brut imposable − CNSS ; annualisé ×12 (sans cumul ni régularisation).
 5. Frais professionnels = 10 % de l'annuel, au plus 2 000 DT.
 6. Déductions = 300 DT (chef de famille) + 100 DT par enfant, 4 enfants au plus.
 7. Revenu imposable = annuel − frais − déductions, jamais négatif.
 8. Impôt annuel = somme de l'impôt de chaque tranche (bornes basses incluses, hautes exclues), arrondie une seule fois ; IRPP du mois = impôt / 12.
-9. CSS = revenu imposable / 12 × taux (1 % en 2022, 0,5 % ensuite) ; **exonérée en bloc** si le revenu imposable annuel est ≤ 5 000 DT (2023 et après).
+9. CSS = revenu imposable / 12 × taux (1 % en 2022, 0,5 % de 2023 à 2026, 1 % à nouveau en 2027) ; **exonérée en bloc** si le revenu imposable annuel est ≤ 5 000 DT (2023 et après).
 10. Net = brut − CNSS − IRPP − CSS ; net à payer = net − retenues (avances, prêts).
-11. Charges patronales affichées = CNSS patronale seule (16,57 % puis 17,07 % en 2026).
+11. Charges patronales affichées = CNSS patronale seule (16,57 % jusqu'en 2024, 17,07 % depuis 2025).
 
 Le barème d'un mois est celui dont la date d'effet est la plus récente, au plus tard le dernier jour du mois ; aucun avant 2022.
 
@@ -52,4 +53,4 @@ renvoyer un salaire plus élevé que nécessaire.
 
 - Barèmes codés en dur : une loi de finances demande de modifier `baremes.ts` et d'ajouter une année.
 - Pas de cumul annuel, de régularisation de fin d'année, d'heures supplémentaires, de congés ni de régimes particuliers.
-- Taxe accident du travail, TFP, FOPROLOS et fonds de 0,5 % ne sont pas inclus dans les charges patronales ; déductions et taux patronal à faire valider par le cabinet avant tout usage contractuel.
+- Taxe accident du travail, TFP et FOPROLOS ne sont pas inclus dans les charges patronales ; déductions et taux patronal à faire valider par le cabinet avant tout usage contractuel.

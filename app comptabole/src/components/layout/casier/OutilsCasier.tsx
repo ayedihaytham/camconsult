@@ -6,7 +6,7 @@ import { listerSessions, revoquerSession, type SessionAppareil } from "@/lib/app
 import { usePageTour } from "@/components/tour/TourProvider";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useChoisirSociete, useSocieteActive } from "@/hooks/useSocieteActive";
-import { THEMES, type ThemeId } from "@/lib/theme";
+import { CHOIX_PALETTE_VISIBLE, THEMES, type ThemeId } from "@/lib/theme";
 import { cn, formatRelative, toTitleCase } from "@/lib/utils";
 import { useAuth } from "@/store/auth";
 import { useData, useNotifications, useSocietes } from "@/store/data";
@@ -535,19 +535,23 @@ function VoletCompte({ nom, initiales, onFini }: { nom: string; initiales: strin
           Déconnecter mes autres appareils
         </button>
       </div>
-      <h3>Palette de l'application</h3>
-      <div className="cs-palettes" role="group" aria-label="Palette de l'application">
-        {THEMES.map((t) => (
-          <button key={t.id} type="button" className="cs-palette" aria-pressed={theme === t.id} onClick={() => setTheme(t.id as ThemeId)}>
-            <i aria-hidden="true">
-              {t.apercu.map((c) => (
-                <span key={c} style={{ background: c }} />
-              ))}
-            </i>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {CHOIX_PALETTE_VISIBLE && (
+        <>
+          <h3>Palette de l'application</h3>
+          <div className="cs-palettes" role="group" aria-label="Palette de l'application">
+            {THEMES.map((t) => (
+              <button key={t.id} type="button" className="cs-palette" aria-pressed={theme === t.id} onClick={() => setTheme(t.id as ThemeId)}>
+                <i aria-hidden="true">
+                  {t.apercu.map((c) => (
+                    <span key={c} style={{ background: c }} />
+                  ))}
+                </i>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <div className="cs-menu">
         <button type="button" className="is-sortie" onClick={() => void seDeconnecter()}>
           Se déconnecter

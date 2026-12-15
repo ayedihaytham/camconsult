@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { appliquerTheme, enregistrerTheme, estThemeId, lireTheme, THEME_PAR_DEFAUT, THEME_STORAGE_KEY, THEMES } from "./theme";
+import { CHOIX_PALETTE_VISIBLE, appliquerTheme, enregistrerTheme, estThemeId, lireTheme, THEME_PAR_DEFAUT, THEME_STORAGE_KEY, THEMES } from "./theme";
 
 afterEach(() => {
   window.localStorage.clear();
@@ -14,6 +14,14 @@ describe("palettes", () => {
     expect(lireTheme()).toBe(THEME_PAR_DEFAUT);
     window.localStorage.setItem(THEME_STORAGE_KEY, "violet");
     expect(lireTheme()).toBe(THEME_PAR_DEFAUT);
+  });
+
+  it("tant que le choix est masqué, Graphite s'impose même si une autre palette était enregistrée", () => {
+    expect(CHOIX_PALETTE_VISIBLE).toBe(false);
+    window.localStorage.setItem(THEME_STORAGE_KEY, "bordeaux");
+    expect(lireTheme()).toBe("graphite");
+    const init = readFileSync(resolve(process.cwd(), "public/theme-init.js"), "utf8");
+    expect(init).toContain("var choixOuvert = false;");
   });
 
   it("enregistre et applique la palette choisie", () => {

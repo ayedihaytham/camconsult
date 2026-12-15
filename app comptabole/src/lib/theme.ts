@@ -50,11 +50,16 @@ export const THEMES: readonly ThemeOption[] = [
 
 export const THEME_PAR_DEFAUT: ThemeId = "graphite";
 
+/** Le choix de la palette est masqué pour l'instant : tout le monde voit Graphite (une palette enregistrée auparavant est ignorée).
+ * Repasser à true rouvre le sélecteur (casier, Sommaire) ; public/theme-init.js suit la même règle (variable choixOuvert). */
+export const CHOIX_PALETTE_VISIBLE = false;
+
 export function estThemeId(valeur: unknown): valeur is ThemeId {
   return typeof valeur === "string" && THEMES.some((t) => t.id === valeur);
 }
 
 export function lireTheme(): ThemeId {
+  if (!CHOIX_PALETTE_VISIBLE) return THEME_PAR_DEFAUT;
   try {
     const v = window.localStorage.getItem(THEME_STORAGE_KEY);
     return estThemeId(v) ? v : THEME_PAR_DEFAUT;

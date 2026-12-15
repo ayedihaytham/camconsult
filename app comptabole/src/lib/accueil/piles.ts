@@ -70,11 +70,11 @@ export interface Priorite {
 }
 
 /** Les cartes de priorité du jour : les modules à compteur que le compte voit, dans un ordre fixe. */
-export function prioritesDuJour(piles: Pile[], compteurs: Compteurs): Priorite[] {
+export function prioritesDuJour(piles: Pile[], compteurs: Compteurs, espaceSociete = false): Priorite[] {
   const cartes = toutesLesCartes(piles);
   return ORDRE_PRIORITE.flatMap((cle) => {
     const carte = cartes.find((c) => c.compteur === cle);
-    return carte ? [{ carte, valeur: compteurs[cle], libelle: LIBELLES_PRIORITE[cle] }] : [];
+    return carte ? [{ carte, valeur: compteurs[cle], libelle: espaceSociete && cle === "collectes" ? "collectes à compléter" : LIBELLES_PRIORITE[cle] }] : [];
   });
 }
 

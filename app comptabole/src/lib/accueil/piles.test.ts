@@ -58,6 +58,8 @@ describe("priorités du jour", () => {
     const sansMessagerie = pilesAccueil([{ ...groupes[0], items: groupes[0].items.filter((i) => i.badgeKey !== "unread") }]);
     expect(prioritesDuJour(sansMessagerie, compteurs).map((p) => p.libelle)).toEqual(["tâches ouvertes"]);
     expect(phraseAccueil(prioritesDuJour(sansMessagerie, compteurs))).toMatch(/une carte\./);
+    expect(prioritesDuJour(piles, compteurs).find((p) => p.carte.to === "/collectes")?.libelle).toBe("collectes à examiner");
+    expect(prioritesDuJour(piles, compteurs, true).find((p) => p.carte.to === "/collectes")?.libelle).toBe("collectes à compléter");
     expect(phraseAccueil([])).toMatch(/Choisissez une pile/);
   });
 });

@@ -13,6 +13,7 @@ import { PagesRecentes } from "../sidebar/PagesRecentes";
 import { hasPendingNotification, isChildRouteActive, isRouteActive, type NavGroup, type NavItem } from "../sidebar/navigation";
 import { useCompteursMenu } from "../sidebar/useCompteursMenu";
 import { useNavigationGroups } from "../sidebar/useNavigationGroups";
+import { CHOIX_PALETTE_VISIBLE } from "@/lib/theme";
 import { ChoixPalette } from "./ChoixPalette";
 import { RegistreClients } from "./RegistreClients";
 import { indexSuivant } from "./raccourcis";
@@ -191,7 +192,7 @@ export function Sommaire() {
                 {session?.fonction && <span>{session.fonction}</span>}
               </p>
             )}
-            <ChoixPalette surFonce />
+            {CHOIX_PALETTE_VISIBLE && <ChoixPalette surFonce />}
           </footer>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

@@ -75,7 +75,7 @@ export function AccueilModules() {
 
   const piles = useMemo(() => pilesAccueil(groupes), [groupes]);
   const compteurs: Compteurs = { taches: menu.taches, collectes: menu.collectes, unread: unreadMessages };
-  const priorites = prioritesDuJour(piles, compteurs);
+  const priorites = prioritesDuJour(piles, compteurs, session?.poste === "societe_employe");
   const cleStockage = `camconsult:accueil:mes-cartes:${session?.employeId ?? session?.adminId ?? session?.identifiant ?? "compte"}`;
 
   const [pile, setPile] = useState<string | null>(null);

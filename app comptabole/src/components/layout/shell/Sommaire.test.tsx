@@ -145,12 +145,9 @@ describe("Sommaire : navigation", () => {
     expect(screen.queryByRole("button", { name: /Revenir au cabinet/ })).toBeNull();
   });
 
-  it("propose le choix de la palette", () => {
+  it("ne propose pas le choix de la palette tant qu'il est masqué (Graphite pour tous)", () => {
     monter();
-    const groupe = screen.getByRole("radiogroup", { name: "Palette de couleurs" });
-    fireEvent.click(within(groupe).getByRole("radio", { name: /Graphite/ }));
-    expect(useUi.getState().theme).toBe("graphite");
-    expect(document.documentElement.dataset.theme).toBe("graphite");
+    expect(screen.queryByRole("radiogroup", { name: "Palette de couleurs" })).toBeNull();
   });
 });
 

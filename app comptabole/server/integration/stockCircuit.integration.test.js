@@ -125,8 +125,14 @@ describe.skipIf(!actif)("intégration PostgreSQL : circuit financier d'un mouvem
     expect(c.totaux).toMatchObject({ decaisseTnd: 0, encaisseTnd: 0, tresorerieTnd: 0, resteAPayer: null, resteAEncaisser: null, incomplet: false });
   });
 
-  it("introuvable : 404 ; le compte de société n'y accède pas : 403", async () => {
+  it("introuvable : 404 ; le compte de société voit le circuit de sa société (200), jamais celui d'une autre (403)", async () => {
     expect((await admin("GET", "/api/stock/mouvements/00000000-0000-4000-8000-000000000000/circuit")).status).toBe(404);
-    expect((await client("GET", `/api/stock/mouvements/${mouvement.id}/circuit`)).status).toBe(403);
+    expect((await client("GET", `/api/stock/mouvements/${mouvement.id}/circuit`)).status).toBe(200);
+    const autre = (await admin("POST", "/api/societes", { raisonSociale: "Société Voisine", code: "CIV" })).json.id;
+    const n = Math.random().toString(36).slice(2, 8);
+    const cree = await admin("POST", "/api/employes", { nom: "Resp", prenom: "Voisine", identifiant: `v.${n}`, email: `v.${n}@example.test`, type: "Comptable", role: "societe_employe", societeId: autre });
+    await api(serveur.base)("POST", "/api/auth/activate", { token: jetonDe(cree.json.lienAcces), motDePasse: "Mdp-Societe-Voisine-77" });
+    const voisin = api(serveur.base, (await api(serveur.base)("POST", "/api/auth/login", { identifiant: `v.${n}`, motDePasse: "Mdp-Societe-Voisine-77" })).json.token);
+    expect((await voisin("GET", `/api/stock/mouvements/${mouvement.id}/circuit`)).status).toBe(403);
   });
 });

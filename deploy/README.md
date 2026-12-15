@@ -75,7 +75,7 @@ origin <ancien-sha>:production` (ou relancer l'image `app-comptable:prod-<ancien
 | Pile Docker | `docker-compose.application.yml` (projet `camconsult-application`, un seul conteneur) |
 | Base de données | **celle de la production** (`camconsult-db`), en direct : choix du cabinet du 14/12/2026 |
 | Port interne | `127.0.0.1:5183` |
-| Modules | les mêmes que la production (`MODULES_ACTIFS` du `.env`) |
+| Modules | ceux de la production **plus le Stock** : liste propre (`MODULES_ACTIFS_APPLICATION`, sinon la valeur par défaut de `docker-compose.application.yml`), distincte du `MODULES_ACTIFS` de la production |
 
 Garde-fous : `ENVIRONNEMENT=production` ; `TACHES_PLANIFIEES=non` (relances et suivi TTN faits par la production seule) ; aucun
 SMTP ; secret de session propre (`.env.application`) ; le conteneur et la base de la production ne sont ni redémarrés ni modifiés.

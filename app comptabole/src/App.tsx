@@ -183,6 +183,18 @@ function AncienDossier() {
 
 const PageFallback = TableEnAttente;
 
+/** /stock : la liste des sociétés pour le cabinet ; un compte de société va droit au stock de sa société. */
+function StockAccueil() {
+  const session = useAuth((s) => s.session);
+  const sienne = session?.poste === "societe_employe" ? session.societeIds?.[0] : null;
+  if (sienne) return <Navigate to={`/stock/${sienne}`} replace />;
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <SocietesStock />
+    </Suspense>
+  );
+}
+
 /** Charge les données du cabinet une fois la session établie. */
 function DataBoundary({ children }: { children: React.ReactNode }) {
   const session = useAuth((s) => s.session);
@@ -341,6 +353,9 @@ export default function App() {
               />
               {/* Tableau de bord (cabinet, ou compte de société) : l'accueil « / » présente les modules en piles de cartes. */}
               <Route path="/tableau-de-bord" element={<Suspense fallback={<PageFallback />}><TableauDeBordPage /></Suspense>} />
+              {/* Stock : le cabinet, et le compte de société sur sa seule société (le serveur limite au périmètre de la session). */}
+              <Route path="/stock" element={<StockAccueil />} />
+              <Route path="/stock/:societeId" element={<Suspense fallback={<PageFallback />}><LotsPage /></Suspense>} />
               <Route element={<RequireEquipe />}>
                 <Route path="/apurement" element={<Suspense fallback={<PageFallback />}><ApurementSocietes /></Suspense>} />
                 <Route path="/apurement/:societeId" element={<Suspense fallback={<PageFallback />}><ApurementAutorisations /></Suspense>} />
@@ -353,22 +368,6 @@ export default function App() {
                   element={
                     <Suspense fallback={<PageFallback />}>
                       <GrilleCours />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="/stock"
-                  element={
-                    <Suspense fallback={<PageFallback />}>
-                      <SocietesStock />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="/stock/:societeId"
-                  element={
-                    <Suspense fallback={<PageFallback />}>
-                      <LotsPage />
                     </Suspense>
                   }
                 />

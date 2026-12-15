@@ -17,7 +17,7 @@ import { Feuille } from "./Feuille";
 
 const montant = (n: number) => new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(n);
 export const TON_ETAT: Record<EtatTableau, string> = {
-  pas_demande: "gris", chez_client: "ambre", repondu: "bleu", transmis: "bleu", a_corriger: "rouge", valide: "vert", archive: "gris", cabinet: "gris", souche: "gris",
+  pas_demande: "gris", chez_client: "ambre", repondu: "bleu", transmis: "bleu", a_corriger: "rouge", valide: "vert", archive: "gris", cabinet: "gris",
 };
 
 /** Ce que dit l'en-tête de l'enveloppe ouverte, d'après l'état de chaque tableau. */

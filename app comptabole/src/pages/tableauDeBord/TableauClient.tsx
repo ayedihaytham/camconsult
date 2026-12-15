@@ -50,6 +50,7 @@ const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) =>
  */
 export function TableauClient() {
   const nom = toTitleCase(useAuth((s) => s.session?.nom ?? ""));
+  const cabinet = useAuth((s) => s.session?.cabinetNom) || "Votre cabinet";
   const prenom = nom.split(" ")[0] ?? "";
   const { employeId, isAdmin, can } = usePermissions();
   const societe = useSocieteActive();
@@ -60,6 +61,23 @@ export function TableauClient() {
   const nonLus = messagerie
     ? conversations.reduce((n, c) => n + c.nonLus, 0)
     : 0;
+  // Les fils du compte avec le cabinet, comme l'onglet Messages d'app comptobole : le dernier donne le contact, puis les non lus.
+  const fils = useMemo(
+    () =>
+      messagerie
+        ? [...conversations]
+            .sort((a, b) => b.dernierMessageLe.localeCompare(a.dernierMessageLe))
+            .map((c) => {
+              const libelle = c.type === "groupe" ? (c.titre ?? "Conversation de groupe") : cabinet;
+              const initiales = libelle.split(" ").filter(Boolean).slice(0, 2).map((m) => m[0]?.toUpperCase() ?? "").join("");
+              return { id: c.id, libelle, initiales, apercu: c.dernierMessage, nonLus: c.nonLus, enLigne: c.enLigne };
+            })
+        : [],
+    [conversations, messagerie, cabinet],
+  );
+  const contact = fils[0] ?? null;
+  const filsNonLus = fils.filter((f) => f.nonLus > 0).slice(0, 3);
+  const lienFil = (id: string | null) => (id ? `/messagerie?conversation=${encodeURIComponent(id)}` : "/messagerie");
   const now = useMemo(() => new Date(), []);
   const vue = useMemo(
     () => construireTableauClient({ collectes, nonLus, now }),
@@ -222,13 +240,37 @@ export function TableauClient() {
                           "messages non lus",
                         )}
                   </p>
-                  <p className="tdb-carte__texte">
-                    Les échanges avec le cabinet restent rangés avec votre
-                    dossier.
+                  <p className="tdb-contact">
+                    <span className="tdb-ini" aria-hidden="true">
+                      {contact?.initiales || "CA"}
+                      {contact?.enLigne && <i className="tdb-presence" />}
+                    </span>
+                    <span>
+                      <b>{contact?.libelle ?? cabinet}</b>
+                      <small>
+                        Votre contact au cabinet
+                        {contact?.enLigne && <span className="sr-only"> (en ligne)</span>}
+                      </small>
+                    </span>
                   </p>
+                  {filsNonLus.length > 0 ? (
+                    <ul className="tdb-liste is-compacte" aria-label="Messages non lus">
+                      {filsNonLus.map((f) => (
+                        <li key={f.id}>
+                          <Link to={lienFil(f.id)} aria-label={`Ouvrir la conversation avec ${f.libelle}, ${pluriel(f.nonLus, "non lu", "non lus")}`}>
+                            <b>{f.libelle}</b>
+                            <small>{f.apercu || "Nouveau message"}</small>
+                          </Link>
+                          <span className="tt-compteur is-rouge">{f.nonLus}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="tdb-carte__texte">Vous êtes à jour avec le cabinet.</p>
+                  )}
                   <footer>
-                    <Link className="tt-b" to="/messagerie">
-                      {vue.nonLus === 0 ? "Écrire au cabinet" : "Lire"}
+                    <Link className="tt-b" to={lienFil(contact?.id ?? null)}>
+                      Écrire au cabinet
                     </Link>
                   </footer>
                 </article>

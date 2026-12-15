@@ -124,7 +124,7 @@ export function Feuille({ c, onglet, client, onDecide }: { c: CollecteFull; ongl
             </button>
           </div>
         ))}
-      {gere && !archivee && etat === "pas_demande" && !def.module && onglet !== "souche_cheques" && (
+      {gere && !archivee && etat === "pas_demande" && !def.module && (
         <div className="ev-verdict">
           <span className="ev-aide">{lignes.length === 0 ? "Le tableau est vide : le client le remplira." : manques.length ? `${pluriel(manques.length, "case vide")} à faire compléter.` : "Le tableau est complet."}</span>
           <span className="ev-verdict__reste" />

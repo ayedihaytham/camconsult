@@ -14,10 +14,10 @@ import { PieceADeposer } from "../enveloppes/PiecesClient";
 const nf = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const DEVISE: Record<string, string> = { TND: "DT" };
 
-/** Un tableau que le cabinet peut demander au client (la souche et l'état SWIFT se tiennent dans leur module). */
+/** Un tableau que le cabinet peut demander au client (l'état SWIFT se tient dans son module ; la souche se demande comme les autres). */
 const demandable = (o: string) => {
   const d = TAB_BY_KEY[o];
-  return Boolean(d) && !d.module && !d.cabinetSeul && o !== "souche_cheques";
+  return Boolean(d) && !d.module && !d.cabinetSeul;
 };
 
 /**

@@ -137,11 +137,11 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-/** Espace du compte de société cliente : son Dashboard, la Collecte de pièces, la Structuration et la Messagerie, rien d'autre. */
+/** Espace du compte de société cliente : son accueil, la Collecte de pièces, la Structuration, la Messagerie, le Stock de sa société et ses modules en lecture. */
 export function cheminAutoriseClient(pathname: string): boolean {
   return (
     pathname === "/" ||
-    ["/tableau-de-bord", "/collectes", "/structuration", "/messagerie", "/etat-swift", "/ma-souche", "/fournisseurs", "/banque", "/honoraires"].some((base) => pathname === base || pathname.startsWith(`${base}/`))
+    ["/tableau-de-bord", "/collectes", "/structuration", "/messagerie", "/stock", "/etat-swift", "/ma-souche", "/fournisseurs", "/banque", "/honoraires"].some((base) => pathname === base || pathname.startsWith(`${base}/`))
   );
 }
 

@@ -164,7 +164,7 @@ function Classeur({ c }: { c: CollecteFull }) {
   const circuit = useMemo(() => {
     const suivis = c.onglets.filter((o) => {
       const d = TAB_BY_KEY[o];
-      return d && !d.cabinetSeul && !d.module && o !== "souche_cheques";
+      return d && !d.cabinetSeul && !d.module;
     });
     const de = (...e: EtatTableau[]) => suivis.filter((o) => e.includes(etatTableau(c, o)));
     return [
@@ -426,7 +426,7 @@ function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille }: {
         <button type="button" className="tt-b is-petit is-vert" disabled={occupe} onClick={() => void agir(() => valider(c.id, onglet), `« ${def.label} » validé`)}><Check aria-hidden="true" />Valider ce tableau</button>
       </div>
     );
-  if (gere && etat === "pas_demande" && !def.module && !def.cabinetSeul && onglet !== "souche_cheques")
+  if (gere && etat === "pas_demande" && !def.module && !def.cabinetSeul)
     return (
       <div className="ev-verdict">
         <span className="ev-aide">{trous ? `${pluriel(trous, "case vide")} : ce sont les « ? » que le client complétera.` : "Prêt à être demandé au client."}{modifie ? " Il sera enregistré avant l'envoi." : ""}</span>
@@ -444,7 +444,7 @@ function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille }: {
         <button type="button" className="tt-lien" disabled={occupe} onClick={() => void agir(() => retirer(c.id, onglet), `Demande « ${def.label} » retirée`)}>Retirer la demande</button>
       </div>
     );
-  return <p className="ev-aide">{etat === "valide" ? "Validé : le client ne peut plus le modifier." : etat === "a_corriger" ? "Renvoyé : le client corrige." : etat === "cabinet" ? "Tenu par le cabinet : le client le consulte." : etat === "souche" ? "Souche de chèques : saisissez les lignes ici, ou attendez que le responsable la transmette." : LIBELLE_ETAT_TABLEAU[etat as EtatTableau]}</p>;
+  return <p className="ev-aide">{etat === "valide" ? "Validé : le client ne peut plus le modifier." : etat === "a_corriger" ? "Renvoyé : le client corrige." : etat === "cabinet" ? "Tenu par le cabinet : le client le consulte." : LIBELLE_ETAT_TABLEAU[etat as EtatTableau]}</p>;
 }
 
 /** Le client transmet son tableau au cabinet ; s'il reste des cases vides, il confirme d'abord. */

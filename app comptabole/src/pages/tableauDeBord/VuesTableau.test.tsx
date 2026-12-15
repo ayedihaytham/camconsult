@@ -23,22 +23,27 @@ describe("vues du tableau de bord reprises d'app comptobole", () => {
   it("À traiter range une collecte en retard parmi les urgences", () => {
     const data = buildDashboardData(dashboardInput({ collectes: [collection("c1", "2026-09-20", "brouillon")] }));
     dans(<VueATraiter data={data} chargement={false} />);
-    const urgent = screen.getByRole("region", { name: /Urgent/ });
-    expect(within(urgent).getAllByRole("link").length).toBeGreaterThan(0);
+    const lignes = within(screen.getByRole("table")).getAllByRole("row").filter((r) => within(r).queryByRole("cell", { name: "Urgent" }));
+    expect(lignes.length).toBeGreaterThan(0);
+    expect(within(lignes[0]).getAllByRole("link").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: /^Urgent/ }));
+    expect(within(screen.getByRole("table")).queryAllByRole("cell", { name: "À examiner" })).toHaveLength(0);
   });
 
   it("À traiter dit que tout est à jour quand rien n'attend", () => {
     const data = buildDashboardData(dashboardInput({ collectes: [] }));
     dans(<VueATraiter data={data} chargement={false} />);
-    expect(screen.getByText(/Tout est à jour/)).toBeTruthy();
+    expect(screen.getAllByText(/Tout est à jour/).length).toBeGreaterThan(0);
   });
 
   it("Échéances classe les collectes par date limite", () => {
     const data = buildDashboardData(dashboardInput({ collectes: [collection("c1", "2026-09-20"), collection("c2", "2026-09-30"), collection("c3", "2026-12-01")] }));
     dans(<VueEcheances data={data} chargement={false} />);
     for (const titre of ["En retard", "Aujourd'hui", "Plus tard"]) {
-      expect(within(screen.getByRole("region", { name: new RegExp(titre) })).getAllByRole("link")).toHaveLength(1);
+      expect(screen.getByRole("button", { name: new RegExp(`^${titre}\\s*1$`) })).toBeTruthy();
     }
+    fireEvent.click(screen.getByRole("button", { name: /^En retard\s*1$/ }));
+    expect(within(screen.getByRole("table")).getAllByRole("link")).toHaveLength(1);
   });
 
   it("Activité montre le journal à l'administrateur et le filtre par source", () => {
@@ -46,10 +51,10 @@ describe("vues du tableau de bord reprises d'app comptobole", () => {
       dashboardInput({ journalEntries: [{ id: "j1", at: NOW.toISOString(), actor: "Mohamed", action: "creation", entity: "societe", label: "Société créée" }] }),
     );
     dans(<VueActivite data={data} canUseMessaging now={NOW} admin />);
-    expect(screen.getByText("Société créée")).toBeTruthy();
+    expect(screen.getAllByText("Société créée").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Journal complet" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Fichiers/ }));
-    expect(screen.queryByText("Société créée")).toBeNull();
+    expect(screen.queryAllByText("Société créée")).toHaveLength(0);
   });
 
   it("Équipe donne la charge de chaque collaborateur", () => {

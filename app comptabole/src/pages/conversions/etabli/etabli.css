@@ -128,15 +128,3 @@
   .cv-fiche__fleche, .cv-ecritures .efq-lien svg { transition:none; }
   .cv-tourne { animation-duration:2.4s; }
 }
-
-/* Sens de la conversion (app comptabole) et traitement local. */
-.cv-sens { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; margin-top:22px; }
-.cv-sens .ef2-choix > button { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
-.cv-sens .ef2-choix > button svg { width:15px; height:15px; }
-.cv-sens__nb { display:inline-grid; min-width:20px; height:20px; place-items:center; padding:0 5px; border-radius:10px; background:var(--trait); font-size:12px; font-weight:800; font-variant-numeric:lining-nums; }
-.cv-local { display:inline-flex; align-items:center; gap:6px; color:var(--doux); font-size:13.5px; font-weight:600; }
-.cv-local svg { width:15px; height:15px; }
-.cv-sens + .cv-depot { margin-top:12px; }
-@media (max-width:767px) {
-  .cv-sens .ef2-choix { flex-wrap:nowrap; max-width:100%; overflow-x:auto; scrollbar-width:none; }
-}

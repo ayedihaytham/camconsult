@@ -34,12 +34,12 @@ afterEach(() => {
 });
 
 describe("Page de garde du cabinet : préparer puis envoyer au client", () => {
-  it("liste chaque tableau à préparer, coché pour l'envoi, sauf la souche tenue par le client", () => {
+  it("liste chaque tableau à préparer, coché pour l'envoi, souche de chèques comprise", () => {
     monter();
     expect(screen.getByRole("checkbox", { name: "Envoyer « Bordereaux remise de chèques » au client" })).toHaveProperty("checked", true);
     expect(screen.getByRole("checkbox", { name: "Envoyer « Bordereaux traites reçues » au client" })).toHaveProperty("checked", true);
-    expect(screen.queryByRole("checkbox", { name: /Envoyer « Souche/ })).toBeNull();
-    expect(screen.getAllByText("À préparer")).toHaveLength(2);
+    expect(screen.getByRole("checkbox", { name: "Envoyer « Souche de chèques » au client" })).toHaveProperty("checked", true);
+    expect(screen.getAllByText("À préparer")).toHaveLength(3);
   });
 
   it("« Préparer » ouvre le tableau pour le remplir d'abord", () => {
@@ -52,9 +52,11 @@ describe("Page de garde du cabinet : préparer puis envoyer au client", () => {
     monter();
     fireEvent.click(screen.getByRole("checkbox", { name: "Envoyer « Bordereaux traites reçues » au client" }));
     const barre = screen.getByRole("region", { name: "Envoi au client" });
-    fireEvent.click(within(barre).getByRole("button", { name: /Envoyer 1 tableau au client/ }));
-    await waitFor(() => expect(actions.sendRecapSection).toHaveBeenCalledTimes(1));
+    fireEvent.click(within(barre).getByRole("button", { name: /Envoyer 2 tableaux au client/ }));
+    await waitFor(() => expect(actions.sendRecapSection).toHaveBeenCalledTimes(2));
     expect(actions.sendRecapSection).toHaveBeenCalledWith("c1", "bordereaux_remise_cheques", 1);
+    expect(actions.sendRecapSection).toHaveBeenCalledWith("c1", "souche_cheques", 1);
+    expect(actions.sendRecapSection).not.toHaveBeenCalledWith("c1", "bordereaux_traites_recues", expect.anything());
   });
 
   it("garde le suivi de la checklist : pièce reçue, commentaire, tout marquer reçu", async () => {

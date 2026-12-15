@@ -17,10 +17,10 @@ import { lockCompany } from "../apurement/audit.js";
 export const stockRouter = safeRouter(Router());
 stockRouter.use(requireAuth);
 
-/** Stock = données comptables internes : admin + responsable des collaborateurs (toutes les sociétés) + collaborateurs de la société. Jamais le client. */
+/** Stock : admin + responsable des collaborateurs (toutes les sociétés), collaborateurs de la société, et le compte de la société
+ * (responsable ou délégué) sur SA société seulement, avec les mêmes gestes que le cabinet (sa session ne porte que l'id de sa société). */
 function canAccess(session, societeId) {
   if (session.role === "admin" || session.poste === "responsable_collaborateurs") return true;
-  if (session.poste === "societe_employe") return false;
   return (session.societeIds || []).includes(societeId);
 }
 
@@ -335,8 +335,9 @@ stockRouter.post("/extract", async (req, res) => {
   const parsed = extractSchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ error: parsed.error.issues[0].message });
-  // L'extraction appelle un service d'IA payant : jamais pour un compte de société cliente, même sans société précisée.
-  if (req.session.poste === "societe_employe") return res.status(403).json({ error: "Accès au stock non autorisé" });
+  // L'extraction appelle un service d'IA payant. Le compte de société y a droit (choix du cabinet), mais seulement pour sa propre
+  // société : il doit la préciser, et raisonSocialeAccessible ci-dessous refuse toute société hors de son périmètre.
+  if (req.session.poste === "societe_employe" && !parsed.data.societeId) return res.status(403).json({ error: "Accès au stock non autorisé" });
   try {
     let raisonSociale;
     if (parsed.data.societeId) {
@@ -390,6 +391,7 @@ stockRouter.post("/extract-pages", async (req, res) => {
   const parsed = extractPagesSchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ error: parsed.error.issues[0].message });
+  // Extraction par IA payante, ouverte au compte de société sur sa seule société (raisonSocialeAccessible refuse les autres).
   const soc = await raisonSocialeAccessible(req.session, parsed.data.societeId);
   if (soc.denied) return res.status(403).json({ error: "Accès au stock non autorisé" });
   if (soc.missing) return res.status(400).json({ error: "Société introuvable" });

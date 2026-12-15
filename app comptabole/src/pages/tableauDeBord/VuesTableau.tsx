@@ -1,13 +1,15 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import type { DashboardAttentionItem, DashboardDeadline, DashboardViewModel, AttentionGroup, DeadlineBucket } from "@/lib/dashboard/dashboardData";
+import { useMemo, useState, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ChevronRight, Search } from "lucide-react";
+import type { AttentionGroup, DashboardAttentionItem, DashboardViewModel, DeadlineBucket } from "@/lib/dashboard/dashboardData";
 import { ACTION_LABELS, DAY_LABELS, buildActivityItems, dayLabel, groupConsecutive, type ActivitySource } from "@/lib/dashboard/activityFeed";
 import { jourCourt } from "@/lib/taches/boiteAFiches";
 import { cn } from "@/lib/utils";
 
 /**
  * Les vues du tableau de bord du cabinet, reprises d'app comptobole (onglets À traiter, Échéances, Activité, Équipe) dans le dessin de
- * la table : mêmes règles de calcul (buildDashboardData, activityFeed), présentation en cartes et listes du tableau de bord.
+ * la table : même présentation que le tableau des dossiers (titre, filtres avec leurs nombres, recherche, tableau sur une carte, fiches
+ * sur mobile). Mêmes règles de calcul qu'app comptobole (buildDashboardData, activityFeed).
  */
 export type VueTableau = "jour" | "traiter" | "echeances" | "activite" | "equipe";
 
@@ -20,6 +22,7 @@ export const VUES: Array<{ cle: VueTableau; libelle: string; adminSeul?: boolean
 ];
 
 const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${n} ${n > 1 ? motPluriel : mot}`;
+const sansAccents = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("fr");
 const HEURE = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const JOUR_HEURE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -28,229 +31,377 @@ export function vuesPermises(admin: boolean) {
   return VUES.filter((v) => !v.adminSeul || admin);
 }
 
+/** Le choix de la vue : le sélecteur sombre des autres pages de la table. */
 export function BarreVues({ vue, onVue, admin }: { vue: VueTableau; onVue: (v: VueTableau) => void; admin: boolean }) {
   return (
-    <nav className="tt-filtres tdb-vues" aria-label="Vues du tableau de bord">
+    <div className="tdb-vues" role="group" aria-label="Vues du tableau de bord">
       {vuesPermises(admin).map((v) => (
-        <button key={v.cle} type="button" className="tt-filtre" aria-pressed={vue === v.cle} onClick={() => onVue(v.cle)}>
+        <button key={v.cle} type="button" aria-pressed={vue === v.cle} onClick={() => onVue(v.cle)}>
           {v.libelle}
         </button>
       ))}
-    </nav>
+    </div>
   );
 }
 
-const GROUPES: Array<{ cle: AttentionGroup; titre: string; aide: string }> = [
-  { cle: "urgent", titre: "Urgent", aide: "Collectes en retard, puis renvoyées pour correction." },
-  { cle: "review", titre: "À examiner", aide: "Collectes transmises par les clients, fiches à compléter." },
-  { cle: "communication", titre: "Messages", aide: "Conversations avec des messages non lus." },
-  { cle: "other", titre: "Autres", aide: "Notifications non lues et bordereaux à pointer." },
-];
-
-const TON: Record<DashboardAttentionItem["severity"], string> = { critical: "is-rouge", warning: "is-ambre", review: "is-bleu", information: "is-gris" };
-
-/** À traiter : tout ce qui attend une action, groupé par urgence (même file que l'onglet « À traiter » d'app comptobole). */
-export function VueATraiter({ data, chargement }: { data: DashboardViewModel; chargement: boolean }) {
-  const groupes = GROUPES.map((g) => ({ ...g, items: data.attentionItems.filter((i) => i.group === g.cle) })).filter((g) => g.items.length > 0);
-  if (chargement && data.attentionItems.length === 0) return <p className="tdb-carte__vide">Lecture des collectes…</p>;
-  if (groupes.length === 0) return <p className="tt-carte tdb-vue__vide">Tout est à jour : rien n'attend votre action.</p>;
+/** Une vue : titre et nombre, filtres avec leurs nombres, recherche, puis le tableau sur une carte (fiches sur mobile). */
+function ZoneVue<F extends string>({
+  id,
+  titre,
+  total,
+  filtres,
+  filtre,
+  onFiltre,
+  recherche,
+  onRecherche,
+  libelleRecherche,
+  outils,
+  children,
+}: {
+  id: string;
+  titre: string;
+  total: number;
+  filtres?: Array<{ cle: F; libelle: string; n: number }>;
+  filtre?: F | null;
+  onFiltre?: (f: F | null) => void;
+  recherche?: string;
+  onRecherche?: (q: string) => void;
+  libelleRecherche?: string;
+  outils?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <div className="tdb-colonnes">
-      {groupes.map((g) => (
-        <section key={g.cle} className="tt-carte tdb-carte" aria-labelledby={`tdb-at-${g.cle}`}>
-          <header>
-            <h3 id={`tdb-at-${g.cle}`}>{g.titre}</h3>
-            <span className={cn("tt-compteur", g.cle === "urgent" && "is-rouge")}>{g.items.length}</span>
-          </header>
-          <p className="tdb-carte__texte">{g.aide}</p>
-          <ul className="tdb-liste tdb-marques">
-            {g.items.map((i) => (
-              <li key={i.id} className={TON[i.severity]}>
-                <Link to={i.route}>
-                  <b>{i.title}</b>
-                  <small>{i.description}</small>
-                </Link>
-                <span className="tdb-liste__depuis">{i.badge}</span>
-              </li>
+    <section className="tdb-zone" aria-labelledby={id}>
+      <header className="tdb-zone__tete">
+        <h2 id={id} className="tt-titre">
+          {titre}
+          <small>{total}</small>
+        </h2>
+        {filtres && onFiltre && (
+          <div className="tt-filtres" role="group" aria-label={`Filtrer : ${titre}`}>
+            {filtres.map((f) => (
+              <button key={f.cle} type="button" className="tt-filtre" aria-pressed={filtre === f.cle} onClick={() => onFiltre(filtre === f.cle ? null : f.cle)}>
+                {f.libelle}
+                <b>{f.n}</b>
+              </button>
             ))}
-          </ul>
-        </section>
-      ))}
-    </div>
+          </div>
+        )}
+        {outils}
+        {onRecherche && (
+          <label className="tt-recherche tdb-zone__recherche">
+            <Search aria-hidden="true" />
+            <span className="sr-only">{libelleRecherche}</span>
+            <input type="search" value={recherche} onChange={(e) => onRecherche(e.target.value)} placeholder={libelleRecherche} autoComplete="off" />
+          </label>
+        )}
+      </header>
+      <div className="tt-carte tdb-table tdb-table--vue">{children}</div>
+    </section>
   );
 }
 
-const PANIERS: Array<{ cle: DeadlineBucket; titre: string }> = [
-  { cle: "overdue", titre: "En retard" },
-  { cle: "today", titre: "Aujourd'hui" },
-  { cle: "week", titre: "Cette semaine" },
-  { cle: "later", titre: "Plus tard" },
-];
-
-/** Échéances : les collectes ouvertes rangées par date limite (en retard, aujourd'hui, cette semaine, plus tard). */
-export function VueEcheances({ data, chargement }: { data: DashboardViewModel; chargement: boolean }) {
-  const paniers = PANIERS.map((p) => ({ ...p, items: data.deadlines.filter((d) => d.bucket === p.cle) }));
-  if (chargement && data.deadlines.length === 0) return <p className="tdb-carte__vide">Lecture des collectes…</p>;
-  if (data.deadlines.length === 0) return <p className="tt-carte tdb-vue__vide">Aucune collecte ouverte n'a d'échéance.</p>;
+function LigneVide({ colonnes, children }: { colonnes: number; children: ReactNode }) {
   return (
-    <div className="tdb-colonnes">
-      {paniers.map((p) => (
-        <section key={p.cle} className={cn("tt-carte tdb-carte", p.cle === "overdue" && p.items.length > 0 && "is-retard")} aria-labelledby={`tdb-ec-${p.cle}`}>
-          <header>
-            <h3 id={`tdb-ec-${p.cle}`}>{p.titre}</h3>
-            <span className={cn("tt-compteur", p.cle === "overdue" && p.items.length > 0 && "is-rouge")}>{p.items.length}</span>
-          </header>
-          {p.items.length === 0 ? (
-            <p className="tdb-carte__vide">Aucune échéance.</p>
-          ) : (
-            <ul className="tdb-liste">
-              {p.items.map((d: DashboardDeadline) => (
-                <li key={d.id}>
-                  <Link to={d.route}>
-                    <b>{d.societeName}</b>
-                    <small>
-                      Collecte {d.periode} · {jourCourt(d.echeance)}
-                    </small>
-                  </Link>
-                  <span className={cn("tdb-liste__depuis", d.bucket === "overdue" && "tdb-rouge")}>{d.badge}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
-    </div>
+    <tr className="is-vide">
+      <td colSpan={colonnes}>{children}</td>
+    </tr>
+  );
+}
+
+const GROUPES: Array<{ cle: AttentionGroup; libelle: string }> = [
+  { cle: "urgent", libelle: "Urgent" },
+  { cle: "review", libelle: "À examiner" },
+  { cle: "communication", libelle: "Messages" },
+  { cle: "other", libelle: "Autres" },
+];
+const LIBELLE_GROUPE = Object.fromEntries(GROUPES.map((g) => [g.cle, g.libelle])) as Record<AttentionGroup, string>;
+const ETAT_GRAVITE: Record<DashboardAttentionItem["severity"], string> = { critical: "is-retard", warning: "is-suivi", review: "is-action", information: "" };
+
+/** À traiter : tout ce qui attend une action, du plus urgent au moins urgent (même file que l'onglet d'app comptobole). */
+export function VueATraiter({ data, chargement }: { data: DashboardViewModel; chargement: boolean }) {
+  const navigate = useNavigate();
+  const [filtre, setFiltre] = useState<AttentionGroup | null>(null);
+  const [recherche, setRecherche] = useState("");
+  const q = sansAccents(recherche.trim());
+  const items = data.attentionItems.filter((i) => (!filtre || i.group === filtre) && (!q || sansAccents(`${i.title} ${i.description}`).includes(q)));
+  const filtres = GROUPES.map((g) => ({ ...g, n: data.attentionItems.filter((i) => i.group === g.cle).length })).filter((g) => g.n > 0);
+  const vide = chargement && data.attentionItems.length === 0 ? "Lecture des collectes…" : data.attentionItems.length === 0 ? "Tout est à jour : rien n'attend votre action." : "Rien ne correspond.";
+  return (
+    <ZoneVue id="tdb-traiter" titre="À traiter" total={data.attentionItems.length} filtres={filtres} filtre={filtre} onFiltre={setFiltre} recherche={recherche} onRecherche={setRecherche} libelleRecherche="Chercher un client, une collecte">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Quoi</th>
+            <th scope="col">Rubrique</th>
+            <th scope="col">Où en est-on</th>
+            <th scope="col"><span className="sr-only">Ouvrir</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((i) => (
+            <tr key={i.id} onClick={() => navigate(i.route)}>
+              <th scope="row">
+                <Link to={i.route} onClick={(e) => e.stopPropagation()}>{i.title}</Link>
+                <small>{i.description}</small>
+              </th>
+              <td>{LIBELLE_GROUPE[i.group]}</td>
+              <td><span className={cn("tt-etat", ETAT_GRAVITE[i.severity])}>{i.badge}</span></td>
+              <td className="is-fin"><ChevronRight aria-hidden="true" /></td>
+            </tr>
+          ))}
+          {items.length === 0 && <LigneVide colonnes={4}>{vide}</LigneVide>}
+        </tbody>
+      </table>
+      <ul className="tdb-fiches" aria-label="À traiter">
+        {items.map((i) => (
+          <li key={i.id}>
+            <Link to={i.route}>
+              <b>{i.title}</b>
+              <span className={cn("tt-etat", ETAT_GRAVITE[i.severity])}>{i.badge}</span>
+              <small>{i.description}</small>
+            </Link>
+          </li>
+        ))}
+        {items.length === 0 && <li className="tdb-fiches__vide">{vide}</li>}
+      </ul>
+    </ZoneVue>
+  );
+}
+
+const PANIERS: Array<{ cle: DeadlineBucket; libelle: string; etat: string }> = [
+  { cle: "overdue", libelle: "En retard", etat: "is-retard" },
+  { cle: "today", libelle: "Aujourd'hui", etat: "is-action" },
+  { cle: "week", libelle: "Cette semaine", etat: "is-suivi" },
+  { cle: "later", libelle: "Plus tard", etat: "is-calme" },
+];
+const PANIER = Object.fromEntries(PANIERS.map((p) => [p.cle, p])) as Record<DeadlineBucket, (typeof PANIERS)[number]>;
+
+/** Échéances : les collectes ouvertes, de la plus en retard à la plus lointaine. */
+export function VueEcheances({ data, chargement }: { data: DashboardViewModel; chargement: boolean }) {
+  const navigate = useNavigate();
+  const [filtre, setFiltre] = useState<DeadlineBucket | null>(null);
+  const [recherche, setRecherche] = useState("");
+  const q = sansAccents(recherche.trim());
+  const items = data.deadlines.filter((d) => (!filtre || d.bucket === filtre) && (!q || sansAccents(`${d.societeName} ${d.periode}`).includes(q)));
+  const filtres = PANIERS.map((p) => ({ cle: p.cle, libelle: p.libelle, n: data.deadlines.filter((d) => d.bucket === p.cle).length }));
+  const vide = chargement && data.deadlines.length === 0 ? "Lecture des collectes…" : data.deadlines.length === 0 ? "Aucune collecte ouverte n'a d'échéance." : "Rien ne correspond.";
+  return (
+    <ZoneVue id="tdb-echeances" titre="Échéances" total={data.deadlines.length} filtres={filtres} filtre={filtre} onFiltre={setFiltre} recherche={recherche} onRecherche={setRecherche} libelleRecherche="Chercher un client">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Client</th>
+            <th scope="col">Collecte</th>
+            <th scope="col">À rendre le</th>
+            <th scope="col">Quand</th>
+            <th scope="col"><span className="sr-only">Ouvrir</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((d) => (
+            <tr key={d.id} onClick={() => navigate(d.route)}>
+              <th scope="row">
+                <Link to={d.route} onClick={(e) => e.stopPropagation()}>{d.societeName}</Link>
+              </th>
+              <td>{d.periode}</td>
+              <td>{jourCourt(d.echeance)}</td>
+              <td><span className={cn("tt-etat", PANIER[d.bucket].etat)}>{d.badge}</span></td>
+              <td className="is-fin"><ChevronRight aria-hidden="true" /></td>
+            </tr>
+          ))}
+          {items.length === 0 && <LigneVide colonnes={5}>{vide}</LigneVide>}
+        </tbody>
+      </table>
+      <ul className="tdb-fiches" aria-label="Échéances">
+        {items.map((d) => (
+          <li key={d.id}>
+            <Link to={d.route}>
+              <b>{d.societeName}</b>
+              <span className={cn("tt-etat", PANIER[d.bucket].etat)}>{d.badge}</span>
+              <small>Collecte {d.periode} · {jourCourt(d.echeance)}</small>
+            </Link>
+          </li>
+        ))}
+        {items.length === 0 && <li className="tdb-fiches__vide">{vide}</li>}
+      </ul>
+    </ZoneVue>
   );
 }
 
 const SOURCES: ActivitySource[] = ["Fichier", "Message", "Journal"];
 const LIBELLE_SOURCE: Record<ActivitySource, string> = { Fichier: "Fichiers", Message: "Messages", Journal: "Journal" };
+const ETAT_ACTION = { crea: "is-calme", modi: "is-action", supp: "is-retard", neutre: "" } as const;
 
-/** Activité : fichiers déposés, messages et (administrateur) journal, les plus récents d'abord, par jour. */
+/** Activité : fichiers déposés, messages et (administrateur) journal, les plus récents d'abord, rangés par jour. */
 export function VueActivite({ data, canUseMessaging, now, admin }: { data: DashboardViewModel; canUseMessaging: boolean; now: Date; admin: boolean }) {
   const [source, setSource] = useState<ActivitySource | null>(null);
+  const [recherche, setRecherche] = useState("");
   const [ouverts, setOuverts] = useState<Set<string>>(new Set());
   const items = useMemo(() => buildActivityItems(data, canUseMessaging), [data, canUseMessaging]);
-  const sources = SOURCES.filter((s) => (s !== "Message" || canUseMessaging) && (s !== "Journal" || admin));
-  const vus = source ? items.filter((i) => i.source === source) : items;
+  const q = sansAccents(recherche.trim());
+  const vus = items.filter((i) => (!source || i.source === source) && (!q || sansAccents(`${i.title} ${i.description}`).includes(q)));
+  const filtres = SOURCES.filter((s) => (s !== "Message" || canUseMessaging) && (s !== "Journal" || admin)).map((s) => ({ cle: s, libelle: LIBELLE_SOURCE[s], n: items.filter((i) => i.source === s).length }));
   const jours = DAY_LABELS.map((j) => ({ j, groupes: groupConsecutive(vus.filter((i) => dayLabel(i.at, now) === j)) })).filter((x) => x.groupes.length > 0);
+  const basculer = (cle: string) =>
+    setOuverts((o) => {
+      const n = new Set(o);
+      if (n.has(cle)) n.delete(cle);
+      else n.add(cle);
+      return n;
+    });
+  const vide = items.length === 0 ? "Aucune activité récente." : "Rien ne correspond.";
   return (
-    <section className="tt-carte tdb-carte tdb-activite" aria-labelledby="tdb-activite">
-      <header>
-        <h3 id="tdb-activite">Activité récente</h3>
-        <span className="tt-compteur">{items.length}</span>
-        {admin && (
-          <Link className="tt-lien" to="/journal">
-            Journal complet
-          </Link>
-        )}
-      </header>
-      <div className="tt-filtres" role="group" aria-label="Filtrer l'activité par source">
-        {sources.map((s) => (
-          <button key={s} type="button" className="tt-filtre" aria-pressed={source === s} onClick={() => setSource(source === s ? null : s)}>
-            {LIBELLE_SOURCE[s]}
-            <b>{items.filter((i) => i.source === s).length}</b>
-          </button>
-        ))}
-      </div>
-      {jours.length === 0 ? (
-        <p className="tdb-carte__vide">Aucune activité récente.</p>
-      ) : (
-        jours.map(({ j, groupes }) => (
-          <div key={j} className="tdb-jour">
-            <h4>{j}</h4>
-            <ul className="tdb-liste">
+    <ZoneVue
+      id="tdb-activite"
+      titre="Activité"
+      total={items.length}
+      filtres={filtres}
+      filtre={source}
+      onFiltre={setSource}
+      recherche={recherche}
+      onRecherche={setRecherche}
+      libelleRecherche="Chercher dans l'activité"
+      outils={admin && <Link className="tt-lien" to="/journal">Journal complet</Link>}
+    >
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Quand</th>
+            <th scope="col">Source</th>
+            <th scope="col">Qui ou quoi</th>
+            <th scope="col">Détail</th>
+          </tr>
+        </thead>
+        {jours.length === 0 ? (
+          <tbody>
+            <LigneVide colonnes={4}>{vide}</LigneVide>
+          </tbody>
+        ) : (
+          jours.map(({ j, groupes }) => (
+            <tbody key={j}>
+              <tr className="tdb-table__jour">
+                <th scope="colgroup" colSpan={4}>{j}</th>
+              </tr>
               {groupes.map((g) => {
                 const premier = g.items[0];
                 const plusieurs = g.items.length > 1;
                 const action = premier.action ? ACTION_LABELS[premier.action] : null;
-                const ouvert = ouverts.has(g.key);
-                const date = j === "Aujourd'hui" || j === "Hier" ? HEURE.format(new Date(premier.at)) : JOUR_HEURE.format(new Date(premier.at));
-                const corps = (
-                  <>
-                    <b>
-                      {premier.title}
-                      {action && <span className={cn("tdb-action", `is-${action.tone}`)}>{plusieurs ? `${g.items.length} ${action.plural}` : action.label}</span>}
-                      {premier.unread ? <span className="tdb-action is-modi">{pluriel(premier.unread, "non lu", "non lus")}</span> : null}
-                    </b>
-                    <small>{plusieurs && !ouvert ? g.items.map((i) => i.description).join(" · ") : premier.description}</small>
-                  </>
-                );
+                const recent = j === "Aujourd'hui" || j === "Hier";
                 return (
-                  <li key={g.key} className="tdb-evenement">
-                    <time dateTime={premier.at}>{date}</time>
-                    <span className={cn("tdb-source", `is-${premier.source.toLowerCase()}`)}>{premier.source}</span>
-                    {premier.route ? <Link to={premier.route}>{corps}</Link> : <span className="tdb-evenement__corps">{corps}</span>}
-                    {plusieurs && (
-                      <button
-                        type="button"
-                        className="tt-lien"
-                        aria-expanded={ouvert}
-                        onClick={() => setOuverts((o) => {
-                          const n = new Set(o);
-                          if (n.has(g.key)) n.delete(g.key);
-                          else n.add(g.key);
-                          return n;
-                        })}
-                      >
-                        {ouvert ? "Replier" : "Détail"}
-                      </button>
-                    )}
-                    {plusieurs && ouvert && (
-                      <ul className="tdb-evenement__detail">
-                        {g.items.map((i) => (
-                          <li key={i.id}>
-                            {HEURE.format(new Date(i.at))} · {i.description}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
+                  <tr key={g.key} className="is-statique">
+                    <td><time dateTime={premier.at}>{(recent ? HEURE : JOUR_HEURE).format(new Date(premier.at))}</time></td>
+                    <td><span className="tt-etat">{premier.source}</span></td>
+                    <th scope="row">
+                      {premier.route ? <Link to={premier.route}>{premier.title}</Link> : <b>{premier.title}</b>}
+                      {action && <span className={cn("tt-etat tdb-table__action", ETAT_ACTION[action.tone])}>{plusieurs ? `${g.items.length} ${action.plural}` : action.label}</span>}
+                      {premier.unread ? <span className="tt-etat is-action tdb-table__action">{pluriel(premier.unread, "non lu", "non lus")}</span> : null}
+                    </th>
+                    <td className="is-coupe">
+                      {plusieurs && ouverts.has(g.key) ? (
+                        <ul className="tdb-table__detail">{g.items.map((i) => <li key={i.id}>{HEURE.format(new Date(i.at))} · {i.description}</li>)}</ul>
+                      ) : plusieurs ? g.items.map((i) => i.description).join(" · ") : premier.description}
+                      {plusieurs && (
+                        <button type="button" className="tt-lien tdb-table__plus" aria-expanded={ouverts.has(g.key)} onClick={() => basculer(g.key)}>
+                          {ouverts.has(g.key) ? "Replier" : "Détail"}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
                 );
               })}
-            </ul>
-          </div>
-        ))
-      )}
-    </section>
+            </tbody>
+          ))
+        )}
+      </table>
+      <ul className="tdb-fiches" aria-label="Activité">
+        {vus.map((i) => (
+          <li key={i.id}>
+            {i.route ? (
+              <Link to={i.route}>
+                <b>{i.title}</b>
+                <span className="tt-etat">{i.source}</span>
+                <small>{dayLabel(i.at, now)}, {HEURE.format(new Date(i.at))} · {i.description}</small>
+              </Link>
+            ) : (
+              <span className="tdb-fiches__ligne">
+                <b>{i.title}</b>
+                <span className="tt-etat">{i.source}</span>
+                <small>{dayLabel(i.at, now)}, {HEURE.format(new Date(i.at))} · {i.description}</small>
+              </span>
+            )}
+          </li>
+        ))}
+        {vus.length === 0 && <li className="tdb-fiches__vide">{vide}</li>}
+      </ul>
+    </ZoneVue>
   );
 }
 
 /** Équipe (administrateur) : la charge de chaque collaborateur, en cours et à faire, à l'échelle du plus chargé. */
 export function VueEquipe({ data }: { data: DashboardViewModel }) {
-  const equipe = [...data.team].sort((a, b) => a.name.localeCompare(b.name, "fr"));
-  const max = Math.max(1, ...equipe.map((m) => m.open));
-  if (equipe.length === 0) return <p className="tt-carte tdb-vue__vide">Aucun collaborateur dans le cabinet.</p>;
+  const navigate = useNavigate();
+  const [recherche, setRecherche] = useState("");
+  const q = sansAccents(recherche.trim());
+  const equipe = [...data.team].sort((a, b) => a.name.localeCompare(b.name, "fr")).filter((m) => !q || sansAccents(m.name).includes(q));
+  const max = Math.max(1, ...data.team.map((m) => m.open));
+  const lien = (id: string) => `/taches?personne=${encodeURIComponent(id)}`;
+  const vide = data.team.length === 0 ? "Aucun collaborateur dans le cabinet." : "Personne ne correspond.";
   return (
-    <section className="tt-carte tdb-carte" aria-labelledby="tdb-equipe">
-      <header>
-        <h3 id="tdb-equipe">Charge de l'équipe</h3>
-        <span className="tt-compteur">{equipe.length}</span>
-      </header>
-      <ul className="tdb-equipe">
+    <ZoneVue id="tdb-equipe" titre="Équipe" total={data.team.length} recherche={recherche} onRecherche={setRecherche} libelleRecherche="Chercher un collaborateur">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Collaborateur</th>
+            <th scope="col" className="is-num">En cours</th>
+            <th scope="col" className="is-num">À faire</th>
+            <th scope="col" className="is-num">Terminées</th>
+            <th scope="col">Charge</th>
+            <th scope="col"><span className="sr-only">Ouvrir</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {equipe.map((m) => (
+            <tr key={m.id} className={cn(!m.active && "is-inactif")} onClick={() => navigate(lien(m.id))}>
+              <th scope="row">
+                <span className="tdb-collab">
+                  <span className="tdb-ini" aria-hidden="true">
+                    {m.initials}
+                    {m.online && <i className="tdb-presence" />}
+                  </span>
+                  <span>
+                    <Link to={lien(m.id)} onClick={(e) => e.stopPropagation()} aria-label={`${m.name} : ${m.enCours} en cours, ${m.aFaire} à faire, ${m.done} terminées`}>{m.name}</Link>
+                    <small>{m.online ? "En ligne" : m.active ? "Hors ligne" : "Compte inactif"}</small>
+                  </span>
+                </span>
+              </th>
+              <td className="is-num">{m.enCours}</td>
+              <td className="is-num">{m.aFaire}</td>
+              <td className="is-num">{m.done}</td>
+              <td>
+                <span className="tdb-barre" aria-hidden="true">
+                  <i className="is-cours" style={{ width: `${(m.enCours / max) * 100}%` }} />
+                  <i className="is-faire" style={{ width: `${(m.aFaire / max) * 100}%` }} />
+                </span>
+              </td>
+              <td className="is-fin"><ChevronRight aria-hidden="true" /></td>
+            </tr>
+          ))}
+          {equipe.length === 0 && <LigneVide colonnes={6}>{vide}</LigneVide>}
+        </tbody>
+      </table>
+      <ul className="tdb-fiches" aria-label="Équipe">
         {equipe.map((m) => (
-          <li key={m.id} className={cn(!m.active && "is-inactif")}>
-            <Link to={`/taches?personne=${encodeURIComponent(m.id)}`} aria-label={`${m.name} : ${m.enCours} en cours, ${m.aFaire} à faire, ${m.done} terminées`}>
-              <span className="tdb-ini" aria-hidden="true">
-                {m.initials}
-                {m.online && <i className="tdb-presence" />}
-              </span>
-              <span className="tdb-equipe__nom">
-                <b>{m.name}</b>
-                <small>
-                  {m.enCours} en cours · {m.aFaire} à faire · {pluriel(m.done, "terminée")}
-                  {!m.active && " · compte inactif"}
-                </small>
-              </span>
-              <span className="tdb-equipe__barre" aria-hidden="true">
-                <i className="is-cours" style={{ width: `${(m.enCours / max) * 100}%` }} />
-                <i className="is-faire" style={{ width: `${(m.aFaire / max) * 100}%` }} />
-              </span>
-              <b className="tdb-equipe__n">{m.open}</b>
+          <li key={m.id}>
+            <Link to={lien(m.id)}>
+              <b>{m.name}</b>
+              <span className="tt-etat">{m.open} ouvertes</span>
+              <small>{m.enCours} en cours · {m.aFaire} à faire · {pluriel(m.done, "terminée")}</small>
             </Link>
           </li>
         ))}
+        {equipe.length === 0 && <li className="tdb-fiches__vide">{vide}</li>}
       </ul>
-    </section>
+    </ZoneVue>
   );
 }

@@ -42,32 +42,36 @@ describe.skipIf(!actif)("intégration PostgreSQL : Stock et Messagerie par rôle
 
   describe("Stock", () => {
     let mvA;
-    it("admin, responsable des collaborateurs et collaborateur affecté créent ; jamais le client ni un collaborateur d'une autre société", async () => {
+    it("admin, responsable des collaborateurs, collaborateur affecté et compte de la société créent ; jamais un compte ou un collaborateur d'une autre société", async () => {
       const r = await admin("POST", "/api/stock/mouvements", mouvement(sA));
       expect(r.status, r.texte).toBe(201);
       mvA = r.json.id;
       expect((await rc("POST", "/api/stock/mouvements", mouvement(sA))).status).toBe(201);
       expect((await collabA("POST", "/api/stock/mouvements", mouvement(sA))).status).toBe(201);
       expect((await collabLibre("POST", "/api/stock/mouvements", mouvement(sA))).status).toBe(403);
-      expect((await clientA("POST", "/api/stock/mouvements", mouvement(sA))).status).toBe(403);
+      expect((await clientA("POST", "/api/stock/mouvements", mouvement(sA))).status).toBe(201);
+      expect((await clientB("POST", "/api/stock/mouvements", mouvement(sA))).status).toBe(403);
       expect((await api(serveur.base)("POST", "/api/stock/mouvements", mouvement(sA))).status).toBe(401);
     });
 
     it("lecture, modification, suppression et circuit cloisonnés", async () => {
-      for (const [nom, qui] of [["client", clientA], ["collaborateur d'une autre société", collabLibre]]) {
+      for (const [nom, qui] of [["compte d'une autre société", clientB], ["collaborateur d'une autre société", collabLibre]]) {
         expect((await qui("GET", `/api/stock/mouvements?societeId=${sA}`)).status, `${nom} : liste`).toBe(403);
         expect((await qui("PATCH", `/api/stock/mouvements/${mvA}`, { note: "x" })).status, `${nom} : patch`).toBe(403);
         expect((await qui("DELETE", `/api/stock/mouvements/${mvA}`)).status, `${nom} : delete`).toBe(403);
         expect((await qui("GET", `/api/stock/mouvements/${mvA}/circuit`)).status, `${nom} : circuit`).toBe(403);
       }
       expect((await collabA("GET", `/api/stock/mouvements?societeId=${sA}`)).status).toBe(200);
+      expect((await clientA("GET", `/api/stock/mouvements?societeId=${sA}`)).status).toBe(200);
+      expect((await clientA("GET", `/api/stock/mouvements/${mvA}/circuit`)).status).toBe(200);
     });
 
     it("compteurs et synthèse ne révèlent que les sociétés accessibles", async () => {
       await admin("POST", "/api/stock/mouvements", mouvement(sB));
       const c = await collabA("GET", "/api/stock/compteurs");
       expect(Object.keys(c.json)).toEqual([sA]);
-      expect((await clientA("GET", "/api/stock/compteurs")).json).toEqual({});
+      expect(Object.keys((await clientA("GET", "/api/stock/compteurs")).json)).toEqual([sA]);
+      expect(Object.keys((await clientB("GET", "/api/stock/compteurs")).json)).toEqual([sB]);
     });
 
     it("valeurs invalides refusées (400), jamais 500 : nombre non fini, date illisible, société mal formée", async () => {

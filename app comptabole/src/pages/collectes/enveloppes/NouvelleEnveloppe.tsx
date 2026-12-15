@@ -83,7 +83,7 @@ export function NouvelleEnveloppe({ societeInitiale, onCree }: { societeInitiale
       if (aussitot) {
         for (const o of onglets) {
           const def = TAB_BY_KEY[o];
-          if (def?.cabinetSeul || def?.module || o === "souche_cheques") continue;
+          if (def?.cabinetSeul || def?.module) continue;
           await demander(c.id, o, 1);
         }
       }

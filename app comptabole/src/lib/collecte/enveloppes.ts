@@ -104,7 +104,7 @@ export function rangerEnveloppes({
   };
 }
 
-export type EtatTableau = "pas_demande" | "chez_client" | "repondu" | "transmis" | "a_corriger" | "valide" | "archive" | "cabinet" | "souche";
+export type EtatTableau = "pas_demande" | "chez_client" | "repondu" | "transmis" | "a_corriger" | "valide" | "archive" | "cabinet";
 
 export const LIBELLE_ETAT_TABLEAU: Record<EtatTableau, string> = {
   pas_demande: "Pas encore demandé",
@@ -115,7 +115,6 @@ export const LIBELLE_ETAT_TABLEAU: Record<EtatTableau, string> = {
   valide: "Validé",
   archive: "Archivé",
   cabinet: "Tenu par le cabinet",
-  souche: "Tenue par le client",
 };
 
 /** Où en est un tableau, vu du cabinet : demandé ou non au client, transmis, renvoyé, validé. */
@@ -123,8 +122,6 @@ export function etatTableau(c: Pick<CollecteFull, "sections" | "statut">, onglet
   if (TAB_BY_KEY[onglet]?.cabinetSeul) return "cabinet";
   const st = sectionStatut(c, onglet);
   if (st !== "brouillon") return st;
-  // La souche se remplit chez le client, dans son module « Souche de chèques » : elle ne se demande pas, elle arrive.
-  if (onglet === "souche_cheques") return "souche";
   const recap = c.sections.find((s) => s.onglet === onglet)?.recapStatut ?? "none";
   if (recap === "repondu") return "repondu";
   return estDemande(c, onglet) ? "chez_client" : "pas_demande";

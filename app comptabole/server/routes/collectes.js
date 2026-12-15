@@ -299,7 +299,7 @@ collectesRouter.get("/", async (req, res) => {
                 count(*) filter (where statut = 'archive')::int as archives,
                 count(*) filter (where statut = 'a_corriger')::int as a_corriger,
                 count(*) filter (where recap_statut <> 'none' or statut <> 'brouillon')::int as demandes,
-                count(*) filter (where (recap_statut <> 'none' or statut <> 'brouillon') and onglet <> 'souche_cheques')::int as demandes_client
+                count(*) filter (where (recap_statut <> 'none' or statut <> 'brouillon') and (onglet <> 'souche_cheques' or recap_statut <> 'none'))::int as demandes_client
            from collecte_sections where collecte_id = any($1::uuid[]) and onglet <> all($2::text[]) group by collecte_id`,
         [rows.map((r) => r.id), CABINET_SEUL],
       )
@@ -327,7 +327,7 @@ collectesRouter.get("/", async (req, res) => {
 });
 
 // ── Souche de chèques de la société ───────────────
-// La souche est remplie par le client dans son propre module (hors de la collecte) ; le cabinet la consulte seulement. Chaque
+// La souche se remplit dans la collecte (par le cabinet ou le client) ou dans le module « Ma souche » du client. Chaque
 // collecte (période) qui demande ce tableau a sa souche : seules ses lignes et son circuit sont renvoyés ici.
 collectesRouter.get("/souche", async (req, res) => {
   const societeId = String(req.query.societeId || "");
@@ -399,7 +399,7 @@ collectesRouter.get("/:id", async (req, res) => {
     const demandes = (
       await query(
         `select count(*)::int as n from collecte_sections
-          where collecte_id = $1 and onglet <> all($2::text[]) and onglet <> 'souche_cheques' and (recap_statut <> 'none' or statut <> 'brouillon')`,
+          where collecte_id = $1 and onglet <> all($2::text[]) and (onglet <> 'souche_cheques' or recap_statut <> 'none') and (recap_statut <> 'none' or statut <> 'brouillon')`,
         [req.params.id, CABINET_SEUL],
       )
     ).rows[0].n;

@@ -144,53 +144,54 @@
 @media (max-width: 1023px) { .tdb-historique { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 767px) { .tdb-historique { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* ---------- Vues reprises d'app comptobole : À traiter, Échéances, Activité, Équipe ---------- */
-.tdb-vues { margin-top: 16px; }
-.tdb-vue { display: grid; gap: 16px; margin-top: 16px; }
-.tdb-vue__vide { margin: 0; padding: 28px; color: var(--tt-gris); text-align: center; }
-.tdb-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; gap: clamp(12px, 1.6vw, 20px); }
-.tdb-marques li { padding-left: 10px; box-shadow: inset 3px 0 0 var(--tt-filet); }
-.tdb-marques li.is-rouge { box-shadow: inset 3px 0 0 var(--tt-rouge); }
-.tdb-marques li.is-ambre { box-shadow: inset 3px 0 0 hsl(var(--warning)); }
-.tdb-marques li.is-bleu { box-shadow: inset 3px 0 0 hsl(var(--primary)); }
-.tdb-activite .tt-filtres { margin-top: 2px; }
-.tdb-jour h4 { margin: 10px 0 2px; color: var(--tt-gris); font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.tdb-evenement { flex-wrap: wrap; }
-.tdb-evenement time { width: 52px; flex: none; color: var(--tt-gris); font-size: 13px; font-variant-numeric: tabular-nums lining-nums; }
-.tdb-jour:not(:first-of-type) .tdb-evenement time { width: 104px; }
-.tdb-evenement__corps { display: grid; min-width: 0; flex: 1; }
-.tdb-evenement__detail { flex-basis: 100%; margin: 4px 0 0 calc(52px + 12px); padding: 0; color: var(--tt-gris); font-size: 13px; list-style: none; }
-.tdb-source { flex: none; padding: 1px 8px; border-radius: 99px; background: var(--tt-pale); color: var(--tt-encre); font-size: 12px; font-weight: 600; }
-.tdb-source.is-message { background: hsl(var(--primary) / .1); color: hsl(var(--primary)); }
-.tdb-source.is-journal { background: hsl(var(--warning) / .12); color: hsl(var(--warning)); }
-.tdb-action { margin-left: 8px; padding: 0 7px; border-radius: 6px; background: var(--tt-pale); color: var(--tt-gris); font-size: 12px; font-weight: 600; }
-.tdb-action.is-crea { background: hsl(var(--success) / .12); color: hsl(var(--success)); }
-.tdb-action.is-modi { background: hsl(var(--primary) / .1); color: hsl(var(--primary)); }
-.tdb-action.is-supp { background: color-mix(in srgb, var(--tt-rouge) 12%, transparent); color: var(--tt-rouge); }
-.tdb-equipe { display: grid; margin: 0; padding: 0; list-style: none; }
-.tdb-equipe li { border-bottom: 1px solid var(--tt-filet); }
-.tdb-equipe li:last-child { border-bottom: 0; }
-.tdb-equipe li.is-inactif { opacity: .6; }
-.tdb-equipe a { display: grid; grid-template-columns: 36px minmax(140px, 1fr) minmax(80px, 2fr) 32px; align-items: center; gap: 14px; padding: 10px 0; color: inherit; text-decoration: none; }
-.tdb-equipe a:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.tdb-equipe a:focus-visible { outline: 2px solid var(--tt-encre); outline-offset: 2px; }
-.tdb-equipe .tdb-ini { position: relative; }
+/* ---------- Vues reprises d'app comptobole : À traiter, Échéances, Activité, Équipe (dessin de la table des dossiers) ---------- */
+/* Le choix de la vue : le sélecteur sombre des autres pages de la table. */
+.tdb-vues { display: inline-flex; align-self: flex-start; max-width: 100%; gap: 2px; margin-top: 16px; padding: 4px; border-radius: 10px; background: var(--tt-profond); }
+.tdb-vues button { height: 34px; flex: none; padding: 0 16px; border: 0; border-radius: 7px; background: none; color: var(--tt-doux); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background var(--duree-rapide) var(--courbe), color var(--duree-rapide) var(--courbe); }
+.tdb-vues button:hover { color: #fff; }
+.tdb-vues button[aria-pressed="true"] { background: var(--tt-carte); color: var(--tt-encre); }
+.tdb-vues button:focus-visible { outline: 2px solid var(--tt-carte); outline-offset: 1px; }
+.tdb-vue { display: flex; flex-direction: column; margin-top: 20px; }
+.tdb-zone__tete .tt-lien { font-size: 14px; }
+.tdb-table--vue tbody tr.is-statique { cursor: default; }
+.tdb-table--vue tbody tr.is-statique:hover a { text-decoration: none; }
+.tdb-table--vue tbody tr.is-statique:hover a:hover { text-decoration: underline; }
+.tdb-table--vue .tt-etat { white-space: nowrap; }
+.tdb-table__action { margin-left: 8px; vertical-align: 1px; }
+.tdb-table__jour th { padding: 8px 14px; background: var(--tt-pale); color: var(--tt-gris); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; cursor: default; }
+.tdb-table--vue tbody tr.tdb-table__jour:hover { background: var(--tt-pale); }
+.tdb-table--vue tbody:not(:last-child) tr:last-child > * { border-bottom: 1px solid var(--tt-filet); }
+.tdb-table--vue time { color: var(--tt-gris); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.tdb-table__detail { margin: 0; padding: 0; list-style: none; white-space: normal; }
+.tdb-table__plus { margin-left: 8px; font-size: 13px; }
+.tdb-table--vue tr.is-inactif { opacity: .6; }
+.tdb-collab { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tdb-collab > span:last-child { display: grid; min-width: 0; }
+.tdb-collab .tdb-ini { position: relative; flex: none; }
 .tdb-presence { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border: 2px solid var(--tt-carte); border-radius: 50%; background: hsl(var(--success)); }
-.tdb-equipe__nom { display: grid; min-width: 0; }
-.tdb-equipe__nom b, .tdb-equipe__nom small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tdb-equipe__nom small { color: var(--tt-gris); font-size: 13px; }
-.tdb-equipe__barre { display: flex; height: 8px; overflow: hidden; border-radius: 4px; background: var(--tt-pale); }
-.tdb-equipe__barre .is-cours { background: hsl(var(--primary)); }
-.tdb-equipe__barre .is-faire { background: hsl(var(--primary) / .35); }
-.tdb-equipe__n { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+.tdb-barre { display: flex; width: 100%; min-width: 120px; height: 8px; overflow: hidden; border-radius: 4px; background: var(--tt-pale); }
+.tdb-barre .is-cours { background: hsl(var(--primary)); }
+.tdb-barre .is-faire { background: hsl(var(--primary) / .35); }
+.tdb-fiches__ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 13px 16px; border-bottom: 1px solid var(--tt-filet); }
+.tdb-fiches__vide { padding: 24px 16px; color: var(--tt-gris); text-align: center; }
+/* Écran fixe : la vue prend la hauteur restante et son tableau défile dans sa carte (pas de pagination ici). */
 @media (min-width: 1024px) and (min-height: 680px) {
-  .tdb-vue { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 4px; }
+  .tdb-vue { min-height: 0; flex: 1; }
+  .tdb-vue .tdb-zone { min-height: 0; flex: 1; }
+  .tdb-table--vue { display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .tdb-table--vue thead th { position: sticky; top: 0; z-index: 1; }
+  .tdb-table--vue tbody tr:not(.tdb-table__jour) { height: 48px; }
+  .tdb-table--vue .is-coupe { width: 40%; }
 }
 @media (max-width: 767px) {
-  .tdb-vues { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .tdb-vues .tt-filtre { flex: none; height: 44px; }
-  .tdb-equipe a { grid-template-columns: 32px minmax(0, 1fr) 28px; }
-  .tdb-equipe__barre { grid-column: 2 / 3; grid-row: 2; }
-  .tdb-evenement time, .tdb-jour:not(:first-of-type) .tdb-evenement time { width: auto; }
-  .tdb-evenement__detail { margin-left: 0; }
+  .tdb-vues { display: flex; align-self: stretch; overflow-x: auto; scrollbar-width: none; }
+  .tdb-vues button { height: 40px; flex: 1 0 auto; }
 }
+
+/* Le contact au cabinet, sur la carte Messagerie d'un compte de société (comme l'onglet Messages d'app comptobole). */
+.tdb-contact { display: flex; align-items: center; gap: 12px; margin: 0; }
+.tdb-contact > span:last-child { display: grid; min-width: 0; }
+.tdb-contact b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tdb-contact small { color: var(--tt-gris); font-size: 13px; }
+.tdb-contact .tdb-ini { position: relative; flex: none; }
+.tdb-contact .tdb-presence { position: absolute; right: -1px; bottom: -1px; }

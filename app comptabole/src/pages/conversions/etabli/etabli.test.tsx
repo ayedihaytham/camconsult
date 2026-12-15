@@ -63,14 +63,14 @@ describe("l'établi des conversions", () => {
     expect(await violationsAxe(document.body)).toEqual([]);
   });
 
-  it("le sens « Excel vers PDF » (app comptabole) ne prend que les classeurs et ne montre que leurs fiches", async () => {
+  it("un seul dépôt pour les deux sens : PDF et classeurs ensemble, sans choix du sens ni mention du traitement local", async () => {
     afficher();
-    fireEvent.click(screen.getByRole("button", { name: /Excel vers PDF/ }));
-    expect((document.querySelector('input[type="file"]') as HTMLInputElement).accept).toBe(".xlsx,.xls");
+    expect(screen.queryByRole("group", { name: "Sens de la conversion" })).toBeNull();
+    expect(screen.queryByText("Traitement 100 % local")).toBeNull();
+    expect((document.querySelector('input[type="file"]') as HTMLInputElement).accept).toBe(".pdf,application/pdf,.xlsx,.xls");
     deposer("releve.pdf", "balance.xlsx");
     expect(await screen.findByRole("button", { name: /balance\.xlsx/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /releve\.pdf/ })).toBeNull();
-    expect(screen.getByText("Traitement 100 % local")).toBeTruthy();
+    expect((await screen.findAllByRole("button", { name: /releve\.pdf/ })).length).toBeGreaterThan(0);
   });
 
   it("PDF vers Excel : l'Excel se télécharge depuis la fiche, le texte brut et le PDF du cabinet depuis « Autres formats »", async () => {

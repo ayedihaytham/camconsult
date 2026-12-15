@@ -292,10 +292,12 @@ export function LotsPage() {
         <Plus aria-hidden="true" />
         Nouveau lot
       </button>
-      <button type="button" className="em-b" onClick={() => setImport(true)}>
-        <Layers aria-hidden="true" />
-        Depuis des pièces
-      </button>
+      {(
+        <button type="button" className="em-b" onClick={() => setImport(true)}>
+          <Layers aria-hidden="true" />
+          Depuis des pièces
+        </button>
+      )}
       <MenuEtats
         classe="em-b"
         libelle="Exporter le stock"
@@ -446,7 +448,7 @@ export function LotsPage() {
               <p>Un lot réunit les pièces d'une même marchandise : la facture d'achat, la déclaration douanière et la facture de vente. L'écart et la marge se calculent dès que les quantités et les cours sont connus.</p>
               <span className="efu-tete__actions">
                 <button type="button" className="efq-b is-plein" onClick={() => setNouveau(true)}><Plus aria-hidden="true" />Nouveau lot</button>
-                <button type="button" className="efq-b" onClick={() => setImport(true)}><Layers aria-hidden="true" />Depuis des pièces</button>
+                {<button type="button" className="efq-b" onClick={() => setImport(true)}><Layers aria-hidden="true" />Depuis des pièces</button>}
               </span>
             </div>
           ) : affiches.length === 0 ? (

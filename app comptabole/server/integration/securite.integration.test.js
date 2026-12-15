@@ -299,16 +299,22 @@ describe.skipIf(!actif)("intégration PostgreSQL : sécurité, migration et conc
     expect(total).toBe(900);
   });
 
-  it("compte de société : ne peut pas lancer l'extraction par IA (403), quel que soit le corps de la requête", async () => {
+  it("compte de société : extraction par IA sur sa seule société (403 sans société ou sur une autre)", async () => {
     const s = await admin("POST", "/api/societes", { raisonSociale: "Société Cliente", code: "SYN-5" });
+    const autre = await admin("POST", "/api/societes", { raisonSociale: "Société Autre", code: "SYN-6" });
     const c = await creerEmploye({ role: "societe_employe", societeId: s.json.id });
     await api(serveur.base)("POST", "/api/auth/activate", { token: jetonDe(c.lien), motDePasse: "Mdp-Societe-Test-55" });
     const connexion = await api(serveur.base)("POST", "/api/auth/login", { identifiant: c.identifiant, motDePasse: "Mdp-Societe-Test-55" });
     const client = api(serveur.base, connexion.json.token);
-    expect((await client("POST", "/api/stock/extract", { type: "achat", dataUrl: "data:application/pdf;base64,AAAAAAAAAAAA" })).status).toBe(403);
-    expect((await client("POST", "/api/stock/extract-pages", { societeId: s.json.id, dataUrl: "data:application/pdf;base64,AAAAAAAAAAAA" })).status).toBe(403);
+    const pdf = "data:application/pdf;base64,AAAAAAAAAAAA";
+    // Sans société précisée, ou sur une autre société : refusé avant tout appel au service payant.
+    expect((await client("POST", "/api/stock/extract", { type: "achat", dataUrl: pdf })).status).toBe(403);
+    expect((await client("POST", "/api/stock/extract", { type: "achat", dataUrl: pdf, societeId: autre.json.id })).status).toBe(403);
+    expect((await client("POST", "/api/stock/extract-pages", { societeId: autre.json.id, dataUrl: pdf })).status).toBe(403);
+    // Sur sa propre société : l'accès est accordé (le résultat dépend ensuite du service de lecture, absent en test).
+    expect((await client("POST", "/api/stock/extract", { type: "achat", dataUrl: pdf, societeId: s.json.id })).status).not.toBe(403);
+    expect((await client("POST", "/api/stock/extract-pages", { societeId: s.json.id, dataUrl: pdf })).status).not.toBe(403);
     // Et il ne voit aucune donnée d'une autre société.
-    const autre = await admin("POST", "/api/societes", { raisonSociale: "Société Autre", code: "SYN-6" });
     const vues = await client("GET", "/api/societes");
     expect(vues.texte).not.toContain(autre.json.id);
   });

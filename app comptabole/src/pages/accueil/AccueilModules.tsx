@@ -9,7 +9,6 @@ import { useCompteursMenu } from "@/components/layout/sidebar/useCompteursMenu";
 import { OutilsCasier } from "@/components/layout/casier/OutilsCasier";
 import { exerciceDuJour } from "@/lib/dashboard/exercice";
 import {
-  chercherCartes,
   ecrireMesCartes,
   lireMesCartes,
   mesCartesVisibles,
@@ -27,8 +26,6 @@ import "./accueil-modules.css";
 const COURBE = "cubic-bezier(0.2, 0, 0, 1)";
 const calme = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 const douceur = (): ScrollBehavior => (calme() ? "auto" : "smooth");
-/** Petite inclinaison stable par module, pour que les cartes ne volent pas toutes pareil. */
-const inclinaison = (to: string) => ([...to].reduce((t, c) => t + c.charCodeAt(0), 0) % 15) - 7;
 
 function salutation(date: Date) {
   const h = date.getHours();
@@ -61,9 +58,9 @@ function Surligne({ texte, q }: { texte: string; q: string }) {
 }
 
 /**
- * Accueil du cabinet : les modules du menu en piles de cartes, une par domaine. Un appui sur une pile verrouille les piles en haut,
- * descend vers la table et y distribue les modules ; taper un mot fait venir les cartes de toutes les piles ; « Mes cartes » garde
- * les modules favoris. Droits et compteurs viennent du menu (useNavigationGroups, useCompteursMenu) : aucune requête de plus.
+ * Accueil du cabinet, « tapis ouvert » : tous les modules du menu sont posés dès l'ouverture, une colonne de cartes par domaine.
+ * La recherche filtre les cartes sur place ; l'épingle garde un module dans « Mes cartes » et le place en tête de son domaine.
+ * Droits et compteurs viennent du menu (useNavigationGroups, useCompteursMenu) : aucune requête de plus.
  */
 export function AccueilModules() {
   const navigate = useNavigate();
@@ -78,8 +75,6 @@ export function AccueilModules() {
   const priorites = prioritesDuJour(piles, compteurs, session?.poste === "societe_employe");
   const cleStockage = `camconsult:accueil:mes-cartes:${session?.employeId ?? session?.adminId ?? session?.identifiant ?? "compte"}`;
 
-  const [pile, setPile] = useState<string | null>(null);
-  const [enCours, setEnCours] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [gardees, setGardees] = useState<string[]>(() => lireMesCartes(cleStockage, piles));
   const [glisse, setGlisse] = useState<string | null>(null);
@@ -88,23 +83,25 @@ export function AccueilModules() {
 
   const racine = useRef<HTMLDivElement>(null);
   const champ = useRef<HTMLInputElement>(null);
-  const nav = useRef<HTMLElement>(null);
-  const table = useRef<HTMLElement>(null);
   const voile = useRef<HTMLDivElement>(null);
-  const dos = useRef(new Map<string, HTMLElement>());
-  const cartes = useRef(new Map<string, HTMLElement>());
+  const domaines = useRef(new Map<string, HTMLElement>());
   const minis = useRef(new Map<string, HTMLElement>());
-  const deja = useRef(new Set<string>());
-  const occupe = useRef(false);
   const vol = useRef<{ to: string; rect?: DOMRect } | null>(null);
   const sourceGlisse = useRef<HTMLElement | null>(null);
   const departOuverture = useRef<{ source: DOMRect; zone: DOMRect } | null>(null);
 
   const f = normaliser(q);
-  const main = f ? chercherCartes(piles, q) : (piles.find((p) => p.groupe === pile)?.cartes ?? []);
-  const cleMain = main.map((c) => c.to).join("|");
+  // Chaque domaine garde ses cartes épinglées en tête ; la recherche ne laisse que les cartes qui correspondent.
+  const tapis = piles
+    .map((p) => {
+      const cartes = f ? p.cartes.filter((c) => [c.nom, c.description, c.groupe].some((t) => normaliser(t).includes(f))) : p.cartes;
+      const rang = (c: CarteModule) => (gardees.includes(c.to) ? 0 : 1);
+      return { ...p, total: totalPile(p, compteurs), cartes: [...cartes].sort((a, b) => rang(a) - rang(b)) };
+    })
+    .filter((p) => p.cartes.length > 0);
+  const trouvees = tapis.reduce((t, p) => t + p.cartes.length, 0);
+  const totalModules = piles.reduce((t, p) => t + p.cartes.length, 0);
   const mesCartes = mesCartesVisibles(gardees, piles);
-  const compactes = Boolean(pile || f || enCours);
 
   // La page porte son propre en-tête : la bande d'exercice de la coque s'efface sur l'accueil.
   useEffect(() => {
@@ -113,30 +110,6 @@ export function AccueilModules() {
   }, [ajusterBandeau]);
 
   useEffect(() => ecrireMesCartes(cleStockage, gardees), [cleStockage, gardees]);
-
-  const ecart = (el: HTMLElement, groupe: string) => {
-    const a = dos.current.get(groupe)?.getBoundingClientRect();
-    const b = el.getBoundingClientRect();
-    return a ? { dx: a.left + a.width / 2 - (b.left + b.width / 2), dy: a.top + a.height / 2 - (b.top + b.height / 2) } : { dx: 0, dy: 0 };
-  };
-
-  // Distribution : chaque nouvelle carte part de sa pile et vole jusqu'à sa place.
-  useLayoutEffect(() => {
-    const neuves = main.filter((c) => !deja.current.has(c.to));
-    deja.current = new Set(main.map((c) => c.to));
-    if (calme()) return;
-    neuves.forEach((c, i) => {
-      const el = cartes.current.get(c.to);
-      if (!el?.animate) return;
-      const { dx, dy } = ecart(el, c.groupe);
-      el.animate(
-        [{ transform: `translate(${dx}px, ${dy}px) rotate(${inclinaison(c.to)}deg) scale(.55)`, opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: "none", opacity: 1 }],
-        { duration: 380, delay: i * 35, easing: COURBE, fill: "backwards" },
-      );
-    });
-    // Seule la composition de la main déclenche la distribution.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cleMain]);
 
   // Une carte gardée rejoint « Mes cartes » depuis l'endroit où on l'a lâchée.
   useLayoutEffect(() => {
@@ -171,64 +144,12 @@ export function AccueilModules() {
 
   const zoneDefilement = () => conteneurDefilement(racine.current);
 
-  const descendre = (groupe?: string) => {
-    const zone = zoneDefilement();
-    const el = groupe ? dos.current.get(groupe)?.parentElement : null;
-    // Sur un écran étroit, la pile choisie revient au centre du bandeau (instantané : deux défilements doux simultanés s'annulent).
-    if (el && nav.current) nav.current.scrollLeft = el.offsetLeft - (nav.current.clientWidth - el.offsetWidth) / 2;
-    if (!table.current || !nav.current) return;
-    // Bureau : la page ne défile pas, la table défile en dedans ; on la ramène en haut pour la nouvelle main.
-    if (getComputedStyle(table.current).overflowY === "auto") return table.current.scrollTo({ top: 0 });
-    const haut = table.current.getBoundingClientRect().top - zone.getBoundingClientRect().top + zone.scrollTop - nav.current.offsetHeight - 14;
-    zone.scrollTo({ top: Math.max(0, haut), behavior: douceur() });
-  };
-
-  // Ramasser : les cartes retournent dans leur pile, puis la table se vide.
-  const ramasser = (ensuite: () => void) => {
-    const els = [...cartes.current.entries()];
-    if (calme() || els.length === 0 || !els[0][1].animate) return ensuite();
-    occupe.current = true;
-    const groupeDe = new Map(main.map((c) => [c.to, c.groupe]));
-    const anims = els.map(([to, el], i) => {
-      const { dx, dy } = ecart(el, groupeDe.get(to) ?? "");
-      return el.animate(
-        [{ transform: "none", opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) rotate(${inclinaison(to)}deg) scale(.55)`, opacity: 0 }],
-        { duration: 220, delay: (els.length - 1 - i) * 18, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
-      ).finished;
-    });
-    void Promise.allSettled(anims).then(() => {
-      occupe.current = false;
-      ensuite();
-    });
-  };
-
-  const toutRamasser = () =>
-    ramasser(() => {
-      setQ("");
-      setPile(null);
-      setEnCours(null);
-      zoneDefilement().scrollTo({ top: 0, behavior: douceur() });
-    });
-
-  const choisir = (groupe: string) => {
-    if (occupe.current || enCours) return;
-    if (pile === groupe && !f) return toutRamasser();
-    if (main.length > 0)
-      return ramasser(() => {
-        setQ("");
-        setPile(groupe);
-        requestAnimationFrame(() => descendre(groupe));
-      });
-    // Premier appui : les piles se verrouillent en haut, la page descend vers la table, puis les cartes sont distribuées.
-    setQ("");
-    setEnCours(groupe);
-    requestAnimationFrame(() => {
-      descendre(groupe);
-      window.setTimeout(() => {
-        setPile(groupe);
-        setEnCours(null);
-      }, calme() ? 0 : 380);
-    });
+  /** Amène un domaine en vue (chiffre au clavier, fil d'Ariane d'un module). */
+  const montrer = (groupe: string) => {
+    const el = domaines.current.get(groupe);
+    if (!el) return;
+    el.scrollIntoView?.({ behavior: douceur(), block: "nearest", inline: "nearest" });
+    el.querySelector<HTMLElement>(".tp-mod__ouvrir")?.focus({ preventScroll: true });
   };
 
   const ouvrir = (e: MouseEvent<HTMLAnchorElement>, carte: CarteModule, source: HTMLElement | null) => {
@@ -248,7 +169,7 @@ export function AccueilModules() {
   };
   const retirer = (to: string) => setGardees((l) => l.filter((x) => x !== to));
 
-  // Clavier : 1 à 9 distribue une pile, « / » ou une lettre ouvre la recherche, Échap ramasse (avant que la coque n'ouvre le Sommaire).
+  // Clavier : 1 à 9 amène un domaine, « / » ou une lettre ouvre la recherche, Échap l'efface (avant que la coque n'ouvre le Sommaire).
   useEffect(() => {
     const touche = (e: KeyboardEvent) => {
       if (useUi.getState().sommaireOpen || ouverture || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -256,9 +177,9 @@ export function AccueilModules() {
       if (e.target instanceof Element && e.target.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return;
       if (e.key === "Escape") {
         if (document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"]')) return;
-        if (f || pile) {
+        if (f) {
           e.preventDefault();
-          toutRamasser();
+          setQ("");
         }
         return;
       }
@@ -273,12 +194,27 @@ export function AccueilModules() {
         return;
       }
       const n = Number(e.key);
-      if (Number.isInteger(n) && n >= 1 && n <= piles.length) choisir(piles[n - 1].groupe);
+      if (Number.isInteger(n) && n >= 1 && n <= piles.length) {
+        setQ("");
+        requestAnimationFrame(() => montrer(piles[n - 1].groupe));
+      }
     };
     // Phase de capture : l'accueil voit Échap avant l'écouteur de la coque qui ouvre le Sommaire.
     window.addEventListener("keydown", touche, true);
     return () => window.removeEventListener("keydown", touche, true);
   });
+
+  // Arrivée depuis le fil d'Ariane d'un module (« la pile du domaine ») : ce domaine est amené en vue.
+  const domaineMontre = useRef(false);
+  useEffect(() => {
+    if (domaineMontre.current || typeof pileDemandee !== "string" || !piles.some((p) => p.groupe === pileDemandee)) return;
+    domaineMontre.current = true;
+    montrer(pileDemandee);
+    // La demande est servie : un rechargement de l'accueil ne la rejoue pas.
+    navigate(".", { replace: true, state: null });
+    // Une seule fois, à l'arrivée.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pileDemandee, piles]);
 
   const maintenant = new Date();
   const cloture = exerciceDuJour(maintenant);
@@ -291,18 +227,6 @@ export function AccueilModules() {
     setSurvol(false);
     garder(e.dataTransfer.getData("text/plain"), sourceGlisse.current);
   };
-
-  // Arrivée depuis le fil d'Ariane d'un module (« la pile du domaine ») : cette pile est distribuée.
-  const pileDistribuee = useRef(false);
-  useEffect(() => {
-    if (pileDistribuee.current || typeof pileDemandee !== "string" || !piles.some((p) => p.groupe === pileDemandee)) return;
-    pileDistribuee.current = true;
-    choisir(pileDemandee);
-    // La demande est servie : un rechargement de l'accueil ne redistribue pas la pile.
-    navigate(".", { replace: true, state: null });
-    // Une seule fois, à l'arrivée.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pileDemandee, piles]);
 
   return (
     <div ref={racine} className="tp">
@@ -365,157 +289,105 @@ export function AccueilModules() {
           )}
         </header>
 
-        <label className="tp-pioche" data-tour="accueil-pioche">
-          <Search className="size-[22px] shrink-0" aria-hidden="true" />
-          <span className="sr-only">Chercher un module</span>
-          <input
-            ref={champ}
-            type="text"
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              if (pile) setPile(null);
-            }}
-            placeholder="Piocher une carte : banque, TVA, collectes…"
-            autoComplete="off"
-          />
-          <span className="tp-pioche__aide">Tapez n'importe où</span>
-        </label>
+        <div className="tp-recherche">
+          <label className="tp-pioche" data-tour="accueil-pioche">
+            <Search className="size-[22px] shrink-0" aria-hidden="true" />
+            <span className="sr-only">Chercher un module</span>
+            <input
+              ref={champ}
+              type="text"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Chercher un module : paie, banque, collectes…"
+              autoComplete="off"
+            />
+            {f ? (
+              <button type="button" className="tp-pioche__effacer" onClick={() => setQ("")}>
+                Effacer <kbd aria-hidden="true">Échap</kbd>
+              </button>
+            ) : (
+              <span className="tp-pioche__aide">Tapez n'importe où</span>
+            )}
+          </label>
+          <p className="tp-recherche__bilan" aria-live="polite">
+            {f
+              ? `${trouvees} module${trouvees > 1 ? "s" : ""} sur ${totalModules}`
+              : `${totalModules} module${totalModules > 1 ? "s" : ""} · l'épingle garde une carte en tête de son domaine`}
+          </p>
+        </div>
 
-        <nav ref={nav} className={`tp-piles${compactes ? " is-compactes" : ""}`} aria-label="Domaines" data-tour="accueil-piles" style={{ "--tp-n": piles.length } as CSSProperties}>
-          {piles.map((p, k) => {
-            const total = totalPile(p, compteurs);
-            const active = (pile === p.groupe || enCours === p.groupe) && !f;
-            return (
-              <button
+        <section className="tp-tapis" aria-label="Tous les modules" data-tour="accueil-piles" style={{ "--tp-n": Math.max(1, tapis.length) } as CSSProperties}>
+          {tapis.length === 0 ? (
+            <p className="tp-invite">Aucun module ne correspond à « {q.trim()} ». Essayez « banque », « TVA » ou « collectes ».</p>
+          ) : (
+            tapis.map((p, k) => (
+              <section
                 key={p.groupe}
-                type="button"
-                className={`tp-pile${active ? " is-active" : ""}`}
-                aria-pressed={active}
-                aria-keyshortcuts={k < 9 ? String(k + 1) : undefined}
-                onClick={() => choisir(p.groupe)}
+                className="tp-domaine"
+                aria-labelledby={`tp-domaine-${k}`}
+                ref={(el) => {
+                  if (el) domaines.current.set(p.groupe, el);
+                  else domaines.current.delete(p.groupe);
+                }}
               >
-                {p.cartes.slice(0, 4).map((c, i) => {
-                  const Icone = c.icone;
-                  return (
-                    <span key={c.to} className="tp-fantome" style={{ "--i": i, zIndex: 4 - i } as CSSProperties} aria-hidden="true">
-                      <Icone />
-                      {c.nom}
-                    </span>
-                  );
-                })}
-                <span
-                  className="tp-dos"
-                  ref={(el) => {
-                    if (el) dos.current.set(p.groupe, el);
-                    else dos.current.delete(p.groupe);
-                  }}
-                >
-                  <span className="tp-dos__nom">{p.groupe}</span>
-                  <span className="tp-dos__compte">
-                    {p.cartes.length} module{p.cartes.length > 1 ? "s" : ""}
-                  </span>
-                  {total > 0 && (
-                    <span className="tp-dos__total">
-                      {total}
+                <h2 id={`tp-domaine-${k}`} className="tp-domaine__titre">
+                  {p.groupe}
+                  <span className="tp-domaine__compte">{p.cartes.length}</span>
+                  {p.total > 0 && (
+                    <span className="tp-domaine__total">
+                      {p.total}
                       <span className="sr-only"> éléments en attente</span>
                     </span>
                   )}
-                  <span className="tp-dos__bas">
-                    <span>{active ? "Ramasser" : "Distribuer"}</span>
-                    {k < 9 && <kbd aria-hidden="true">{k + 1}</kbd>}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <section ref={table} className="tp-table" aria-labelledby="tp-table-titre" aria-live="polite">
-          {main.length > 0 ? (
-            <>
-              <div className="tp-table__tete">
-                <h2 id="tp-table-titre">{f ? `« ${q.trim()} »` : pile}</h2>
-                <span>
-                  {main.length} module{main.length > 1 ? "s" : ""}
-                  {f ? (main.length > 1 ? " trouvés dans les piles" : " trouvé dans les piles") : ""}
-                </span>
-                <button type="button" className="tp-ramasser" onClick={toutRamasser}>
-                  Ramasser <kbd aria-hidden="true">Échap</kbd>
-                </button>
-              </div>
-              <ul className="tp-main">
-                {main.map((c) => {
-                  const Icone = c.icone;
-                  const garde = gardees.includes(c.to);
-                  const n = valeurCompteur(c, compteurs);
-                  return (
-                    <li
-                      key={c.to}
-                      ref={(el) => {
-                        if (el) cartes.current.set(c.to, el);
-                        else cartes.current.delete(c.to);
-                      }}
-                      className={`tp-carte${glisse === c.to ? " is-glissee" : ""}`}
-                      draggable
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData("text/plain", c.to);
-                        e.dataTransfer.effectAllowed = "copy";
-                        sourceGlisse.current = e.currentTarget;
-                        setGlisse(c.to);
-                      }}
-                      onDragEnd={() => {
-                        setGlisse(null);
-                        setSurvol(false);
-                      }}
-                    >
-                      <span className="tp-carte__ligne">
-                        <Icone aria-hidden="true" />
-                        <Link to={c.to} className="tp-carte__ouvrir" draggable={false} onClick={(e) => ouvrir(e, c, e.currentTarget.closest("li"))}>
-                          <Surligne texte={c.nom} q={f} />
-                        </Link>
-                        {n > 0 && <span className="tp-carte__n">{n}</span>}
-                      </span>
-                      {c.description && <p className="tp-carte__info">{c.description}</p>}
-                      <div className="tp-carte__pied">
-                        <span className="tp-carte__groupe">{c.groupe}</span>
+                </h2>
+                <ul className="tp-domaine__cartes">
+                  {p.cartes.map((c) => {
+                    const Icone = c.icone;
+                    const garde = gardees.includes(c.to);
+                    const n = valeurCompteur(c, compteurs);
+                    return (
+                      <li
+                        key={c.to}
+                        className={`tp-mod${glisse === c.to ? " is-glissee" : ""}${garde ? " is-gardee" : ""}`}
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData("text/plain", c.to);
+                          e.dataTransfer.effectAllowed = "copy";
+                          sourceGlisse.current = e.currentTarget;
+                          setGlisse(c.to);
+                        }}
+                        onDragEnd={() => {
+                          setGlisse(null);
+                          setSurvol(false);
+                        }}
+                      >
+                        <span className="tp-mod__icone" aria-hidden="true">
+                          <Icone />
+                        </span>
+                        <span className="tp-mod__texte">
+                          <Link to={c.to} className="tp-mod__ouvrir" title={c.description || undefined} draggable={false} onClick={(e) => ouvrir(e, c, e.currentTarget.closest("li"))}>
+                            <Surligne texte={c.nom} q={f} />
+                          </Link>
+                          {c.description && <span className="tp-mod__info">{c.description}</span>}
+                        </span>
+                        <span className="tp-mod__cote">
                         <button
                           type="button"
-                          className="tp-carte__garder"
+                          className="tp-mod__garder"
                           aria-pressed={garde}
                           aria-label={garde ? `Retirer ${c.nom} de mes cartes` : `Garder ${c.nom} dans mes cartes`}
                           onClick={(e) => (garde ? retirer(c.to) : garder(c.to, e.currentTarget.closest("li")))}
                         >
                           {garde ? <PinOff className="size-3.5" aria-hidden="true" /> : <Pin className="size-3.5" aria-hidden="true" />}
                         </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          ) : (
-            <div className="tp-invite">
-              <h2 id="tp-table-titre" className="sr-only">
-                Modules distribués
-              </h2>
-              <p>
-                {f
-                  ? `Aucun module ne correspond à « ${q.trim()} ». Essayez « banque », « TVA » ou « collectes ».`
-                  : "Appuyez sur une pile pour distribuer ses modules, ou tapez un mot pour faire venir les cartes de toutes les piles."}
-              </p>
-              <span className="tp-invite__touches">
-                <span>
-                  <kbd>1</kbd> à <kbd>{Math.min(piles.length, 9)}</kbd> distribuer
-                </span>
-                <span>
-                  <kbd>/</kbd> chercher
-                </span>
-                <span>
-                  <kbd>Échap</kbd> ramasser
-                </span>
-              </span>
-            </div>
+                        {n > 0 && <span className="tp-carte__n">{n}</span>}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))
           )}
         </section>
       </div>

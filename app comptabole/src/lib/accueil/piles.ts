@@ -80,7 +80,7 @@ export function prioritesDuJour(piles: Pile[], compteurs: Compteurs, espaceSocie
 
 const NOMBRES = ["aucune", "une", "deux", "trois"];
 export function phraseAccueil(priorites: Priorite[]): string {
-  if (priorites.length === 0) return "Choisissez une pile pour distribuer ses modules.";
+  if (priorites.length === 0) return "Tous vos modules sont posés ci-dessous, rangés par domaine.";
   return `Votre journée tient en ${NOMBRES[priorites.length] ?? priorites.length} carte${priorites.length > 1 ? "s" : ""}. Ouvrez celle qui presse.`;
 }
 

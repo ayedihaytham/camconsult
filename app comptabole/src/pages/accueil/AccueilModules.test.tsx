@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { Building2, ClipboardList, LayoutDashboard, ListChecks, MessageSquare } from "lucide-react";
 import type { NavGroup } from "@/components/layout/sidebar/navigation";
@@ -54,49 +54,50 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("accueil en piles de cartes", () => {
-  it("affiche le prénom, les priorités du jour avec leurs compteurs et une pile par domaine visible", () => {
+describe("accueil en tapis ouvert", () => {
+  it("affiche le prénom, les priorités du jour avec leurs compteurs et tous les domaines dès l'ouverture", () => {
     monter();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/Mohamed$/);
     const priorites = within(screen.getByRole("list", { name: "Priorités du jour" })).getAllByRole("link");
     expect(priorites.map((l) => l.textContent)).toEqual([expect.stringMatching(/^16tâches ouvertes/), expect.stringMatching(/^11messages non lus/), expect.stringMatching(/^4collectes à examiner/)]);
-    const piles = within(screen.getByRole("navigation", { name: "Domaines" })).getAllByRole("button");
-    expect(piles.map((b) => b.querySelector(".tp-dos__nom")?.textContent)).toEqual(["Aujourd'hui", "Clients"]);
-    // Les compteurs de la pile « Aujourd'hui » s'additionnent (16 + 11).
-    expect(piles[0].textContent).toContain("27");
+    const tapis = screen.getByRole("region", { name: "Tous les modules" });
+    expect(within(tapis).getAllByRole("heading", { level: 2 }).map((h) => h.firstChild?.textContent)).toEqual(["Aujourd'hui", "Clients"]);
+    // Les compteurs du domaine « Aujourd'hui » s'additionnent (16 + 11).
+    expect(within(screen.getByRole("region", { name: /^Aujourd'hui/ })).getByRole("heading").textContent).toContain("27");
   });
 
-  it("une pile distribue ses modules ; la carte Tableau de bord mène au tableau de bord du cabinet ; Échap ramasse", () => {
+  it("pose toutes les cartes sans clic ; la carte Tableau de bord mène au tableau de bord du cabinet", () => {
     monter();
-    fireEvent.click(screen.getByRole("button", { name: /Aujourd'hui/ }));
-    act(() => vi.runAllTimers());
-    const cartes = screen.getAllByRole("link", { name: /Tableau de bord|Mes tâches|Messagerie/ }).filter((l) => l.classList.contains("tp-carte__ouvrir"));
-    expect(cartes.map((l) => l.getAttribute("href"))).toEqual(["/tableau-de-bord", "/taches", "/messagerie"]);
-    expect(screen.getByRole("button", { name: /Aujourd'hui/ }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.keyDown(window, { key: "Escape" });
-    act(() => vi.runAllTimers());
-    expect(screen.queryAllByRole("link").some((l) => l.classList.contains("tp-carte__ouvrir"))).toBe(false);
+    const cartes = screen.getAllByRole("link").filter((l) => l.classList.contains("tp-mod__ouvrir"));
+    expect(cartes.map((l) => l.getAttribute("href")).sort()).toEqual(["/collectes", "/messagerie", "/societes", "/tableau-de-bord", "/taches"]);
+    fireEvent.click(screen.getByRole("link", { name: "Sociétés" }));
+    expect(screen.getByTestId("chemin").textContent).toBe("/societes");
   });
 
-  it("taper une lettre n'importe où ouvre la recherche, qui fait venir les cartes de toutes les piles", () => {
+  it("taper une lettre n'importe où ouvre la recherche, qui filtre les cartes sur place ; Échap l'efface", () => {
     monter();
     fireEvent.keyDown(window, { key: "p" });
     const champ = screen.getByRole("textbox", { name: /^Chercher un module/ });
     expect(document.activeElement).toBe(champ);
     fireEvent.change(champ, { target: { value: "pieces" } });
-    expect(screen.getByRole("heading", { name: "« pieces »" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Collectes de pièces" }).getAttribute("href")).toBe("/collectes");
+    const cartes = () => screen.getAllByRole("link").filter((l) => l.classList.contains("tp-mod__ouvrir"));
+    expect(cartes().map((l) => l.getAttribute("href"))).toEqual(["/collectes"]);
+    expect(screen.queryByRole("region", { name: /^Aujourd'hui/ })).toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(cartes()).toHaveLength(5);
   });
 
-  it("garde un module dans « Mes cartes » et l'ouvre au clic", () => {
+  it("garde un module dans « Mes cartes », le place en tête de son domaine et l'ouvre au clic", () => {
     monter();
     const mesCartes = () => within(screen.getByRole("complementary", { name: "Mes cartes" }));
     expect(mesCartes().getAllByRole("link").map((l) => l.textContent)).toEqual([expect.stringMatching(/^Mes tâches/), expect.stringMatching(/^Messagerie/), expect.stringMatching(/^Collectes de pièces/)]);
-    fireEvent.click(screen.getByRole("button", { name: /Clients/ }));
-    act(() => vi.runAllTimers());
+    const clients = () => within(screen.getByRole("region", { name: /^Clients/ })).getAllByRole("link").map((l) => l.textContent);
+    expect(clients()).toEqual(["Collectes de pièces", "Sociétés"]);
     fireEvent.click(screen.getByRole("button", { name: "Garder Sociétés dans mes cartes" }));
     expect(mesCartes().getByRole("link", { name: "Sociétés" })).toBeTruthy();
     expect(JSON.parse(localStorage.getItem("camconsult:accueil:mes-cartes:e1") ?? "[]")).toContain("/societes");
+    fireEvent.click(within(screen.getByRole("region", { name: /^Clients/ })).getByRole("button", { name: "Retirer Collectes de pièces de mes cartes" }));
+    expect(clients()).toEqual(["Sociétés", "Collectes de pièces"]);
     fireEvent.click(mesCartes().getByRole("link", { name: "Sociétés" }));
     expect(screen.getByTestId("chemin").textContent).toBe("/societes");
   });
@@ -107,11 +108,14 @@ describe("accueil en piles de cartes", () => {
     expect(screen.queryByRole("button", { name: "Sommaire" })).toBeNull();
   });
 
-  it("distribue la pile demandée par le fil d'Ariane d'un module", () => {
+  it("amène en vue le domaine demandé par le fil d'Ariane d'un module", () => {
+    const vus: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      vus.push(this.getAttribute("aria-labelledby") ?? "");
+    };
     monter({ pile: "Clients" });
-    act(() => vi.runAllTimers());
-    expect(screen.getByRole("button", { name: /Clients/ }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("link", { name: "Sociétés" }).getAttribute("href")).toBe("/societes");
+    expect(vus).toEqual(["tp-domaine-1"]);
+    expect(document.activeElement?.textContent).toBe("Collectes de pièces");
   });
 
   it("masque la bande d'exercice de la coque tant que l'accueil est affiché", () => {

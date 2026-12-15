@@ -60,7 +60,7 @@ describe("priorités du jour", () => {
     expect(phraseAccueil(prioritesDuJour(sansMessagerie, compteurs))).toMatch(/une carte\./);
     expect(prioritesDuJour(piles, compteurs).find((p) => p.carte.to === "/collectes")?.libelle).toBe("collectes à examiner");
     expect(prioritesDuJour(piles, compteurs, true).find((p) => p.carte.to === "/collectes")?.libelle).toBe("collectes à compléter");
-    expect(phraseAccueil([])).toMatch(/Choisissez une pile/);
+    expect(phraseAccueil([])).toMatch(/Tous vos modules sont posés/);
   });
 });
 

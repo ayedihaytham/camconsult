@@ -41,7 +41,7 @@ function Texte({ valeur, className }: { valeur: string; className?: string }) {
   return valeur ? <span className={cn("line-clamp-2 break-words", className)} title={valeur}>{valeur}</span> : vide;
 }
 
-function Cote({ c, nature, achat, td }: { c: CoteRecap; nature: string; achat: boolean; td: string }) {
+function Cote({ c, nature, achat, td, voir }: { c: CoteRecap; nature: string; achat: boolean; td: string; voir: (colonne: string) => boolean }) {
   return (
     <>
       <td className={cn(td, "tabular-nums", achat && bloc)}>{dateJourMoisAnnee(c.date) || vide}</td>
@@ -49,10 +49,10 @@ function Cote({ c, nature, achat, td }: { c: CoteRecap; nature: string; achat: b
       <td className={td}>{c.present ? <Texte valeur={nature} /> : vide}</td>
       <td className={td}><Texte valeur={c.tiers} /></td>
       <td className={cn(td, num)}>{c.present ? fmtQuantite(c.quantite) : vide}</td>
-      <td className={cn(td, num)}>{c.present ? fmtMontant(c.enDevise) : vide}</td>
-      <td className={td}>{c.devise || vide}</td>
-      {achat && <td className={cn(td, num)}>{c.cours ? c.cours.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 6 }) : vide}</td>}
-      <td className={cn(td, num, "font-medium")}>{!c.present ? vide : sansCoursTnd(c) ? <span className="text-muted-foreground/60" title="Cours non saisi : le montant en dinars n'est pas calculé">—</span> : fmtMontant(c.mtTnd)}</td>
+      {voir("devise-montant") && <td className={cn(td, num)}>{c.present ? fmtMontant(c.enDevise) : vide}</td>}
+      {voir("devise") && <td className={td}>{c.devise || vide}</td>}
+      {achat && voir("cours") && <td className={cn(td, num)}>{c.cours ? c.cours.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 6 }) : vide}</td>}
+      {voir("mt-tnd") && <td className={cn(td, num, "font-medium")}>{!c.present ? vide : sansCoursTnd(c) ? <span className="text-muted-foreground/60" title="Cours non saisi : le montant en dinars n'est pas calculé">—</span> : fmtMontant(c.mtTnd)}</td>}
     </>
   );
 }
@@ -76,6 +76,7 @@ export function StockRecapSocieteTable({
   filtres,
   onFiltres,
   douane = false,
+  masquees,
   onOuvrir,
 }: {
   /** Toutes les lignes (avant filtres de colonnes) : source des valeurs proposées par chaque filtre. */
@@ -86,12 +87,16 @@ export function StockRecapSocieteTable({
   onFiltres: (f: FiltresRecap) => void;
   /** Affiche les colonnes de la déclaration douanière. */
   douane?: boolean;
+  /** Colonnes masquées par le choix « Colonnes » (identifiants de COLONNES_RECAP, ex. « achat.cours ») : affichage seulement. */
+  masquees?: ReadonlySet<string>;
   onOuvrir?: (id: string) => void;
 }) {
   const q = recap.unite ? ` (${recap.unite})` : "";
   const t = recap.totaux;
   const nbFiltres = nombreFiltresRecap(filtres);
-  const colonnes = COLONNES_RECAP.filter((c) => douane || c.bloc !== "douane");
+  const colonnes = COLONNES_RECAP.filter((c) => (douane || c.bloc !== "douane") && !masquees?.has(c.id));
+  const voirVente = (id: string) => !masquees?.has(`vente.${id}`);
+  const voirAchat = (id: string) => !masquees?.has(`achat.${id}`);
   const td = cn("px-1.5 py-1.5 align-middle", douane ? "text-[0.6875rem]" : "text-xs");
   const nbTextes = colonnes.filter((c) => LARGEUR[c.id] === undefined).length;
   const fixe = LARGEUR_RANG + colonnes.reduce((s, c) => s + (largeurColonne(c.id, douane) ?? 0), 0);
@@ -163,9 +168,9 @@ export function StockRecapSocieteTable({
                 onClick={onOuvrir ? () => onOuvrir(l.id) : undefined}
               >
                 <td className={cn(td, "text-center font-mono text-muted-foreground")}>{l.rang}</td>
-                <Cote c={l.vente} nature={l.nature} achat={false} td={td} />
+                <Cote c={l.vente} nature={l.nature} achat={false} td={td} voir={voirVente} />
                 <td className={cn(td, num, bloc, "font-semibold", l.ecart !== 0 ? "text-destructive" : "text-success")}>{fmtMontant(l.ecart)}</td>
-                <Cote c={l.achat} nature={l.nature} achat td={td} />
+                <Cote c={l.achat} nature={l.nature} achat td={td} voir={voirAchat} />
                 {douane && <Douane l={l} td={td} />}
               </tr>
             ))}
@@ -183,16 +188,16 @@ export function StockRecapSocieteTable({
               <td className={td} colSpan={4}>TOTAL</td>
               <td className={td} />
               <td className={cn(td, num)}>{fmtQuantite(t.vente.quantite)}</td>
-              <td className={cn(td, num)}>{t.vente.enDevise === null ? "" : fmtMontant(t.vente.enDevise)}</td>
-              <td className={td} />
-              <td className={cn(td, num)}>{fmtMontant(t.vente.mtTnd)}</td>
+              {voirVente("devise-montant") && <td className={cn(td, num)}>{t.vente.enDevise === null ? "" : fmtMontant(t.vente.enDevise)}</td>}
+              {voirVente("devise") && <td className={td} />}
+              {voirVente("mt-tnd") && <td className={cn(td, num)}>{fmtMontant(t.vente.mtTnd)}</td>}
               <td className={cn(td, num, bloc, t.ecart !== 0 && "text-destructive")}>{fmtMontant(t.ecart)}</td>
               <td className={cn(td, bloc)} colSpan={4} />
               <td className={cn(td, num)}>{fmtQuantite(t.achat.quantite)}</td>
-              <td className={cn(td, num)}>{t.achat.enDevise === null ? "" : fmtMontant(t.achat.enDevise)}</td>
-              <td className={td} />
-              <td className={td} />
-              <td className={cn(td, num)}>{fmtMontant(t.achat.mtTnd)}</td>
+              {voirAchat("devise-montant") && <td className={cn(td, num)}>{t.achat.enDevise === null ? "" : fmtMontant(t.achat.enDevise)}</td>}
+              {voirAchat("devise") && <td className={td} />}
+              {voirAchat("cours") && <td className={td} />}
+              {voirAchat("mt-tnd") && <td className={cn(td, num)}>{fmtMontant(t.achat.mtTnd)}</td>}
               {douane && (
                 <>
                   <td className={cn(td, bloc)} colSpan={4} />

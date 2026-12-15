@@ -263,3 +263,49 @@ a.sk-ton-vert:hover { text-decoration:underline; }
 @media (max-width:767px) { .sk-recap { padding:8px; border-radius:10px; } }
 .sk-recap[data-densite="aere"] td, .sk-recap[data-densite="aere"] th { padding-top: 10px; padding-bottom: 10px; }
 .sk-recap[data-densite="aere"] table { font-size: 0.875rem; }
+
+/* Le menu « Colonnes » du Récapitulatif (maquette validée le 15/12/2026) : bouton sombre de la barre, menu blanc posé dessous ;
+   sur mobile, panneau depuis le bas de l'écran avec un voile. */
+.sk-colonnes { position: relative; }
+.sk-colonnes__bouton { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border: 1px solid var(--tt-trait); border-radius: 10px; background: var(--tt-dos); color: var(--clair); font-size: 14px; font-weight: 600; cursor: pointer; }
+.sk-colonnes__bouton:hover, .sk-colonnes__bouton[aria-expanded="true"] { border-color: var(--tt-vif); }
+.sk-colonnes__bouton:focus-visible { outline: 2px solid var(--tt-vif); outline-offset: 2px; }
+.sk-colonnes__bouton svg { width: 16px; height: 16px; }
+.sk-colonnes__compte { padding: 1px 7px; border-radius: 99px; background: var(--tt-trait); color: var(--texte); font-size: 12px; font-weight: 600; }
+.sk-colonnes__voile { display: none; }
+.sk-colonnes__panneau { position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; box-sizing: border-box; width: 300px; padding: 12px 12px 12px; border-radius: 14px; background: var(--carte); color: var(--encre); box-shadow: 0 22px 40px -18px rgb(0 0 0 / .7); animation: q-fondu .14s ease-out; }
+.sk-colonnes__tete { display: flex; align-items: center; justify-content: space-between; margin: 0 0 4px 8px; }
+.sk-colonnes__tete h2, .sk-colonnes__titre { margin: 0; color: var(--gris); font: 700 12px var(--corps); letter-spacing: .08em; text-transform: uppercase; }
+.sk-colonnes__titre { margin: 0 8px 6px; }
+.sk-colonnes__fermer { display: none; }
+.sk-colonnes__liste { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.sk-colonnes__liste label { display: flex; min-height: 44px; align-items: center; gap: 12px; padding: 0 8px; border-radius: 8px; font-size: 15px; cursor: pointer; }
+.sk-colonnes__liste label:hover { background: var(--pale); }
+.sk-colonnes__liste input { width: 18px; height: 18px; flex: none; accent-color: var(--encre); }
+.sk-colonnes__liste small { margin-left: auto; color: var(--gris); font-size: 12.5px; }
+.sk-colonnes__liste + .sk-colonnes__titre { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--filet); }
+.sk-colonnes__densite { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 0 8px; padding: 4px; border-radius: 10px; background: var(--pale); }
+.sk-colonnes__densite button { height: 36px; border: 0; border-radius: 7px; background: none; color: var(--encre); font-size: 14px; font-weight: 600; cursor: pointer; }
+.sk-colonnes__densite button[aria-pressed="true"] { background: var(--encre); color: var(--carte); }
+.sk-colonnes__pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 8px 0; }
+.sk-colonnes__retablir { padding: 0; border: 0; background: none; color: hsl(var(--accent-ink)); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.sk-colonnes__retablir:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sk-colonnes__termine { height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--encre); color: var(--carte); font-size: 14px; font-weight: 600; cursor: pointer; }
+.sk-colonnes__note { margin: 10px 8px 2px; color: var(--gris); font-size: 12.5px; line-height: 1.35; }
+@media (max-width: 767px) {
+  .sk-colonnes__bouton { height: 48px; }
+  .sk-colonnes__voile { position: fixed; inset: 0; z-index: 60; display: block; background: rgb(5 8 12 / .55); }
+  .sk-colonnes__panneau { position: fixed; top: auto; right: 0; bottom: 0; left: 0; z-index: 61; width: auto; max-height: 85dvh; overflow-y: auto; padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; }
+  .sk-colonnes__tete { margin-left: 0; }
+  .sk-colonnes__tete h2 { color: var(--encre); font: 800 24px/1 var(--titre); letter-spacing: 0; text-transform: none; }
+  .sk-colonnes__fermer { display: grid; width: 44px; height: 44px; place-items: center; border: 0; border-radius: 10px; background: var(--pale); color: var(--encre); }
+  .sk-colonnes__fermer svg { width: 18px; height: 18px; }
+  .sk-colonnes__liste label { min-height: 52px; padding: 0; border-bottom: 1px solid var(--filet); border-radius: 0; font-size: 16px; }
+  .sk-colonnes__liste li:last-child label { border-bottom: 0; }
+  .sk-colonnes__titre, .sk-colonnes__densite, .sk-colonnes__pied, .sk-colonnes__note { margin-left: 0; margin-right: 0; }
+  .sk-colonnes__densite button { height: 44px; font-size: 15px; }
+  .sk-colonnes__pied { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sk-colonnes__retablir { height: 48px; border: 1px solid var(--filet); border-radius: 10px; color: var(--encre); text-align: center; }
+  .sk-colonnes__termine { height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .sk-colonnes__panneau { animation: none; } }

@@ -168,7 +168,7 @@ function VueDetaillee({ vue, admin }: { vue: VueTableau; admin: boolean }) {
         </p>
       )}
       {vue === "traiter" && <VueATraiter data={data} chargement={collectesLoading} />}
-      {vue === "echeances" && <VueEcheances data={data} chargement={collectesLoading} />}
+      {vue === "echeances" && <VueEcheances data={data} chargement={collectesLoading} now={now} />}
       {vue === "activite" && <VueActivite data={data} canUseMessaging={canUseMessaging} now={now} admin={admin} />}
       {vue === "equipe" && admin && <VueEquipe data={data} />}
     </>

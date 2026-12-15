@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  AlertTriangle, ArrowRight, Check, ChevronDown, Coins, Download, Eye, EyeOff, FileSpreadsheet, FileText, Layers, Plus, Search, type LucideIcon,
+  AlertTriangle, ArrowRight, Check, ChevronDown, Coins, Download, FileSpreadsheet, FileText, Layers, Plus, Search, type LucideIcon,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { classerDansStructuration } from "@/lib/classement";
@@ -27,6 +27,7 @@ import { ImportPieces } from "./ImportPieces";
 import { EditeurLot } from "./saisie";
 import { exporterLots, exporterRecap } from "./exports";
 import { StockRecapSocieteTable } from "./StockRecapSocieteTable";
+import { ChoixColonnesRecap, COLONNES_RECAP_PAR_DEFAUT, colonnesMasquees, ecrireColonnesRecap, lireColonnesRecap, type ColonnesRecap } from "./ChoixColonnesRecap";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "./fiches.css";
@@ -114,6 +115,18 @@ export function LotsPage() {
     } catch {
       // Préférence non gardée : sans effet sur l'affichage.
     }
+  };
+  // Colonnes masquées du Récapitulatif (menu « Colonnes ») : cours, montants en devise, montants en dinars.
+  const [colonnesRecap, setColonnesRecap] = useState<ColonnesRecap>(lireColonnesRecap);
+  const changerColonnesRecap = (c: ColonnesRecap) => {
+    setColonnesRecap(c);
+    ecrireColonnesRecap(c);
+  };
+  const masquees = useMemo(() => colonnesMasquees(colonnesRecap), [colonnesRecap]);
+  const retablirAffichage = () => {
+    changerColonnesRecap(COLONNES_RECAP_PAR_DEFAUT);
+    if (!douane) basculerDouane();
+    changerDensite("compact");
   };
   const basculerDouane = () => {
     const v = !douane;
@@ -358,16 +371,15 @@ export function LotsPage() {
         <button type="button" aria-pressed={vue === "recap"} onClick={() => setVue("recap")}>Récapitulatif</button>
       </div>
       {vue === "recap" && (
-        <div className="ef2-choix is-sombre" role="group" aria-label="Colonnes de douane">
-          <button type="button" aria-pressed={douane} onClick={() => douane || basculerDouane()}><Eye aria-hidden="true" />Douane</button>
-          <button type="button" aria-pressed={!douane} onClick={() => douane && basculerDouane()}><EyeOff aria-hidden="true" />Sans douane</button>
-        </div>
-      )}
-      {vue === "recap" && (
-        <div className="ef2-choix is-sombre" role="group" aria-label="Densité du tableau">
-          <button type="button" aria-pressed={densite === "compact"} onClick={() => changerDensite("compact")}>Compact</button>
-          <button type="button" aria-pressed={densite === "aere"} onClick={() => changerDensite("aere")}>Aéré</button>
-        </div>
+        <ChoixColonnesRecap
+          colonnes={colonnesRecap}
+          onColonnes={changerColonnesRecap}
+          douane={douane}
+          onDouane={(v) => v !== douane && basculerDouane()}
+          densite={densite}
+          onDensite={changerDensite}
+          onRetablir={retablirAffichage}
+        />
       )}
       <div className="ef2-choix is-sombre" role="group" aria-label="Monnaie des montants">
         {(["TND", "USD"] as const).map((m) => (
@@ -457,6 +469,7 @@ export function LotsPage() {
             <section className="sk-recap" data-densite={densite} aria-label="Récapitulatif des lots">
               <StockRecapSocieteTable
                 douane={douane}
+                masquees={masquees}
                 base={recapBase}
                 recap={recapAffiche}
                 filtres={filtresRecap}

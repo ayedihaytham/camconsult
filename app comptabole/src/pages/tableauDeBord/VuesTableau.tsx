@@ -5,6 +5,7 @@ import type { AttentionGroup, DashboardAttentionItem, DashboardViewModel, Deadli
 import { ACTION_LABELS, DAY_LABELS, buildActivityItems, dayLabel, groupConsecutive, type ActivitySource } from "@/lib/dashboard/activityFeed";
 import { jourCourt } from "@/lib/taches/boiteAFiches";
 import { cn } from "@/lib/utils";
+import { CalendrierEcheances } from "./CalendrierEcheances";
 
 /**
  * Les vues du tableau de bord du cabinet, reprises d'app comptobole (onglets À traiter, Échéances, Activité, Équipe) dans le dessin de
@@ -56,6 +57,7 @@ function ZoneVue<F extends string>({
   onRecherche,
   libelleRecherche,
   outils,
+  carte = "tt-carte tdb-table tdb-table--vue",
   children,
 }: {
   id: string;
@@ -68,6 +70,8 @@ function ZoneVue<F extends string>({
   onRecherche?: (q: string) => void;
   libelleRecherche?: string;
   outils?: ReactNode;
+  /** Classes du conteneur du contenu : la carte du tableau par défaut (le calendrier a la sienne). */
+  carte?: string;
   children: ReactNode;
 }) {
   return (
@@ -96,7 +100,7 @@ function ZoneVue<F extends string>({
           </label>
         )}
       </header>
-      <div className="tt-carte tdb-table tdb-table--vue">{children}</div>
+      <div className={carte}>{children}</div>
     </section>
   );
 }
@@ -177,9 +181,31 @@ const PANIERS: Array<{ cle: DeadlineBucket; libelle: string; etat: string }> = [
 ];
 const PANIER = Object.fromEntries(PANIERS.map((p) => [p.cle, p])) as Record<DeadlineBucket, (typeof PANIERS)[number]>;
 
-/** Échéances : les collectes ouvertes, de la plus en retard à la plus lointaine. */
-export function VueEcheances({ data, chargement }: { data: DashboardViewModel; chargement: boolean }) {
+type PresentationEcheances = "calendrier" | "liste";
+const CLE_PRESENTATION = "camconsult:tableau-de-bord:echeances";
+const lirePresentation = (): PresentationEcheances => {
+  try {
+    return localStorage.getItem(CLE_PRESENTATION) === "liste" ? "liste" : "calendrier";
+  } catch {
+    return "calendrier";
+  }
+};
+
+/**
+ * Échéances : les collectes ouvertes, en calendrier (par défaut, comme la vue du cabinet d'app comptobole) ou en liste, de la plus en
+ * retard à la plus lointaine. Le dernier choix est gardé dans ce navigateur ; filtres et recherche valent pour les deux.
+ */
+export function VueEcheances({ data, chargement, now = new Date() }: { data: DashboardViewModel; chargement: boolean; now?: Date }) {
   const navigate = useNavigate();
+  const [presentation, setPresentation] = useState<PresentationEcheances>(lirePresentation);
+  const presenter = (p: PresentationEcheances) => {
+    setPresentation(p);
+    try {
+      localStorage.setItem(CLE_PRESENTATION, p);
+    } catch {
+      /* stockage indisponible : le choix vaut pour cette visite */
+    }
+  };
   const [filtre, setFiltre] = useState<DeadlineBucket | null>(null);
   const [recherche, setRecherche] = useState("");
   const q = sansAccents(recherche.trim());
@@ -187,7 +213,32 @@ export function VueEcheances({ data, chargement }: { data: DashboardViewModel; c
   const filtres = PANIERS.map((p) => ({ cle: p.cle, libelle: p.libelle, n: data.deadlines.filter((d) => d.bucket === p.cle).length }));
   const vide = chargement && data.deadlines.length === 0 ? "Lecture des collectes…" : data.deadlines.length === 0 ? "Aucune collecte ouverte n'a d'échéance." : "Rien ne correspond.";
   return (
-    <ZoneVue id="tdb-echeances" titre="Échéances" total={data.deadlines.length} filtres={filtres} filtre={filtre} onFiltre={setFiltre} recherche={recherche} onRecherche={setRecherche} libelleRecherche="Chercher un client">
+    <ZoneVue
+      id="tdb-echeances"
+      titre="Échéances"
+      total={data.deadlines.length}
+      filtres={filtres}
+      filtre={filtre}
+      onFiltre={setFiltre}
+      recherche={recherche}
+      onRecherche={setRecherche}
+      libelleRecherche="Chercher un client"
+      carte={presentation === "calendrier" ? "tt-carte tdb-cal-carte" : undefined}
+      outils={
+        <div className="tdb-presentation" role="group" aria-label="Présentation des échéances">
+          <button type="button" aria-pressed={presentation === "liste"} onClick={() => presenter("liste")}>Liste</button>
+          <button type="button" aria-pressed={presentation === "calendrier"} onClick={() => presenter("calendrier")}>Calendrier</button>
+        </div>
+      }
+    >
+      {presentation === "calendrier" ? (
+        chargement && data.deadlines.length === 0 ? (
+          <p className="tdb-cal__vide tdb-cal__chargement">{vide}</p>
+        ) : (
+          <CalendrierEcheances echeances={items} now={now} aucune={vide} />
+        )
+      ) : (
+        <>
       <table>
         <thead>
           <tr>
@@ -225,6 +276,8 @@ export function VueEcheances({ data, chargement }: { data: DashboardViewModel; c
         ))}
         {items.length === 0 && <li className="tdb-fiches__vide">{vide}</li>}
       </ul>
+        </>
+      )}
     </ZoneVue>
   );
 }

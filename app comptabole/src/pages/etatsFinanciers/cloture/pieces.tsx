@@ -13,16 +13,16 @@ import "./cloture.css";
 
 /* Les pièces communes de l'écran des états financiers (docs/etats-financiers-cloture.md). */
 
-/** Le coin de la page : retour à gauche, outils du compte à droite (le même coin que la table de l'accueil). Un compte de société garde
- * la barre du casier (elle porte son Sommaire) : le coin ne s'affiche pas, comme CoinTable. */
+/** Le coin de la page : retour à gauche, outils du compte à droite (le même coin que la table de l'accueil). Un compte de société a la
+ * même coque que le cabinet : il a aussi ce coin, mais son retour mène à son accueil (la liste des sociétés du cabinet ne le concerne pas). */
 export function CoinEtats({ retour }: { retour: { libelle: string; to: string } }) {
   const espaceSociete = useAuth((s) => s.session?.poste === "societe_employe");
-  if (espaceSociete) return null;
+  const cible = espaceSociete ? { libelle: "Accueil", to: "/" } : retour;
   return (
     <div className="tt-coin">
-      <Link className="tt-retour" to={retour.to}>
+      <Link className="tt-retour" to={cible.to}>
         <ArrowLeft aria-hidden="true" />
-        {retour.libelle}
+        {cible.libelle}
       </Link>
       <div className="cs-coin">
         <OutilsCasier />

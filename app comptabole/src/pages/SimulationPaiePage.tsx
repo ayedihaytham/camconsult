@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { Banknote, Info } from "lucide-react";
-import { SignatureLedgerBanner } from "@/components/ledger/SignatureLedgerBanner";
+import { Info } from "lucide-react";
+import { CoinTable } from "@/components/layout/tapis/CoinTable";
+import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { baremeApplicable } from "@/lib/paie/baremes";
@@ -8,6 +9,8 @@ import { calculerSimulation, etapesCalcul, type EntreeSimulation } from "@/lib/p
 import { salaireDepuisNet } from "@/lib/paie/inverse";
 import { enDinars, versMillimes } from "@/lib/paie/saisie";
 import { cn } from "@/lib/utils";
+import "@/components/layout/tapis/tapis.css";
+import "@/pages/etatsFinanciers/cloture/cloture.css";
 
 type Sens = "brut-net" | "net-brut";
 
@@ -69,43 +72,33 @@ export function SimulationPaiePage() {
   const etapes = useMemo(() => (bareme && calcul && resultat ? etapesCalcul(calcul.entree, bareme, resultat) : []), [bareme, calcul, resultat]);
 
   return (
-    <div>
-      <SignatureLedgerBanner
-        icon={Banknote}
-        eyebrow="Outils · Paie"
-        title="Simulation de paie"
-        description="Estime le net à payer à partir du salaire de base, ou retrouve le salaire de base à partir du net souhaité. Résultat indicatif, calculé dans votre navigateur."
-        metrics={[
-          { label: "Barème", value: bareme ? String(bareme.annee) : "—" },
-          { label: "Brut", value: resultat ? enDinars(resultat.brut) : "—" },
-          { label: "Net à payer", value: resultat ? enDinars(resultat.netAPayer) : "—", tone: "success" },
+    <div className="tt ef">
+      <div className="tt__large">
+      <CoinTable />
+      <EnteteModule
+        dataTour="page-identity"
+        surtitre="Outils · Paie"
+        titre="Simulation de paie"
+        phrase="Estime le net à payer à partir du salaire de base, ou retrouve le salaire de base à partir du net souhaité. Résultat indicatif, calculé dans votre navigateur."
+        libelleTotaux="Résultat de la simulation"
+        totaux={[
+          { cle: "bareme", valeur: bareme ? String(bareme.annee) : "—", libelle: "barème" },
+          { cle: "brut", valeur: resultat ? enDinars(resultat.brut) : "—", libelle: "DT brut" },
+          { cle: "net", valeur: resultat ? enDinars(resultat.netAPayer) : "—", libelle: "DT net à payer" },
         ]}
+        outils={
+          <div role="group" aria-label="Sens de la simulation" className="ef2-choix is-sombre">
+            {SENS.map((s) => (
+              <button key={s.value} type="button" aria-label={s.titre} aria-pressed={sens === s.value} title={s.detail} onClick={() => setSens(s.value)}>
+                {s.titre}
+              </button>
+            ))}
+          </div>
+        }
       />
 
-      <div role="group" aria-label="Sens de la simulation" className="mt-4 flex flex-wrap gap-2">
-        {SENS.map((s) => {
-          const actif = sens === s.value;
-          return (
-            <button
-              key={s.value}
-              type="button"
-              aria-label={s.titre}
-              aria-pressed={actif}
-              title={s.detail}
-              onClick={() => setSens(s.value)}
-              className={cn(
-                "rounded-full border px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                actif ? "border-primary bg-primary text-primary-foreground" : "border-primary/20 bg-card text-primary hover:bg-muted",
-              )}
-            >
-              {s.titre}
-            </button>
-          );
-        })}
-      </div>
-
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <section aria-label="Saisie" className="space-y-3 rounded-xl border border-primary/10 bg-card p-4">
+        <section aria-label="Saisie" className="tt-carte space-y-3 p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <Champ id="sp-mois" label="Mois de paie" aide={bareme ? `Barème ${bareme.annee} appliqué` : "Aucun barème avant 2022"}>
               <Input id="sp-mois" type="month" value={mois} onChange={(e) => setMois(e.target.value)} />
@@ -143,7 +136,7 @@ export function SimulationPaiePage() {
           </div>
         </section>
 
-        <section aria-label="Résultat" className="space-y-3 rounded-xl border border-primary/10 bg-card p-4">
+        <section aria-label="Résultat" className="tt-carte space-y-3 p-4">
           {!bareme ? (
             <p role="alert" className="text-sm text-destructive">
               Aucun barème n'est disponible pour ce mois (les barèmes commencent en 2022).
@@ -185,11 +178,12 @@ export function SimulationPaiePage() {
         </section>
       </div>
 
-      <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground">
+      <p className="tt-doux mt-4 flex items-start gap-2 text-xs">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         Simulation indicative : le mois est calculé comme s'il durait toute l'année, sans cumul ni régularisation. Les charges patronales affichées se limitent à la CNSS ; la taxe accident du travail,
         la TFP et le FOPROLOS ne sont pas incluses. Autour du seuil d'exonération de la CSS, le net n'augmente pas toujours avec le salaire.
       </p>
+      </div>
     </div>
   );
 }

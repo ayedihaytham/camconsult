@@ -1,12 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import { SimulationPaiePage } from "./SimulationPaiePage";
 
 afterEach(cleanup);
 
 function ouvrir() {
-  render(<SimulationPaiePage />);
+  render(
+    <MemoryRouter>
+      <SimulationPaiePage />
+    </MemoryRouter>,
+  );
   fireEvent.change(screen.getByLabelText("Mois de paie"), { target: { value: "2026-10" } });
 }
 

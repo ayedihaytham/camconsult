@@ -163,6 +163,8 @@ export function visibleNavigation({
 }): NavGroup[] {
   return NAV_GROUPS.map((group) => ({
     ...group,
+    // Pour un compte de société (responsable ou délégué), ces modules sont ses échanges avec le cabinet, pas « ses clients ».
+    label: espaceCollecteSeul && group.label === "Clients" ? "Cabinet" : group.label,
     items: group.items
       .filter((item) => {
         // Module fermé dans cet environnement (production) : absent du menu.

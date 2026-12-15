@@ -281,6 +281,14 @@ describe("espace du compte de société cliente", () => {
     expect(routes).toEqual(["/", "/messagerie", "/collectes", "/structuration", "/honoraires", "/fournisseurs", "/banque", "/ma-souche", "/etat-swift"]);
   });
 
+  it("nomme « Cabinet » le domaine que le cabinet appelle « Clients »", () => {
+    const groupes = (societe: boolean) =>
+      visibleNavigation({ isAdmin: !societe, lectureSeule: societe, can: allowAll, isResponsableSociete: societe, espaceCollecteSeul: societe }).map((g) => g.label);
+    expect(groupes(true)).toContain("Cabinet");
+    expect(groupes(true)).not.toContain("Clients");
+    expect(groupes(false)).toContain("Clients");
+  });
+
   it("n'y change rien pour le cabinet", () => {
     const routes = destinations(visibleNavigation({ isAdmin: true, lectureSeule: false, can: allowAll, espaceCollecteSeul: false }));
     expect(routes).toContain("/stock");

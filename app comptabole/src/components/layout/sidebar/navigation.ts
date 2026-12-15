@@ -141,7 +141,7 @@ export const NAV_GROUPS: NavGroup[] = [
 export function cheminAutoriseClient(pathname: string): boolean {
   return (
     pathname === "/" ||
-    ["/collectes", "/structuration", "/messagerie", "/etat-swift", "/ma-souche", "/fournisseurs", "/banque", "/honoraires"].some((base) => pathname === base || pathname.startsWith(`${base}/`))
+    ["/tableau-de-bord", "/collectes", "/structuration", "/messagerie", "/etat-swift", "/ma-souche", "/fournisseurs", "/banque", "/honoraires"].some((base) => pathname === base || pathname.startsWith(`${base}/`))
   );
 }
 

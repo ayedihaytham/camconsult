@@ -21,7 +21,7 @@ import { cn, toTitleCase } from "@/lib/utils";
 import { useAuth } from "@/store/auth";
 import { useConversations } from "@/store/data";
 import { useCollectes } from "@/store/collectes";
-import { JourTable } from "@/components/layout/tapis/CoinTable";
+import { CoinTable, JourTable } from "@/components/layout/tapis/CoinTable";
 import { usePortefeuille } from "@/hooks/usePortefeuille";
 import { salutation } from "./TableauDeBord";
 import "@/components/layout/casier/casier.css";
@@ -70,6 +70,7 @@ export function TableauClient() {
   return (
     <div className="tt tdb tdb-client">
       <div className="tt__large tdb__cadre">
+        <CoinTable />
         <header className="tt-tete" data-tour="client-tete">
           <JourTable date={now} />
           <div className="tt-tete__texte">

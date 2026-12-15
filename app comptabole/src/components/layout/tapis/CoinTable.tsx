@@ -1,17 +1,14 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { OutilsCasier } from "@/components/layout/casier/OutilsCasier";
-import { useAuth } from "@/store/auth";
 import "./tapis.css";
 
 /**
  * Coin des pages posées sur la table de l'accueil (tableau de bord, Mes tâches) : le retour à l'accueil à gauche, les outils du compte à
- * droite (le même coin que l'accueil). Ces pages n'ont pas la barre du casier ; Échap ramène aussi à l'accueil. Un compte de société
- * garde la barre (elle porte son Sommaire) : le coin ne s'affiche pas.
+ * droite (le même coin que l'accueil). Ces pages n'ont pas la barre du casier ; Échap ramène aussi à l'accueil. Même coin pour un
+ * compte de société, qui a désormais le même accueil que le cabinet.
  */
 export function CoinTable({ accueil = true }: { accueil?: boolean }) {
-  const espaceSociete = useAuth((s) => s.session?.poste === "societe_employe");
-  if (espaceSociete) return null;
   return (
     <div className="tt-coin">
       {accueil && (

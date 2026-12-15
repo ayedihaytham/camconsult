@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 describe("barre du casier", () => {
-  it("la poignée ramène le cabinet à l'accueil ; un compte de société ouvre le Sommaire", () => {
+  it("la poignée ramène à l'accueil, pour le cabinet comme pour un compte de société", () => {
     monter();
     fireEvent.click(screen.getByRole("button", { name: "Tous les modules" }));
     expect(screen.getByRole("status", { name: "Adresse" }).textContent).toBe("/");
@@ -56,8 +56,9 @@ describe("barre du casier", () => {
     cleanup();
     auth.session.poste = "societe_employe";
     monter();
-    fireEvent.click(screen.getByRole("button", { name: "Sommaire" }));
-    expect(useUi.getState().sommaireOpen).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Tous les modules" }));
+    expect(screen.getByRole("status", { name: "Adresse" }).textContent).toBe("/");
+    expect(useUi.getState().sommaireOpen).toBe(false);
     auth.session.poste = null;
   });
 

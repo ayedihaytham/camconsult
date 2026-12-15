@@ -39,7 +39,7 @@ const LoginPage = lazy(() =>
 const DashboardPage = lazy(() =>
   import("@/pages/DashboardPage").then((m) => ({ default: m.DashboardPage })),
 );
-const TableauDeBord = lazy(() => import("@/pages/tableauDeBord/TableauDeBord").then((m) => ({ default: m.TableauDeBord })));
+const TableauDeBordPage = lazy(() => import("@/pages/DashboardPage").then((m) => ({ default: m.TableauDeBordPage })));
 const SocietesPage = lazy(() =>
   import("@/pages/societes/SocietesPage").then((m) => ({
     default: m.SocietesPage,
@@ -339,9 +339,9 @@ export default function App() {
                   </Suspense>
                 }
               />
+              {/* Tableau de bord (cabinet, ou compte de société) : l'accueil « / » présente les modules en piles de cartes. */}
+              <Route path="/tableau-de-bord" element={<Suspense fallback={<PageFallback />}><TableauDeBordPage /></Suspense>} />
               <Route element={<RequireEquipe />}>
-                {/* Tableau de bord du cabinet (file à traiter, tâches, portefeuille) : l'accueil « / » présente désormais les modules. */}
-                <Route path="/tableau-de-bord" element={<Suspense fallback={<PageFallback />}><TableauDeBord /></Suspense>} />
                 <Route path="/apurement" element={<Suspense fallback={<PageFallback />}><ApurementSocietes /></Suspense>} />
                 <Route path="/apurement/:societeId" element={<Suspense fallback={<PageFallback />}><ApurementAutorisations /></Suspense>} />
                 <Route path="/apurement/:societeId/bcs/:bcId" element={<Suspense fallback={<PageFallback />}><ApurementAutorisations /></Suspense>} />

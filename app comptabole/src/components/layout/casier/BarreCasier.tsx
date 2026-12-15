@@ -1,7 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useAuth } from "@/store/auth";
 import { useSocietes } from "@/store/data";
 import { useUi } from "@/store/ui";
 import { useNavigationGroups } from "../sidebar/useNavigationGroups";
@@ -18,8 +17,6 @@ import "./casier.css";
 export function BarreCasier() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const espaceSociete = useAuth((s) => s.session?.poste === "societe_employe");
-  const ouvrirSommaire = useUi((s) => s.setSommaireOpen);
   const precedente = useUi((s) => s.pagePrecedente);
   const groupes = useNavigationGroups();
   const courant = useMemo(() => moduleDuChemin(groupes, pathname), [groupes, pathname]);
@@ -33,10 +30,10 @@ export function BarreCasier() {
         type="button"
         className="cs-poignee"
         // Cabinet : l'accueil montre déjà tous les modules, la poignée y ramène. Compte de société : elle ouvre le Sommaire.
-        onClick={() => (espaceSociete ? ouvrirSommaire(true) : navigate("/"))}
+        onClick={() => navigate("/")}
         aria-keyshortcuts="Escape"
-        title={espaceSociete ? "Sommaire : tous les modules (Échap)" : "Accueil : tous les modules (Échap)"}
-        aria-label={espaceSociete ? "Sommaire" : "Tous les modules"}
+        title="Accueil : tous les modules (Échap)"
+        aria-label="Tous les modules"
       >
         <span aria-hidden="true" />
       </button>

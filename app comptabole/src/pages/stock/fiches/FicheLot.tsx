@@ -72,10 +72,12 @@ export function FicheLot(p: FicheLotProps) {
     <li ref={racine} id={`lot-${m.id}`} className={cn("sk-fiche", ouverte && "is-ouverte", manques.length > 0 && "is-a-completer", p.nouveau && "is-nouveau")}>
       <button type="button" className="sk-fiche__tete" aria-expanded={ouverte} onClick={() => p.onOuvrir(!ouverte)}>
         <span className="sk-fiche__titre">
-          <small>{[date ? formatDate(date) : null, m.venteNumFacture || m.achatNumFacture].filter(Boolean).join(", ") || "Sans date ni numéro"}</small>
+          <span className="sk-fiche__meta">
+            <small>{[date ? formatDate(date) : null, m.venteNumFacture || m.achatNumFacture].filter(Boolean).join(", ") || "Sans date ni numéro"}</small>
+            {b.ecart !== null && Math.abs(b.ecart) > 0.0005 && <span className="sk-tampon">Écart {b.ecart > 0 ? "+" : ""}{fmtQuantiteUnite(b.ecart, b.unite)}</span>}
+          </span>
           <b>{m.natureMarchandise || "Lot sans marchandise"}</b>
         </span>
-        {b.ecart !== null && Math.abs(b.ecart) > 0.0005 && <span className="sk-tampon">Écart {b.ecart > 0 ? "+" : ""}{fmtQuantiteUnite(b.ecart, b.unite)}</span>}
         <ChevronDown className="sk-fiche__fleche" aria-hidden="true" />
       </button>
 
@@ -101,8 +103,10 @@ export function FicheLot(p: FicheLotProps) {
           {manques.length ? (
             <button type="button" className="sk-manque" onClick={() => completer(manques[0])}>
               <AlertTriangle aria-hidden="true" />
-              {manques[0].libelle}
-              {manques.length > 1 && <span className="efq-doux">, et {manques.length - 1} autre{manques.length > 2 ? "s" : ""}</span>}
+              <span>
+                {manques[0].libelle}
+                {manques.length > 1 && <span className="sk-manque__suite">, et {manques.length - 1} autre{manques.length > 2 ? "s" : ""}</span>}
+              </span>
             </button>
           ) : b.marge !== null ? (
             <span><Check aria-hidden="true" />Marge {b.marge > 0 ? "+" : ""}{fmtMontant(p.base === "USD" ? margeUsd(m) : b.marge)} {p.base}</span>

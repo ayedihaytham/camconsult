@@ -404,8 +404,8 @@
 .stock-societe__nom { display: flex; min-width: 0; align-items: center; gap: 12px; }
 .stock-societe__mono { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: calc(var(--radius) + 4px); background: hsl(var(--primary)); font-size: 13px; font-weight: 700; color: hsl(var(--accent)); }
 .stock-societe__mono.is-vide { background: hsl(var(--muted)); color: hsl(var(--faint)); }
-.stock-societe__nom b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 700; color: hsl(var(--primary)); transition: color .12s; }
-.stock-societe__nom small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; font-size: 12.5px; color: hsl(var(--faint)); }
+.stock-societe__nom b { display: block; overflow-wrap: anywhere; font-size: 14.5px; font-weight: 700; color: hsl(var(--primary)); transition: color .12s; }
+.stock-societe__nom small { display: block; overflow-wrap: anywhere; margin-top: 2px; font-size: 12.5px; color: hsl(var(--faint)); }
 .stock-societe__lots { text-align: right; font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: hsl(var(--primary)); }
 .stock-societe__reste { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; color: hsl(var(--accent-ink)); }
 .stock-societe__libelle { display: none; }
@@ -672,7 +672,7 @@
 .stock-tiers__case.is-coche { border-color: hsl(var(--primary)); background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .stock-tiers__case svg { width: 13px; height: 13px; }
 .stock-tiers__mono { display: grid; width: 34px; height: 34px; flex: none; place-items: center; border-radius: calc(var(--radius) + 4px); background: hsl(var(--secondary)); font-size: 12px; font-weight: 700; color: hsl(var(--primary)); }
-.stock-tiers__nom { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 600; color: hsl(var(--primary)); }
+.stock-tiers__nom { min-width: 0; flex: 1; overflow-wrap: anywhere; font-size: 14.5px; font-weight: 600; color: hsl(var(--primary)); }
 .stock-tiers__nb { flex: none; border-radius: 8px; background: hsl(var(--muted)); padding: 4px 9px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; color: hsl(var(--foreground-soft)); }
 .stock-tiers__pied { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-top: 1px solid hsl(var(--secondary)); background: hsl(var(--muted)); font-size: 13.5px; color: hsl(var(--muted-foreground)); }
 .stock-tiers__pied b { color: hsl(var(--primary)); }

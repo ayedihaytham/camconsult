@@ -36,39 +36,44 @@
 .sk-pile { margin-top:28px; }
 .sk-pile > h2 { display:flex; align-items:baseline; gap:10px; margin:0 0 12px; color:var(--clair); font:800 26px/1 var(--titre); }
 .sk-pile > h2 small { color:var(--doux); font:600 14px var(--corps); }
-.sk-fiches { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:14px; margin:0; padding:0; list-style:none; align-items:start; }
+/* Les fiches d'une rangée ont la même hauteur : le pied (ce qui manque) s'aligne en bas de chaque carte. */
+.sk-fiches { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:14px; margin:0; padding:0; list-style:none; align-items:stretch; }
 
 /* La fiche : carte blanche, onglet ambre à gauche quand quelque chose manque. */
-.sk-fiche { position:relative; min-width:0; border-radius:14px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); }
+.sk-fiche { position:relative; display:flex; flex-direction:column; min-width:0; border-radius:14px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); }
 .sk-fiche.is-a-completer { box-shadow:inset 5px 0 0 var(--ambre), var(--ombre); }
 .sk-fiche.is-ouverte { grid-column:1 / -1; }
 .sk-fiche.is-nouveau { animation:q-souleve .32s ease-out; outline:2px solid var(--bleu); outline-offset:3px; }
 .sk-fiche__tete { display:flex; align-items:flex-start; gap:12px; width:100%; padding:16px 16px 8px 20px; border:0; border-radius:14px 14px 0 0; background:none; color:inherit; text-align:left; }
 .sk-fiche__titre { display:grid; flex:1; min-width:0; gap:2px; }
+.sk-fiche__meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; }
 .sk-fiche__titre small { color:var(--gris); font-size:12.5px; font-variant-numeric:tabular-nums; }
 .sk-fiche__titre b { font:800 22px/1.05 var(--titre); overflow-wrap:anywhere; }
 .sk-fiche__fleche { margin-top:4px; color:var(--gris); transition:transform .18s ease; }
 .sk-fiche.is-ouverte .sk-fiche__fleche { transform:rotate(180deg); }
 .sk-fiche__tete:hover .sk-fiche__titre b { text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:2px; }
 .sk-fiche__tete:focus-visible { outline:2px solid var(--bleu); outline-offset:-2px; }
-.sk-tampon { flex:none; margin-top:2px; padding:2px 8px; border:2px solid var(--sk-tampon); border-radius:6px; color:var(--sk-tampon); font:800 14px/1.2 var(--titre); letter-spacing:.02em; transform:rotate(-3deg); font-variant-numeric:tabular-nums; }
+/* Le tampon d'écart se pose sur la ligne de la date : le titre garde toute la largeur de la carte. */
+.sk-tampon { flex:none; padding:0 7px; border:2px solid var(--sk-tampon); border-radius:6px; color:var(--sk-tampon); font:800 13px/1.3 var(--titre); letter-spacing:.02em; transform:rotate(-3deg); font-variant-numeric:tabular-nums; }
 
 .sk-cases { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin:4px 16px 0 20px; padding:0; list-style:none; }
 .sk-cases > li { display:flex; align-items:flex-start; gap:7px; min-width:0; padding:8px 9px; border:1px solid var(--filet); border-radius:9px; }
 .sk-cases > li > svg { width:16px; height:16px; margin-top:1px; }
 .sk-cases > li > span { display:grid; min-width:0; }
 .sk-cases b { font-size:13px; }
-.sk-cases small { overflow:hidden; color:var(--gris); font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+/* Le fournisseur, la déclaration ou le client s'affichent en entier (retour à la ligne, jamais de texte coupé). */
+.sk-cases small { color:var(--gris); font-size:12px; line-height:1.3; overflow-wrap:anywhere; }
 .sk-cases .is-ok > svg { color:var(--vert); }
 .sk-cases .is-faute { border-color:var(--ambre); background:var(--ambre-pale); }
 .sk-cases .is-faute > svg { color:var(--ambre); }
 .sk-cases .is-vide { border-style:dashed; color:var(--gris); }
 
-.sk-fiche__pied { margin:0; padding:10px 16px 14px 20px; font-size:14px; }
+.sk-fiche__pied { margin:auto 0 0; padding:10px 16px 14px 20px; font-size:14px; }
 .sk-fiche__pied > span { display:inline-flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; }
 .sk-fiche__pied > span > svg { width:15px; height:15px; color:var(--vert); }
 .sk-manque { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px; padding:0; border:0; background:none; color:var(--encre); font-weight:600; text-align:left; }
-.sk-manque > svg { width:15px; height:15px; color:var(--ambre); }
+.sk-manque > svg { flex:none; width:15px; height:15px; color:var(--ambre); }
+.sk-manque__suite { color:var(--gris); font-weight:500; }
 .sk-manque:hover { text-decoration:underline; text-underline-offset:3px; }
 
 /* La fiche ouverte. */
@@ -228,7 +233,6 @@ a.sk-ton-vert:hover { text-decoration:underline; }
   .sk-du:first-child dd { font-size:28px; }
   .sk-fiches { grid-template-columns:minmax(0, 1fr); }
   .sk-cases { grid-template-columns:minmax(0, 1fr); margin-right:16px; }
-  .sk-cases small { white-space:normal; }
   .sk-ouverte { padding:6px 14px 16px; }
   .sk-editeur__lot { grid-template-columns:minmax(0, 1fr); }
   .sk-editeur__pied { margin:0 -14px -16px; padding:12px 14px; }

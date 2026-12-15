@@ -15,6 +15,7 @@
 #   MODULES_ACTIFS de la production. Elle reprend les modules de la production plus le Stock (ouvert ici le 15/12/2026, choix du
 #   cabinet : le stock saisi ici est écrit dans la base de production). Le Stock garde ouvertes les API Fournisseurs et Banque
 #   qu'il lit, leurs pages restent masquées. Changer cette liste demande de relancer le conteneur (docker compose up -d).
+#   Paie et Simulation de paie ouvertes le 15/12/2026 : salariés et bulletins sont écrits dans la base de production.
 # - TACHES_PLANIFIEES=non : relances des collectes et suivi TTN restent faits par la production seule (sinon en double).
 # - Aucun SMTP : cette application n'envoie aucun e-mail.
 # - Le conteneur et la base de la production ne sont ni redémarrés ni modifiés ; on rejoint seulement leur réseau.
@@ -33,7 +34,7 @@ services:
       API_PORT: 8080
       DATABASE_URL: postgres://cabinet:${DB_PASSWORD:?DB_PASSWORD manquant (.env de la production)}@camconsult-db:5432/cabinet
       ENVIRONNEMENT: production
-      MODULES_ACTIFS: ${MODULES_ACTIFS_APPLICATION:-tableau-de-bord,taches,messagerie,societes,collectes,structuration,journal,equipe,conversions,parametres,etats-financiers,affectat,stock}
+      MODULES_ACTIFS: ${MODULES_ACTIFS_APPLICATION:-tableau-de-bord,taches,messagerie,societes,collectes,structuration,journal,equipe,conversions,parametres,etats-financiers,affectat,stock,paie,simulation-paie}
       TACHES_PLANIFIEES: "non"
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant (.env.application)}
       CORS_ORIGIN: https://application.camconsult.com.tn

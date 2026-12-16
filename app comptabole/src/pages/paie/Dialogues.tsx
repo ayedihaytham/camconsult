@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ETATS_CIVILS, netConvenuDuMois, totaliser, type EtatCivil } from "@/lib/paie/bulletin";
+import { ETATS_CIVILS, joursDuRegime, netConvenuDuMois, totaliser, type EtatCivil } from "@/lib/paie/bulletin";
 import { ecriturePaie } from "@/lib/paie/declarations";
 import { paieApi, type Declaration, type DonneesBulletin, type DossierPaie, type ParametresSociete, type Salarie, type SaisieSalarie } from "@/lib/paie/donnees";
 import { enDinars, versMillimes } from "@/lib/paie/saisie";
@@ -183,9 +183,11 @@ export function DialogueSalarie({
               <p className="pa-convenu__note">
                 {versMillimes(montants.netConvenu) > 0 ? (
                   <>
-                    Absences : le net convenu suit les jours payés. Avec 2 jours d'absence, 24 jours sur 26 :{" "}
+                    Mois complet : net de <b className="whitespace-nowrap">{enDinars(versMillimes(montants.netConvenu))}</b>. Chaque jour d'absence saisi
+                    dans les variables du mois le réduit de{" "}
                     <b className="whitespace-nowrap">
-                      {enDinars(versMillimes(montants.netConvenu))} × 24 / 26 = {enDinars(netConvenuDuMois(versMillimes(montants.netConvenu), 24))}
+                      {enDinars(versMillimes(montants.netConvenu))} / {joursDuRegime(f.regime)} ={" "}
+                      {enDinars(versMillimes(montants.netConvenu) - netConvenuDuMois(versMillimes(montants.netConvenu), joursDuRegime(f.regime) - 1, joursDuRegime(f.regime)))}
                     </b>
                     . L'avance est retirée ensuite.
                   </>

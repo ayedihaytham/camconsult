@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { JOURS_MOIS, VARIABLES_VIDES, type VariablesMois } from "@/lib/paie/bulletin";
+import { joursDuRegime, VARIABLES_VIDES, type VariablesMois } from "@/lib/paie/bulletin";
 import { paieApi, nomComplet } from "@/lib/paie/donnees";
 import { actifDansMois, decalerMois, libelleMois } from "@/lib/paie/mois";
 import { enDinars, versMillimes } from "@/lib/paie/saisie";
@@ -44,7 +44,7 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
   const salaries = useMemo(() => dossier.salaries.filter((s) => actifDansMois(s, mois)), [dossier.salaries, mois]);
   const initiales = useMemo(() => {
     const parId = new Map(dossier.variables.map((v) => [v.salarieId, v]));
-    return Object.fromEntries(salaries.map((s) => [s.id, versTexte({ ...VARIABLES_VIDES, ...(parId.get(s.id) ?? {}) })]));
+    return Object.fromEntries(salaries.map((s) => [s.id, versTexte({ ...VARIABLES_VIDES, jours: joursDuRegime(s.regime), ...(parId.get(s.id) ?? {}) })]));
   }, [dossier.variables, salaries]);
   const [saisies, setSaisies] = useState<Record<string, Saisie>>(initiales);
   const [envoi, setEnvoi] = useState(false);
@@ -59,8 +59,9 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
       const avant = p[id] ?? versTexte(VARIABLES_VIDES);
       const n = { ...avant, [cle]: v };
       // Les absences retirent leurs jours des jours travaillés, tant que ceux-ci suivaient le mois complet (26 moins les absences d'avant).
-      if (cle === "absences" && versNombre(avant.jours) === JOURS_MOIS - versNombre(avant.absences)) {
-        n.jours = String(Math.max(0, JOURS_MOIS - versNombre(v))).replace(".", ",");
+      const mois = joursDuRegime(salaries.find((s) => s.id === id)?.regime ?? 48);
+      if (cle === "absences" && versNombre(avant.jours) === mois - versNombre(avant.absences)) {
+        n.jours = String(Math.max(0, mois - versNombre(v))).replace(".", ",");
       }
       return { ...p, [id]: n };
     });

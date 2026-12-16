@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { DT, type Bareme } from "@/lib/paie/baremes";
-import { joursPayes, situationFamiliale } from "@/lib/paie/bulletin";
+import { joursDuRegime, situationFamiliale } from "@/lib/paie/bulletin";
 import type { DonneesBulletin } from "@/lib/paie/donnees";
 import { paieApi } from "@/lib/paie/donnees";
 import { libelleMois, majuscule } from "@/lib/paie/mois";
@@ -16,13 +16,13 @@ const pct = (bp: number) => `${(bp / 100).toLocaleString("fr-FR", { minimumFract
 const pctCourt = (bp: number) => `${(bp / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 const dateFr = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
 
-/** La feuille A5 d'un bulletin, telle qu'imprimée. */
+/** La feuille A4 d'un bulletin, telle qu'imprimée. */
 export function FeuilleBulletin({ entete, mois, d }: { entete: ContextePaie["entete"]; mois: string; d: DonneesBulletin }) {
   const b = d.bulletin;
   const f = d.fiche;
   const situation = situationFamiliale(f);
   return (
-    <article className="pa-feuille" aria-label="Bulletin de paie A5">
+    <article className="pa-feuille" aria-label="Bulletin de paie A4">
       <header className="pa-feuille__tete">
         <div>
           <b>{entete.raisonSociale}</b>
@@ -68,7 +68,7 @@ export function FeuilleBulletin({ entete, mois, d }: { entete: ContextePaie["ent
         <div>
           <dt>Régime : </dt>
           <dd>
-            {f.regime} h · {joursPayes(d.variables)} jours
+            {f.regime} h · {joursDuRegime(f.regime)} jours
           </dd>
         </div>
       </dl>
@@ -81,7 +81,7 @@ export function FeuilleBulletin({ entete, mois, d }: { entete: ContextePaie["ent
               </th>
               <th scope="col">Base</th>
               <th scope="col">Taux</th>
-              <th scope="col">Gain</th>
+              <th scope="col">Éléments</th>
               <th scope="col">Retenue</th>
             </tr>
           </thead>
@@ -109,13 +109,12 @@ export function FeuilleBulletin({ entete, mois, d }: { entete: ContextePaie["ent
           </tfoot>
         </table>
       </div>
-      <p className="pa-feuille__pied">
-        Charges patronales : CNSS {enDinars(b.cnssPatronale)} · fonds {enDinars(b.fondsPatronal)} · accident du travail {enDinars(b.accidentTravail)} · TFP {enDinars(b.tfp)} · FOPROLOS{" "}
-        {enDinars(b.foprolos)}.
-        {b.netConvenuMois !== undefined ? ` Net convenu du mois : ${enDinars(b.netConvenuMois)} (${joursPayes(d.variables)} j), avance retirée ensuite.` : ""}
-        {d.variables.congesPris ? ` Congés pris ce mois : ${d.variables.congesPris} j.` : ""}
-        {d.rib ? ` Virement · ${d.banque || "banque"} · RIB ${d.rib}.` : ""}
-      </p>
+      {d.variables.congesPris || d.rib ? (
+        <p className="pa-feuille__pied">
+          {d.variables.congesPris ? `Congés pris ce mois : ${d.variables.congesPris} j. ` : ""}
+          {d.rib ? `Virement · ${d.banque || "banque"} · RIB ${d.rib}.` : ""}
+        </p>
+      ) : null}
     </article>
   );
 }
@@ -152,7 +151,7 @@ export function EtapesImpot({ d, bareme }: { d: DonneesBulletin; bareme: Bareme 
   );
 }
 
-/** Le bulletin d'un salarié : la feuille A5, le calcul de l'impôt, les règles appliquées et les documents. */
+/** Le bulletin d'un salarié : la feuille A4, le calcul de l'impôt, les règles appliquées et les documents. */
 export function VueBulletin({ ctx, salarieId, onSalarie }: { ctx: ContextePaie; salarieId: string; onSalarie: (id: string) => void }) {
   const { calcul, mois, dossier, societe } = ctx;
   const [ficheOuverte, setFicheOuverte] = useState(false);
@@ -194,7 +193,7 @@ export function VueBulletin({ ctx, salarieId, onSalarie }: { ctx: ContextePaie; 
           <button type="button" className="pa-b is-nu" disabled={i >= lignes.length - 1} onClick={() => onSalarie(lignes[i + 1].salarieId)}>
             Salarié suivant ›
           </button>
-          <button type="button" className="pa-b is-clair" onClick={() => void telechargerBulletins(ctx.entete, mois, [d], false)}>
+          <button type="button" className="pa-b is-clair" onClick={() => void telechargerBulletins(ctx.entete, mois, [d])}>
             Télécharger le PDF
           </button>
         </div>
@@ -222,8 +221,8 @@ export function VueBulletin({ ctx, salarieId, onSalarie }: { ctx: ContextePaie; 
             </p>
           </section>
           <section className="pa-liens">
-            <button type="button" className="pa-liens__lien" onClick={() => void telechargerBulletins(ctx.entete, mois, lignes.map((l) => l.donnees), true)}>
-              Imprimer les {lignes.length} bulletins (A5, 2 par page A4)
+            <button type="button" className="pa-liens__lien" onClick={() => void telechargerBulletins(ctx.entete, mois, lignes.map((l) => l.donnees))}>
+              Imprimer les {lignes.length} bulletins (A4, un par page)
             </button>
             {calcul.fige ? (
               <button type="button" className="pa-liens__lien" onClick={() => void publier()}>

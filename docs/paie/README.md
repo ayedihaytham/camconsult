@@ -22,7 +22,7 @@ Tout ce dont un cabinet comptable a besoin pour tenir la paie de ses sociétés 
 1. **Paramètres de paie** datés et corrigeables par l'administrateur (aujourd'hui figés dans `app comptabole/src/lib/paie/baremes.ts`).
 2. **Salariés et contrats** par société cliente.
 3. **Variables du mois** (heures supplémentaires, absences, primes, avances).
-4. **Calcul et bulletin A5**, clôture du mois.
+4. **Calcul et bulletin A4**, clôture du mois.
 5. **Journal de paie** et écriture comptable.
 6. **Récapitulatif de la déclaration mensuelle** (retenue sur salaires, CSS, TFP, FOPROLOS).
 7. **Ordre de virement** des salaires.
@@ -39,7 +39,7 @@ Tout ce dont un cabinet comptable a besoin pour tenir la paie de ses sociétés 
 | Variables du mois, calcul, contrôle (SMIG, CNSS/CIN, variation du net) | `/paie/:societe?mois=`, `lib/paie/bulletin.ts`, `lib/paie/mois.ts` | Fait |
 | Parcours du mois en 5 étapes, une page chacune (variables, calcul, contrôle, clôture, déclaration) avec « Retour / Continuer » ; une étape n'est cochée que si celles d'avant le sont | `/paie/:societe/{variables,calcul,controle,cloture,declaration}?mois=`, `pages/paie/Parcours.tsx`, `pages/paie/VuesEtapes.tsx` | Fait (maquettes validées le 15/12/2026) ; la page du mois reste l'accueil |
 | Clôture : bulletins figés, jamais recalculés ; réouverture par l'admin | `paie_mois`, `paie_bulletins` | Fait |
-| Bulletin A5 (seul ou 2 par A4), ordre de virement, journal et livre de paie (PDF, Excel) | `lib/paie/pdf.ts` | Fait |
+| Bulletin A4 portrait (un par page), ordre de virement, journal et livre de paie (PDF, Excel) | `lib/paie/pdf.ts` | Fait |
 | Déclaration mensuelle, CNSS trimestrielle (état PDF + fichier DS), suivi des dépôts | `/paie/:societe/declarations`, `lib/paie/declarations.ts` | Fait |
 | Déclaration annuelle : récapitulatif et certificats de retenue (PDF) | idem | Fait ; **le fichier XML TEJ n'est pas produit** (format officiel de la DGI à intégrer) |
 | Compte de société : le responsable saisit, le cabinet valide | « Ma paie » : « Préparer la paie » (fiches, variables des mois ouverts) pour le responsable ; bulletins et documents des mois clôturés **et mis à disposition**, en lecture, pour le responsable et le délégué | Fait (décision du 15/12/2026) |
@@ -57,7 +57,7 @@ Non repris de paytn : le multilingue, le portail salarié, la pointeuse, l'accè
 
 ## Primes et indemnités (16/12/2026)
 
-- **Catalogue du cabinet** (Paramètres › Paie, administrateur) : 14 indemnités individuelles et 9 indemnités de groupe, reprises des listes de DSPaye. Pour chaque prime, le cabinet règle le calcul (mensuel, ou par jour travaillé) et la soumission à la CNSS et à l'IRPP. Réglages de départ à confirmer : frais de déplacement et tickets restaurant hors CNSS et IRPP, panier soumis à la CNSS mais pas à l'IRPP. Table `paie_primes`. Toutes les primes sont mensuelles par défaut (décision du 16/12/2026, migration ponctuelle `primes_mensuelles`) ; le calcul par jour reste disponible au choix du cabinet. Toutes les primes mensuelles (catalogue, transport et prime fixe de la fiche) sont obligatoirement au prorata de la présence : montant × jours payés / 26 (`auProrata`). La prime du mois, les heures supplémentaires et le panier, saisis chaque mois, ne sont pas proratisés.
+- **Catalogue du cabinet** (Paramètres › Paie, administrateur) : 14 indemnités individuelles et 9 indemnités de groupe, reprises des listes de DSPaye. Pour chaque prime, le cabinet règle le calcul (mensuel, ou par jour travaillé) et la soumission à la CNSS et à l'IRPP. Réglages de départ à confirmer : frais de déplacement et tickets restaurant hors CNSS et IRPP, panier soumis à la CNSS mais pas à l'IRPP. Table `paie_primes`. Toutes les primes sont mensuelles par défaut (décision du 16/12/2026, migration ponctuelle `primes_mensuelles`) ; le calcul par jour reste disponible au choix du cabinet. Toutes les primes mensuelles (catalogue, transport et prime fixe de la fiche) sont obligatoirement au prorata de la présence : montant × jours payés / jours du régime (`auProrata`). Un mois complet compte 26 jours au régime de 48 heures et 22 jours à 40 heures (`joursDuRegime`) ; l'en-tête du bulletin affiche ces jours sans déduire les absences. La prime du mois, les heures supplémentaires et le panier, saisis chaque mois, ne sont pas proratisés.
 - **Primes de la société** (`/paie/:societeId/primes`, le cabinet ou le responsable de la société) : la société choisit ses primes (`paie_societe_primes`), crée ses groupes de salariés (`paie_groupes`) et fixe le montant de chaque prime de groupe par groupe (`paie_groupe_montants`).
 - **Fiche du salarié** : son groupe (`paie_salaries.groupe_id`) lui apporte les montants du groupe ; ses indemnités individuelles (`paie_salarie_primes`) s'y ajoutent.
 - **Bulletin** (`lib/paie/bulletin.ts`) : une ligne par prime. Soumise à la CNSS, elle entre dans le brut (non imposable : retirée de l'imposable, comme le panier) ; hors CNSS, elle ne compte ni dans le brut ni dans les charges et s'ajoute au net. Les mois clôturés gardent leurs bulletins figés.

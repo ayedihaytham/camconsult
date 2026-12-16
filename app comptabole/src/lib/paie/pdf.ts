@@ -1,14 +1,14 @@
 import type { jsPDF as JsPDF } from "jspdf";
 import { propre } from "@/lib/facturePdf";
 import type { Societe } from "@/types";
-import { joursPayes, situationFamiliale, totaliser, type TotauxPaie } from "./bulletin";
+import { joursDuRegime, situationFamiliale, totaliser, type TotauxPaie } from "./bulletin";
 import { declarationMensuelle, ecriturePaie, type Cnss } from "./declarations";
 import type { DonneesBulletin, ParametresSociete } from "./donnees";
 import { libelleMois, majuscule } from "./mois";
 import { enDinars } from "./saisie";
 
 /*
- * Les documents de la paie (docs/paie/README.md), produits dans le navigateur : bulletins A5 (seuls ou deux par page A4 paysage),
+ * Les documents de la paie (docs/paie/README.md), produits dans le navigateur : bulletins A4 portrait (un par page),
  * ordre de virement, journal de paie, récapitulatif de la déclaration mensuelle, état trimestriel CNSS, récapitulatif annuel et
  * certificats de retenue. Le fichier XML de la plateforme TEJ n'est pas produit : son format officiel reste à intégrer.
  */
@@ -56,24 +56,26 @@ function enTeteDocument(doc: JsPDF, societe: Entete, titre: string, sousTitre: s
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-// Bulletin A5 (148 × 210 mm), dessiné à l'origine (x0, y0).
+// Bulletin A4 portrait (210 × 297 mm), dessiné à l'origine (x0, y0).
 
 function dessinerBulletin(doc: JsPDF, x0: number, y0: number, societe: Entete, mois: string, d: DonneesBulletin) {
-  const W = 148;
-  const g = x0 + 10;
-  const r = x0 + W - 10;
-  let y = y0 + 14;
+  // Page A4 portrait (210 mm) : la mise en page d'origine (148 mm) agrandie dans les mêmes proportions.
+  const k = 210 / 148;
+  const W = 210;
+  const g = x0 + 10 * k;
+  const r = x0 + W - 10 * k;
+  let y = y0 + 14 * k;
   doc.setTextColor(22, 28, 36);
-  doc.setFont("helvetica", "bold").setFontSize(10).text(propre(societe.raisonSociale), g, y);
-  doc.setFont("helvetica", "bold").setFontSize(12).text("Bulletin de paie", r, y, { align: "right" });
-  doc.setFont("helvetica", "normal").setFontSize(7.5);
+  doc.setFont("helvetica", "bold").setFontSize(10 * k).text(propre(societe.raisonSociale), g, y);
+  doc.setFont("helvetica", "bold").setFontSize(12 * k).text("Bulletin de paie", r, y, { align: "right" });
+  doc.setFont("helvetica", "normal").setFontSize(7.5 * k);
   [societe.adresse, societe.tva ? `MF ${societe.tva}` : "", societe.cnss ? `CNSS employeur ${societe.cnss}` : ""]
     .filter(Boolean)
-    .forEach((l, i) => doc.text(propre(l), g, y + 4.5 + i * 3.6));
-  doc.text(propre(majuscule(libelleMois(mois))), r, y + 4.5, { align: "right" });
-  y += 16;
-  doc.setLineWidth(0.4).line(g, y, r, y);
-  y += 5;
+    .forEach((l, i) => doc.text(propre(l), g, y + 4.5 * k + i * 3.6 * k));
+  doc.text(propre(majuscule(libelleMois(mois))), r, y + 4.5 * k, { align: "right" });
+  y += 16 * k;
+  doc.setLineWidth(0.4 * k).line(g, y, r, y);
+  y += 5 * k;
 
   const f = d.fiche;
   const situation = situationFamiliale(f) || "—";
@@ -83,32 +85,32 @@ function dessinerBulletin(doc: JsPDF, x0: number, y0: number, societe: Entete, m
     ["Fonction", d.fonction || "—"],
     ["Entrée", dateFr(d.dateEntree) || "—"],
     ["Situation", majuscule(situation)],
-    ["Régime", `${f.regime} h · ${joursPayes(d.variables)} jours`],
+    ["Régime", `${f.regime} h · ${joursDuRegime(f.regime)} jours`],
   ];
-  doc.setFontSize(7.5);
-  champs.forEach(([k, v], i) => {
-    const x = i % 2 === 0 ? g : x0 + W / 2 + 2;
-    const yy = y + Math.floor(i / 2) * 4;
-    doc.setFont("helvetica", "normal").text(propre(`${k} : `), x, yy);
-    const dx = doc.getTextWidth(propre(`${k} : `));
-    doc.setFont("helvetica", i === 0 ? "bold" : "normal").text(propre(v), x + dx, yy, { maxWidth: W / 2 - 14 - dx });
+  doc.setFontSize(7.5 * k);
+  champs.forEach(([cle, v], i) => {
+    const x = i % 2 === 0 ? g : x0 + W / 2 + 2 * k;
+    const yy = y + Math.floor(i / 2) * 4 * k;
+    doc.setFont("helvetica", "normal").text(propre(`${cle} : `), x, yy);
+    const dx = doc.getTextWidth(propre(`${cle} : `));
+    doc.setFont("helvetica", i === 0 ? "bold" : "normal").text(propre(v), x + dx, yy, { maxWidth: W / 2 - 14 * k - dx });
   });
-  y += 14;
+  y += 14 * k;
 
   // Colonnes : libellé, base, taux, gain, retenue.
   // Bords droits des colonnes chiffrées (le libellé part du bord gauche).
-  const droites = [g + 72, g + 88, g + 108, r];
+  const droites = [g + 72 * k, g + 88 * k, g + 108 * k, r];
   const ligne = (cells: [string, string, string, string, string], gras = false) => {
-    doc.setFont("helvetica", gras ? "bold" : "normal").setFontSize(7.8);
-    doc.text(propre(cells[0]), g, y, { maxWidth: 52 });
+    doc.setFont("helvetica", gras ? "bold" : "normal").setFontSize(7.8 * k);
+    doc.text(propre(cells[0]), g, y, { maxWidth: 52 * k });
     for (let i = 1; i < 5; i++) if (cells[i]) doc.text(propre(cells[i]), droites[i - 1], y, { align: "right" });
-    y += 4.6;
+    y += 4.6 * k;
   };
-  doc.setFont("helvetica", "bold").setFontSize(6.8);
-  ["LIBELLÉ", "BASE", "TAUX", "GAIN", "RETENUE"].forEach((t, i) => doc.text(propre(t), i === 0 ? g : droites[i - 1], y, { align: i === 0 ? "left" : "right" }));
-  y += 1.6;
-  doc.setLineWidth(0.3).line(g, y, r, y);
-  y += 4;
+  doc.setFont("helvetica", "bold").setFontSize(6.8 * k);
+  ["LIBELLÉ", "BASE", "TAUX", "ÉLÉMENTS", "RETENUE"].forEach((t, i) => doc.text(propre(t), i === 0 ? g : droites[i - 1], y, { align: i === 0 ? "left" : "right" }));
+  y += 1.6 * k;
+  doc.setLineWidth(0.3 * k).line(g, y, r, y);
+  y += 4 * k;
   for (const l of d.bulletin.lignes) {
     ligne(
       [
@@ -121,42 +123,31 @@ function dessinerBulletin(doc: JsPDF, x0: number, y0: number, societe: Entete, m
       l.total,
     );
   }
-  doc.setLineWidth(0.4).line(g, y - 2.6, r, y - 2.6);
-  y += 2;
-  doc.setFont("helvetica", "bold").setFontSize(10).text("Net à payer", g, y);
+  doc.setLineWidth(0.4 * k).line(g, y - 2.6 * k, r, y - 2.6 * k);
+  y += 2 * k;
+  doc.setFont("helvetica", "bold").setFontSize(10 * k).text("Net à payer", g, y);
   doc.text(m(d.bulletin.netAPayer), r, y, { align: "right" });
-  y += 7;
-  const b = d.bulletin;
+  y += 7 * k;
   const pied = [
-    `Charges patronales : CNSS ${m(b.cnssPatronale)} · fonds ${m(b.fondsPatronal)} · accident du travail ${m(b.accidentTravail)} · TFP ${m(b.tfp)} · FOPROLOS ${m(b.foprolos)}.`,
     d.variables.congesPris ? `Congés pris ce mois : ${d.variables.congesPris} j.` : "",
     d.rib ? `Virement · ${d.banque || "banque"} · RIB ${d.rib}` : "",
   ]
     .filter(Boolean)
     .join(" ");
-  doc.setLineWidth(0.2).line(g, y - 3, r, y - 3);
-  doc.setFont("helvetica", "normal").setFontSize(6.6).text(doc.splitTextToSize(propre(pied), W - 20) as string[], g, y);
+  if (!pied) return;
+  doc.setLineWidth(0.2 * k).line(g, y - 3 * k, r, y - 3 * k);
+  doc.setFont("helvetica", "normal").setFontSize(6.6 * k).text(doc.splitTextToSize(propre(pied), W - 20 * k) as string[], g, y);
 }
 
-/** Un bulletin A5, ou tous les bulletins du mois deux par page A4 paysage. */
-export async function telechargerBulletins(societe: Entete, mois: string, bulletins: DonneesBulletin[], deuxParPage: boolean) {
+/** Bulletins de paie, chacun sur sa page A4 portrait (un seul ou tous ceux du mois). */
+export async function telechargerBulletins(societe: Entete, mois: string, bulletins: DonneesBulletin[]) {
   if (!bulletins.length) return;
-  if (!deuxParPage) {
-    const doc = await nouveauPdf("portrait", "a5");
-    bulletins.forEach((d, i) => {
-      if (i) doc.addPage("a5", "portrait");
-      dessinerBulletin(doc, 0, 0, societe, mois, d);
-    });
-    doc.save(`bulletin_${nomFichier(bulletins.length === 1 ? bulletins[0].nom : societe.raisonSociale)}_${mois}.pdf`);
-    return;
-  }
-  const doc = await nouveauPdf("landscape", "a4");
+  const doc = await nouveauPdf("portrait", "a4");
   bulletins.forEach((d, i) => {
-    if (i && i % 2 === 0) doc.addPage("a4", "landscape");
-    if (i % 2 === 1) doc.setLineDashPattern([1.5, 1.5], 0).setLineWidth(0.1).line(148.5, 6, 148.5, 204).setLineDashPattern([], 0);
-    dessinerBulletin(doc, i % 2 === 0 ? 0 : 148.5, 0, societe, mois, d);
+    if (i) doc.addPage("a4", "portrait");
+    dessinerBulletin(doc, 0, 0, societe, mois, d);
   });
-  doc.save(`bulletins_${nomFichier(societe.raisonSociale)}_${mois}.pdf`);
+  doc.save(`${bulletins.length === 1 ? "bulletin" : "bulletins"}_${nomFichier(bulletins.length === 1 ? bulletins[0].nom : societe.raisonSociale)}_${mois}.pdf`);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------

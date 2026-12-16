@@ -236,8 +236,8 @@ export function MaPaie({ societe, saisie = false }: { societe: Societe; saisie?:
                     <b>Net à payer</b>
                     <b>{enDinars(courant.donnees.bulletin.netAPayer)}</b>
                   </div>
-                  <button type="button" className="pa-cb is-plein mt-4 w-full" onClick={() => mois && void telechargerBulletins(entete, mois, [courant.donnees], false)}>
-                    Télécharger le bulletin A5
+                  <button type="button" className="pa-cb is-plein mt-4 w-full" onClick={() => mois && void telechargerBulletins(entete, mois, [courant.donnees])}>
+                    Télécharger le bulletin A4
                   </button>
                 </section>
               ) : null}
@@ -264,8 +264,8 @@ export function MaPaie({ societe, saisie = false }: { societe: Societe; saisie?:
                 ) : null}
                 <h2 className="m-0 text-[22px] text-[color:var(--tt-fort)]">Documents du mois</h2>
                 <div className="pa-liens">
-                  <button type="button" className="pa-liens__lien" onClick={() => mois && void telechargerBulletins(entete, mois, toutes, true)}>
-                    Tous les bulletins <small>{toutes.length} · A5</small>
+                  <button type="button" className="pa-liens__lien" onClick={() => mois && void telechargerBulletins(entete, mois, toutes)}>
+                    Tous les bulletins <small>{toutes.length} · A4</small>
                   </button>
                   <button type="button" className="pa-liens__lien" onClick={() => mois && void telechargerOrdreVirement(entete, mois, toutes)}>
                     Ordre de virement <small>{enDinars(t.netAPayer)}</small>

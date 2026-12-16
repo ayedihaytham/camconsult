@@ -511,7 +511,7 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
           <section className="pa-liens" aria-label="Documents du mois">
             {lignes.length ? (
               <Link to={ctx.lien(`bulletins/${lignes[0].salarieId}`)}>
-                Bulletins A5 <small>{lignes.length} PDF</small>
+                Bulletins A4 <small>{lignes.length} PDF</small>
               </Link>
             ) : null}
             <button type="button" className="pa-liens__lien" disabled={!lignes.length} onClick={() => setJournalOuvert(true)}>

@@ -4,6 +4,9 @@ import type { Bareme } from "./baremes";
 /** Jours de référence d'un mois complet (régime de 48 heures, 6 jours par semaine). */
 export const JOURS_MOIS = 26;
 
+/** Jours d'un mois complet affichés sur le bulletin selon le régime : 26 jours à 48 heures, 22 jours à 40 heures (absences non déduites). */
+export const joursDuRegime = (regime: 40 | 48) => (regime === 40 ? 22 : 26);
+
 /** Ce que la fiche du salarié apporte au bulletin. Montants en millimes. */
 export interface FicheSalarie {
   base: number;
@@ -31,11 +34,12 @@ export interface PrimeFiche {
   montant: number;
 }
 
-/** Montant mensuel au prorata de la présence : entier pour un mois complet, sinon × jours payés / 26 (obligatoire pour toutes les primes). */
-export const auProrata = (montant: number, jours: number) => (jours >= JOURS_MOIS ? montant : arrondi((montant * Math.max(0, jours)) / JOURS_MOIS));
+/** Montant mensuel au prorata de la présence : entier pour un mois complet, sinon × jours payés / jours du régime (26 à 48 h, 22 à 40 h). Obligatoire pour toutes les primes. */
+export const auProrata = (montant: number, jours: number, mois: number = JOURS_MOIS) => (jours >= mois ? montant : arrondi((montant * Math.max(0, jours)) / mois));
 
 /** Montant d'une prime pour le mois : par jour payé, ou mensuel au prorata de la présence. */
-export const montantPrime = (p: Pick<PrimeFiche, "calcul" | "montant">, jours: number) => (p.calcul === "jour" ? arrondi(p.montant * jours) : auProrata(p.montant, jours));
+export const montantPrime = (p: Pick<PrimeFiche, "calcul" | "montant">, jours: number, mois: number = JOURS_MOIS) =>
+  p.calcul === "jour" ? arrondi(p.montant * jours) : auProrata(p.montant, jours, mois);
 
 export type EtatCivil = "" | "celibataire" | "marie" | "divorce" | "veuf";
 
@@ -129,9 +133,10 @@ const borne = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * charges patronales de la société (accident du travail, TFP, FOPROLOS).
  */
 export function calculerBulletin(fiche: FicheSalarie, variables: VariablesMois, bareme: Bareme, taux: TauxSociete): Bulletin {
-  const v = { ...variables, jours: joursPayes(variables) };
+  const mois = joursDuRegime(fiche.regime);
+  const v = { ...variables, jours: joursPayes(variables, mois) };
   if (!fiche.netConvenu || fiche.netConvenu <= 0) return calculer(fiche, v, bareme, taux, 0);
-  const cible = netConvenuDuMois(fiche.netConvenu, v.jours);
+  const cible = netConvenuDuMois(fiche.netConvenu, v.jours, mois);
   const sans = calculer(fiche, v, bareme, taux, 0);
   if (sans.net >= cible) return { ...sans, netConvenuMois: cible, complement: 0 };
   // Comme la Simulation net → brut : pas de formule inverse (impôt progressif, arrondis), on cherche par dichotomie le plus petit complément
@@ -148,45 +153,46 @@ export function calculerBulletin(fiche: FicheSalarie, variables: VariablesMois, 
 }
 
 /**
- * Jours payés du mois : les jours travaillés saisis, sans dépasser le mois complet moins les absences. Ainsi 26 jours et 2 jours d'absence
+ * Jours payés du mois : les jours travaillés saisis, sans dépasser le mois complet du régime (26 ou 22 jours) moins les absences. Ainsi 26 jours et 2 jours d'absence
  * donnent 24 jours, et 24 jours saisis avec 2 jours d'absence ne retirent pas les absences deux fois.
  */
-export function joursPayes(v: Pick<VariablesMois, "jours" | "absences">): number {
+export function joursPayes(v: Pick<VariablesMois, "jours" | "absences">, mois: number = JOURS_MOIS): number {
   const jours = borne(v.jours, 0, 31);
   const absences = borne(v.absences, 0, 31);
-  return absences > 0 ? Math.max(0, Math.min(jours, JOURS_MOIS - absences)) : jours;
+  return Math.max(0, Math.min(jours, mois - absences));
 }
 
-/** Net convenu du mois : entier pour un mois complet, sinon au prorata des jours travaillés sur 26 (les absences le réduisent). */
-export function netConvenuDuMois(netConvenu: number, jours: number): number {
+/** Net convenu du mois : entier pour un mois complet, sinon au prorata des jours payés sur les jours du régime (26 ou 22). */
+export function netConvenuDuMois(netConvenu: number, jours: number, mois: number = JOURS_MOIS): number {
   const j = borne(jours, 0, 31);
-  return j >= JOURS_MOIS ? netConvenu : arrondi((netConvenu * j) / JOURS_MOIS);
+  return j >= mois ? netConvenu : arrondi((netConvenu * j) / mois);
 }
 
 function calculer(fiche: FicheSalarie, v: VariablesMois, bareme: Bareme, taux: TauxSociete, complement: number): Bulletin {
   const jours = borne(v.jours, 0, 31);
-  const salaireBase = auProrata(fiche.base, jours);
-  // Toutes les primes suivent la présence : transport et prime fixe de la fiche comme les primes du catalogue.
-  const prorata = jours < JOURS_MOIS ? `${jours} j / ${JOURS_MOIS}` : undefined;
+  const mois = joursDuRegime(fiche.regime);
+  const salaireBase = auProrata(fiche.base, jours, mois);
+  // Toutes les primes suivent la présence : transport et prime fixe de la fiche comme les primes du catalogue. La colonne Base montre le montant
+  // mensuel de la fiche, la colonne des éléments le montant du mois.
   const gains: LigneBulletin[] = [
     { cle: "base", libelle: "Salaire de base", baseTexte: `${jours} j`, gain: salaireBase },
-    { cle: "transport", libelle: "Indemnité de transport", baseTexte: prorata, gain: auProrata(fiche.transport, jours) },
-    { cle: "primeFixe", libelle: "Prime fixe", baseTexte: prorata, gain: auProrata(fiche.primeFixe, jours) },
-    { cle: "prime", libelle: "Prime du mois", gain: v.prime },
-    { cle: "hs", libelle: "Heures supplémentaires", baseTexte: v.hsHeures ? `${v.hsHeures} h` : undefined, gain: v.hsMontant },
-    { cle: "panier", libelle: "Panier (non imposable)", gain: v.panier },
+    { cle: "transport", libelle: "Indemnité de transport", base: fiche.transport, gain: auProrata(fiche.transport, jours, mois) },
+    { cle: "primeFixe", libelle: "Prime fixe", base: fiche.primeFixe, gain: auProrata(fiche.primeFixe, jours, mois) },
+    { cle: "prime", libelle: "Prime du mois", base: v.prime, gain: v.prime },
+    { cle: "hs", libelle: "Heures supplémentaires", baseTexte: v.hsHeures ? `${v.hsHeures} h` : undefined, base: v.hsMontant, gain: v.hsMontant },
+    { cle: "panier", libelle: "Panier (non imposable)", base: v.panier, gain: v.panier },
   ].filter((l) => l.cle === "base" || (l.gain ?? 0) > 0);
   // Primes du catalogue : soumises à la CNSS, elles entrent dans le brut ; hors CNSS, elles s'ajoutent au net.
   const primes = (fiche.primes ?? [])
     .filter((p) => p.montant > 0)
-    .map((p) => ({ ...p, gain: montantPrime(p, jours), base: p.calcul === "jour" ? `${jours} j × ${fmtJour(p.montant)}` : prorata }))
+    .map((p) => ({ ...p, gain: montantPrime(p, jours, mois), base: p.calcul === "jour" ? `${jours} j × ${fmtJour(p.montant)}` : undefined }))
     .filter((p) => p.gain > 0);
-  const ligne = (p: (typeof primes)[number], suffixe = ""): LigneBulletin => ({ cle: `prime:${p.code}`, libelle: `${p.libelle}${suffixe}`, baseTexte: p.base, gain: p.gain });
+  const ligne = (p: (typeof primes)[number], suffixe = ""): LigneBulletin => ({ cle: `prime:${p.code}`, libelle: `${p.libelle}${suffixe}`, baseTexte: p.base, base: p.montant, gain: p.gain });
   const soumises = primes.filter((p) => p.cnss);
   const horsCnssPrimes = primes.filter((p) => !p.cnss);
   gains.push(...soumises.map((p) => ligne(p, p.irpp ? "" : " (non imposable)")));
   // Complément de salaire (net convenu) : soumis à la CNSS et à l'IRPP.
-  if (complement > 0) gains.push({ cle: "complement", libelle: "Complément de salaire", gain: complement });
+  if (complement > 0) gains.push({ cle: "complement", libelle: "Complément de salaire", base: complement, gain: complement });
   const brut = gains.reduce((s, l) => s + (l.gain ?? 0), 0);
   const nonImposablesSoumises = soumises.filter((p) => !p.irpp).reduce((s, p) => s + p.gain, 0);
   const imposablesHorsCnss = horsCnssPrimes.filter((p) => p.irpp).reduce((s, p) => s + p.gain, 0);

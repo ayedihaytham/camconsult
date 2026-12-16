@@ -403,7 +403,7 @@ export function VueCloture({ ctx }: { ctx: ContextePaie }) {
             <div className="pa-documents">
               {lignes.length ? (
                 <Link to={ctx.lien(`bulletins/${lignes[0].salarieId}`)}>
-                  <b>Bulletins A5</b>
+                  <b>Bulletins A4</b>
                   <small>{pluriel(lignes.length, "PDF")}, 2 par page A4</small>
                 </Link>
               ) : null}

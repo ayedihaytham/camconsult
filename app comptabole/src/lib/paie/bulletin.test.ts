@@ -183,8 +183,8 @@ describe("primes et indemnités du catalogue", () => {
     const base24 = Math.round((sami.base * 24) / 26);
     const prorata = (m: number) => Math.round((m * 24) / 26);
     expect(b.brut).toBe(base24 + prorata(sami.transport) + prorata(59_200) + 2_080 * 24);
-    expect(b.lignes.find((l) => l.cle === "prime:G_TRANSPORT")).toMatchObject({ gain: 54_646, baseTexte: "24 j / 26" });
-    expect(b.lignes.find((l) => l.cle === "transport")).toMatchObject({ gain: prorata(sami.transport), baseTexte: "24 j / 26" });
+    expect(b.lignes.find((l) => l.cle === "prime:G_TRANSPORT")).toMatchObject({ gain: 54_646, base: 59_200 });
+    expect(b.lignes.find((l) => l.cle === "transport")).toMatchObject({ gain: prorata(sami.transport), base: sami.transport });
     expect(b.lignes.find((l) => l.cle === "prime:G_PRESENCE")).toMatchObject({ gain: 49_920, baseTexte: "24 j × 2,080" });
     expect(b.cnss + b.fonds).toBe(Math.round((b.brut * b2026.cnssSalarieBp) / 10_000));
   });
@@ -254,5 +254,25 @@ describe("absences", () => {
   it("le net convenu suit les absences", () => {
     const r = calculerBulletin({ ...fiche, netConvenu: 1_300_000 }, { ...VARIABLES_VIDES, absences: 2 }, b, T);
     expect(r.netConvenuMois).toBe(1_200_000);
+  });
+});
+
+describe("régime de 40 heures : mois de 22 jours", () => {
+  const b = baremeApplicable("2026-11")!;
+  const T = { tauxAtBp: 50, tauxTfpBp: 200, tauxFoprolosBp: 100 };
+  const fiche = { base: 1_100_000, transport: 44_000, primeFixe: 0, enfants: 0, chefFamille: false, regime: 40 as const };
+
+  it("mois complet : base et primes entières, 22 jours", () => {
+    const r = calculerBulletin(fiche, VARIABLES_VIDES, b, T);
+    expect(r.salaireBase).toBe(1_100_000);
+    expect(r.lignes[0].baseTexte).toBe("22 j");
+    expect(r.lignes.find((l) => l.cle === "transport")?.gain).toBe(44_000);
+  });
+
+  it("2 jours d'absence : prorata sur 20 / 22", () => {
+    const r = calculerBulletin(fiche, { ...VARIABLES_VIDES, jours: 22, absences: 2 }, b, T);
+    expect(r.salaireBase).toBe(1_000_000);
+    expect(r.lignes.find((l) => l.cle === "transport")?.gain).toBe(40_000);
+    expect(calculerBulletin({ ...fiche, netConvenu: 1_100_000 }, { ...VARIABLES_VIDES, jours: 22, absences: 2 }, b, T).netConvenuMois).toBe(1_000_000);
   });
 });

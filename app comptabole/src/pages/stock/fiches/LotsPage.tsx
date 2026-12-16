@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -60,7 +60,7 @@ export function LotsPage() {
   const location = useLocation();
   const societe = useSocieteById(societeId);
   const toutes = useSocietes();
-  const { canSeeSociete } = usePermissions();
+  const { canSeeSociete, lectureSeule } = usePermissions();
   const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr")), [toutes, canSeeSociete]);
 
   const liste = useStock((s) => s.list);
@@ -207,6 +207,7 @@ export function LotsPage() {
   const tablesCours = useCoursChange((s) => s.cours);
   const devisesCours = useCoursChange((s) => s.devises);
   const coursUsd = useCoursChange((s) => s.coursUsd);
+  const coursCharges = useCoursChange((s) => s.charge);
   useEffect(() => {
     void fetchCours();
   }, [fetchCours]);
@@ -218,6 +219,30 @@ export function LotsPage() {
     [lots, tablesCours, devisesCours, coursUsd],
   );
   const [confirmerCours, setACompleterCours] = useState(false);
+  // Synchronisation : dès que la page s'ouvre (ou qu'un cours arrive), les lots sans cours reçoivent le cours de repli,
+  // sans attendre un clic. Chaque version d'un lot n'est tentée qu'une fois (pas de boucle si le serveur refuse).
+  const coursTentes = useRef(new Set<string>());
+  useEffect(() => {
+    if (lectureSeule || loading || !coursCharges) return;
+    const aFaire = completables.filter(({ m }) => !coursTentes.current.has(`${m.id}@${m.majLe}`));
+    if (aFaire.length === 0) return;
+    for (const { m } of aFaire) coursTentes.current.add(`${m.id}@${m.majLe}`);
+    void (async () => {
+      let n = 0;
+      for (const { m, saisie } of aFaire) {
+        try {
+          await update(m.id, { ...saisie, apurementRevision: m.apurementRevision });
+          n += 1;
+        } catch {
+          /* le lot garde son cours manquant, signalé sur sa fiche */
+        }
+      }
+      if (n > 0) {
+        toast.success(`Cours de change synchronisés sur ${n} lot${n > 1 ? "s" : ""}`);
+        void fetchCounts();
+      }
+    })();
+  }, [completables, coursCharges, fetchCounts, lectureSeule, loading, update]);
   const filtre = criteres.situation !== "tous" || criteres.clients.size > 0 || criteres.fournisseurs.size > 0 || criteres.recherche.trim() !== "";
 
   useEffect(() => {

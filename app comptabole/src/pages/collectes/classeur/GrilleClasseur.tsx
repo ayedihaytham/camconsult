@@ -117,7 +117,17 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
 
   const colPiece = !def.columns.some((col) => col.piece);
   const derivees = useMemo(() => (def.derive ? def.derive(rows.map((r) => r.data)) : rows.map((r) => r.data)), [rows, def]);
-  const groupes = useMemo(() => repartitionGroupes(def, derivees), [def, derivees]);
+  // Une ligne saisie ici sans case « montant du chèque » (pas encore touchée) compte quand même dans son bordereau ; seules les
+  // anciennes lignes isolées (un bordereau par ligne, d'avant la colonne des chèques) restent hors contrôle.
+  const groupes = useMemo(() => {
+    const g = def.groupe;
+    if (!g) return [];
+    const nom = (d: TabRow) => String(d[g.cle] ?? "").trim().toLowerCase();
+    const effectifs = new Map<string, number>();
+    derivees.forEach((d) => effectifs.set(nom(d), (effectifs.get(nom(d)) ?? 0) + 1));
+    const normalisees = derivees.map((d, i) => (!(g.montantCol in d) && (!rows[i]?.id || (effectifs.get(nom(d)) ?? 0) > 1) ? { ...d, [g.montantCol]: "" } : d));
+    return repartitionGroupes(def, normalisees);
+  }, [def, derivees, rows]);
   const total = def.totalKey ? derivees.reduce((s, r) => s + cellNumber(r[def.totalKey!]), 0) : null;
   const sansManque = new Set(SANS_MANQUE[onglet] ?? []);
   const figee = (r: Ligne) => client && Boolean(r.envoyeeLe);
@@ -132,6 +142,20 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
       return suite;
     });
   }, [rows, def.groupe]);
+  /** En-tête d'un bordereau : sa 1re ligne, avec son n° et son montant, sans chèque. Elle n'a pas de n° de ligne. */
+  const entetes = rows.map((r, i) => {
+    const g = def.groupe;
+    return Boolean(g) && !suites[i] && !vide(r.data[g!.cle]) && cellNumber(r.data[g!.totalCol]) > 0 && vide(r.data[g!.montantCol]);
+  });
+  /** N° affiché : rien sur l'en-tête d'un bordereau, puis les chèques 1, 2, 3… */
+  const numeros = (() => {
+    let n = 0;
+    return rows.map((_, i) => (entetes[i] ? "" : String(++n)));
+  })();
+  /** Colonnes propres au chèque (n°, client, montant, échéance…) : vides et sans saisie sur l'en-tête d'un bordereau. */
+  const colonneDeLigne = (key: string) => Boolean(def.groupe) && ![def.groupe!.cle, def.groupe!.totalCol, ...def.groupe!.prefill].includes(key);
+  /** Nombre de chèques d'un bordereau : ses lignes, en-tête non comprise. */
+  const piecesDe = (id: string) => rows.filter((r, i) => !entetes[i] && def.groupe && String(r.data[def.groupe.cle] ?? "").trim().toLowerCase() === id).length;
   /** Bordereaux suivis : ceux qui ont un montant annoncé, puis ceux dont le montant reste à saisir (on peut déjà y ajouter des chèques). */
   const suivis = useMemo(() => {
     const g = def.groupe;
@@ -148,6 +172,24 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
     });
     return [...groupes, ...sansMontant.values()];
   }, [def.groupe, derivees, groupes]);
+  /** Ce que compte un bordereau : « chèque » ou « traite » (tiré de « Ajouter un chèque » / « Ajouter une traite »). */
+  const piecesGroupe = def.groupe ? def.groupe.ajout.replace(/^Ajouter (un|une) /, "") : "ligne";
+  // Côté société, à l'ouverture : un bordereau envoyé par le cabinet sans aucun chèque reçoit une ligne prête (date, n° et banque repris).
+  const pretes = useRef(false);
+  useEffect(() => {
+    const g = def.groupe;
+    if (pretes.current || !g || !client || !editable) return;
+    pretes.current = true;
+    const seules = rows.flatMap((r, i) => (entetes[i] && piecesDe(String(r.data[g.cle] ?? "").trim().toLowerCase()) === 0 ? [i] : []));
+    if (seules.length === 0) return;
+    setRows((l) => {
+      const out = [...l];
+      for (const i of [...seules].reverse()) out.splice(i + 1, 0, nouvelle(Object.fromEntries(g.prefill.map((k) => [k, l[i].data[k] ?? ""]))));
+      return out;
+    });
+    // Une ligne vierge n'est pas une modification : elle n'est enregistrée que si on la remplit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   /** Bordereaux dont les chèques dépassent le montant annoncé : leurs montants de chèque passent en rouge. */
   const depasses = new Set(groupes.filter((x) => x.reste < 0).map((x) => x.id));
   /** Le bordereau de la dernière ligne, s'il n'a pas encore atteint son montant : « Ajouter un chèque » le continue. */
@@ -159,6 +201,7 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
   })();
   const trou = (i: number, col: TabColumn) =>
     !col.computed && !sansManque.has(col.key) && !(def.groupe && suites[i] && (col.key === def.groupe.totalCol || def.groupe.prefill.includes(col.key))) &&
+    !(entetes[i] && colonneDeLigne(col.key)) &&
     vide(rows[i]?.data[col.key]) && !(col.piece && !vide(rows[i]?.data[`${col.key}_fichier`]));
   const nonVide = (r: Ligne) => def.columns.some((col) => !col.computed && !vide(r.data[col.key]) && r.data[col.key] !== col.defaut) || !vide(r.data[`${CLE_PIECE}_fichier`]);
 
@@ -176,7 +219,10 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
       );
     });
   };
-  const nouvelle = (patch: TabRow = {}): Ligne => ({ data: { ...Object.fromEntries(def.columns.filter((col) => col.defaut).map((col) => [col.key, col.defaut!])), ...patch } });
+  // Dans un tableau à bordereaux, une ligne neuve porte toutes ses cases (dont le montant du chèque) : elle compte dans son bordereau.
+  const nouvelle = (patch: TabRow = {}): Ligne => ({
+    data: { ...Object.fromEntries(def.columns.filter((col) => col.defaut || (def.groupe && !col.computed)).map((col) => [col.key, col.defaut ?? ""])), ...patch },
+  });
   const ajouter = (lignes: Ligne[], apres?: number) => {
     setModifie(true);
     setRows((l) => (apres === undefined ? [...l, ...lignes] : [...l.slice(0, apres + 1), ...lignes, ...l.slice(apres + 1)]));
@@ -339,12 +385,12 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
               <span className="cl-jauge" aria-hidden="true"><i style={{ width: `${Math.min(100, (g.reparti / (g.total || 1)) * 100)}%` }} /></span>
               <small>
                 {g.total === 0
-                  ? `${pluriel(g.nbLignes, "chèque")}, ${nf.format(g.reparti)} ; montant du ${def.groupe!.libelle.toLowerCase()} à saisir`
+                  ? `${pluriel(piecesDe(g.id), piecesGroupe)}, ${nf.format(g.reparti)} ; montant du ${def.groupe!.libelle.toLowerCase()} à saisir`
                   : g.complet
-                    ? `${pluriel(g.nbLignes, "chèque")}, ${nf.format(g.reparti)} : montant atteint`
+                    ? `${pluriel(piecesDe(g.id), piecesGroupe)}, ${nf.format(g.reparti)} : montant atteint`
                     : g.reste < 0
-                      ? `${pluriel(g.nbLignes, "chèque")}, ${nf.format(g.reparti)} : dépasse de ${nf.format(-g.reste)} le montant de ${nf.format(g.total)}`
-                      : `${pluriel(g.nbLignes, "chèque")}, ${nf.format(g.reparti)} sur ${nf.format(g.total)} ; reste ${nf.format(g.reste)}`}
+                      ? `${pluriel(piecesDe(g.id), piecesGroupe)}, ${nf.format(g.reparti)} : dépasse de ${nf.format(-g.reste)} le montant de ${nf.format(g.total)}`
+                      : `${pluriel(piecesDe(g.id), piecesGroupe)}, ${nf.format(g.reparti)} sur ${nf.format(g.total)} ; reste ${nf.format(g.reste)}`}
               </small>
               {!g.complet && g.reste >= 0 && editable && (
                 <button
@@ -404,16 +450,18 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
               const debutGroupe = def.groupe && i > 0 && !suites[i] && !vide(r.data[def.groupe.cle]);
               return (
                 <tr key={r.id ?? `n${i}`} className={cn(debutGroupe && "is-groupe", r.envoyeeLe && "is-envoyee")}>
-                  <td className="cl-n" title={r.envoyeeLe ? "Ligne envoyée au cabinet" : undefined}>{i + 1}</td>
+                  <td className="cl-n" title={r.envoyeeLe ? "Ligne envoyée au cabinet" : entetes[i] ? `${def.groupe!.libelle} ${String(r.data[def.groupe!.cle] ?? "")}` : undefined}>{def.groupe ? numeros[i] : i + 1}</td>
                   {def.columns.map((col) => {
                     const v = col.computed ? derivees[i]?.[col.key] : r.data[col.key];
                     const q = trou(i, col);
                     // Sur un chèque de suite, le montant, la date, le n° et la banque sont ceux du bordereau (1re ligne) : lecture seule.
                     const suiteTotal = def.groupe && suites[i] && (col.key === def.groupe.totalCol || def.groupe.prefill.includes(col.key));
+                    // En-tête d'un bordereau : pas de chèque dessus ; côté société, une en-tête enregistrée ne se modifie pas.
+                    const caseEntete = entetes[i] && (colonneDeLigne(col.key) || (client && Boolean(r.id)));
                     const trop = Boolean(def.groupe && col.key === def.groupe.montantCol && depasses.has(String(r.data[def.groupe.cle] ?? "").trim().toLowerCase()) && !vide(v));
                     const lib = `${col.label}, ligne ${i + 1}`;
                     const cle = `${i}:${col.key}`;
-                    const saisie = editable && !fige && !col.computed && !suiteTotal;
+                    const saisie = editable && !fige && !col.computed && !suiteTotal && !caseEntete;
                     return (
                       <td key={col.key} className={cn(col.type === "number" && "is-nombre", q && "is-trou", col.computed && "is-calcule", trop && "is-trop", suiteTotal && "is-suite")} title={trop ? `Les chèques dépassent le montant du ${def.groupe!.libelle.toLowerCase()}` : undefined}>
                         <span className="cl-case">
@@ -436,7 +484,7 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
                                 onKeyDown={(e) => clavier(e, i, col.key)}
                               />
                             )
-                          ) : suiteTotal && def.groupe && col.key === def.groupe.totalCol ? null : q && !client ? (
+                          ) : (suiteTotal && def.groupe && col.key === def.groupe.totalCol) || (entetes[i] && colonneDeLigne(col.key)) ? null : q && !client ? (
                             <span className="cl-q" aria-label="À compléter par le client">?</span>
                           ) : (
                             lire(col, v)
@@ -463,7 +511,7 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
                         <Undo2 aria-hidden="true" />
                       </button>
                     )}
-                    {editable && !fige && (
+                    {editable && !fige && !(client && r.id) && (
                       <button type="button" className="cl-mini" aria-label={`Supprimer la ligne ${i + 1}`} onClick={() => (setModifie(true), setRows((l) => l.filter((_, j) => j !== i)))}>
                         <Trash2 aria-hidden="true" />
                       </button>
@@ -479,7 +527,7 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
                 <td className="cl-n" />
                 {def.columns.map((col, j) => (
                   <td key={col.key} className={cn(col.type === "number" && "is-nombre")}>
-                    {j === 0 ? pluriel(rows.length, "ligne") : col.key === def.totalKey && total !== null ? nf.format(total) : ""}
+                    {j === 0 ? (def.groupe ? pluriel(numeros.filter(Boolean).length, piecesGroupe) : pluriel(rows.length, "ligne")) : col.key === def.totalKey && total !== null ? nf.format(total) : ""}
                   </td>
                 ))}
                 {colPiece && <td />}
@@ -499,10 +547,10 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
                   {def.groupe.ajout} au {def.groupe.libelle.toLowerCase()} {enCours.nom}
                 </button>
               )}
-              <button type="button" className="tt-lien" onClick={nouveauGroupe}>
+              {!client && <button type="button" className="tt-lien" onClick={nouveauGroupe}>
                 <FilePlus aria-hidden="true" />
                 {rows.length === 0 ? `Premier ${def.groupe.libelle.toLowerCase()}` : `Nouveau ${def.groupe.libelle.toLowerCase()}`}
-              </button>
+              </button>}
             </>
           ) : (
             !(def.plageNumeros && rows.length === 0) && (

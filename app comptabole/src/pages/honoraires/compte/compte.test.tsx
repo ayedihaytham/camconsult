@@ -85,7 +85,7 @@ describe("honoraires, le compte courant", { timeout: 20_000 }, () => {
   it("filtre les clients qui doivent", async () => {
     monter("/honoraires");
     await screen.findByRole("button", { name: "Atlas Négoce" });
-    fireEvent.click(screen.getByRole("button", { name: /doit au cabinet/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /doit au cabinet/ }));
     expect(screen.queryByRole("button", { name: "Béta Services" })).toBeNull();
   });
 });

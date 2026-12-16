@@ -1,5 +1,5 @@
 import { CoherenceModule } from "@/pages/banque/CoherenceModule";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertTriangle, ArrowLeft, Boxes, Building2, Coins, Columns3, Download, Eye, EyeOff, FileSpreadsheet, FileText, Layers, List, Plus } from "lucide-react";
@@ -33,6 +33,8 @@ import { comptesSituation, CRITERES_VIDES, filtrerMouvements, valeursTiers, type
 import { ecrirePrefsStock, lirePrefsStock, type PrefsTableauStock } from "@/lib/stockPrefs";
 import { ImportLotStockDialog } from "./ImportLotStockDialog";
 import { champsVidesCote, coteRenseigne, type CoteMouvement } from "@/lib/stockLot";
+import { useCoursChange } from "@/store/coursChange";
+import { coursCompletes } from "./coursAuto";
 import "./stock-page.css";
 import { DocPreviewDialog } from "./DocPreviewDialog";
 
@@ -100,7 +102,7 @@ export function StockSocietePage() {
   }, [fetchSynthese, list]);
   const coursManquants = synthese[societeId]?.coursManquants ?? 0;
   const toutesSocietes = useSocietes();
-  const { canSeeSociete } = usePermissions();
+  const { canSeeSociete, lectureSeule } = usePermissions();
   const societesVisibles = useMemo(() => toutesSocietes.filter((s) => canSeeSociete(s.id)), [toutesSocietes, canSeeSociete]);
   // Mouvement qui vient d'être enregistré : mis en évidence et amené à l'écran.
   const [nouveauId, setNouveauId] = useState<string | null>(null);
@@ -123,6 +125,46 @@ export function StockSocietePage() {
     fetchList(societeId);
     return () => clear();
   }, [societeId, fetchList, clear]);
+
+  // Synchronisation des cours : à l'ouverture (ou quand un cours arrive), les mouvements sans cours reçoivent le cours de repli
+  // (la facture, sinon la douane, sinon le cours moyen du mois de « Cours de change »). Chaque version n'est tentée qu'une fois.
+  const fetchCours = useCoursChange((s) => s.fetch);
+  const tablesCours = useCoursChange((s) => s.cours);
+  const devisesCours = useCoursChange((s) => s.devises);
+  const coursUsdTable = useCoursChange((s) => s.coursUsd);
+  const coursCharges = useCoursChange((s) => s.charge);
+  useEffect(() => {
+    void fetchCours();
+  }, [fetchCours]);
+  const coursTentes = useRef(new Set<string>());
+  useEffect(() => {
+    if (lectureSeule || loading || !coursCharges) return;
+    const t = { cours: tablesCours, devises: devisesCours, coursUsd: coursUsdTable };
+    const aFaire = list.flatMap((m) => {
+      const cle = `${m.id}@${m.majLe}`;
+      if (coursTentes.current.has(cle)) return [];
+      const saisie = coursCompletes(m, t);
+      if (!saisie) return [];
+      coursTentes.current.add(cle);
+      return [{ m, saisie }];
+    });
+    if (aFaire.length === 0) return;
+    void (async () => {
+      let n = 0;
+      for (const { m, saisie } of aFaire) {
+        try {
+          await update(m.id, { ...saisie, apurementRevision: m.apurementRevision });
+          n += 1;
+        } catch {
+          /* le mouvement garde son cours manquant, signalé dans le tableau */
+        }
+      }
+      if (n > 0) {
+        toast.success(`Cours de change synchronisés sur ${n} mouvement${n > 1 ? "s" : ""}`);
+        void fetchCounts();
+      }
+    })();
+  }, [list, loading, lectureSeule, coursCharges, tablesCours, devisesCours, coursUsdTable, update, fetchCounts]);
 
   // Statut de règlement des achats (Suivi fournisseur) : lecture seule, sans message d'erreur si l'accès n'est pas permis.
   const [reglements, setReglements] = useState<ReadonlyMap<string, StatutFacture>>(new Map());

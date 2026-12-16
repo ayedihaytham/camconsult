@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
-import { BellRing, Paperclip, Plus, Send, Trash2, Undo2, X } from "lucide-react";
+import { BellRing, FilePlus, Paperclip, Plus, Send, Trash2, Undo2, X } from "lucide-react";
 import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
 import { ecrireBrouillon, effacerBrouillon, lireBrouillon } from "@/lib/brouillons";
 import { pluriel } from "@/lib/collecte/enveloppes";
@@ -132,6 +132,29 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
       return suite;
     });
   }, [rows, def.groupe]);
+  /** Bordereaux suivis : ceux qui ont un montant annoncé, puis ceux dont le montant reste à saisir (on peut déjà y ajouter des chèques). */
+  const suivis = useMemo(() => {
+    const g = def.groupe;
+    if (!g) return [];
+    const sansMontant = new Map<string, { id: string; nom: string; total: number; reparti: number; reste: number; complet: boolean; nbLignes: number }>();
+    derivees.forEach((d) => {
+      const nom = String(d[g.cle] ?? "").trim();
+      const id = nom.toLowerCase();
+      if (!nom || groupes.some((x) => x.id === id)) return;
+      const x = sansMontant.get(id) ?? { id, nom, total: 0, reparti: 0, reste: 0, complet: false, nbLignes: 0 };
+      x.reparti += cellNumber(d[g.montantCol]);
+      x.nbLignes += 1;
+      sansMontant.set(id, x);
+    });
+    return [...groupes, ...sansMontant.values()];
+  }, [def.groupe, derivees, groupes]);
+  /** Le bordereau de la dernière ligne, s'il n'a pas encore atteint son montant : « Ajouter un chèque » le continue. */
+  const enCours = (() => {
+    const derniere = rows[rows.length - 1];
+    const id = def.groupe && derniere ? String(derniere.data[def.groupe.cle] ?? "").trim().toLowerCase() : "";
+    const g = id ? suivis.find((x) => x.id === id) : undefined;
+    return g && !g.complet ? g : null;
+  })();
   const trou = (i: number, col: TabColumn) =>
     !col.computed && !sansManque.has(col.key) && !(def.groupe && suites[i] && col.key === def.groupe.totalCol) &&
     vide(rows[i]?.data[col.key]) && !(col.piece && !vide(rows[i]?.data[`${col.key}_fichier`]));
@@ -208,6 +231,25 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
     if (!nom || groupes.find((x) => x.id === nom)?.complet) return {};
     return Object.fromEntries(g.prefill.map((k) => [k, r[k] ?? ""]));
   }
+  /** Première case propre au chèque (n° du chèque) : là où va le curseur sur une ligne ajoutée à un bordereau. */
+  const colSuite = def.groupe ? (def.columns.find((x) => !x.computed && !def.groupe!.prefill.includes(x.key) && x.key !== def.groupe!.totalCol)?.key ?? "") : "";
+  const colPremiere = def.columns.find((x) => !x.computed)?.key ?? "";
+  const nomGroupe = (r: Ligne | undefined) => (def.groupe && r ? String(r.data[def.groupe.cle] ?? "").trim() : "");
+  /** Ajoute un chèque au bordereau `id` : la ligne suit la dernière du bordereau, en reprend la date, le n° et la banque. */
+  function ajouterAuGroupe(id: string) {
+    const idx = rows.map((r) => nomGroupe(r).toLowerCase()).lastIndexOf(id);
+    if (idx < 0) return;
+    const r = rows[idx].data;
+    ajouter([nouvelle(Object.fromEntries(def.groupe!.prefill.map((k) => [k, r[k] ?? ""])))], idx);
+    aller(idx + 1, colSuite);
+  }
+  /** Nouveau bordereau, indépendant du précédent : une ligne vierge (ou la ligne vierge déjà en bas), curseur sur la date. */
+  function nouveauGroupe() {
+    const derniere = rows[rows.length - 1];
+    if (derniere && !nonVide(derniere)) return aller(rows.length - 1, colPremiere);
+    ajouter([nouvelle()]);
+    aller(rows.length, colPremiere);
+  }
 
   async function joindre(f: File) {
     const t = cible.current;
@@ -277,21 +319,25 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
   return (
     <div className="cl-grille">
       <input ref={fichier} type="file" hidden onChange={(e) => (e.target.files?.[0] && void joindre(e.target.files[0]), (e.target.value = ""))} />
-      {def.groupe && groupes.length > 0 && (
+      {def.groupe && suivis.length > 0 && (
         <ul className="cl-groupes" aria-label={`Avancement des ${def.groupe.libelle.toLowerCase()}s`}>
-          {groupes.map((g) => (
+          {suivis.map((g) => (
             <li key={g.id} className={g.complet ? "is-ok" : ""}>
               <b>{g.nom}</b>
               <span className="cl-jauge" aria-hidden="true"><i style={{ width: `${Math.min(100, (g.reparti / (g.total || 1)) * 100)}%` }} /></span>
-              <small>{g.complet ? `${nf.format(g.reparti)} réparti, ${pluriel(g.nbLignes, "ligne")}` : `${nf.format(g.reparti)} sur ${nf.format(g.total)} ; reste ${nf.format(g.reste)}`}</small>
+              <small>
+                {g.total === 0
+                  ? `${pluriel(g.nbLignes, "chèque")}, ${nf.format(g.reparti)} ; montant du ${def.groupe!.libelle.toLowerCase()} à saisir`
+                  : g.complet
+                    ? `${nf.format(g.reparti)} réparti, ${pluriel(g.nbLignes, "ligne")}`
+                    : `${nf.format(g.reparti)} sur ${nf.format(g.total)} ; reste ${nf.format(g.reste)}`}
+              </small>
               {!g.complet && editable && (
                 <button
                   type="button"
                   className="tt-lien"
-                  onClick={() => {
-                    const derniere = rows.map((r, i) => [r, i] as const).filter(([r]) => String(r.data[def.groupe!.cle] ?? "").trim().toLowerCase() === g.id).pop();
-                    if (derniere) ajouter([nouvelle(prefill(derniere[1]))], derniere[1]);
-                  }}
+                  aria-label={`${def.groupe!.ajout} au ${def.groupe!.libelle.toLowerCase()} ${g.nom}`}
+                  onClick={() => ajouterAuGroupe(g.id)}
                 >
                   {def.groupe!.ajout}
                 </button>
@@ -428,10 +474,25 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
       </div>
       {editable && (
         <div className="cl-sous">
-          {!(def.plageNumeros && rows.length === 0) && (
-            <button type="button" className="tt-lien" onClick={() => (ajouter([nouvelle(rows.length ? prefill(rows.length - 1) : {})]), aller(rows.length, def.columns.find((x) => !x.computed)?.key ?? ""))}>
-              <Plus aria-hidden="true" />Ajouter une ligne
-            </button>
+          {def.groupe ? (
+            <>
+              {enCours && (
+                <button type="button" className="tt-lien" onClick={() => ajouterAuGroupe(enCours.id)}>
+                  <Plus aria-hidden="true" />
+                  {def.groupe.ajout} au {def.groupe.libelle.toLowerCase()} {enCours.nom}
+                </button>
+              )}
+              <button type="button" className="tt-lien" onClick={nouveauGroupe}>
+                <FilePlus aria-hidden="true" />
+                {rows.length === 0 ? `Premier ${def.groupe.libelle.toLowerCase()}` : `Nouveau ${def.groupe.libelle.toLowerCase()}`}
+              </button>
+            </>
+          ) : (
+            !(def.plageNumeros && rows.length === 0) && (
+              <button type="button" className="tt-lien" onClick={() => (ajouter([nouvelle(rows.length ? prefill(rows.length - 1) : {})]), aller(rows.length, colPremiere))}>
+                <Plus aria-hidden="true" />Ajouter une ligne
+              </button>
+            )
           )}
           <span className="cl-reste" />
           <span className="cl-etat" role="status">{occupe ? "Enregistrement…" : modifie ? "Modifications non enregistrées" : ""}</span>

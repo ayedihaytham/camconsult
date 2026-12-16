@@ -90,9 +90,10 @@ describe("page Cours de change", () => {
     rendre();
     fireEvent.click(screen.getByRole("button", { name: /Ajouter une devise/ }));
     const dialogue = screen.getByRole("dialog");
-    fireEvent.change(within(dialogue).getByLabelText(/Code/), { target: { value: "jpy" } });
-    fireEvent.change(within(dialogue).getByLabelText(/Libellé/), { target: { value: "Yen japonais" } });
-    fireEvent.change(within(dialogue).getByLabelText(/Unité de cotation/), { target: { value: "1000" } });
+    // Choisir le yen dans la liste remplit son libellé et son unité de cotation (1000).
+    fireEvent.change(within(dialogue).getByRole("combobox", { name: /Code/ }), { target: { value: "JPY" } });
+    expect((within(dialogue).getByLabelText(/Libellé/) as HTMLInputElement).value).toBe("Yen japonais");
+    expect((within(dialogue).getByLabelText(/Unité de cotation/) as HTMLInputElement).value).toBe("1000");
     fireEvent.click(within(dialogue).getByRole("button", { name: "Ajouter" }));
     await waitFor(() => expect(etat.addDevise).toHaveBeenCalledWith({ code: "JPY", libelle: "Yen japonais", unite: 1000 }));
   });
@@ -100,7 +101,11 @@ describe("page Cours de change", () => {
   it("refuse une devise déjà présente", () => {
     rendre();
     fireEvent.click(screen.getByRole("button", { name: /Ajouter une devise/ }));
-    fireEvent.change(within(screen.getByRole("dialog")).getByLabelText(/Code/), { target: { value: "eur" } });
+    const liste = within(screen.getByRole("dialog")).getByRole("combobox", { name: /Code/ });
+    // La liste ne propose pas une devise déjà présente ; un code tapé à la main reste contrôlé.
+    expect(within(liste).queryByRole("option", { name: /^EUR,/ })).toBeNull();
+    fireEvent.change(liste, { target: { value: "__autre" } });
+    fireEvent.change(within(screen.getByRole("dialog")).getByLabelText(/Autre code/), { target: { value: "eur" } });
     expect(screen.getByRole("alert").textContent).toContain("EUR existe déjà");
     expect((within(screen.getByRole("dialog")).getByRole("button", { name: "Ajouter" }) as HTMLButtonElement).disabled).toBe(true);
   });

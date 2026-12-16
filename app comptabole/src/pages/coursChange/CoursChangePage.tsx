@@ -19,6 +19,7 @@ import {
 import { MOIS, anneesAvecCours, lireCoursCollés, moyenneAnnee } from "@/lib/coursChange";
 import { usePermissions } from "@/hooks/usePermissions";
 import { cn } from "@/lib/utils";
+import { AUTRE_CODE, DEVISES_CONNUES } from "@/lib/devisesConnues";
 import "../stock/stock-page.css";
 import "./cours-change.css";
 import { useCoursChange } from "@/store/coursChange";
@@ -325,12 +326,23 @@ function DialogDevise({
   existantes: string[];
   onAjouter: (d: { code: string; libelle: string; unite: number }) => Promise<void>;
 }) {
+  const [choix, setChoix] = useState("");
   const [code, setCode] = useState("");
   const [libelle, setLibelle] = useState("");
   const [unite, setUnite] = useState("1");
   const [occupe, setOccupe] = useState(false);
+  const proposees = DEVISES_CONNUES.filter((d) => !existantes.includes(d.code));
+  /** Une devise choisie dans la liste remplit son code, son libellé et son unité (modifiables ensuite). */
+  const choisir = (v: string) => {
+    setChoix(v);
+    const d = DEVISES_CONNUES.find((x) => x.code === v);
+    setCode(d?.code ?? "");
+    setLibelle(d?.libelle ?? "");
+    setUnite(String(d?.unite ?? 1));
+  };
   useEffect(() => {
     if (open) {
+      setChoix("");
       setCode("");
       setLibelle("");
       setUnite("1");
@@ -348,9 +360,30 @@ function DialogDevise({
         </DialogHeader>
         <div className="space-y-3">
           <label className="block space-y-1 text-sm font-medium">
-            Code (3 lettres)
-            <Input value={code} onChange={(e) => setCode(e.target.value)} maxLength={3} placeholder="CHF" autoFocus />
+            Code
+            <select
+              value={choix}
+              onChange={(e) => choisir(e.target.value)}
+              autoFocus
+              className="flex h-10 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20"
+            >
+              <option value="" disabled>
+                Choisir une devise
+              </option>
+              {proposees.map((d) => (
+                <option key={d.code} value={d.code}>
+                  {d.code}, {d.libelle}
+                </option>
+              ))}
+              <option value={AUTRE_CODE}>Autre code…</option>
+            </select>
           </label>
+          {choix === AUTRE_CODE && (
+            <label className="block space-y-1 text-sm font-medium">
+              Autre code (3 lettres)
+              <Input value={code} onChange={(e) => setCode(e.target.value)} maxLength={3} placeholder="XOF" autoFocus />
+            </label>
+          )}
           <label className="block space-y-1 text-sm font-medium">
             Libellé
             <Input value={libelle} onChange={(e) => setLibelle(e.target.value)} placeholder="Franc suisse" />

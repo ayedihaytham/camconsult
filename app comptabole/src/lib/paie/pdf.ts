@@ -1,7 +1,7 @@
 import type { jsPDF as JsPDF } from "jspdf";
 import { propre } from "@/lib/facturePdf";
 import type { Societe } from "@/types";
-import { situationFamiliale, totaliser, type TotauxPaie } from "./bulletin";
+import { joursPayes, situationFamiliale, totaliser, type TotauxPaie } from "./bulletin";
 import { declarationMensuelle, ecriturePaie, type Cnss } from "./declarations";
 import type { DonneesBulletin, ParametresSociete } from "./donnees";
 import { libelleMois, majuscule } from "./mois";
@@ -83,7 +83,7 @@ function dessinerBulletin(doc: JsPDF, x0: number, y0: number, societe: Entete, m
     ["Fonction", d.fonction || "—"],
     ["Entrée", dateFr(d.dateEntree) || "—"],
     ["Situation", majuscule(situation)],
-    ["Régime", `${f.regime} h · ${d.variables.jours} jours`],
+    ["Régime", `${f.regime} h · ${joursPayes(d.variables)} jours`],
   ];
   doc.setFontSize(7.5);
   champs.forEach(([k, v], i) => {

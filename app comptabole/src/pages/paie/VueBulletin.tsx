@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { DT, type Bareme } from "@/lib/paie/baremes";
-import { situationFamiliale } from "@/lib/paie/bulletin";
+import { joursPayes, situationFamiliale } from "@/lib/paie/bulletin";
 import type { DonneesBulletin } from "@/lib/paie/donnees";
 import { paieApi } from "@/lib/paie/donnees";
 import { libelleMois, majuscule } from "@/lib/paie/mois";
@@ -68,7 +68,7 @@ export function FeuilleBulletin({ entete, mois, d }: { entete: ContextePaie["ent
         <div>
           <dt>Régime : </dt>
           <dd>
-            {f.regime} h · {d.variables.jours} jours
+            {f.regime} h · {joursPayes(d.variables)} jours
           </dd>
         </div>
       </dl>
@@ -112,7 +112,7 @@ export function FeuilleBulletin({ entete, mois, d }: { entete: ContextePaie["ent
       <p className="pa-feuille__pied">
         Charges patronales : CNSS {enDinars(b.cnssPatronale)} · fonds {enDinars(b.fondsPatronal)} · accident du travail {enDinars(b.accidentTravail)} · TFP {enDinars(b.tfp)} · FOPROLOS{" "}
         {enDinars(b.foprolos)}.
-        {b.netConvenuMois !== undefined ? ` Net convenu du mois : ${enDinars(b.netConvenuMois)} (${d.variables.jours} j), avance retirée ensuite.` : ""}
+        {b.netConvenuMois !== undefined ? ` Net convenu du mois : ${enDinars(b.netConvenuMois)} (${joursPayes(d.variables)} j), avance retirée ensuite.` : ""}
         {d.variables.congesPris ? ` Congés pris ce mois : ${d.variables.congesPris} j.` : ""}
         {d.rib ? ` Virement · ${d.banque || "banque"} · RIB ${d.rib}.` : ""}
       </p>

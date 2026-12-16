@@ -368,3 +368,10 @@
 .pr-table tr.is-retiree th { color: var(--tt-gris); text-decoration: line-through; }
 .pr-select { height: 34px; padding: 0 8px; border: 1px solid hsl(var(--input)); border-radius: 8px; background: var(--tt-carte); color: var(--tt-encre); font: inherit; font-size: 13.5px; }
 .pr-case { width: 18px; height: 18px; accent-color: var(--tt-encre); }
+
+/* Fiche du salarié : net mensuel convenu et complément de salaire (maquette 4). */
+.pa-convenu { grid-column: 1 / -1; display: grid; gap: 8px; padding: 12px; border: 1px solid hsl(var(--info)); border-radius: 11px; background: hsl(var(--info) / 0.06); }
+.pa-convenu > .pa-champ { color: hsl(var(--info)); }
+.pa-convenu > .pa-champ input { color: hsl(var(--card-foreground)); background: hsl(var(--card)); }
+.pa-convenu p { margin: 0; color: hsl(var(--card-foreground)); font-size: 13px; line-height: 1.45; }
+.pa-convenu .pa-convenu__note { padding: 10px 12px; border-radius: 9px; background: hsl(var(--card)); }

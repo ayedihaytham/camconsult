@@ -57,7 +57,7 @@ Non repris de paytn : le multilingue, le portail salarié, la pointeuse, l'accè
 
 ## Primes et indemnités (16/12/2026)
 
-- **Catalogue du cabinet** (Paramètres › Paie, administrateur) : 14 indemnités individuelles et 9 indemnités de groupe, reprises des listes de DSPaye. Pour chaque prime, le cabinet règle le calcul (mensuel, ou par jour travaillé) et la soumission à la CNSS et à l'IRPP. Réglages de départ à confirmer : frais de déplacement et tickets restaurant hors CNSS et IRPP, panier soumis à la CNSS mais pas à l'IRPP. Table `paie_primes`.
+- **Catalogue du cabinet** (Paramètres › Paie, administrateur) : 14 indemnités individuelles et 9 indemnités de groupe, reprises des listes de DSPaye. Pour chaque prime, le cabinet règle le calcul (mensuel, ou par jour travaillé) et la soumission à la CNSS et à l'IRPP. Réglages de départ à confirmer : frais de déplacement et tickets restaurant hors CNSS et IRPP, panier soumis à la CNSS mais pas à l'IRPP. Table `paie_primes`. Toutes les primes sont mensuelles par défaut (décision du 16/12/2026, migration ponctuelle `primes_mensuelles`) ; le calcul par jour reste disponible au choix du cabinet. Toutes les primes mensuelles (catalogue, transport et prime fixe de la fiche) sont obligatoirement au prorata de la présence : montant × jours payés / 26 (`auProrata`). La prime du mois, les heures supplémentaires et le panier, saisis chaque mois, ne sont pas proratisés.
 - **Primes de la société** (`/paie/:societeId/primes`, le cabinet ou le responsable de la société) : la société choisit ses primes (`paie_societe_primes`), crée ses groupes de salariés (`paie_groupes`) et fixe le montant de chaque prime de groupe par groupe (`paie_groupe_montants`).
 - **Fiche du salarié** : son groupe (`paie_salaries.groupe_id`) lui apporte les montants du groupe ; ses indemnités individuelles (`paie_salarie_primes`) s'y ajoutent.
 - **Bulletin** (`lib/paie/bulletin.ts`) : une ligne par prime. Soumise à la CNSS, elle entre dans le brut (non imposable : retirée de l'imposable, comme le panier) ; hors CNSS, elle ne compte ni dans le brut ni dans les charges et s'ajoute au net. Les mois clôturés gardent leurs bulletins figés.
@@ -68,6 +68,7 @@ Non repris de paytn : le multilingue, le portail salarié, la pointeuse, l'accè
 - Rempli : le bulletin est calculé normalement (base, transport, primes, heures supplémentaires), puis une ligne « Complément de salaire »
   (soumise à la CNSS et à l'IRPP) est cherchée par dichotomie pour que le net atteigne le net convenu du mois (`calculerBulletin`, `app comptabole/src/lib/paie/bulletin.ts`).
 - Absences : le net convenu suit les jours travaillés (net convenu × jours / 26, entier pour un mois complet).
+- Absences : les jours payés sont les jours travaillés saisis, plafonnés à 26 moins les absences (`joursPayes`) ; saisir des absences dans les variables retire aussi ces jours de la colonne « Jours travaillés ».
 - L'avance est retirée après le net convenu : net à payer = net convenu du mois − avance.
 - Si le net sans complément dépasse déjà le net convenu, le complément est à 0 et l'étape Contrôle signale le salarié (point « complement », à confirmer).
 - Le net convenu est figé avec la fiche à la clôture du mois.

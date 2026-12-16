@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ETATS_CIVILS, totaliser, type EtatCivil } from "@/lib/paie/bulletin";
+import { ETATS_CIVILS, netConvenuDuMois, totaliser, type EtatCivil } from "@/lib/paie/bulletin";
 import { ecriturePaie } from "@/lib/paie/declarations";
 import { paieApi, type Declaration, type DonneesBulletin, type DossierPaie, type ParametresSociete, type Salarie, type SaisieSalarie } from "@/lib/paie/donnees";
 import { enDinars, versMillimes } from "@/lib/paie/saisie";
@@ -171,12 +171,29 @@ export function DialogueSalarie({
             <Champ label="Prime fixe mensuelle (DT)">
               <input inputMode="decimal" value={montants.primeFixe} onChange={(e) => setMontants((m) => ({ ...m, primeFixe: e.target.value }))} />
             </Champ>
-            <Champ
-              label="Net mensuel convenu (DT, facultatif)"
-              aide="Rempli, un complément de salaire porte le net à ce montant chaque mois, au prorata des jours travaillés ; l'avance est retirée ensuite"
-            >
-              <input inputMode="decimal" value={montants.netConvenu} onChange={(e) => setMontants((m) => ({ ...m, netConvenu: e.target.value }))} />
-            </Champ>
+            <section className="pa-convenu" aria-label="Complément de salaire">
+              <label className="pa-champ">
+                Net mensuel convenu (DT, facultatif)
+                <input inputMode="decimal" value={montants.netConvenu} onChange={(e) => setMontants((m) => ({ ...m, netConvenu: e.target.value }))} />
+              </label>
+              <p>
+                Rempli, un <b>complément de salaire</b> est calculé chaque mois pour que le net atteigne ce montant. Vide, le net découle de la base comme
+                aujourd'hui.
+              </p>
+              <p className="pa-convenu__note">
+                {versMillimes(montants.netConvenu) > 0 ? (
+                  <>
+                    Absences : le net convenu suit les jours payés. Avec 2 jours d'absence, 24 jours sur 26 :{" "}
+                    <b className="whitespace-nowrap">
+                      {enDinars(versMillimes(montants.netConvenu))} × 24 / 26 = {enDinars(netConvenuDuMois(versMillimes(montants.netConvenu), 24))}
+                    </b>
+                    . L'avance est retirée ensuite.
+                  </>
+                ) : (
+                  <>Absences : le net convenu suit les jours payés (net convenu × jours / 26). L'avance est retirée ensuite.</>
+                )}
+              </p>
+            </section>
             <Champ label="Enfants à charge">
               <input type="number" min={0} max={20} value={f.enfants} onChange={(e) => maj("enfants", Math.max(0, Math.trunc(Number(e.target.value)) || 0))} />
             </Champ>

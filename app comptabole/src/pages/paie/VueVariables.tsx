@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { VARIABLES_VIDES, type VariablesMois } from "@/lib/paie/bulletin";
+import { JOURS_MOIS, VARIABLES_VIDES, type VariablesMois } from "@/lib/paie/bulletin";
 import { paieApi, nomComplet } from "@/lib/paie/donnees";
 import { actifDansMois, decalerMois, libelleMois } from "@/lib/paie/mois";
 import { enDinars, versMillimes } from "@/lib/paie/saisie";
@@ -54,7 +54,16 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
 
   useEffect(() => setSaisies(initiales), [initiales]);
 
-  const maj = (id: string, cle: keyof VariablesMois, v: string) => setSaisies((p) => ({ ...p, [id]: { ...p[id], [cle]: v } }));
+  const maj = (id: string, cle: keyof VariablesMois, v: string) =>
+    setSaisies((p) => {
+      const avant = p[id] ?? versTexte(VARIABLES_VIDES);
+      const n = { ...avant, [cle]: v };
+      // Les absences retirent leurs jours des jours travaillés, tant que ceux-ci suivaient le mois complet (26 moins les absences d'avant).
+      if (cle === "absences" && versNombre(avant.jours) === JOURS_MOIS - versNombre(avant.absences)) {
+        n.jours = String(Math.max(0, JOURS_MOIS - versNombre(v))).replace(".", ",");
+      }
+      return { ...p, [id]: n };
+    });
 
   async function reprendre() {
     try {
@@ -134,7 +143,10 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
                 <tr key={s.id}>
                   <th scope="row" className="is-g">
                     <b>{nom}</b>
-                    <small>Base {enDinars(s.base)}</small>
+                    <small>
+                      Base {enDinars(s.base)}
+                      {s.netConvenu ? ` · net convenu ${enDinars(s.netConvenu)}` : ""}
+                    </small>
                   </th>
                   {COLONNES.map((c) => {
                     const v = saisies[s.id]?.[c.cle] ?? "";

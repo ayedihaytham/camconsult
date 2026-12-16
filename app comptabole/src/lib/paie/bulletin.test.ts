@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { appliquerCorrections, baremeApplicable, BAREMES } from "./baremes";
-import { calculerBulletin, controleSmig, situationFamiliale, totaliser, VARIABLES_VIDES, variationNet, type FicheSalarie } from "./bulletin";
+import { calculerBulletin, controleSmig, joursPayes, situationFamiliale, totaliser, VARIABLES_VIDES, variationNet, type FicheSalarie } from "./bulletin";
 import { calculerSimulation } from "./calcul";
 import {
   cotisationsCnss,
@@ -173,7 +173,7 @@ describe("primes et indemnités du catalogue", () => {
   const sans = calculerBulletin(sami, VARIABLES_VIDES, b2026, TAUX);
   const prime = (p: Partial<NonNullable<FicheSalarie["primes"]>[number]>) => ({ code: "P", libelle: "Prime", calcul: "mensuel" as const, cnss: true, irpp: true, montant: 0, ...p });
 
-  it("une prime soumise entre dans le brut ; une prime par jour est multipliée par les jours travaillés", () => {
+  it("une prime soumise entre dans le brut ; les primes mensuelles suivent la présence, une prime par jour est multipliée par les jours", () => {
     const b = calculerBulletin(
       { ...sami, primes: [prime({ code: "G_TRANSPORT", libelle: "Indemnité de transport", montant: 59_200 }), prime({ code: "G_PRESENCE", libelle: "Prime de présence", calcul: "jour", montant: 2_080 })] },
       { ...VARIABLES_VIDES, jours: 24 },
@@ -181,7 +181,10 @@ describe("primes et indemnités du catalogue", () => {
       TAUX,
     );
     const base24 = Math.round((sami.base * 24) / 26);
-    expect(b.brut).toBe(base24 + sami.transport + 59_200 + 2_080 * 24);
+    const prorata = (m: number) => Math.round((m * 24) / 26);
+    expect(b.brut).toBe(base24 + prorata(sami.transport) + prorata(59_200) + 2_080 * 24);
+    expect(b.lignes.find((l) => l.cle === "prime:G_TRANSPORT")).toMatchObject({ gain: 54_646, baseTexte: "24 j / 26" });
+    expect(b.lignes.find((l) => l.cle === "transport")).toMatchObject({ gain: prorata(sami.transport), baseTexte: "24 j / 26" });
     expect(b.lignes.find((l) => l.cle === "prime:G_PRESENCE")).toMatchObject({ gain: 49_920, baseTexte: "24 j × 2,080" });
     expect(b.cnss + b.fonds).toBe(Math.round((b.brut * b2026.cnssSalarieBp) / 10_000));
   });
@@ -214,10 +217,10 @@ describe("complément de salaire (net convenu)", () => {
   const T = { tauxAtBp: 50, tauxTfpBp: 200, tauxFoprolosBp: 100 };
   const fiche = { base: 1_000_000, transport: 59_200, primeFixe: 0, enfants: 2, chefFamille: true, regime: 48 as const, netConvenu: 1_300_000 };
 
-  it("porte le net au net convenu au prorata des jours, l'avance étant retirée après (exemple de la maquette)", () => {
+  it("porte le net au net convenu au prorata des jours, l.avance étant retirée après ; le transport suit aussi la présence", () => {
     const r = calculerBulletin(fiche, { ...VARIABLES_VIDES, jours: 24, avance: 200_000 }, b, T);
-    expect(r).toMatchObject({ netConvenuMois: 1_200_000, complement: 517_246, brut: 1_499_523, irpp: 148_483, css: 5_886, net: 1_200_000, netAPayer: 1_000_000 });
-    expect(r.lignes.find((l) => l.cle === "complement")?.gain).toBe(517_246);
+    expect(r).toMatchObject({ netConvenuMois: 1_200_000, complement: 521_800, brut: 1_499_523, irpp: 148_483, css: 5_886, net: 1_200_000, netAPayer: 1_000_000 });
+    expect(r.lignes.find((l) => l.cle === "complement")?.gain).toBe(521_800);
   });
 
   it("mois complet : le net est exactement le net convenu", () => {
@@ -231,5 +234,25 @@ describe("complément de salaire (net convenu)", () => {
     const sans = calculerBulletin({ ...fiche, netConvenu: null }, VARIABLES_VIDES, b, T);
     expect(sans.complement).toBeUndefined();
     expect(sans.net).toBe(haut.net);
+  });
+});
+
+describe("absences", () => {
+  const b = baremeApplicable("2026-11")!;
+  const T = { tauxAtBp: 50, tauxTfpBp: 200, tauxFoprolosBp: 100 };
+  const fiche = { base: 2_000_000, transport: 0, primeFixe: 0, enfants: 0, chefFamille: false, regime: 48 as const };
+
+  it("26 jours et 2 jours d'absence : 24 jours payés ; 24 jours saisis avec 2 d'absence ne les retirent pas deux fois", () => {
+    expect(joursPayes({ jours: 26, absences: 2 })).toBe(24);
+    expect(joursPayes({ jours: 24, absences: 2 })).toBe(24);
+    expect(joursPayes({ jours: 20, absences: 0 })).toBe(20);
+    const r = calculerBulletin(fiche, { ...VARIABLES_VIDES, absences: 2 }, b, T);
+    expect(r.salaireBase).toBe(1_846_154);
+    expect(r.lignes[0].baseTexte).toBe("24 j");
+  });
+
+  it("le net convenu suit les absences", () => {
+    const r = calculerBulletin({ ...fiche, netConvenu: 1_300_000 }, { ...VARIABLES_VIDES, absences: 2 }, b, T);
+    expect(r.netConvenuMois).toBe(1_200_000);
   });
 });

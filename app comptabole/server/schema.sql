@@ -1653,3 +1653,6 @@ create table if not exists paie_salarie_primes (
   montant    bigint not null default 0 check (montant >= 0),
   primary key (salarie_id, prime_id)
 );
+
+-- Paie : net mensuel convenu (millimes). Rempli, un complément de salaire porte le net à ce montant, au prorata des jours travaillés.
+alter table paie_salaries add column if not exists net_convenu bigint check (net_convenu is null or net_convenu >= 0);

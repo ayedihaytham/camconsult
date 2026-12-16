@@ -148,21 +148,33 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
     });
     return [...groupes, ...sansMontant.values()];
   }, [def.groupe, derivees, groupes]);
+  /** Bordereaux dont les chèques dépassent le montant annoncé : leurs montants de chèque passent en rouge. */
+  const depasses = new Set(groupes.filter((x) => x.reste < 0).map((x) => x.id));
   /** Le bordereau de la dernière ligne, s'il n'a pas encore atteint son montant : « Ajouter un chèque » le continue. */
   const enCours = (() => {
     const derniere = rows[rows.length - 1];
     const id = def.groupe && derniere ? String(derniere.data[def.groupe.cle] ?? "").trim().toLowerCase() : "";
     const g = id ? suivis.find((x) => x.id === id) : undefined;
-    return g && !g.complet ? g : null;
+    return g && !g.complet && g.reste >= 0 ? g : null;
   })();
   const trou = (i: number, col: TabColumn) =>
-    !col.computed && !sansManque.has(col.key) && !(def.groupe && suites[i] && col.key === def.groupe.totalCol) &&
+    !col.computed && !sansManque.has(col.key) && !(def.groupe && suites[i] && (col.key === def.groupe.totalCol || def.groupe.prefill.includes(col.key))) &&
     vide(rows[i]?.data[col.key]) && !(col.piece && !vide(rows[i]?.data[`${col.key}_fichier`]));
   const nonVide = (r: Ligne) => def.columns.some((col) => !col.computed && !vide(r.data[col.key]) && r.data[col.key] !== col.defaut) || !vide(r.data[`${CLE_PIECE}_fichier`]);
 
   const changer = (i: number, patch: TabRow) => {
     setModifie(true);
-    setRows((l) => l.map((r, j) => (j === i ? { ...r, data: { ...r.data, ...patch } } : r)));
+    setRows((l) => {
+      const g = def.groupe;
+      const nom = (r?: Ligne) => (g && r ? String(r.data[g.cle] ?? "").trim().toLowerCase() : "");
+      const id = nom(l[i]);
+      // Première ligne d'un bordereau : sa date, son n° et sa banque suivent sur les chèques du même bordereau.
+      const entete = Boolean(g && id) && l.findIndex((r) => nom(r) === id) === i;
+      const commun = entete ? Object.fromEntries(Object.entries(patch).filter(([k]) => g!.prefill.includes(k))) : {};
+      return l.map((r, j) =>
+        j === i ? { ...r, data: { ...r.data, ...patch } } : entete && Object.keys(commun).length && nom(r) === id ? { ...r, data: { ...r.data, ...commun } } : r,
+      );
+    });
   };
   const nouvelle = (patch: TabRow = {}): Ligne => ({ data: { ...Object.fromEntries(def.columns.filter((col) => col.defaut).map((col) => [col.key, col.defaut!])), ...patch } });
   const ajouter = (lignes: Ligne[], apres?: number) => {
@@ -322,17 +334,19 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
       {def.groupe && suivis.length > 0 && (
         <ul className="cl-groupes" aria-label={`Avancement des ${def.groupe.libelle.toLowerCase()}s`}>
           {suivis.map((g) => (
-            <li key={g.id} className={g.complet ? "is-ok" : ""}>
+            <li key={g.id} className={g.complet ? "is-ok" : g.reste < 0 ? "is-trop" : ""}>
               <b>{g.nom}</b>
               <span className="cl-jauge" aria-hidden="true"><i style={{ width: `${Math.min(100, (g.reparti / (g.total || 1)) * 100)}%` }} /></span>
               <small>
                 {g.total === 0
                   ? `${pluriel(g.nbLignes, "chèque")}, ${nf.format(g.reparti)} ; montant du ${def.groupe!.libelle.toLowerCase()} à saisir`
                   : g.complet
-                    ? `${nf.format(g.reparti)} réparti, ${pluriel(g.nbLignes, "ligne")}`
-                    : `${nf.format(g.reparti)} sur ${nf.format(g.total)} ; reste ${nf.format(g.reste)}`}
+                    ? `${pluriel(g.nbLignes, "chèque")}, ${nf.format(g.reparti)} : montant atteint`
+                    : g.reste < 0
+                      ? `${pluriel(g.nbLignes, "chèque")}, ${nf.format(g.reparti)} : dépasse de ${nf.format(-g.reste)} le montant de ${nf.format(g.total)}`
+                      : `${pluriel(g.nbLignes, "chèque")}, ${nf.format(g.reparti)} sur ${nf.format(g.total)} ; reste ${nf.format(g.reste)}`}
               </small>
-              {!g.complet && editable && (
+              {!g.complet && g.reste >= 0 && editable && (
                 <button
                   type="button"
                   className="tt-lien"
@@ -394,12 +408,14 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
                   {def.columns.map((col) => {
                     const v = col.computed ? derivees[i]?.[col.key] : r.data[col.key];
                     const q = trou(i, col);
-                    const suiteTotal = def.groupe && suites[i] && col.key === def.groupe.totalCol;
+                    // Sur un chèque de suite, le montant, la date, le n° et la banque sont ceux du bordereau (1re ligne) : lecture seule.
+                    const suiteTotal = def.groupe && suites[i] && (col.key === def.groupe.totalCol || def.groupe.prefill.includes(col.key));
+                    const trop = Boolean(def.groupe && col.key === def.groupe.montantCol && depasses.has(String(r.data[def.groupe.cle] ?? "").trim().toLowerCase()) && !vide(v));
                     const lib = `${col.label}, ligne ${i + 1}`;
                     const cle = `${i}:${col.key}`;
                     const saisie = editable && !fige && !col.computed && !suiteTotal;
                     return (
-                      <td key={col.key} className={cn(col.type === "number" && "is-nombre", q && "is-trou", col.computed && "is-calcule")}>
+                      <td key={col.key} className={cn(col.type === "number" && "is-nombre", q && "is-trou", col.computed && "is-calcule", trop && "is-trop", suiteTotal && "is-suite")} title={trop ? `Les chèques dépassent le montant du ${def.groupe!.libelle.toLowerCase()}` : undefined}>
                         <span className="cl-case">
                           {saisie ? (
                             col.type === "select" && col.options ? (
@@ -413,13 +429,14 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
                                 inputMode={col.type === "number" ? "decimal" : undefined}
                                 value={col.type === "number" && focus !== cle ? lire(col, v) : String(v ?? "")}
                                 placeholder={q ? "?" : undefined}
+                                aria-invalid={trop || undefined}
                                 onFocus={() => setFocus(cle)}
                                 onBlur={() => setFocus(null)}
                                 onChange={(e) => changer(i, { [col.key]: e.target.value })}
                                 onKeyDown={(e) => clavier(e, i, col.key)}
                               />
                             )
-                          ) : q && !client ? (
+                          ) : suiteTotal && def.groupe && col.key === def.groupe.totalCol ? null : q && !client ? (
                             <span className="cl-q" aria-label="À compléter par le client">?</span>
                           ) : (
                             lire(col, v)

@@ -273,7 +273,7 @@ const TABLEAUX_DEFINIS: TabDef[] = [
       },
       { key: "montant_cheque", label: "Montant du chèque", type: "number", width: 130 },
       { key: "date_echeance", label: "Date d'échéance", type: "date", width: 130 },
-      { key: "observations", label: "Observations / pièce jointe", type: "text", width: 220, piece: true },
+      { key: "observations", label: "N° de facture / pièce jointe", type: "text", width: 220, piece: true },
     ],
   },
   {

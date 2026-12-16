@@ -78,6 +78,12 @@
 .cl-groupes small { color: var(--tt-gris); }
 .cl-groupes .tt-lien { justify-self: start; }
 .cl-groupes li.is-ok small { color: hsl(var(--success)); }
+.cl-groupes li.is-trop { border-color: hsl(var(--destructive)); }
+.cl-groupes li.is-trop small { color: hsl(var(--destructive)); font-weight: 600; }
+.cl-groupes li.is-trop .cl-jauge i { background: hsl(var(--destructive)); }
+.cl-table td.is-trop { background: hsl(var(--destructive) / 0.08); box-shadow: inset 0 0 0 1.5px hsl(var(--destructive)); color: hsl(var(--destructive)); }
+.cl-table td.is-trop input { color: hsl(var(--destructive)); font-weight: 700; }
+.cl-table td.is-suite { color: var(--tt-gris); }
 .cl-jauge { height: 6px; overflow: hidden; border-radius: 99px; background: var(--tt-filet); }
 .cl-jauge i { display: block; height: 100%; background: var(--cs-kraft); }
 .is-ok .cl-jauge i { background: hsl(var(--success)); }

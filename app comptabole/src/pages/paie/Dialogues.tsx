@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ETATS_CIVILS, totaliser, type EtatCivil } from "@/lib/paie/bulletin";
 import { ecriturePaie } from "@/lib/paie/declarations";
-import { paieApi, type Declaration, type DonneesBulletin, type ParametresSociete, type Salarie, type SaisieSalarie } from "@/lib/paie/donnees";
+import { paieApi, type Declaration, type DonneesBulletin, type DossierPaie, type ParametresSociete, type Salarie, type SaisieSalarie } from "@/lib/paie/donnees";
 import { enDinars, versMillimes } from "@/lib/paie/saisie";
 import { exportToXlsx } from "@/lib/export";
 
@@ -43,18 +43,25 @@ const FICHE_VIDE: SaisieSalarie = {
   regime: 48,
   banque: "",
   rib: "",
+  groupeId: null,
+  primes: [],
 };
+
+type PrimesDossier = Partial<Pick<DossierPaie, "catalogue" | "primesChoisies" | "groupes">>;
 
 /** Fiche d'un salarié : création, modification, sortie ; suppression tant qu'il n'a aucun bulletin. */
 export function DialogueSalarie({
   societeId,
   salarie,
+  primes,
   ouvert,
   onOuvert,
   onEnregistre,
 }: {
   societeId: string;
   salarie: Salarie | null;
+  /** Catalogue, primes choisies et groupes de la société (section « Primes et indemnités »). */
+  primes?: PrimesDossier;
   ouvert: boolean;
   onOuvert: (o: boolean) => void;
   onEnregistre: () => void | Promise<void>;
@@ -62,11 +69,14 @@ export function DialogueSalarie({
   const [f, setF] = useState<SaisieSalarie>(FICHE_VIDE);
   const [montants, setMontants] = useState({ base: "", transport: "", primeFixe: "" });
   const [envoi, setEnvoi] = useState(false);
+  // Indemnités individuelles du salarié : montant saisi en dinars par prime du catalogue.
+  const [indiv, setIndiv] = useState<{ primeId: string; saisie: string }[]>([]);
 
   useEffect(() => {
     if (!ouvert) return;
     const v = salarie ?? { ...FICHE_VIDE };
     setF({ ...FICHE_VIDE, ...v });
+    setIndiv((v.primes ?? []).map((p) => ({ primeId: p.primeId, saisie: versSaisie(p.montant) })));
     setMontants({ base: v.base ? versSaisie(v.base) : "", transport: v.transport ? versSaisie(v.transport) : "", primeFixe: v.primeFixe ? versSaisie(v.primeFixe) : "" });
   }, [ouvert, salarie]);
 
@@ -75,7 +85,13 @@ export function DialogueSalarie({
   async function enregistrer(e: FormEvent) {
     e.preventDefault();
     setEnvoi(true);
-    const corps = { ...f, base: versMillimes(montants.base), transport: versMillimes(montants.transport), primeFixe: versMillimes(montants.primeFixe) };
+    const corps = {
+      ...f,
+      base: versMillimes(montants.base),
+      transport: versMillimes(montants.transport),
+      primeFixe: versMillimes(montants.primeFixe),
+      primes: indiv.map((p) => ({ primeId: p.primeId, montant: versMillimes(p.saisie) })).filter((p) => p.montant > 0),
+    };
     try {
       if (salarie) await paieApi.modifierSalarie(salarie.id, corps);
       else await paieApi.creerSalarie(societeId, corps);
@@ -184,6 +200,7 @@ export function DialogueSalarie({
               <input inputMode="numeric" maxLength={40} value={f.rib} onChange={(e) => maj("rib", e.target.value)} />
             </Champ>
           </div>
+          <PrimesFiche primes={primes} groupeId={f.groupeId ?? null} onGroupe={(g) => maj("groupeId", g)} indiv={indiv} onIndiv={setIndiv} />
           <DialogFooter className="gap-2 sm:justify-between">
             {salarie ? (
               <Button type="button" variant="ghost" className="text-destructive" disabled={envoi} onClick={() => void supprimer()}>
@@ -204,6 +221,104 @@ export function DialogueSalarie({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Primes et indemnités de la fiche : le groupe (et les montants qu'il apporte), puis les indemnités individuelles du salarié. */
+function PrimesFiche({
+  primes,
+  groupeId,
+  onGroupe,
+  indiv,
+  onIndiv,
+}: {
+  primes?: PrimesDossier;
+  groupeId: string | null;
+  onGroupe: (g: string | null) => void;
+  indiv: { primeId: string; saisie: string }[];
+  onIndiv: (v: { primeId: string; saisie: string }[]) => void;
+}) {
+  const catalogue = primes?.catalogue ?? [];
+  const choisies = new Set(primes?.primesChoisies ?? []);
+  const groupes = primes?.groupes ?? [];
+  const groupe = groupes.find((g) => g.id === groupeId);
+  const deGroupe = catalogue.filter((p) => p.type === "groupe" && choisies.has(p.id) && (groupe?.montants[p.id] ?? 0) > 0);
+  const individuelles = catalogue.filter((p) => p.type === "individuelle" && choisies.has(p.id));
+  const libre = individuelles.filter((p) => !indiv.some((x) => x.primeId === p.id));
+  const nom = (id: string) => catalogue.find((p) => p.id === id);
+  if (!groupes.length && !individuelles.length && !indiv.length) return null;
+  return (
+    <section className="pr-fiche" aria-label="Primes et indemnités">
+      <span className="pa-note">Primes et indemnités, reprises chaque mois tant qu'elles ne changent pas.</span>
+      {groupes.length ? (
+        <Champ label="Groupe">
+          <select value={groupeId ?? ""} onChange={(e) => onGroupe(e.target.value || null)}>
+            <option value="">Sans groupe</option>
+            {groupes.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.nom}
+              </option>
+            ))}
+          </select>
+        </Champ>
+      ) : null}
+      {groupe && deGroupe.length ? (
+        <div>
+          <h3>Du groupe {groupe.nom}</h3>
+          <ul>
+            {deGroupe.map((p) => (
+              <li key={p.id}>
+                <span>{p.libelle}</span>
+                <small>
+                  {versSaisie(groupe.montants[p.id])} TND{p.calcul === "jour" ? " par jour" : ""}
+                </small>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {indiv.length ? (
+        <div>
+          <h3>Propres au salarié</h3>
+          <ul>
+            {indiv.map((x) => {
+              const p = nom(x.primeId);
+              return (
+                <li key={x.primeId}>
+                  <span>
+                    {p?.libelle ?? "Prime retirée du catalogue"}
+                    {p?.calcul === "jour" ? <small className="font-normal"> (par jour)</small> : null}
+                  </span>
+                  <input
+                    className="pr-montant"
+                    inputMode="decimal"
+                    placeholder="0,000"
+                    aria-label={`${p?.libelle ?? "Prime"} du salarié`}
+                    value={x.saisie}
+                    onChange={(e) => onIndiv(indiv.map((y) => (y.primeId === x.primeId ? { ...y, saisie: e.target.value } : y)))}
+                  />
+                  <button type="button" className="pr-retirer" aria-label={`Retirer ${p?.libelle ?? "la prime"}`} onClick={() => onIndiv(indiv.filter((y) => y.primeId !== x.primeId))}>
+                    ×
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+      {libre.length ? (
+        <Champ label="Ajouter une indemnité individuelle">
+          <select value="" onChange={(e) => e.target.value && onIndiv([...indiv, { primeId: e.target.value, saisie: "" }])}>
+            <option value="">Choisir parmi les primes de la société…</option>
+            {libre.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.libelle}
+              </option>
+            ))}
+          </select>
+        </Champ>
+      ) : null}
+    </section>
   );
 }
 

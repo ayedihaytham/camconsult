@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 import { api } from "@/lib/api";
 import { appliquerCorrections, BAREMES, type Bareme, type CorrectionBareme } from "./baremes";
-import type { Bulletin, EtatCivil, FicheSalarie, TauxSociete, VariablesMois } from "./bulletin";
+import type { Bulletin, EtatCivil, FicheSalarie, PrimeFiche, TauxSociete, VariablesMois } from "./bulletin";
 
 /** Paramètres employeur d'une société (CNSS, accident du travail, TFP, FOPROLOS, échéance de la déclaration mensuelle). */
 export interface ParametresSociete extends TauxSociete {
@@ -34,9 +34,34 @@ export interface Salarie {
   regime: 48 | 40;
   banque: string;
   rib: string;
+  /** Groupe de salariés de la société (montants des primes de groupe) ; null sans groupe. */
+  groupeId?: string | null;
+  /** Indemnités individuelles du salarié : montant par prime du catalogue (millimes). */
+  primes?: { primeId: string; montant: number }[];
 }
 
 export type SaisieSalarie = Omit<Salarie, "id" | "societeId">;
+
+/** Une prime du catalogue du cabinet : le cabinet règle son calcul et sa soumission à la CNSS et à l'IRPP. */
+export interface PrimeCatalogue {
+  id: string;
+  code: string;
+  libelle: string;
+  type: "individuelle" | "groupe";
+  calcul: "mensuel" | "jour";
+  cnss: boolean;
+  irpp: boolean;
+  ordre: number;
+  actif: boolean;
+}
+
+/** Groupe de salariés d'une société, avec le montant de chaque prime de groupe. */
+export interface GroupePaie {
+  id: string;
+  nom: string;
+  ordre: number;
+  montants: Record<string, number>;
+}
 
 export interface VariablesSalarie extends VariablesMois {
   salarieId: string;
@@ -93,6 +118,25 @@ export interface DossierPaie {
   lectureSeule: boolean;
   /** Responsable de la société : il saisit les fiches et les variables des mois ouverts ; le cabinet valide. */
   saisieSociete?: boolean;
+  /** Catalogue actif du cabinet, primes choisies par la société et ses groupes. */
+  catalogue?: PrimeCatalogue[];
+  primesChoisies?: string[];
+  groupes?: GroupePaie[];
+}
+
+/** Les primes d'un salarié pour son bulletin : celles de son groupe puis ses indemnités individuelles, parmi les primes choisies. */
+export function primesDuSalarie(s: Pick<Salarie, "groupeId" | "primes">, d: Pick<DossierPaie, "catalogue" | "primesChoisies" | "groupes">): PrimeFiche[] {
+  const catalogue = new Map((d.catalogue ?? []).map((p) => [p.id, p]));
+  const choisies = new Set(d.primesChoisies ?? []);
+  const groupe = (d.groupes ?? []).find((g) => g.id === s.groupeId);
+  const fiche = (id: string, montant: number): PrimeFiche | null => {
+    const p = catalogue.get(id);
+    if (!p || !choisies.has(id) || !(montant > 0)) return null;
+    return { code: p.code, libelle: p.libelle, calcul: p.calcul, cnss: p.cnss, irpp: p.irpp, montant };
+  };
+  const duGroupe = (d.catalogue ?? []).filter((p) => p.type === "groupe").map((p) => (groupe ? fiche(p.id, groupe.montants[p.id] ?? 0) : null));
+  const propres = (d.catalogue ?? []).filter((p) => p.type === "individuelle").map((p) => fiche(p.id, s.primes?.find((x) => x.primeId === p.id)?.montant ?? 0));
+  return [...duGroupe, ...propres].filter((p): p is PrimeFiche => p !== null);
 }
 
 export const nomComplet = (s: { nom: string; prenom: string }) => [s.prenom, s.nom].filter(Boolean).join(" ");
@@ -114,6 +158,13 @@ export const paieApi = {
   publier: (societeId: string, mois: string, publie: boolean) => api.post<EtatMois>(`/paie/societes/${societeId}/mois/${mois}/publier`, { publie }),
   deposer: (societeId: string, d: Omit<Declaration, "par">) => api.put<Declaration>(`/paie/societes/${societeId}/declarations`, d),
   annulerDepot: (societeId: string, type: Declaration["type"], periode: string) => api.del<void>(`/paie/societes/${societeId}/declarations/${type}/${periode}`),
+  catalogue: () => api.get<PrimeCatalogue[]>("/paie/primes"),
+  creerPrime: (p: Omit<PrimeCatalogue, "id" | "code" | "ordre" | "actif">) => api.post<PrimeCatalogue>("/paie/primes", p),
+  modifierPrime: (id: string, p: Partial<Pick<PrimeCatalogue, "libelle" | "calcul" | "cnss" | "irpp" | "actif">>) => api.patch<PrimeCatalogue>(`/paie/primes/${id}`, p),
+  choisirPrimes: (societeId: string, primeIds: string[]) => api.put<string[]>(`/paie/societes/${societeId}/primes`, { primeIds }),
+  creerGroupe: (societeId: string, nom: string) => api.post<GroupePaie>(`/paie/societes/${societeId}/groupes`, { nom }),
+  modifierGroupe: (id: string, g: { nom?: string; montants?: Record<string, number> }) => api.patch<GroupePaie>(`/paie/groupes/${id}`, g),
+  supprimerGroupe: (id: string) => api.del<void>(`/paie/groupes/${id}`),
   corrections: () => api.get<CorrectionBareme[]>("/paie/parametres"),
   corriger: (c: CorrectionBareme) => api.post<CorrectionBareme>("/paie/parametres", c),
   revenirOrigine: () => api.del<void>("/paie/parametres"),

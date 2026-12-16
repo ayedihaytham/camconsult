@@ -52,6 +52,9 @@ function PreparerPaie({ societe }: { societe: Societe }) {
         <header className="pa-carte__tete">
           <h2>Préparer la paie de {libelleMois(mois)}</h2>
           <div className="pa-actions">
+            <Link className="pa-cb" to={`/paie/${societe.id}/primes?mois=${mois}`}>
+              Primes de la société
+            </Link>
             <button type="button" className="pa-cb" onClick={() => setFiche({ ouvert: true, salarie: null })}>
               + Salarié
             </button>
@@ -121,7 +124,7 @@ function PreparerPaie({ societe }: { societe: Societe }) {
           </p>
         </div>
       </aside>
-      <DialogueSalarie societeId={societe.id} salarie={fiche.salarie} ouvert={fiche.ouvert} onOuvert={(o) => setFiche((f) => ({ ...f, ouvert: o }))} onEnregistre={charger} />
+      <DialogueSalarie societeId={societe.id} salarie={fiche.salarie} primes={dossier ?? undefined} ouvert={fiche.ouvert} onOuvert={(o) => setFiche((f) => ({ ...f, ouvert: o }))} onEnregistre={charger} />
     </section>
   );
 }

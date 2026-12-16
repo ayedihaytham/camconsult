@@ -1,6 +1,6 @@
 import { baremeApplicable, type Bareme } from "./baremes";
 import { calculerBulletin, controleSmig, SEUIL_VARIATION, VARIABLES_VIDES, variationNet, type VariablesMois } from "./bulletin";
-import { nomComplet, PARAMETRES_DEFAUT, type BulletinFige, type DonneesBulletin, type DossierPaie, type Salarie } from "./donnees";
+import { nomComplet, PARAMETRES_DEFAUT, primesDuSalarie, type BulletinFige, type DonneesBulletin, type DossierPaie, type Salarie } from "./donnees";
 
 /** Mois « AAAA-MM » voisin (décalage en mois). */
 export function decalerMois(mois: string, n: number): string {
@@ -30,9 +30,24 @@ export function actifDansMois(s: Pick<Salarie, "dateEntree" | "dateSortie">, moi
 }
 
 /** Bulletin et identité du salarié tels qu'ils seront figés à la clôture. */
-export function construireDonnees(s: Salarie, v: VariablesMois, bareme: Bareme, dossier: Pick<DossierPaie, "parametres">): DonneesBulletin {
+export function construireDonnees(
+  s: Salarie,
+  v: VariablesMois,
+  bareme: Bareme,
+  dossier: Pick<DossierPaie, "parametres"> & Partial<Pick<DossierPaie, "catalogue" | "primesChoisies" | "groupes">>,
+): DonneesBulletin {
   const taux = dossier.parametres ?? PARAMETRES_DEFAUT;
-  const fiche = { base: s.base, transport: s.transport, primeFixe: s.primeFixe, enfants: s.enfants, chefFamille: s.chefFamille, regime: s.regime, etatCivil: s.etatCivil };
+  const primes = primesDuSalarie(s, dossier);
+  const fiche = {
+    base: s.base,
+    transport: s.transport,
+    primeFixe: s.primeFixe,
+    enfants: s.enfants,
+    chefFamille: s.chefFamille,
+    regime: s.regime,
+    etatCivil: s.etatCivil,
+    ...(primes.length ? { primes } : {}),
+  };
   const variables: VariablesMois = { ...VARIABLES_VIDES, ...pick(v) };
   return {
     nom: nomComplet(s),

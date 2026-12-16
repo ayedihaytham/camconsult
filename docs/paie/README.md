@@ -54,3 +54,10 @@ Non repris de paytn : le multilingue, le portail salarié, la pointeuse, l'accè
 - Un seul moteur : `lib/paie`, déjà utilisé par la Simulation de paie (voir [../simulation-paie.md](../simulation-paie.md)).
 - Les dossiers clients de DSPaye ne sont pas repris : seuls les textes de loi et les règles de calcul comptent.
 - Les PDF de `references/` sont hors de l'image Docker (le contexte de construction est `app comptabole/`).
+
+## Primes et indemnités (16/12/2026)
+
+- **Catalogue du cabinet** (Paramètres › Paie, administrateur) : 14 indemnités individuelles et 9 indemnités de groupe, reprises des listes de DSPaye. Pour chaque prime, le cabinet règle le calcul (mensuel, ou par jour travaillé) et la soumission à la CNSS et à l'IRPP. Réglages de départ à confirmer : frais de déplacement et tickets restaurant hors CNSS et IRPP, panier soumis à la CNSS mais pas à l'IRPP. Table `paie_primes`.
+- **Primes de la société** (`/paie/:societeId/primes`, le cabinet ou le responsable de la société) : la société choisit ses primes (`paie_societe_primes`), crée ses groupes de salariés (`paie_groupes`) et fixe le montant de chaque prime de groupe par groupe (`paie_groupe_montants`).
+- **Fiche du salarié** : son groupe (`paie_salaries.groupe_id`) lui apporte les montants du groupe ; ses indemnités individuelles (`paie_salarie_primes`) s'y ajoutent.
+- **Bulletin** (`lib/paie/bulletin.ts`) : une ligne par prime. Soumise à la CNSS, elle entre dans le brut (non imposable : retirée de l'imposable, comme le panier) ; hors CNSS, elle ne compte ni dans le brut ni dans les charges et s'ajoute au net. Les mois clôturés gardent leurs bulletins figés.

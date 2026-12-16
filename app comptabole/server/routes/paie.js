@@ -64,7 +64,35 @@ const salarieDto = (r) => ({
   regime: r.regime,
   banque: r.banque,
   rib: r.rib,
+  groupeId: r.groupe_id ?? null,
 });
+
+const primeDto = (r) => ({ id: r.id, code: r.code, libelle: r.libelle, type: r.type, calcul: r.calcul, cnss: r.cnss, irpp: r.irpp, ordre: r.ordre, actif: r.actif });
+
+/** Primes de la société : catalogue actif, primes choisies, groupes avec leurs montants, indemnités de chaque salarié. */
+async function primesSociete(societeId) {
+  const [cat, choix, grp, mont, sal] = await Promise.all([
+    query("select * from paie_primes where actif order by ordre, libelle"),
+    query("select prime_id from paie_societe_primes where societe_id = $1", [societeId]),
+    query("select * from paie_groupes where societe_id = $1 order by ordre, nom", [societeId]),
+    query("select gm.* from paie_groupe_montants gm join paie_groupes g on g.id = gm.groupe_id where g.societe_id = $1", [societeId]),
+    query("select sp.* from paie_salarie_primes sp join paie_salaries s on s.id = sp.salarie_id where s.societe_id = $1", [societeId]),
+  ]);
+  const groupes = grp.rows.map((g) => ({
+    id: g.id,
+    nom: g.nom,
+    ordre: g.ordre,
+    montants: Object.fromEntries(mont.rows.filter((m) => m.groupe_id === g.id).map((m) => [m.prime_id, num(m.montant)])),
+  }));
+  const parSalarie = new Map();
+  for (const r of sal.rows) {
+    if (!parSalarie.has(r.salarie_id)) parSalarie.set(r.salarie_id, []);
+    parSalarie.get(r.salarie_id).push({ primeId: r.prime_id, montant: num(r.montant) });
+  }
+  return { catalogue: cat.rows.map(primeDto), primesChoisies: choix.rows.map((r) => r.prime_id), groupes, parSalarie };
+}
+
+const avecPrimes = (dto, parSalarie) => ({ ...dto, primes: parSalarie.get(dto.id) ?? [] });
 
 const variablesDto = (r) => ({
   salarieId: r.salarie_id,
@@ -161,11 +189,13 @@ paieRouter.get("/societes/:id", async (req, res) => {
     query("select * from paie_declarations where societe_id = $1 order by periode desc", [societeId]),
   ]);
   const etatMois = moisDto(etat.rows[0], mois);
+  const pr = await primesSociete(societeId);
+  const primesDossier = { catalogue: pr.catalogue, primesChoisies: pr.primesChoisies, groupes: pr.groupes };
   if (lecteurSociete && !(etatMois.statut === "cloture" && etatMois.publie)) {
     // Le responsable prépare le mois (fiches, variables) ; les bulletins restent invisibles tant que le cabinet ne les a pas publiés.
     return res.json({
       parametres: null,
-      salaries: saisieSociete ? sal.rows.map(salarieDto) : [],
+      salaries: saisieSociete ? sal.rows.map((r) => avecPrimes(salarieDto(r), pr.parSalarie)) : [],
       variables: saisieSociete ? vars.rows.map(variablesDto) : [],
       mois: { ...etatMois, confirmations: [] },
       bulletins: [],
@@ -173,12 +203,13 @@ paieRouter.get("/societes/:id", async (req, res) => {
       declarations: [],
       lectureSeule: true,
       saisieSociete,
+      ...(saisieSociete ? primesDossier : {}),
     });
   }
   const precPublie = etatPrec.rows[0]?.publie === true;
   res.json({
     parametres: parametresDto(param.rows[0]),
-    salaries: sal.rows.map(salarieDto),
+    salaries: sal.rows.map((r) => avecPrimes(salarieDto(r), pr.parSalarie)),
     variables: lecteurSociete && !saisieSociete ? [] : vars.rows.map(variablesDto),
     mois: etatMois,
     bulletins: bulls.rows.map(bulletinDto),
@@ -186,6 +217,7 @@ paieRouter.get("/societes/:id", async (req, res) => {
     declarations: decl.rows.map(declarationDto),
     lectureSeule: lecteurSociete,
     saisieSociete,
+    ...(lecteurSociete && !saisieSociete ? {} : primesDossier),
   });
 });
 
@@ -262,10 +294,36 @@ const salarieSchema = z.object({
   regime: z.union([z.literal(40), z.literal(48)]).default(48),
   banque: texte(120),
   rib: z.string().trim().max(40).default(""),
+  groupeId: z.string().uuid().nullish().transform((v) => v ?? null),
+  primes: z.array(z.object({ primeId: z.string().uuid(), montant: millimes })).max(100).optional(),
 });
 
-const COLONNES_SAL = ["nom", "prenom", "fonction", "cin", "cnss_matricule", "cnss_cle", "date_entree", "date_sortie", "chef_famille", "etat_civil", "enfants", "base", "transport", "prime_fixe", "regime", "banque", "rib"];
-const valeursSal = (v) => [v.nom, v.prenom, v.fonction, v.cin, v.cnssMatricule, v.cnssCle, v.dateEntree ?? null, v.dateSortie ?? null, v.chefFamille, v.etatCivil, v.enfants, v.base, v.transport, v.primeFixe, v.regime, v.banque, v.rib];
+/** Le groupe doit être un groupe de la même société. */
+async function groupeValide(groupeId, societeId) {
+  if (!groupeId) return true;
+  return (await query("select 1 from paie_groupes where id = $1 and societe_id = $2", [groupeId, societeId])).rowCount > 0;
+}
+
+/** Remplace les indemnités individuelles du salarié (montant nul : retirée). Seules les primes individuelles du catalogue comptent. */
+async function enregistrerPrimesSalarie(salarieId, primes) {
+  if (!primes) return;
+  const ids = (await query("select id from paie_primes where type = 'individuelle'")).rows.map((r) => r.id);
+  await withTransaction(async (c) => {
+    await c.query("delete from paie_salarie_primes where salarie_id = $1", [salarieId]);
+    for (const p of primes) {
+      if (p.montant > 0 && ids.includes(p.primeId)) {
+        await c.query("insert into paie_salarie_primes (salarie_id, prime_id, montant) values ($1, $2, $3) on conflict (salarie_id, prime_id) do update set montant = excluded.montant", [salarieId, p.primeId, p.montant]);
+      }
+    }
+  });
+}
+
+async function primesDe(salarieId) {
+  return (await query("select prime_id, montant from paie_salarie_primes where salarie_id = $1", [salarieId])).rows.map((r) => ({ primeId: r.prime_id, montant: num(r.montant) }));
+}
+
+const COLONNES_SAL = ["nom", "prenom", "fonction", "cin", "cnss_matricule", "cnss_cle", "date_entree", "date_sortie", "chef_famille", "etat_civil", "enfants", "base", "transport", "prime_fixe", "regime", "banque", "rib", "groupe_id"];
+const valeursSal = (v) => [v.nom, v.prenom, v.fonction, v.cin, v.cnssMatricule, v.cnssCle, v.dateEntree ?? null, v.dateSortie ?? null, v.chefFamille, v.etatCivil, v.enfants, v.base, v.transport, v.primeFixe, v.regime, v.banque, v.rib, v.groupeId ?? null];
 
 paieRouter.post("/societes/:id/salaries", async (req, res) => {
   const societeId = req.params.id;
@@ -274,12 +332,14 @@ paieRouter.post("/societes/:id/salaries", async (req, res) => {
   if (!soc) return res.status(404).json({ error: "Société introuvable" });
   const p = salarieSchema.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: p.error.issues[0].message });
+  if (!(await groupeValide(p.data.groupeId, societeId))) return res.status(400).json({ error: "Groupe d'une autre société" });
   const { rows } = await query(
     `insert into paie_salaries (societe_id, ${COLONNES_SAL.join(", ")}) values ($1, ${COLONNES_SAL.map((_, i) => `$${i + 2}`).join(", ")}) returning *`,
     [societeId, ...valeursSal(p.data)],
   );
+  await enregistrerPrimesSalarie(rows[0].id, p.data.primes);
   logAction(auteur(req, societeId), "création", "paie", `Salarié ${p.data.nom} ${p.data.prenom} (${soc.raison_sociale})`.trim(), rows[0].id);
-  res.status(201).json(salarieDto(rows[0]));
+  res.status(201).json({ ...salarieDto(rows[0]), primes: await primesDe(rows[0].id) });
 });
 
 paieRouter.patch("/salaries/:id", async (req, res) => {
@@ -288,12 +348,14 @@ paieRouter.patch("/salaries/:id", async (req, res) => {
   if (!verifierSaisie(req, res, actuel.societe_id)) return;
   const p = salarieSchema.safeParse({ ...salarieDto(actuel), ...req.body });
   if (!p.success) return res.status(400).json({ error: p.error.issues[0].message });
+  if (!(await groupeValide(p.data.groupeId, actuel.societe_id))) return res.status(400).json({ error: "Groupe d'une autre société" });
   const { rows } = await query(
     `update paie_salaries set ${COLONNES_SAL.map((c, i) => `${c} = $${i + 2}`).join(", ")}, maj_le = now() where id = $1 returning *`,
     [req.params.id, ...valeursSal(p.data)],
   );
+  await enregistrerPrimesSalarie(req.params.id, p.data.primes);
   logAction(auteur(req, actuel.societe_id), "modification", "paie", `Salarié ${p.data.nom} ${p.data.prenom}`.trim(), req.params.id);
-  res.json(salarieDto(rows[0]));
+  res.json({ ...salarieDto(rows[0]), primes: await primesDe(req.params.id) });
 });
 
 // Un salarié qui a des bulletins n'est jamais supprimé : on renseigne sa date de sortie.
@@ -477,6 +539,129 @@ const correctionSchema = z
   .refine((v) => v.valeur !== null || v.cle === "cssSeuilExoneration" || v.cle === "smigMensuel48h", "Valeur requise");
 
 const correctionDto = (r) => ({ id: r.id, cle: r.cle, valeur: r.valeur, dateEffet: jour(r.date_effet), source: r.source, creePar: r.cree_par, creeLe: r.cree_le });
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Catalogue des primes : lu par toute session de la paie, réglé par l'administrateur (Paramètres › Paie).
+const primeSchema = z.object({
+  libelle: z.string().trim().min(1, "Libellé requis").max(80),
+  type: z.enum(["individuelle", "groupe"]),
+  calcul: z.enum(["mensuel", "jour"]).default("mensuel"),
+  cnss: z.boolean().default(true),
+  irpp: z.boolean().default(true),
+});
+
+paieRouter.get("/primes", async (_req, res) => {
+  const { rows } = await query("select * from paie_primes order by ordre, libelle");
+  res.json(rows.map(primeDto));
+});
+
+paieRouter.post("/primes", requireAdmin, async (req, res) => {
+  const p = primeSchema.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.issues[0].message });
+  const v = p.data;
+  const ordre = (await query("select coalesce(max(ordre), 0) + 1 as o from paie_primes where type = $1", [v.type])).rows[0].o;
+  const code = `X_${Date.now().toString(36).toUpperCase()}`;
+  const { rows } = await query("insert into paie_primes (code, libelle, type, calcul, cnss, irpp, ordre) values ($1,$2,$3,$4,$5,$6,$7) returning *", [code, v.libelle, v.type, v.calcul, v.cnss, v.irpp, ordre]);
+  logAction(req.session.nom, "création", "paie", `Prime ${v.libelle} ajoutée au catalogue`, rows[0].id);
+  res.status(201).json(primeDto(rows[0]));
+});
+
+paieRouter.patch("/primes/:id", requireAdmin, async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(400).json({ error: "Prime invalide" });
+  const actuel = (await query("select * from paie_primes where id = $1", [req.params.id])).rows[0];
+  if (!actuel) return res.status(404).json({ error: "Prime introuvable" });
+  const p = primeSchema.omit({ type: true }).extend({ actif: z.boolean() }).partial().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.issues[0].message });
+  const v = { libelle: actuel.libelle, calcul: actuel.calcul, cnss: actuel.cnss, irpp: actuel.irpp, actif: actuel.actif, ...p.data };
+  const { rows } = await query("update paie_primes set libelle = $2, calcul = $3, cnss = $4, irpp = $5, actif = $6, maj_le = now() where id = $1 returning *", [
+    req.params.id,
+    v.libelle,
+    v.calcul,
+    v.cnss,
+    v.irpp,
+    v.actif,
+  ]);
+  logAction(req.session.nom, "modification", "paie", `Prime ${v.libelle} du catalogue modifiée`, req.params.id);
+  res.json(primeDto(rows[0]));
+});
+
+// Primes choisies par une société : le cabinet, ou le responsable de la société.
+paieRouter.put("/societes/:id/primes", async (req, res) => {
+  const societeId = req.params.id;
+  if (!z.string().uuid().safeParse(societeId).success) return res.status(400).json({ error: "Société invalide" });
+  if (!verifierSaisie(req, res, societeId)) return;
+  const soc = await societeExiste(societeId);
+  if (!soc) return res.status(404).json({ error: "Société introuvable" });
+  const p = z.object({ primeIds: z.array(z.string().uuid()).max(200) }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.issues[0].message });
+  const actives = new Set((await query("select id from paie_primes where actif")).rows.map((r) => r.id));
+  const ids = [...new Set(p.data.primeIds)].filter((id) => actives.has(id));
+  await withTransaction(async (c) => {
+    await c.query("delete from paie_societe_primes where societe_id = $1", [societeId]);
+    for (const id of ids) await c.query("insert into paie_societe_primes (societe_id, prime_id) values ($1, $2)", [societeId, id]);
+  });
+  logAction(auteur(req, societeId), "modification", "paie", `Primes de ${soc.raison_sociale} : ${ids.length} choisie${ids.length > 1 ? "s" : ""}`, societeId);
+  res.json(ids);
+});
+
+// Groupes de salariés d'une société et montants de leurs primes de groupe.
+const groupeDto = async (g) => ({
+  id: g.id,
+  nom: g.nom,
+  ordre: g.ordre,
+  montants: Object.fromEntries((await query("select prime_id, montant from paie_groupe_montants where groupe_id = $1", [g.id])).rows.map((m) => [m.prime_id, num(m.montant)])),
+});
+
+paieRouter.post("/societes/:id/groupes", async (req, res) => {
+  const societeId = req.params.id;
+  if (!z.string().uuid().safeParse(societeId).success) return res.status(400).json({ error: "Société invalide" });
+  if (!verifierSaisie(req, res, societeId)) return;
+  const soc = await societeExiste(societeId);
+  if (!soc) return res.status(404).json({ error: "Société introuvable" });
+  const p = z.object({ nom: z.string().trim().min(1, "Nom du groupe requis").max(60) }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.issues[0].message });
+  const ordre = (await query("select coalesce(max(ordre), 0) + 1 as o from paie_groupes where societe_id = $1", [societeId])).rows[0].o;
+  const { rows } = await query("insert into paie_groupes (societe_id, nom, ordre) values ($1, $2, $3) returning *", [societeId, p.data.nom, ordre]);
+  logAction(auteur(req, societeId), "création", "paie", `Groupe de salariés ${p.data.nom} (${soc.raison_sociale})`, rows[0].id);
+  res.status(201).json(await groupeDto(rows[0]));
+});
+
+paieRouter.patch("/groupes/:id", async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(400).json({ error: "Groupe invalide" });
+  const actuel = (await query("select * from paie_groupes where id = $1", [req.params.id])).rows[0];
+  if (!actuel) return res.status(404).json({ error: "Groupe introuvable" });
+  if (!verifierSaisie(req, res, actuel.societe_id)) return;
+  const p = z
+    .object({ nom: z.string().trim().min(1, "Nom du groupe requis").max(60).optional(), montants: z.record(z.string().uuid(), millimes).optional() })
+    .safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.issues[0].message });
+  const deGroupe = new Set((await query("select id from paie_primes where type = 'groupe'")).rows.map((r) => r.id));
+  const ligne = await withTransaction(async (c) => {
+    const g = (await c.query("update paie_groupes set nom = coalesce($2, nom) where id = $1 returning *", [req.params.id, p.data.nom ?? null])).rows[0];
+    for (const [primeId, montant] of Object.entries(p.data.montants ?? {})) {
+      if (!deGroupe.has(primeId)) continue;
+      if (montant > 0) {
+        await c.query("insert into paie_groupe_montants (groupe_id, prime_id, montant) values ($1, $2, $3) on conflict (groupe_id, prime_id) do update set montant = excluded.montant", [g.id, primeId, montant]);
+      } else {
+        await c.query("delete from paie_groupe_montants where groupe_id = $1 and prime_id = $2", [g.id, primeId]);
+      }
+    }
+    return g;
+  });
+  logAction(auteur(req, actuel.societe_id), "modification", "paie", `Groupe de salariés ${ligne.nom}`, req.params.id);
+  res.json(await groupeDto(ligne));
+});
+
+// Un groupe supprimé laisse ses salariés sans groupe ; les bulletins déjà clôturés restent figés.
+paieRouter.delete("/groupes/:id", async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(400).json({ error: "Groupe invalide" });
+  const actuel = (await query("select * from paie_groupes where id = $1", [req.params.id])).rows[0];
+  if (!actuel) return res.status(404).json({ error: "Groupe introuvable" });
+  if (!verifierSaisie(req, res, actuel.societe_id)) return;
+  await query("delete from paie_groupes where id = $1", [req.params.id]);
+  logAction(auteur(req, actuel.societe_id), "suppression", "paie", `Groupe de salariés ${actuel.nom}`, req.params.id);
+  res.status(204).end();
+});
 
 paieRouter.get("/parametres", async (_req, res) => {
   const { rows } = await query("select * from paie_parametres order by date_effet, cree_le");

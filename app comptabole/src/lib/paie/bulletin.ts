@@ -14,7 +14,23 @@ export interface FicheSalarie {
   regime: 48 | 40;
   /** Affiché sur le bulletin ; sans effet sur le calcul. */
   etatCivil?: EtatCivil;
+  /** Primes et indemnités du catalogue : celles du groupe du salarié et ses indemnités individuelles (montant > 0). */
+  primes?: PrimeFiche[];
 }
+
+/** Une prime du catalogue appliquée au salarié : son calcul, sa soumission à la CNSS et à l'IRPP, et son montant (millimes). */
+export interface PrimeFiche {
+  code: string;
+  libelle: string;
+  /** « mensuel » : versée telle quelle ; « jour » : montant × jours travaillés du mois. */
+  calcul: "mensuel" | "jour";
+  cnss: boolean;
+  irpp: boolean;
+  montant: number;
+}
+
+/** Montant d'une prime pour le mois : tel quel, ou par jour travaillé. */
+export const montantPrime = (p: Pick<PrimeFiche, "calcul" | "montant">, jours: number) => (p.calcul === "jour" ? arrondi(p.montant * jours) : p.montant);
 
 export type EtatCivil = "" | "celibataire" | "marie" | "divorce" | "veuf";
 
@@ -66,6 +82,8 @@ export interface LigneBulletin {
   total?: boolean;
 }
 
+const fmtJour = (n: number) => (n / 1000).toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
 export interface Bulletin {
   lignes: LigneBulletin[];
   salaireBase: number;
@@ -83,6 +101,8 @@ export interface Bulletin {
   net: number;
   avance: number;
   netAPayer: number;
+  /** Primes hors CNSS (remboursements de frais…) : versées en plus du net, hors du brut et des charges. */
+  horsCnss?: number;
   cnssPatronale: number;
   fondsPatronal: number;
   accidentTravail: number;
@@ -110,14 +130,26 @@ export function calculerBulletin(fiche: FicheSalarie, v: VariablesMois, bareme: 
     { cle: "hs", libelle: "Heures supplémentaires", baseTexte: v.hsHeures ? `${v.hsHeures} h` : undefined, gain: v.hsMontant },
     { cle: "panier", libelle: "Panier (non imposable)", gain: v.panier },
   ].filter((l) => l.cle === "base" || (l.gain ?? 0) > 0);
+  // Primes du catalogue : soumises à la CNSS, elles entrent dans le brut ; hors CNSS, elles s'ajoutent au net.
+  const primes = (fiche.primes ?? [])
+    .filter((p) => p.montant > 0)
+    .map((p) => ({ ...p, gain: montantPrime(p, jours), base: p.calcul === "jour" ? `${jours} j × ${fmtJour(p.montant)}` : undefined }))
+    .filter((p) => p.gain > 0);
+  const ligne = (p: (typeof primes)[number], suffixe = ""): LigneBulletin => ({ cle: `prime:${p.code}`, libelle: `${p.libelle}${suffixe}`, baseTexte: p.base, gain: p.gain });
+  const soumises = primes.filter((p) => p.cnss);
+  const horsCnssPrimes = primes.filter((p) => !p.cnss);
+  gains.push(...soumises.map((p) => ligne(p, p.irpp ? "" : " (non imposable)")));
   const brut = gains.reduce((s, l) => s + (l.gain ?? 0), 0);
+  const nonImposablesSoumises = soumises.filter((p) => !p.irpp).reduce((s, p) => s + p.gain, 0);
+  const imposablesHorsCnss = horsCnssPrimes.filter((p) => p.irpp).reduce((s, p) => s + p.gain, 0);
+  const horsCnss = horsCnssPrimes.reduce((s, p) => s + p.gain, 0);
 
   // Comme la CNSS et les bulletins réels : la retenue totale est arrondie sur le taux entier (9,68 %), puis le fonds en est détaché.
   // Arrondir les deux lignes séparément perdait un millime sur certains salaires (963,229 : 93,241 et non 93,240).
   const fondsBp = Math.min(bareme.fondsPerteEmploiBp, bareme.cnssSalarieBp);
   const fonds = appliquerTaux(brut, fondsBp);
   const cnss = appliquerTaux(brut, bareme.cnssSalarieBp) - fonds;
-  const imposableMois = brut - v.panier - cnss - fonds;
+  const imposableMois = brut - v.panier - nonImposablesSoumises - cnss - fonds + imposablesHorsCnss;
   const annuel = imposableMois * 12;
   const fraisPro = Math.min(appliquerTaux(annuel, bareme.fraisProBp), bareme.fraisProPlafond);
   const enfants = Math.max(0, Math.min(Math.trunc(fiche.enfants) || 0, bareme.enfantsMax));
@@ -127,7 +159,7 @@ export function calculerBulletin(fiche: FicheSalarie, v: VariablesMois, bareme: 
   const irpp = arrondi(impot / 12);
   const exonere = bareme.cssSeuilExoneration !== null && revenuImposable <= bareme.cssSeuilExoneration;
   const css = exonere ? 0 : appliquerTaux(arrondi(revenuImposable / 12), bareme.cssBp);
-  const net = brut - cnss - fonds - irpp - css;
+  const net = brut - cnss - fonds - irpp - css + horsCnss;
   const netAPayer = net - v.avance;
 
   const fondsPatBp = Math.min(bareme.fondsPerteEmploiBp, bareme.cnssPatronaleBp);
@@ -146,6 +178,7 @@ export function calculerBulletin(fiche: FicheSalarie, v: VariablesMois, bareme: 
     { cle: "imposable", libelle: "Salaire imposable", gain: imposableMois, total: true },
     { cle: "irpp", libelle: "Impôt sur le revenu (IRPP)", retenue: irpp },
     { cle: "css", libelle: "Contribution sociale de solidarité", tauxBp: bareme.cssBp, retenue: css },
+    ...horsCnssPrimes.map((p) => ligne(p, p.irpp ? " (hors CNSS)" : " (hors CNSS et IRPP)")),
     ...(v.avance > 0 ? [{ cle: "avance", libelle: "Avance ou prêt", retenue: v.avance }] : []),
   ];
 
@@ -166,6 +199,7 @@ export function calculerBulletin(fiche: FicheSalarie, v: VariablesMois, bareme: 
     net,
     avance: v.avance,
     netAPayer,
+    horsCnss,
     cnssPatronale,
     fondsPatronal,
     accidentTravail,

@@ -168,3 +168,43 @@ describe("situation familiale", () => {
     expect(situationFamiliale({ etatCivil: "", chefFamille: false, enfants: 0 })).toBe("");
   });
 });
+
+describe("primes et indemnités du catalogue", () => {
+  const sans = calculerBulletin(sami, VARIABLES_VIDES, b2026, TAUX);
+  const prime = (p: Partial<NonNullable<FicheSalarie["primes"]>[number]>) => ({ code: "P", libelle: "Prime", calcul: "mensuel" as const, cnss: true, irpp: true, montant: 0, ...p });
+
+  it("une prime soumise entre dans le brut ; une prime par jour est multipliée par les jours travaillés", () => {
+    const b = calculerBulletin(
+      { ...sami, primes: [prime({ code: "G_TRANSPORT", libelle: "Indemnité de transport", montant: 59_200 }), prime({ code: "G_PRESENCE", libelle: "Prime de présence", calcul: "jour", montant: 2_080 })] },
+      { ...VARIABLES_VIDES, jours: 24 },
+      b2026,
+      TAUX,
+    );
+    const base24 = Math.round((sami.base * 24) / 26);
+    expect(b.brut).toBe(base24 + sami.transport + 59_200 + 2_080 * 24);
+    expect(b.lignes.find((l) => l.cle === "prime:G_PRESENCE")).toMatchObject({ gain: 49_920, baseTexte: "24 j × 2,080" });
+    expect(b.cnss + b.fonds).toBe(Math.round((b.brut * b2026.cnssSalarieBp) / 10_000));
+  });
+
+  it("soumise à la CNSS mais pas à l'IRPP : dans le brut, hors de l'imposable (comme le panier)", () => {
+    const b = calculerBulletin({ ...sami, primes: [prime({ code: "G_PANIER", libelle: "Prime de panier", irpp: false, montant: 100_000 })] }, VARIABLES_VIDES, b2026, TAUX);
+    expect(b.brut).toBe(sans.brut + 100_000);
+    expect(b.imposableMois).toBe(b.brut - 100_000 - b.cnss - b.fonds);
+  });
+
+  it("hors CNSS et hors IRPP : ni brut, ni charges, ni impôt ; versée en plus du net", () => {
+    const b = calculerBulletin({ ...sami, primes: [prime({ code: "FRAIS_DEPLACEMENT", libelle: "Frais de déplacement", cnss: false, irpp: false, montant: 150_000 })] }, VARIABLES_VIDES, b2026, TAUX);
+    expect(b.brut).toBe(sans.brut);
+    expect(b.chargesPatronales).toBe(sans.chargesPatronales);
+    expect(b.irpp).toBe(sans.irpp);
+    expect(b.horsCnss).toBe(150_000);
+    expect(b.net).toBe(sans.net + 150_000);
+    expect(b.lignes.find((l) => l.cle === "prime:FRAIS_DEPLACEMENT")?.libelle).toBe("Frais de déplacement (hors CNSS et IRPP)");
+  });
+
+  it("une prime à zéro n'apparaît pas ; sans prime, le bulletin ne change pas", () => {
+    const b = calculerBulletin({ ...sami, primes: [prime({ montant: 0 })] }, VARIABLES_VIDES, b2026, TAUX);
+    expect(b.lignes.map((l) => l.cle)).toEqual(sans.lignes.map((l) => l.cle));
+    expect(b.net).toBe(sans.net);
+  });
+});

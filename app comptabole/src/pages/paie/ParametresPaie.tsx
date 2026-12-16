@@ -8,6 +8,7 @@ import { paieApi, useBaremes, useCorrectionsPaie } from "@/lib/paie/donnees";
 import { enDinars, versMillimes } from "@/lib/paie/saisie";
 import { cn } from "@/lib/utils";
 import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
+import { CataloguePrimes } from "./CataloguePrimes";
 import "@/components/layout/tapis/tapis.css";
 import "./paie.css";
 
@@ -298,6 +299,7 @@ export function ParametresPaie() {
             </section>
           </aside>
         </div>
+        <CataloguePrimes />
       </div>
       <ConfirmDialog
         open={retour}

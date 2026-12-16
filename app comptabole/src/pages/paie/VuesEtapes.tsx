@@ -321,7 +321,7 @@ export function VueControle({ ctx }: { ctx: ContextePaie }) {
           {ecarts.length === 0 && lignes.length ? <li>Aucun écart de net de plus de 5 % sur le mois d'avant</li> : null}
         </ul>
       </div>
-      <DialogueSalarie societeId={societe.id} salarie={fiche} ouvert={Boolean(fiche)} onOuvert={(o) => !o && setFiche(null)} onEnregistre={ctx.recharger} />
+      <DialogueSalarie societeId={societe.id} salarie={fiche} primes={ctx.dossier} ouvert={Boolean(fiche)} onOuvert={(o) => !o && setFiche(null)} onEnregistre={ctx.recharger} />
     </PageEtape>
   );
 }

@@ -238,7 +238,7 @@ export function VueBulletin({ ctx, salarieId, onSalarie }: { ctx: ContextePaie; 
           </section>
         </aside>
       </div>
-      <DialogueSalarie societeId={societe.id} salarie={ligne.salarie} ouvert={ficheOuverte} onOuvert={setFicheOuverte} onEnregistre={ctx.recharger} />
+      <DialogueSalarie societeId={societe.id} salarie={ligne.salarie} primes={ctx.dossier} ouvert={ficheOuverte} onOuvert={setFicheOuverte} onEnregistre={ctx.recharger} />
     </>
   );
 }

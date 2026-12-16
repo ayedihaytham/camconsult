@@ -382,6 +382,7 @@ export default function App() {
               <Route path="/paie/:societeId/declaration" element={<Suspense fallback={<PageFallback />}><PaieSociete vue="declaration" /></Suspense>} />
               <Route path="/paie/:societeId/bulletins/:salarieId" element={<Suspense fallback={<PageFallback />}><PaieSociete vue="bulletin" /></Suspense>} />
               <Route path="/paie/:societeId/declarations" element={<Suspense fallback={<PageFallback />}><PaieSociete vue="declarations" /></Suspense>} />
+              <Route path="/paie/:societeId/primes" element={<Suspense fallback={<PageFallback />}><PaieSociete vue="primes" /></Suspense>} />
               <Route element={<RequireEquipe />}>
                 {/* Simulation de paie : outil du cabinet, absente du menu des comptes de société. */}
                 <Route path="/simulation-paie" element={<Suspense fallback={<PageFallback />}><SimulationPaiePage /></Suspense>} />

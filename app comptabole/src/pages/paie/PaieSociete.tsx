@@ -19,13 +19,14 @@ import { DialogueJournal, DialogueParametresSociete, DialogueSalarie } from "./D
 import { MaPaie } from "./MaPaie";
 import { VueBulletin } from "./VueBulletin";
 import { VueDeclarations } from "./VueDeclarations";
+import { VuePrimes } from "./VuePrimes";
 import { VueVariables } from "./VueVariables";
 import { VueCalcul, VueCloture, VueControle, VueDeclarationMois } from "./VuesEtapes";
 import { etatParcours, ParcoursMois } from "./Parcours";
 import "@/components/layout/tapis/tapis.css";
 import "./paie.css";
 
-export type VuePaie = "mois" | "variables" | "calcul" | "controle" | "cloture" | "declaration" | "bulletin" | "declarations";
+export type VuePaie = "mois" | "variables" | "calcul" | "controle" | "cloture" | "declaration" | "bulletin" | "declarations" | "primes";
 
 const MOIS_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const moisCourant = () => new Date().toISOString().slice(0, 7);
@@ -85,7 +86,7 @@ export function PaieSociete({ vue = "mois" }: { vue?: VuePaie }) {
   const espaceSociete = session?.poste === "societe_employe";
   // Le responsable de la société saisit les variables (le délégué ne fait que lire) ; le reste de son espace est « Ma paie ».
   const saisieSociete = espaceSociete && !session?.delegue;
-  const chargeDossier = !espaceSociete || (saisieSociete && vue === "variables");
+  const chargeDossier = !espaceSociete || (saisieSociete && (vue === "variables" || vue === "primes"));
 
   const charger = useCallback(async () => {
     if (!chargeDossier) return;
@@ -149,6 +150,7 @@ export function PaieSociete({ vue = "mois" }: { vue?: VuePaie }) {
   if (vue === "variables") contenu = <VueVariables ctx={ctx} />;
   else if (vue === "bulletin") contenu = <VueBulletin ctx={ctx} salarieId={salarieId ?? ""} onSalarie={(id) => navigate(lien(`bulletins/${id}`))} />;
   else if (vue === "declarations") contenu = <VueDeclarations ctx={ctx} />;
+  else if (vue === "primes") contenu = <VuePrimes ctx={ctx} />;
   else if (vue === "calcul") contenu = <VueCalcul ctx={ctx} />;
   else if (vue === "controle") contenu = <VueControle ctx={ctx} />;
   else if (vue === "cloture") contenu = <VueCloture ctx={ctx} />;
@@ -321,6 +323,9 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
               <button type="button" className="pa-cb" onClick={() => setParametresOuverts(true)}>
                 Paramètres employeur
               </button>
+              <Link className="pa-cb" to={ctx.lien("primes")}>
+                Primes de la société
+              </Link>
               <button type="button" className="pa-cb" onClick={() => setFiche({ ouvert: true, salarie: null })}>
                 + Salarié
               </button>
@@ -550,7 +555,7 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
         </aside>
       </div>
 
-      <DialogueSalarie societeId={societe.id} salarie={fiche.salarie} ouvert={fiche.ouvert} onOuvert={(o) => setFiche((f) => ({ ...f, ouvert: o }))} onEnregistre={ctx.recharger} />
+      <DialogueSalarie societeId={societe.id} salarie={fiche.salarie} primes={ctx.dossier} ouvert={fiche.ouvert} onOuvert={(o) => setFiche((f) => ({ ...f, ouvert: o }))} onEnregistre={ctx.recharger} />
       <DialogueParametresSociete societeId={societe.id} parametres={p} ouvert={parametresOuverts} onOuvert={setParametresOuverts} onEnregistre={ctx.recharger} />
       <DialogueJournal
         titre={libelleMois(mois)}

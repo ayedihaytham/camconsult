@@ -1585,3 +1585,71 @@ create table if not exists paie_declarations (
   par        text not null default '',
   primary key (societe_id, type, periode)
 );
+
+-- Primes et indemnités de la paie (docs/paie/README.md). Le cabinet tient le catalogue (calcul, CNSS, IRPP de chaque prime) ; chaque
+-- société choisit les primes qu'elle verse, crée ses groupes de salariés avec un montant par prime de groupe, et chaque salarié reçoit
+-- les montants de son groupe plus ses indemnités individuelles. Montants en millimes. Ajouts seulement.
+create table if not exists paie_primes (
+  id      uuid primary key default gen_random_uuid(),
+  code    text not null unique,
+  libelle text not null,
+  type    text not null check (type in ('individuelle', 'groupe')),
+  calcul  text not null default 'mensuel' check (calcul in ('mensuel', 'jour')),
+  cnss    boolean not null default true,
+  irpp    boolean not null default true,
+  ordre   int not null default 0,
+  actif   boolean not null default true,
+  maj_le  timestamptz not null default now()
+);
+-- Catalogue de départ : n'écrase jamais un réglage du cabinet (ON CONFLICT DO NOTHING) ; une prime retirée reste « actif = false ».
+insert into paie_primes (code, libelle, type, calcul, cnss, irpp, ordre) values
+  ('IND_FONCTION', 'Indemnité de fonction', 'individuelle', 'mensuel', true, true, 1),
+  ('PRIME_RESPONSABILITE', 'Prime de responsabilité', 'individuelle', 'mensuel', true, true, 2),
+  ('FRAIS_DEPLACEMENT', 'Frais de déplacement', 'individuelle', 'mensuel', false, false, 3),
+  ('PRIME_RISQUE', 'Prime de risque', 'individuelle', 'mensuel', true, true, 4),
+  ('PRIME_SALISSURE', 'Prime de salissure', 'individuelle', 'mensuel', true, true, 5),
+  ('PRIME_CHALEUR', 'Prime de chaleur', 'individuelle', 'mensuel', true, true, 6),
+  ('PRIME_SPECIALE', 'Prime spéciale', 'individuelle', 'mensuel', true, true, 7),
+  ('COMMISSIONS', 'Commissions', 'individuelle', 'mensuel', true, true, 8),
+  ('PRIME_LOGEMENT', 'Prime de logement', 'individuelle', 'mensuel', true, true, 9),
+  ('AUTRES_PRIMES', 'Autres primes', 'individuelle', 'mensuel', true, true, 10),
+  ('PRIMES_DIVERSES', 'Primes diverses', 'individuelle', 'mensuel', true, true, 11),
+  ('TICKETS_RESTAURANT', 'Tickets restaurant', 'individuelle', 'jour', false, false, 12),
+  ('AUTRES_INDEMNITES', 'Autres indemnités', 'individuelle', 'mensuel', true, true, 13),
+  ('RAPPEL_SALAIRE', 'Rappel de salaire', 'individuelle', 'mensuel', true, true, 14),
+  ('G_TRANSPORT', 'Indemnité de transport', 'groupe', 'mensuel', true, true, 101),
+  ('G_LOGEMENT', 'Indemnité de logement', 'groupe', 'mensuel', true, true, 102),
+  ('G_LAIT', 'Prime de lait', 'groupe', 'mensuel', true, true, 103),
+  ('G_PANIER', 'Prime de panier', 'groupe', 'jour', true, false, 104),
+  ('G_PRESENCE', 'Prime de présence', 'groupe', 'jour', true, true, 105),
+  ('G_DEPLACEMENT', 'Prime de déplacement', 'groupe', 'mensuel', true, true, 106),
+  ('G_CAISSE', 'Prime de caisse', 'groupe', 'mensuel', true, true, 107),
+  ('G_ASSIDUITE', 'Prime d''assiduité', 'groupe', 'mensuel', true, true, 108),
+  ('G_SALISSURE', 'Indemnité de salissure', 'groupe', 'mensuel', true, true, 109)
+on conflict (code) do nothing;
+create table if not exists paie_societe_primes (
+  societe_id uuid not null references societes(id) on delete cascade,
+  prime_id   uuid not null references paie_primes(id) on delete cascade,
+  primary key (societe_id, prime_id)
+);
+create table if not exists paie_groupes (
+  id         uuid primary key default gen_random_uuid(),
+  societe_id uuid not null references societes(id) on delete cascade,
+  nom        text not null,
+  ordre      int not null default 0,
+  cree_le    timestamptz not null default now()
+);
+create index if not exists paie_groupes_societe_idx on paie_groupes(societe_id);
+create table if not exists paie_groupe_montants (
+  groupe_id uuid not null references paie_groupes(id) on delete cascade,
+  prime_id  uuid not null references paie_primes(id) on delete cascade,
+  montant   bigint not null default 0 check (montant >= 0),
+  primary key (groupe_id, prime_id)
+);
+alter table paie_salaries add column if not exists groupe_id uuid references paie_groupes(id) on delete set null;
+create table if not exists paie_salarie_primes (
+  salarie_id uuid not null references paie_salaries(id) on delete cascade,
+  prime_id   uuid not null references paie_primes(id) on delete cascade,
+  montant    bigint not null default 0 check (montant >= 0),
+  primary key (salarie_id, prime_id)
+);

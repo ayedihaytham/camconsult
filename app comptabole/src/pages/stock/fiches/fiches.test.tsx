@@ -26,6 +26,7 @@ const REPONSES: [RegExp, unknown][] = [
   [/^\/stock\/synthese/, { s1: { mouvements: 2, dernierLe: "2026-02-01", valeur: 0, alertes: 0, coursManquants: 1, enDevise: 1 }, s2: { mouvements: 0, dernierLe: null, valeur: 0, alertes: 0, coursManquants: 0, enDevise: 0 } }],
   [/^\/stock\/compteurs/, {}],
   [/^\/fournisseurs\?/, { factures: [{ id: "1", devise: "TND", montant: 1000 }], reglements: [] }],
+  [/^\/cours-change/, { devises: [], cours: [], coursUsd: [] }],
 ];
 vi.mock("@/lib/api", async (orig) => {
   const vrai = await orig<typeof import("@/lib/api")>();

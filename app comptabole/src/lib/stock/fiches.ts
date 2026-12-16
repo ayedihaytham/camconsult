@@ -99,6 +99,26 @@ export function versSaisie(m: StockMouvement): StockMouvementInput {
 }
 
 /** Une saisie (brouillon) relue comme un lot, pour les règles qui lisent un mouvement. */
+/**
+ * Lot déjà enregistré dont un cours manque : sa saisie complétée dans l'ordre de choix (la facture, sinon la douane, sinon le cours
+ * moyen du mois du tableau « Cours de change »), comme à l'enregistrement d'une fiche. Seuls les côtés renseignés (achat, vente) sont
+ * touchés ; un cours saisi à la main n'est jamais remplacé. null quand rien ne change (cours déjà là, ou aucun cours connu).
+ */
+export function coursCompletes(m: StockMouvement, t: TablesCours): StockMouvementInput | null {
+  const s = versSaisie(m);
+  const auto: CoursAuto = { achat: !s.achatCours, vente: !s.venteCours, achatUsd: !s.achatCoursUsd, venteUsd: !s.venteCoursUsd };
+  const x = avecCoursDeRepli(avecTauxDouane(s, s.douaneTauxChange, auto), auto, t);
+  const garde = (c: "achat" | "vente") => !coteRenseigne(m, c) || (c === "achat" ? s.achatDevise : s.venteDevise) === "TND";
+  const r: StockMouvementInput = {
+    ...s,
+    ...(garde("achat") ? {} : { achatCours: x.achatCours, achatCoursUsd: x.achatCoursUsd, achatLignes: x.achatLignes }),
+    ...(garde("vente") ? {} : { venteCours: x.venteCours, venteCoursUsd: x.venteCoursUsd, venteLignes: x.venteLignes }),
+  };
+  const change =
+    r.achatCours !== s.achatCours || r.venteCours !== s.venteCours || (r.achatCoursUsd ?? 0) !== (s.achatCoursUsd ?? 0) || (r.venteCoursUsd ?? 0) !== (s.venteCoursUsd ?? 0);
+  return change ? r : null;
+}
+
 export const commeLot = (m: StockMouvementInput): StockMouvement =>
   ({ id: "", ordre: 0, ecart: 0, ecartUnite: "", ecartParDesignation: [], creeLe: "", majLe: "", ...m }) as StockMouvement;
 

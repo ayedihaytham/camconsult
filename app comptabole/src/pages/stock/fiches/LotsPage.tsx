@@ -13,7 +13,8 @@ import { CRITERES_VIDES, filtrerMouvements, valeursTiers, type CriteresStock, ty
 import { fmtMontant, trierParNumero } from "@/lib/stockRecap";
 import { recapSociete } from "@/lib/stockRecapSociete";
 import { appliquerFiltresRecap, FILTRES_RECAP_VIDES, sansFiltresDouane, type FiltresRecap } from "@/lib/filtresRecapSociete";
-import { margeTotale, piles } from "@/lib/stock/fiches";
+import { coursCompletes, margeTotale, piles } from "@/lib/stock/fiches";
+import { useCoursChange } from "@/store/coursChange";
 import { cn } from "@/lib/utils";
 import { useData, useNoeuds, useSocieteById, useSocietes } from "@/store/data";
 import { useStock, type StockMouvementInput } from "@/store/stock";
@@ -201,6 +202,22 @@ export function LotsPage() {
   const clients = useMemo(() => valeursTiers(lots, "client"), [lots]);
   const fournisseurs = useMemo(() => valeursTiers(lots, "fournisseur"), [lots]);
   const coursManquants = synthese[societeId]?.coursManquants ?? 0;
+  // Cours de repli (douane, puis cours moyen du mois) : les lots enregistrés sans cours peuvent les recevoir d'un coup.
+  const fetchCours = useCoursChange((s) => s.fetch);
+  const tablesCours = useCoursChange((s) => s.cours);
+  const devisesCours = useCoursChange((s) => s.devises);
+  const coursUsd = useCoursChange((s) => s.coursUsd);
+  useEffect(() => {
+    void fetchCours();
+  }, [fetchCours]);
+  const completables = useMemo(
+    () => lots.flatMap((m) => {
+      const saisie = coursCompletes(m, { cours: tablesCours, devises: devisesCours, coursUsd });
+      return saisie ? [{ m, saisie }] : [];
+    }),
+    [lots, tablesCours, devisesCours, coursUsd],
+  );
+  const [confirmerCours, setACompleterCours] = useState(false);
   const filtre = criteres.situation !== "tous" || criteres.clients.size > 0 || criteres.fournisseurs.size > 0 || criteres.recherche.trim() !== "";
 
   useEffect(() => {
@@ -433,6 +450,11 @@ export function LotsPage() {
           </Du>
           <Du icone={AlertTriangle} libelle="Cours de change" alerte={coursManquants > 0}>
             {coursManquants > 0 ? <span>{coursManquants} <small>à saisir</small></span> : <span>À jour</span>}
+            {completables.length > 0 && (
+              <button type="button" className="sk-dus__lien" onClick={() => setACompleterCours(true)}>
+                Appliquer à {completables.length} lot{completables.length > 1 ? "s" : ""}
+              </button>
+            )}
             <Link className="sk-dus__lien" to="/cours-change">Cours de change<ArrowRight aria-hidden="true" /></Link>
           </Du>
         </dl>
@@ -507,6 +529,23 @@ export function LotsPage() {
           onCrees={(faits) => {
             const dernier = faits[faits.length - 1];
             if (dernier) setRecent(dernier.id);
+            void fetchCounts();
+          }}
+        />
+      )}
+      {confirmerCours && (
+        <Confirmer
+          titre={`Appliquer les cours de change à ${completables.length} lot${completables.length > 1 ? "s" : ""} ?`}
+          texte="Dans l'ordre : le cours de la facture, sinon le taux de la douane, sinon le cours moyen du mois (page Cours de change). Un cours saisi à la main n'est jamais remplacé."
+          action="Appliquer les cours"
+          onFermer={() => setACompleterCours(false)}
+          onOui={async () => {
+            let n = 0;
+            for (const { m, saisie } of completables) {
+              await update(m.id, { ...saisie, apurementRevision: m.apurementRevision });
+              n += 1;
+            }
+            toast.success(`Cours appliqués à ${n} lot${n > 1 ? "s" : ""}`);
             void fetchCounts();
           }}
         />

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { coursAutoInitial } from "@/lib/coursStock";
 import type { StockMouvementInput } from "@/store/stock";
 import type { StockLigne, StockMouvement } from "@/types";
-import { appliquerChamps, avecCoursDeRepli, avecTauxDouane, bilanLot, commeLot, manquesLot, margeTotale, piles, recalculerLigne } from "./fiches";
+import { appliquerChamps, avecCoursDeRepli, coursCompletes, avecTauxDouane, bilanLot, commeLot, manquesLot, margeTotale, piles, recalculerLigne } from "./fiches";
 
 const ligne = (montantDevise: number, patch: Partial<StockLigne> = {}): StockLigne => ({ designation: "CIMENT", quantite: 1, prixUnitaire: montantDevise, montantDevise, montantTnd: 0, ...patch });
 
@@ -158,5 +158,40 @@ describe("champs lus sur une pièce", () => {
   it("le taux lu sur la déclaration passe aux cours vides", () => {
     const r = appliquerChamps({ ...lot(), achatDevise: "USD" } as StockMouvementInput, "douane", { numDeclaration: "D-1", tauxChange: 3.1 } as never, coursAutoInitial(), { cours: [], devises: [] });
     expect(r).toMatchObject({ douaneNumDeclaration: "D-1", douaneTauxChange: 3.1, achatCours: 3.1 });
+  });
+});
+
+describe("cours appliqués aux lots déjà enregistrés", () => {
+  const tables = {
+    devises: [{ code: "EUR", libelle: "Euro", unite: 1 }],
+    cours: [{ devise: "EUR", annee: 2026, mois: 1, cours: 3.3 }, { devise: "EUR", annee: 2026, mois: 2, cours: 3.4 }],
+  } as never;
+  const enEuros = (patch: Partial<StockMouvement> = {}) => lot({ achatDevise: "EUR", venteDevise: "EUR", ...patch });
+
+  it("sans cours ni douane : le cours moyen du mois de chaque facture", () => {
+    const r = coursCompletes(enEuros(), tables);
+    expect(r?.achatCours).toBe(3.3);
+    expect(r?.venteCours).toBe(3.4);
+    expect(r?.achatLignes[0].montantTnd).toBe(3300);
+  });
+
+  it("le taux de la douane passe avant le cours du mois", () => {
+    const r = coursCompletes(enEuros({ douaneTauxChange: 3.25 }), tables);
+    expect(r?.achatCours).toBe(3.25);
+    expect(r?.venteCours).toBe(3.25);
+  });
+
+  it("le cours de la facture n'est jamais remplacé ; rien à faire renvoie null", () => {
+    const r = coursCompletes(enEuros({ achatCours: 3.1 }), tables);
+    expect(r?.achatCours).toBe(3.1);
+    expect(r?.venteCours).toBe(3.4);
+    expect(coursCompletes(enEuros({ achatCours: 3.1, venteCours: 3.2 }), tables)).toBeNull();
+    expect(coursCompletes(lot(), tables)).toBeNull();
+  });
+
+  it("un côté sans pièce (lot pas encore vendu) n'est pas touché", () => {
+    const r = coursCompletes(enEuros({ venteDate: null, venteNumFacture: "", client: "", venteLignes: [], venteDocDataUrl: "" } as never), tables);
+    expect(r?.achatCours).toBe(3.3);
+    expect(r?.venteCours).toBe(0);
   });
 });

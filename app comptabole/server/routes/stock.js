@@ -127,7 +127,7 @@ stockRouter.get("/compteurs", async (req, res) => {
 // Deux requêtes pour toutes les sociétés, sans les documents joints.
 stockRouter.get("/synthese", async (req, res) => {
   const { rows: mouvements } = await query(
-    `select id, societe_id, ordre, achat_devise, achat_cours, vente_devise, vente_cours, cree_le, maj_le
+    `select id, societe_id, ordre, achat_devise, achat_cours, achat_cours_usd, vente_devise, vente_cours, vente_cours_usd, cree_le, maj_le
        from stock_mouvements`,
   );
   const visibles = mouvements.filter((m) => canAccess(req.session, m.societe_id));

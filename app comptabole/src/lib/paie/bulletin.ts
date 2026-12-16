@@ -16,6 +16,8 @@ export interface FicheSalarie {
   etatCivil?: EtatCivil;
   /** Primes et indemnités du catalogue : celles du groupe du salarié et ses indemnités individuelles (montant > 0). */
   primes?: PrimeFiche[];
+  /** Net mensuel convenu (millimes) : un complément de salaire porte le net à ce montant, au prorata des jours travaillés. */
+  netConvenu?: number | null;
 }
 
 /** Une prime du catalogue appliquée au salarié : son calcul, sa soumission à la CNSS et à l'IRPP, et son montant (millimes). */
@@ -103,6 +105,10 @@ export interface Bulletin {
   netAPayer: number;
   /** Primes hors CNSS (remboursements de frais…) : versées en plus du net, hors du brut et des charges. */
   horsCnss?: number;
+  /** Net convenu du mois (au prorata des jours travaillés), si la fiche en a un. */
+  netConvenuMois?: number;
+  /** Complément de salaire versé pour atteindre le net convenu (0 si le net le dépasse déjà). */
+  complement?: number;
   cnssPatronale: number;
   fondsPatronal: number;
   accidentTravail: number;
@@ -120,6 +126,30 @@ const borne = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * charges patronales de la société (accident du travail, TFP, FOPROLOS).
  */
 export function calculerBulletin(fiche: FicheSalarie, v: VariablesMois, bareme: Bareme, taux: TauxSociete): Bulletin {
+  if (!fiche.netConvenu || fiche.netConvenu <= 0) return calculer(fiche, v, bareme, taux, 0);
+  const cible = netConvenuDuMois(fiche.netConvenu, v.jours);
+  const sans = calculer(fiche, v, bareme, taux, 0);
+  if (sans.net >= cible) return { ...sans, netConvenuMois: cible, complement: 0 };
+  // Comme la Simulation net → brut : pas de formule inverse (impôt progressif, arrondis), on cherche par dichotomie le plus petit complément
+  // (millimes entiers) qui porte le net au moins au net convenu du mois.
+  let bas = 0;
+  let haut = Math.max(cible * 4, 1_000_000);
+  while (calculer(fiche, v, bareme, taux, haut).net < cible && haut < 1e12) haut *= 2;
+  while (bas < haut) {
+    const milieu = Math.floor((bas + haut) / 2);
+    if (calculer(fiche, v, bareme, taux, milieu).net >= cible) haut = milieu;
+    else bas = milieu + 1;
+  }
+  return { ...calculer(fiche, v, bareme, taux, bas), netConvenuMois: cible, complement: bas };
+}
+
+/** Net convenu du mois : entier pour un mois complet, sinon au prorata des jours travaillés sur 26 (les absences le réduisent). */
+export function netConvenuDuMois(netConvenu: number, jours: number): number {
+  const j = borne(jours, 0, 31);
+  return j >= JOURS_MOIS ? netConvenu : arrondi((netConvenu * j) / JOURS_MOIS);
+}
+
+function calculer(fiche: FicheSalarie, v: VariablesMois, bareme: Bareme, taux: TauxSociete, complement: number): Bulletin {
   const jours = borne(v.jours, 0, 31);
   const salaireBase = jours >= JOURS_MOIS ? fiche.base : arrondi((fiche.base * jours) / JOURS_MOIS);
   const gains: LigneBulletin[] = [
@@ -139,6 +169,8 @@ export function calculerBulletin(fiche: FicheSalarie, v: VariablesMois, bareme: 
   const soumises = primes.filter((p) => p.cnss);
   const horsCnssPrimes = primes.filter((p) => !p.cnss);
   gains.push(...soumises.map((p) => ligne(p, p.irpp ? "" : " (non imposable)")));
+  // Complément de salaire (net convenu) : soumis à la CNSS et à l'IRPP.
+  if (complement > 0) gains.push({ cle: "complement", libelle: "Complément de salaire", gain: complement });
   const brut = gains.reduce((s, l) => s + (l.gain ?? 0), 0);
   const nonImposablesSoumises = soumises.filter((p) => !p.irpp).reduce((s, p) => s + p.gain, 0);
   const imposablesHorsCnss = horsCnssPrimes.filter((p) => p.irpp).reduce((s, p) => s + p.gain, 0);

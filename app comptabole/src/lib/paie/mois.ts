@@ -1,6 +1,7 @@
 import { baremeApplicable, type Bareme } from "./baremes";
 import { calculerBulletin, controleSmig, SEUIL_VARIATION, VARIABLES_VIDES, variationNet, type VariablesMois } from "./bulletin";
 import { nomComplet, PARAMETRES_DEFAUT, primesDuSalarie, type BulletinFige, type DonneesBulletin, type DossierPaie, type Salarie } from "./donnees";
+import { enDinars } from "./saisie";
 
 /** Mois « AAAA-MM » voisin (décalage en mois). */
 export function decalerMois(mois: string, n: number): string {
@@ -47,6 +48,7 @@ export function construireDonnees(
     regime: s.regime,
     etatCivil: s.etatCivil,
     ...(primes.length ? { primes } : {}),
+    ...(s.netConvenu ? { netConvenu: s.netConvenu } : {}),
   };
   const variables: VariablesMois = { ...VARIABLES_VIDES, ...pick(v) };
   return {
@@ -118,7 +120,7 @@ export function calculerMois(dossier: DossierPaie, mois: string, baremes: Bareme
 export interface PointControle {
   salarieId: string;
   nom: string;
-  type: "smig" | "variation";
+  type: "smig" | "variation" | "complement";
   texte: string;
   confirme: boolean;
 }
@@ -141,6 +143,16 @@ export function controlerMois(m: MoisCalcule, precedent: BulletinFige[], confirm
     const d = l.donnees;
     if (m.bareme && !controleSmig(d.fiche, m.bareme)) {
       points.push({ salarieId: l.salarieId, nom: d.nom, type: "smig", texte: "salaire de base sous le SMIG (régime 48 h)", confirme: confirmations.includes(l.salarieId) });
+    }
+    const b = d.bulletin;
+    if (b.netConvenuMois !== undefined && b.complement === 0 && b.net > b.netConvenuMois) {
+      points.push({
+        salarieId: l.salarieId,
+        nom: d.nom,
+        type: "complement",
+        texte: `complément à 0, le net (${enDinars(b.net)}) dépasse déjà le net convenu (${enDinars(b.netConvenuMois)})`,
+        confirme: confirmations.includes(l.salarieId),
+      });
     }
     if (d.cnssMatricule.length !== 8 || d.cnssCle.length !== 2 || d.cin.length !== 8) identifiantsManquants.push(d.nom);
     const variation = variationNet(d.bulletin.netAPayer, avant.get(l.salarieId));

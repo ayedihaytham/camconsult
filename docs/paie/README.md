@@ -61,3 +61,13 @@ Non repris de paytn : le multilingue, le portail salarié, la pointeuse, l'accè
 - **Primes de la société** (`/paie/:societeId/primes`, le cabinet ou le responsable de la société) : la société choisit ses primes (`paie_societe_primes`), crée ses groupes de salariés (`paie_groupes`) et fixe le montant de chaque prime de groupe par groupe (`paie_groupe_montants`).
 - **Fiche du salarié** : son groupe (`paie_salaries.groupe_id`) lui apporte les montants du groupe ; ses indemnités individuelles (`paie_salarie_primes`) s'y ajoutent.
 - **Bulletin** (`lib/paie/bulletin.ts`) : une ligne par prime. Soumise à la CNSS, elle entre dans le brut (non imposable : retirée de l'imposable, comme le panier) ; hors CNSS, elle ne compte ni dans le brut ni dans les charges et s'ajoute au net. Les mois clôturés gardent leurs bulletins figés.
+
+## Complément de salaire et net convenu (16/12/2026)
+
+- Fiche du salarié : champ facultatif « Net mensuel convenu » (`paie_salaries.net_convenu`, millimes). Vide : le net découle de la base, comme avant.
+- Rempli : le bulletin est calculé normalement (base, transport, primes, heures supplémentaires), puis une ligne « Complément de salaire »
+  (soumise à la CNSS et à l'IRPP) est cherchée par dichotomie pour que le net atteigne le net convenu du mois (`calculerBulletin`, `app comptabole/src/lib/paie/bulletin.ts`).
+- Absences : le net convenu suit les jours travaillés (net convenu × jours / 26, entier pour un mois complet).
+- L'avance est retirée après le net convenu : net à payer = net convenu du mois − avance.
+- Si le net sans complément dépasse déjà le net convenu, le complément est à 0 et l'étape Contrôle signale le salarié (point « complement », à confirmer).
+- Le net convenu est figé avec la fiche à la clôture du mois.

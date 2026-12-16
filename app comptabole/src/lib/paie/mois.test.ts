@@ -89,4 +89,15 @@ describe("paie du mois", () => {
     expect(c.sousSmig).toBe(1);
     expect(c.identifiantsManquants).toEqual(["Sami Ben Salah"]);
   });
+
+  it("net convenu : complément porté sur la fiche figée, alerte quand le net le dépasse déjà", () => {
+    const ok = calculerMois(dossier({ salaries: [{ ...sami, netConvenu: 1_500_000 }] }), "2026-12", BAREMES);
+    expect(ok.lignes[0].donnees.fiche.netConvenu).toBe(1_500_000);
+    expect(ok.lignes[0].donnees.bulletin.net).toBe(1_500_000);
+    expect(controlerMois(ok, [], [], "2026-11").points).toEqual([]);
+    const bas = calculerMois(dossier({ salaries: [{ ...sami, netConvenu: 1_000_000 }] }), "2026-12", BAREMES);
+    const c = controlerMois(bas, [], [], "2026-11");
+    expect(c.points.map((p) => p.type)).toEqual(["complement"]);
+    expect(c.aVoir).toBe(1);
+  });
 });

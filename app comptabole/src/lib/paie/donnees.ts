@@ -31,6 +31,8 @@ export interface Salarie {
   base: number;
   transport: number;
   primeFixe: number;
+  /** Net mensuel convenu (millimes) ; null : net calculé depuis la base. */
+  netConvenu?: number | null;
   regime: 48 | 40;
   banque: string;
   rib: string;

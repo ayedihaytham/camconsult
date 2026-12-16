@@ -208,3 +208,28 @@ describe("primes et indemnités du catalogue", () => {
     expect(b.net).toBe(sans.net);
   });
 });
+
+describe("complément de salaire (net convenu)", () => {
+  const b = baremeApplicable("2026-11")!;
+  const T = { tauxAtBp: 50, tauxTfpBp: 200, tauxFoprolosBp: 100 };
+  const fiche = { base: 1_000_000, transport: 59_200, primeFixe: 0, enfants: 2, chefFamille: true, regime: 48 as const, netConvenu: 1_300_000 };
+
+  it("porte le net au net convenu au prorata des jours, l'avance étant retirée après (exemple de la maquette)", () => {
+    const r = calculerBulletin(fiche, { ...VARIABLES_VIDES, jours: 24, avance: 200_000 }, b, T);
+    expect(r).toMatchObject({ netConvenuMois: 1_200_000, complement: 517_246, brut: 1_499_523, irpp: 148_483, css: 5_886, net: 1_200_000, netAPayer: 1_000_000 });
+    expect(r.lignes.find((l) => l.cle === "complement")?.gain).toBe(517_246);
+  });
+
+  it("mois complet : le net est exactement le net convenu", () => {
+    expect(calculerBulletin(fiche, VARIABLES_VIDES, b, T).net).toBe(1_300_000);
+  });
+
+  it("complément à 0 si le net dépasse déjà le net convenu ; sans net convenu, rien ne change", () => {
+    const haut = calculerBulletin({ ...fiche, netConvenu: 500_000 }, VARIABLES_VIDES, b, T);
+    expect(haut.complement).toBe(0);
+    expect(haut.lignes.some((l) => l.cle === "complement")).toBe(false);
+    const sans = calculerBulletin({ ...fiche, netConvenu: null }, VARIABLES_VIDES, b, T);
+    expect(sans.complement).toBeUndefined();
+    expect(sans.net).toBe(haut.net);
+  });
+});

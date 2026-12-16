@@ -178,7 +178,7 @@ export function VueControle({ ctx }: { ctx: ContextePaie }) {
   const lignes = calcul.lignes;
   const parId = new Map(lignes.map((l) => [l.salarieId, l]));
   const smig = controle.points.filter((p) => p.type === "smig");
-  const ecarts = controle.points.filter((p) => p.type === "variation");
+  const ecarts = controle.points.filter((p) => p.type === "variation" || p.type === "complement");
   const incomplets = lignes.filter(identifiantsIncomplets);
   const traites = controle.points.filter((p) => p.confirme).length;
   const total = controle.points.length;
@@ -206,7 +206,7 @@ export function VueControle({ ctx }: { ctx: ContextePaie }) {
           <small>{pt.confirme ? "Confirmé : ce montant est voulu." : grave ? "Mettez la fiche à jour, ou confirmez si c'est voulu." : "Vérifiez le bulletin, puis confirmez."}</small>
         </div>
         <div className="pa-actions">
-          {pt.type === "smig" && salarie ? (
+          {(pt.type === "smig" || pt.type === "complement") && salarie ? (
             <button type="button" className="pa-cb" onClick={() => setFiche(salarie)}>
               Ouvrir la fiche
             </button>

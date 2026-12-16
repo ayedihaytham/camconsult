@@ -111,7 +111,9 @@ export function FeuilleBulletin({ entete, mois, d }: { entete: ContextePaie["ent
       </div>
       <p className="pa-feuille__pied">
         Charges patronales : CNSS {enDinars(b.cnssPatronale)} · fonds {enDinars(b.fondsPatronal)} · accident du travail {enDinars(b.accidentTravail)} · TFP {enDinars(b.tfp)} · FOPROLOS{" "}
-        {enDinars(b.foprolos)}.{d.variables.congesPris ? ` Congés pris ce mois : ${d.variables.congesPris} j.` : ""}
+        {enDinars(b.foprolos)}.
+        {b.netConvenuMois !== undefined ? ` Net convenu du mois : ${enDinars(b.netConvenuMois)} (${d.variables.jours} j), avance retirée ensuite.` : ""}
+        {d.variables.congesPris ? ` Congés pris ce mois : ${d.variables.congesPris} j.` : ""}
         {d.rib ? ` Virement · ${d.banque || "banque"} · RIB ${d.rib}.` : ""}
       </p>
     </article>

@@ -67,7 +67,7 @@ export function DialogueSalarie({
   onEnregistre: () => void | Promise<void>;
 }) {
   const [f, setF] = useState<SaisieSalarie>(FICHE_VIDE);
-  const [montants, setMontants] = useState({ base: "", transport: "", primeFixe: "" });
+  const [montants, setMontants] = useState({ base: "", transport: "", primeFixe: "", netConvenu: "" });
   const [envoi, setEnvoi] = useState(false);
   // Indemnités individuelles du salarié : montant saisi en dinars par prime du catalogue.
   const [indiv, setIndiv] = useState<{ primeId: string; saisie: string }[]>([]);
@@ -77,7 +77,7 @@ export function DialogueSalarie({
     const v = salarie ?? { ...FICHE_VIDE };
     setF({ ...FICHE_VIDE, ...v });
     setIndiv((v.primes ?? []).map((p) => ({ primeId: p.primeId, saisie: versSaisie(p.montant) })));
-    setMontants({ base: v.base ? versSaisie(v.base) : "", transport: v.transport ? versSaisie(v.transport) : "", primeFixe: v.primeFixe ? versSaisie(v.primeFixe) : "" });
+    setMontants({ base: v.base ? versSaisie(v.base) : "", transport: v.transport ? versSaisie(v.transport) : "", primeFixe: v.primeFixe ? versSaisie(v.primeFixe) : "", netConvenu: v.netConvenu ? versSaisie(v.netConvenu) : "" });
   }, [ouvert, salarie]);
 
   const maj = <K extends keyof SaisieSalarie>(k: K, v: SaisieSalarie[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -90,6 +90,7 @@ export function DialogueSalarie({
       base: versMillimes(montants.base),
       transport: versMillimes(montants.transport),
       primeFixe: versMillimes(montants.primeFixe),
+      netConvenu: versMillimes(montants.netConvenu) || null,
       primes: indiv.map((p) => ({ primeId: p.primeId, montant: versMillimes(p.saisie) })).filter((p) => p.montant > 0),
     };
     try {
@@ -169,6 +170,12 @@ export function DialogueSalarie({
             </Champ>
             <Champ label="Prime fixe mensuelle (DT)">
               <input inputMode="decimal" value={montants.primeFixe} onChange={(e) => setMontants((m) => ({ ...m, primeFixe: e.target.value }))} />
+            </Champ>
+            <Champ
+              label="Net mensuel convenu (DT, facultatif)"
+              aide="Rempli, un complément de salaire porte le net à ce montant chaque mois, au prorata des jours travaillés ; l'avance est retirée ensuite"
+            >
+              <input inputMode="decimal" value={montants.netConvenu} onChange={(e) => setMontants((m) => ({ ...m, netConvenu: e.target.value }))} />
             </Champ>
             <Champ label="Enfants à charge">
               <input type="number" min={0} max={20} value={f.enfants} onChange={(e) => maj("enfants", Math.max(0, Math.trunc(Number(e.target.value)) || 0))} />

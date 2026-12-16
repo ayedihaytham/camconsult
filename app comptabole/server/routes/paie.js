@@ -61,6 +61,7 @@ const salarieDto = (r) => ({
   base: num(r.base),
   transport: num(r.transport),
   primeFixe: num(r.prime_fixe),
+  netConvenu: r.net_convenu == null ? null : num(r.net_convenu),
   regime: r.regime,
   banque: r.banque,
   rib: r.rib,
@@ -291,6 +292,7 @@ const salarieSchema = z.object({
   base: millimes.default(0),
   transport: millimes.default(0),
   primeFixe: millimes.default(0),
+  netConvenu: millimes.nullish().transform((v) => (v ? v : null)),
   regime: z.union([z.literal(40), z.literal(48)]).default(48),
   banque: texte(120),
   rib: z.string().trim().max(40).default(""),
@@ -322,8 +324,8 @@ async function primesDe(salarieId) {
   return (await query("select prime_id, montant from paie_salarie_primes where salarie_id = $1", [salarieId])).rows.map((r) => ({ primeId: r.prime_id, montant: num(r.montant) }));
 }
 
-const COLONNES_SAL = ["nom", "prenom", "fonction", "cin", "cnss_matricule", "cnss_cle", "date_entree", "date_sortie", "chef_famille", "etat_civil", "enfants", "base", "transport", "prime_fixe", "regime", "banque", "rib", "groupe_id"];
-const valeursSal = (v) => [v.nom, v.prenom, v.fonction, v.cin, v.cnssMatricule, v.cnssCle, v.dateEntree ?? null, v.dateSortie ?? null, v.chefFamille, v.etatCivil, v.enfants, v.base, v.transport, v.primeFixe, v.regime, v.banque, v.rib, v.groupeId ?? null];
+const COLONNES_SAL = ["nom", "prenom", "fonction", "cin", "cnss_matricule", "cnss_cle", "date_entree", "date_sortie", "chef_famille", "etat_civil", "enfants", "base", "transport", "prime_fixe", "regime", "banque", "rib", "groupe_id", "net_convenu"];
+const valeursSal = (v) => [v.nom, v.prenom, v.fonction, v.cin, v.cnssMatricule, v.cnssCle, v.dateEntree ?? null, v.dateSortie ?? null, v.chefFamille, v.etatCivil, v.enfants, v.base, v.transport, v.primeFixe, v.regime, v.banque, v.rib, v.groupeId ?? null, v.netConvenu ?? null];
 
 paieRouter.post("/societes/:id/salaries", async (req, res) => {
   const societeId = req.params.id;

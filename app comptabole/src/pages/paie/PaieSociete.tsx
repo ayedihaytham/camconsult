@@ -218,7 +218,7 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
   const etatLigne = (l: LignePaie) => {
     if (fige) return <span className="pa-pastille is-vert">Clôturé</span>;
     const pt = pointsParSalarie.get(l.salarieId);
-    if (pt && !pt.confirme) return <span className="pa-pastille is-ambre">{pt.type === "smig" ? "Sous le SMIG" : majuscule(pt.texte.split(" sur ")[0])}</span>;
+    if (pt && !pt.confirme) return <span className="pa-pastille is-ambre">{pt.type === "smig" ? "Sous le SMIG" : pt.type === "complement" ? "Complément à 0" : majuscule(pt.texte.split(" sur ")[0])}</span>;
     if (pt?.confirme) return <span className="pa-pastille is-vert">Confirmé</span>;
     return <span className="pa-pastille is-vert">Calculé</span>;
   };

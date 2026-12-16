@@ -25,7 +25,9 @@
 .cc-apercu ul { padding-left:18px; }
 .cc-apercu b { font-variant-numeric:tabular-nums; }
 .cc-erreur { color:var(--rouge); font-weight:600; }
-.cc-devise-champs { display:grid; grid-template-columns:160px minmax(0, 1fr) 200px; align-items:start; gap:12px; } .cc-devise-champs > * { min-width:0; } .cc-devise-champs input { width:100%; min-width:0; box-sizing:border-box; }
+.cc-devise-champs { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); align-items:start; gap:12px; } .cc-devise-champs > * { min-width:0; } .cc-devise-champs :is(input, select) { width:100%; min-width:0; box-sizing:border-box; }
+.cc-devise-champs select { height:40px; padding:0 12px; border:1px solid var(--ligne); border-radius:9px; background:var(--carte); color:var(--encre); font:inherit; }
+.cc-devise-champs select:focus { border-color:var(--encre); outline:2px solid var(--bleu-pale); }
 
 /* La feuille */
 .cc-feuille { margin-top:18px; border-radius:16px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); overflow:hidden; }

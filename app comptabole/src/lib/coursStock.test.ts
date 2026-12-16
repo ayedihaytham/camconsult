@@ -144,3 +144,29 @@ describe("cours en dollars saisis dans « Cours de change »", () => {
     expect(coursUsdDeRepli("JPY", "2026-03-15", 0, { ...tables, coursUsd: jpy })).toBe(0.0065);
   });
 });
+
+describe("cours en dinars calculé depuis le tableau en dollars", () => {
+  const dev: DeviseChange[] = [
+    { code: "USD", libelle: "Dollar", unite: 1, ordre: 1 },
+    { code: "EUR", libelle: "Euro", unite: 1, ordre: 2 },
+    { code: "TNC", libelle: "Dinars Tunisien", unite: 1, ordre: 3 },
+  ];
+  const usd: CoursChange[] = [
+    { devise: "EUR", annee: 2026, mois: 4, cours: 1.17846 },
+    { devise: "TNC", annee: 2026, mois: 4, cours: 0.34529 },
+  ];
+
+  it("sans tableau en dinars : devise en dollars ÷ dinar en dollars, et le dollar lui-même = 1 ÷ dinar en dollars", () => {
+    const t = { cours: [], devises: dev, coursUsd: usd };
+    expect(coursTndDeRepli("EUR", "2026-04-30", 0, t)).toEqual({ valeur: 3.412957, source: "dollar" });
+    expect(coursTndDeRepli("USD", "2026-04-28", 0, t)).toEqual({ valeur: 2.896116, source: "dollar" });
+    expect(coursTndDeRepli("EUR", "2026-05-02", 0, t)).toBeNull();
+  });
+
+  it("le cours du dollar en dinars du mois passe avant la ligne du dinar ; le tableau en dinars et la douane passent avant tout", () => {
+    const t = { cours: [{ devise: "USD", annee: 2026, mois: 4, cours: 3 }], devises: dev, coursUsd: usd };
+    expect(coursTndDeRepli("EUR", "2026-04-30", 0, t)).toEqual({ valeur: 3.53538, source: "dollar" });
+    expect(coursTndDeRepli("USD", "2026-04-28", 0, t)).toEqual({ valeur: 3, source: "moyen" });
+    expect(coursTndDeRepli("EUR", "2026-04-30", 3.4, t)).toEqual({ valeur: 3.4, source: "douane" });
+  });
+});

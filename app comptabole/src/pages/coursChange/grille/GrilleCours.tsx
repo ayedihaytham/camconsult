@@ -4,6 +4,7 @@ import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, ClipboardPaste
 import { MOIS, lireCoursCollés, moyenneAnnee } from "@/lib/coursChange";
 import { apercuColle, bornesAnnees, casesDeLAnnee, changements, cleCase, devisesDuTableau, erreurCodeDevise, evolution, lireCours, moisAttendus, texteCours } from "@/lib/coursChangeGrille";
 import { exportRows, type ExportFormat } from "@/lib/export";
+import { AUTRE_CODE, DEVISES_CONNUES } from "@/lib/devisesConnues";
 import { cn } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useCoursChange } from "@/store/coursChange";
@@ -88,12 +89,23 @@ function Coller({ devises, base, onFermer, onEcrire }: { devises: string[]; base
 
 /** Ajouter une devise : code, libellé et unité de cotation (1, ou 100 et 1000 pour le yen). */
 function NouvelleDevise({ existantes, onFermer, onAjouter }: { existantes: string[]; onFermer: () => void; onAjouter: (d: { code: string; libelle: string; unite: number }) => Promise<void> }) {
+  const [choix, setChoix] = useState("");
   const [code, setCode] = useState("");
   const [libelle, setLibelle] = useState("");
   const [unite, setUnite] = useState("1");
   const [occupe, setOccupe] = useState(false);
+  const proposees = DEVISES_CONNUES.filter((d) => !existantes.includes(d.code));
+  const autre = choix === AUTRE_CODE;
   const c = code.trim().toUpperCase();
   const erreur = erreurCodeDevise(code, existantes);
+  /** Une devise choisie dans la liste remplit son code, son libellé et son unité (modifiables ensuite). */
+  const choisir = (v: string) => {
+    setChoix(v);
+    const d = DEVISES_CONNUES.find((x) => x.code === v);
+    setCode(d?.code ?? "");
+    setLibelle(d?.libelle ?? "");
+    setUnite(String(d?.unite ?? 1));
+  };
   const u = Number(unite);
   const uniteOk = Number.isInteger(u) && u >= 1;
   return (
@@ -116,9 +128,22 @@ function NouvelleDevise({ existantes, onFermer, onAjouter }: { existantes: strin
         <p>Elle prend une ligne de plus dans la grille, pour toutes les années.</p>
       </header>
       <div className="cc-devise-champs">
-        <Champ libelle="Code" erreur={erreur || null}>
-          <input value={code} maxLength={3} onChange={(e) => setCode(e.target.value)} placeholder="CHF" autoFocus />
+        <Champ libelle="Code" erreur={autre ? null : erreur || null}>
+          <select value={choix} onChange={(e) => choisir(e.target.value)} autoFocus>
+            <option value="" disabled>Choisir une devise</option>
+            {proposees.map((d) => (
+              <option key={d.code} value={d.code}>
+                {d.code}, {d.libelle}
+              </option>
+            ))}
+            <option value={AUTRE_CODE}>Autre code…</option>
+          </select>
         </Champ>
+        {autre && (
+          <Champ libelle="Autre code" erreur={erreur || null}>
+            <input value={code} maxLength={3} onChange={(e) => setCode(e.target.value)} placeholder="XOF" autoFocus />
+          </Champ>
+        )}
         <Champ libelle="Libellé">
           <input value={libelle} onChange={(e) => setLibelle(e.target.value)} placeholder="Franc suisse" maxLength={80} />
         </Champ>

@@ -10,7 +10,9 @@ import type { CoursChange, DeviseChange, StockLigne } from "@/types";
  * Ordre de choix, pour chacun :
  *   1. le cours de la facture, quand il est saisi ou lu sur la facture ;
  *   2. sinon le taux de la douane (dinars) ;
- *   3. sinon le cours moyen du mois de la date de la facture (page « Cours de change »).
+ *   3. sinon le cours moyen du mois de la date de la facture (page « Cours de change », tableau en dinars) ;
+ *   4. sinon le cours calculé depuis le tableau en dollars du même mois : cours de la devise en dollars × cours du dollar en dinars,
+ *      ou, sans cours du dollar en dinars, ÷ cours du dinar en dollars (ligne « Dinar tunisien » du tableau en dollars).
  * Le cours du dollar de repli est celui du tableau « par rapport au dollar » du mois de la date ; à défaut, le cours croisé :
  * cours en dinars de la devise ÷ cours en dinars du dollar du même mois.
  */
@@ -38,13 +40,43 @@ interface Tables {
   coursUsd?: CoursChange[];
 }
 
-/** Cours en dinars de repli : taux de la douane s'il est renseigné, sinon cours moyen du mois ; null pour le dinar ou sans cours. */
-export function coursTndDeRepli(devise: string, date: string | null | undefined, douaneTaux: number, t: Tables): { valeur: number; source: "douane" | "moyen" } | null {
+/** Le dinar ne peut pas être une devise du tableau (c'est la monnaie de référence) : sa ligne du tableau en dollars se reconnaît à son
+ * code TND ou à son libellé « Dinar(s) tunisien(s) », quel que soit le code saisi. */
+const estDinar = (d: DeviseChange) => d.code === "TND" || /dinars?\s+tunisiens?/i.test(d.libelle ?? "");
+
+/** Cours en dinars calculé depuis le tableau en dollars du mois, ou null. */
+function coursTndParLeDollar(code: string, date: string | null | undefined, t: Tables): number | null {
+  const tableUsd = t.coursUsd ?? [];
+  let enUsd: number | null = null;
+  if (code === "USD") enUsd = 1;
+  else {
+    const c = coursDuMois(tableUsd, code, date);
+    if (c) enUsd = coursParUnite(c, t.devises);
+  }
+  if (!(enUsd && enUsd > 0)) return null;
+  const dollarEnDinars = code === "USD" ? undefined : coursDuMois(t.cours, "USD", date);
+  if (dollarEnDinars) {
+    const v = enUsd * coursParUnite(dollarEnDinars, t.devises);
+    return v > 0 ? arrondi6(v) : null;
+  }
+  for (const d of t.devises.filter(estDinar)) {
+    const dinar = coursDuMois(tableUsd, d.code, date);
+    const dinarEnUsd = dinar ? coursParUnite(dinar, t.devises) : 0;
+    if (dinarEnUsd > 0) return arrondi6(enUsd / dinarEnUsd);
+  }
+  return null;
+}
+
+/** Cours en dinars de repli : taux de la douane s'il est renseigné, sinon cours moyen du mois, sinon calculé depuis le tableau en
+ * dollars ; null pour le dinar ou sans cours. */
+export function coursTndDeRepli(devise: string, date: string | null | undefined, douaneTaux: number, t: Tables): { valeur: number; source: "douane" | "moyen" | "dollar" } | null {
   const code = codeDevise(devise);
   if (!code || code === "TND") return null;
   if (douaneTaux > 0) return { valeur: douaneTaux, source: "douane" };
   const trouve = coursDuMois(t.cours, code, date);
-  return trouve ? { valeur: coursParUnite(trouve, t.devises), source: "moyen" } : null;
+  if (trouve) return { valeur: coursParUnite(trouve, t.devises), source: "moyen" };
+  const parLeDollar = coursTndParLeDollar(code, date, t);
+  return parLeDollar ? { valeur: parLeDollar, source: "dollar" } : null;
 }
 
 /** Cours par rapport au dollar de repli (USD pour 1 unité de la devise) : 1 pour le dollar, sinon cours en dinars ÷ cours du dollar du mois. */

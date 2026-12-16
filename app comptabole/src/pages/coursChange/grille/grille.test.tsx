@@ -125,10 +125,15 @@ describe("Cours de change, la grille", () => {
     monter();
     fireEvent.click(await screen.findByRole("button", { name: /Ajouter une devise/ }));
     const form = screen.getByRole("form", { name: "Ajouter une devise" });
-    fireEvent.change(within(form).getByLabelText(/^Code/), { target: { value: "eur" } });
+    const liste = within(form).getByRole("combobox", { name: /^Code/ });
+    // La liste ne propose pas une devise déjà suivie ; un code tapé à la main reste contrôlé.
+    expect(within(liste).queryByRole("option", { name: /^EUR,/ })).toBeNull();
+    fireEvent.change(liste, { target: { value: "__autre" } });
+    fireEvent.change(within(form).getByLabelText(/^Autre code/), { target: { value: "eur" } });
     expect(within(form).getByText("EUR est déjà suivie.")).toBeTruthy();
-    fireEvent.change(within(form).getByLabelText(/^Code/), { target: { value: "chf" } });
-    fireEvent.change(within(form).getByLabelText("Libellé"), { target: { value: "Franc suisse" } });
+    // Choisir une devise de la liste remplit son libellé et son unité.
+    fireEvent.change(liste, { target: { value: "CHF" } });
+    expect((within(form).getByLabelText("Libellé") as HTMLInputElement).value).toBe("Franc suisse");
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter CHF" }));
     await waitFor(() => expect(appels.find((a) => a.methode === "post")?.data).toEqual({ code: "CHF", libelle: "Franc suisse", unite: 1 }));
 

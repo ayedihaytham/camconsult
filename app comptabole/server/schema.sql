@@ -1614,14 +1614,14 @@ insert into paie_primes (code, libelle, type, calcul, cnss, irpp, ordre) values
   ('PRIME_LOGEMENT', 'Prime de logement', 'individuelle', 'mensuel', true, true, 9),
   ('AUTRES_PRIMES', 'Autres primes', 'individuelle', 'mensuel', true, true, 10),
   ('PRIMES_DIVERSES', 'Primes diverses', 'individuelle', 'mensuel', true, true, 11),
-  ('TICKETS_RESTAURANT', 'Tickets restaurant', 'individuelle', 'jour', false, false, 12),
+  ('TICKETS_RESTAURANT', 'Tickets restaurant', 'individuelle', 'mensuel', false, false, 12),
   ('AUTRES_INDEMNITES', 'Autres indemnités', 'individuelle', 'mensuel', true, true, 13),
   ('RAPPEL_SALAIRE', 'Rappel de salaire', 'individuelle', 'mensuel', true, true, 14),
   ('G_TRANSPORT', 'Indemnité de transport', 'groupe', 'mensuel', true, true, 101),
   ('G_LOGEMENT', 'Indemnité de logement', 'groupe', 'mensuel', true, true, 102),
   ('G_LAIT', 'Prime de lait', 'groupe', 'mensuel', true, true, 103),
-  ('G_PANIER', 'Prime de panier', 'groupe', 'jour', true, false, 104),
-  ('G_PRESENCE', 'Prime de présence', 'groupe', 'jour', true, true, 105),
+  ('G_PANIER', 'Prime de panier', 'groupe', 'mensuel', true, false, 104),
+  ('G_PRESENCE', 'Prime de présence', 'groupe', 'mensuel', true, true, 105),
   ('G_DEPLACEMENT', 'Prime de déplacement', 'groupe', 'mensuel', true, true, 106),
   ('G_CAISSE', 'Prime de caisse', 'groupe', 'mensuel', true, true, 107),
   ('G_ASSIDUITE', 'Prime d''assiduité', 'groupe', 'mensuel', true, true, 108),
@@ -1656,3 +1656,9 @@ create table if not exists paie_salarie_primes (
 
 -- Paie : net mensuel convenu (millimes). Rempli, un complément de salaire porte le net à ce montant, au prorata des jours travaillés.
 alter table paie_salaries add column if not exists net_convenu bigint check (net_convenu is null or net_convenu >= 0);
+
+-- Paie : toutes les primes du catalogue sont mensuelles (décision du 16/12/2026). Migration ponctuelle : la ligne de paie_migrations
+-- n'est insérée qu'une fois, donc la mise à jour ne se rejoue jamais et un calcul « par jour » choisi plus tard par le cabinet reste.
+create table if not exists paie_migrations (cle text primary key, faite_le timestamptz not null default now());
+with faite as (insert into paie_migrations (cle) values ('primes_mensuelles') on conflict (cle) do nothing returning cle)
+update paie_primes set calcul = 'mensuel', maj_le = now() where calcul = 'jour' and exists (select 1 from faite);

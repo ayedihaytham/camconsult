@@ -5,7 +5,7 @@ import { enDinars } from "./saisie";
 
 /**
  * Le modèle du bulletin (maquette « 5 · Modèle de bulletin ») : colonnes Nombre, Taux, Valeur et Déduction, lignes numérotées, le
- * complément de salaire juste sous le salaire, puis les sous-totaux Total, Brut (CNSS), Brut (IRPP), Imposable et Net. Le net à payer
+ * complément de salaire fondu dans la ligne des jours de présence (pas de ligne à part), puis les sous-totaux Total, Brut (CNSS), Brut (IRPP), Imposable et Net. Le net à payer
  * est rendu à part (encart). Partagé par la feuille à l'écran et le PDF : seul l'affichage change, le calcul reste celui du bulletin.
  */
 export interface LigneModele {
@@ -39,7 +39,7 @@ export function modeleBulletin(d: DonneesBulletin): ModeleBulletin {
 
   type Brute = Omit<LigneModele, "n">;
   const gains: Brute[] = [];
-  let complement: Brute | null = null;
+  const complement = b.lignes.find((l) => l.cle === "complement")?.gain ?? 0;
   const horsCnss: Brute[] = [];
   let passeCss = false;
   for (const l of b.lignes) {
@@ -50,8 +50,9 @@ export function modeleBulletin(d: DonneesBulletin): ModeleBulletin {
     if (l.cle === "hs" && d.variables.hsHeures) {
       nombre = nb(d.variables.hsHeures);
     } else if (l.cle === "base") {
+      // Le complément de salaire s'ajoute au salaire du mois : taux journalier = (salaire du mois + complément) ÷ jours payés.
       nombre = nb(jours);
-      taux = taux3(f.base / mois);
+      taux = complement > 0 ? (jours > 0 ? taux3((l.gain + complement) / jours) : "") : taux3(f.base / mois);
     } else if (parJour.has(l.cle)) {
       nombre = nb(jours);
       taux = taux3(parJour.get(l.cle)!);
@@ -60,12 +61,12 @@ export function modeleBulletin(d: DonneesBulletin): ModeleBulletin {
       nombre = nb(jours);
       taux = taux3(l.base / mois);
     }
-    const ligne: Brute = { libelle: l.cle === "base" ? "Jours de présence" : l.libelle, nombre, taux, valeur: enDinars(l.gain), deduction: "" };
-    if (l.cle === "complement") complement = ligne;
-    else if (passeCss) horsCnss.push(ligne);
+    if (l.cle === "complement") continue;
+    const valeur = l.cle === "base" ? l.gain + complement : l.gain;
+    const ligne: Brute = { libelle: l.cle === "base" ? "Jours de présence" : l.libelle, nombre, taux, valeur: enDinars(valeur), deduction: "" };
+    if (passeCss) horsCnss.push(ligne);
     else gains.push(ligne);
   }
-  if (complement) gains.splice(gains.length ? 1 : 0, 0, complement);
 
   const retenue = (cle: string) => b.lignes.find((l) => l.cle === cle);
   const cnss = retenue("cnss");

@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { DT, type Bareme } from "@/lib/paie/baremes";
-import { joursDuRegime, situationFamiliale } from "@/lib/paie/bulletin";
 import type { DonneesBulletin } from "@/lib/paie/donnees";
 import { paieApi } from "@/lib/paie/donnees";
+import { modeleBulletin } from "@/lib/paie/modeleBulletin";
 import { libelleMois, majuscule } from "@/lib/paie/mois";
 import { telechargerBulletins } from "@/lib/paie/pdf";
 import { enDinars } from "@/lib/paie/saisie";
@@ -12,102 +12,88 @@ import type { ContextePaie } from "./contexte";
 import { DialogueSalarie } from "./Dialogues";
 import { FilPaie } from "./PaieSociete";
 
-const pct = (bp: number) => `${(bp / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
 const pctCourt = (bp: number) => `${(bp / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
-const dateFr = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
 
 /** La feuille A4 d'un bulletin, telle qu'imprimée. */
 export function FeuilleBulletin({ entete, mois, d }: { entete: ContextePaie["entete"]; mois: string; d: DonneesBulletin }) {
-  const b = d.bulletin;
-  const f = d.fiche;
-  const situation = situationFamiliale(f);
+  const m = modeleBulletin(d);
+  const employeur = [entete.cnss ? `Affiliation CNSS ${entete.cnss}` : "", entete.tva ? `MF ${entete.tva}` : ""].filter(Boolean).join(" · ");
   return (
     <article className="pa-feuille" aria-label="Bulletin de paie A4">
       <header className="pa-feuille__tete">
-        <div>
+        <div className="pa-feuille__societe">
           <b>{entete.raisonSociale}</b>
-          {entete.adresse ? (
-            <>
-              <br />
-              {entete.adresse}
-            </>
-          ) : null}
-          {entete.tva || entete.cnss ? (
-            <>
-              <br />
-              {[entete.tva ? `MF ${entete.tva}` : "", entete.cnss ? `CNSS employeur ${entete.cnss}` : ""].filter(Boolean).join(" · ")}
-            </>
-          ) : null}
+          {entete.adresse ? <span>{entete.adresse}</span> : null}
+          {employeur ? <span>{employeur}</span> : null}
         </div>
         <div className="pa-feuille__titre">
-          <b>Bulletin de paie</b>
-          <span>{majuscule(libelleMois(mois))}</span>
+          <span>Bulletin de paie</span>
+          <b>{majuscule(libelleMois(mois))}</b>
         </div>
       </header>
       <dl className="pa-feuille__id">
-        <div>
-          <dt>Salarié : </dt>
-          <dd className="font-bold">{d.nom}</dd>
-        </div>
-        <div>
-          <dt>N° CNSS : </dt>
-          <dd>{d.cnssMatricule ? `${d.cnssMatricule}-${d.cnssCle}` : "—"}</dd>
-        </div>
-        <div>
-          <dt>Fonction : </dt>
-          <dd>{d.fonction || "—"}</dd>
-        </div>
-        <div>
-          <dt>Entrée : </dt>
-          <dd>{dateFr(d.dateEntree)}</dd>
-        </div>
-        <div>
-          <dt>Situation : </dt>
-          <dd>{situation ? majuscule(situation) : "—"}</dd>
-        </div>
-        <div>
-          <dt>Régime : </dt>
-          <dd>
-            {f.regime} h · {joursDuRegime(f.regime)} jours
-          </dd>
-        </div>
+        {m.identite.map((c) => (
+          <div key={c.cle}>
+            <dt>{c.cle}</dt>
+            <dd className={c.fort ? "is-fort" : undefined}>{c.valeur}</dd>
+          </div>
+        ))}
       </dl>
-      <div className="pa-defile">
-        <table className="pa-table">
+      <div className="pa-large">
+        <table className="pa-feuille__table">
           <thead>
             <tr>
-              <th scope="col" className="is-g" style={{ width: "40%" }}>
+              <th scope="col">N°</th>
+              <th scope="col" className="is-g">
                 Libellé
               </th>
-              <th scope="col">Base</th>
+              <th scope="col">Nombre</th>
               <th scope="col">Taux</th>
-              <th scope="col">Éléments</th>
-              <th scope="col">Retenue</th>
+              <th scope="col">Valeur</th>
+              <th scope="col">Déduction</th>
             </tr>
           </thead>
           <tbody>
-            {b.lignes.map((l) => (
-              <tr key={l.cle} className={l.total ? "is-total" : undefined}>
-                <th scope="row">{l.cle === "cnss" ? "CNSS" : l.libelle}</th>
-                <td>{l.baseTexte ?? (l.base !== undefined ? enDinars(l.base) : "")}</td>
-                <td>{l.tauxBp !== undefined ? pct(l.tauxBp) : ""}</td>
-                <td>{l.gain !== undefined ? enDinars(l.gain) : ""}</td>
-                <td>{l.retenue !== undefined ? enDinars(l.retenue) : ""}</td>
+            {m.lignes.map((l) => (
+              <tr key={l.n} className={l.total ? "is-total" : undefined}>
+                <td className="pa-feuille__n">{l.n}</td>
+                <th scope="row">{l.libelle}</th>
+                <td className="is-doux">{l.nombre}</td>
+                <td className="is-doux">{l.taux}</td>
+                <td>{l.valeur}</td>
+                <td className="is-doux">{l.deduction}</td>
               </tr>
             ))}
           </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row" className="is-g">
-                Net à payer
-              </th>
-              <td />
-              <td />
-              <td />
-              <td>{enDinars(b.netAPayer)}</td>
-            </tr>
-          </tfoot>
         </table>
+      </div>
+      <ul className="pa-mobile pa-feuille__liste" aria-label="Lignes du bulletin">
+        {m.lignes.map((l) => (
+          <li key={l.n} className={l.total ? "is-total" : undefined}>
+            <span>
+              {l.libelle}
+              {l.nombre || l.taux ? <small>{[l.nombre ? `${l.nombre} j` : "", l.taux].filter(Boolean).join(" × ")}</small> : null}
+            </span>
+            <span className={l.deduction ? "is-doux" : undefined}>{l.valeur || `− ${l.deduction}`}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="pa-feuille__net">
+        <span>
+          <b>Net à payer</b>
+          <small>Virement du mois</small>
+        </span>
+        <strong>{m.netAPayer}</strong>
+      </div>
+      <div className="pa-feuille__signatures">
+        <div>
+          <span>L'employeur</span>
+          <small>Signature</small>
+        </div>
+        <div>
+          <span>L'employé</span>
+          <small>Signature</small>
+        </div>
       </div>
       {d.variables.congesPris || d.rib ? (
         <p className="pa-feuille__pied">

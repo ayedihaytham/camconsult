@@ -72,3 +72,9 @@ Non repris de paytn : le multilingue, le portail salarié, la pointeuse, l'accè
 - L'avance est retirée après le net convenu : net à payer = net convenu du mois − avance.
 - Si le net sans complément dépasse déjà le net convenu, le complément est à 0 et l'étape Contrôle signale le salarié (point « complement », à confirmer).
 - Le net convenu est figé avec la fiche à la clôture du mois.
+
+## Modèle de bulletin (17/12/2026)
+
+- Maquette validée « 5 · Modèle de bulletin » : colonnes N°, Libellé, Nombre, Taux, Valeur, Déduction ; jours de présence (jours payés × salaire de base / jours du régime), complément de salaire juste sous le salaire, primes, puis Total, Brut (CNSS), CNSS, Brut (IRPP), Imposable, IRPP, CSS, Net ; net à payer dans un encart ; cases de signature employeur et employé.
+- Une prime mensuelle au prorata porte le nombre de jours payés et le montant mensuel ÷ jours du régime en taux.
+- Le modèle (`src/lib/paie/modeleBulletin.ts`) est partagé par la feuille à l'écran (`FeuilleBulletin`, tableau sur ordinateur, liste sur mobile) et le PDF A4 portrait (`lib/paie/pdf.ts`) ; le calcul du bulletin n'en dépend pas.

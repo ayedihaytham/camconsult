@@ -1,9 +1,10 @@
 import type { jsPDF as JsPDF } from "jspdf";
 import { propre } from "@/lib/facturePdf";
 import type { Societe } from "@/types";
-import { joursDuRegime, situationFamiliale, totaliser, type TotauxPaie } from "./bulletin";
+import { totaliser, type TotauxPaie } from "./bulletin";
 import { declarationMensuelle, ecriturePaie, type Cnss } from "./declarations";
 import type { DonneesBulletin, ParametresSociete } from "./donnees";
+import { modeleBulletin } from "./modeleBulletin";
 import { libelleMois, majuscule } from "./mois";
 import { enDinars } from "./saisie";
 
@@ -17,7 +18,6 @@ type Entete = Pick<Societe, "raisonSociale" | "adresse" | "tva"> & { cnss?: stri
 
 const m = (n: number) => propre(enDinars(n));
 const pc = (bp: number) => propre(`${(bp / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`);
-const dateFr = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");
 const nomFichier = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9._-]+/g, "_");
 
 async function nouveauPdf(orientation: "portrait" | "landscape", format: "a4" | "a5"): Promise<JsPDF> {
@@ -56,87 +56,116 @@ function enTeteDocument(doc: JsPDF, societe: Entete, titre: string, sousTitre: s
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-// Bulletin A4 portrait (210 × 297 mm), dessiné à l'origine (x0, y0).
+// Bulletin A4 portrait (210 × 297 mm) : le modèle validé (maquette « 5 · Modèle de bulletin »), comme la feuille à l'écran.
 
-function dessinerBulletin(doc: JsPDF, x0: number, y0: number, societe: Entete, mois: string, d: DonneesBulletin) {
-  // Page A4 portrait (210 mm) : la mise en page d'origine (148 mm) agrandie dans les mêmes proportions.
-  const k = 210 / 148;
-  const W = 210;
-  const g = x0 + 10 * k;
-  const r = x0 + W - 10 * k;
-  let y = y0 + 14 * k;
-  doc.setTextColor(22, 28, 36);
-  doc.setFont("helvetica", "bold").setFontSize(10 * k).text(propre(societe.raisonSociale), g, y);
-  doc.setFont("helvetica", "bold").setFontSize(12 * k).text("Bulletin de paie", r, y, { align: "right" });
-  doc.setFont("helvetica", "normal").setFontSize(7.5 * k);
-  [societe.adresse, societe.tva ? `MF ${societe.tva}` : "", societe.cnss ? `CNSS employeur ${societe.cnss}` : ""]
-    .filter(Boolean)
-    .forEach((l, i) => doc.text(propre(l), g, y + 4.5 * k + i * 3.6 * k));
-  doc.text(propre(majuscule(libelleMois(mois))), r, y + 4.5 * k, { align: "right" });
-  y += 16 * k;
-  doc.setLineWidth(0.4 * k).line(g, y, r, y);
-  y += 5 * k;
+type Rvb = [number, number, number];
+const ENCRE: Rvb = [43, 51, 64];
+const GRIS: Rvb = [107, 115, 128];
+const CLAIR: Rvb = [154, 161, 171];
+const FILET: Rvb = [232, 235, 239];
+const PALE: Rvb = [246, 247, 249];
+const SEPARATEUR: Rvb = [241, 243, 245];
+const SOUS_TOTAL: Rvb = [217, 221, 227];
+const BLEU: Rvb = [47, 79, 184];
+const BLEU_FONCE: Rvb = [29, 52, 134];
+const BLEU_PALE: Rvb = [238, 242, 251];
 
-  const f = d.fiche;
-  const situation = situationFamiliale(f) || "—";
-  const champs: [string, string][] = [
-    ["Salarié", d.nom],
-    ["N° CNSS", d.cnssMatricule ? `${d.cnssMatricule}-${d.cnssCle}` : "—"],
-    ["Fonction", d.fonction || "—"],
-    ["Entrée", dateFr(d.dateEntree) || "—"],
-    ["Situation", majuscule(situation)],
-    ["Régime", `${f.regime} h · ${joursDuRegime(f.regime)} jours`],
-  ];
-  doc.setFontSize(7.5 * k);
-  champs.forEach(([cle, v], i) => {
-    const x = i % 2 === 0 ? g : x0 + W / 2 + 2 * k;
-    const yy = y + Math.floor(i / 2) * 4 * k;
-    doc.setFont("helvetica", "normal").text(propre(`${cle} : `), x, yy);
-    const dx = doc.getTextWidth(propre(`${cle} : `));
-    doc.setFont("helvetica", i === 0 ? "bold" : "normal").text(propre(v), x + dx, yy, { maxWidth: W / 2 - 14 * k - dx });
-  });
-  y += 14 * k;
-
-  // Colonnes : libellé, base, taux, gain, retenue.
-  // Bords droits des colonnes chiffrées (le libellé part du bord gauche).
-  const droites = [g + 72 * k, g + 88 * k, g + 108 * k, r];
-  const ligne = (cells: [string, string, string, string, string], gras = false) => {
-    doc.setFont("helvetica", gras ? "bold" : "normal").setFontSize(7.8 * k);
-    doc.text(propre(cells[0]), g, y, { maxWidth: 52 * k });
-    for (let i = 1; i < 5; i++) if (cells[i]) doc.text(propre(cells[i]), droites[i - 1], y, { align: "right" });
-    y += 4.6 * k;
+function dessinerBulletin(doc: JsPDF, societe: Entete, mois: string, d: DonneesBulletin) {
+  const md = modeleBulletin(d);
+  const g = 14;
+  const r = 196;
+  const W = r - g;
+  const couleur = (c: Rvb) => doc.setTextColor(c[0], c[1], c[2]);
+  const texte = (t: string, x: number, y: number, taille: number, c: Rvb, gras = false, opts: Record<string, unknown> = {}) => {
+    doc.setFont("helvetica", gras ? "bold" : "normal").setFontSize(taille);
+    couleur(c);
+    doc.text(propre(t), x, y, opts);
   };
-  doc.setFont("helvetica", "bold").setFontSize(6.8 * k);
-  ["LIBELLÉ", "BASE", "TAUX", "ÉLÉMENTS", "RETENUE"].forEach((t, i) => doc.text(propre(t), i === 0 ? g : droites[i - 1], y, { align: i === 0 ? "left" : "right" }));
-  y += 1.6 * k;
-  doc.setLineWidth(0.3 * k).line(g, y, r, y);
-  y += 4 * k;
-  for (const l of d.bulletin.lignes) {
-    ligne(
-      [
-        l.cle === "cnss" ? "CNSS" : l.libelle,
-        l.baseTexte ?? (l.base !== undefined ? m(l.base) : ""),
-        l.tauxBp !== undefined ? pc(l.tauxBp) : "",
-        l.gain !== undefined ? m(l.gain) : "",
-        l.retenue !== undefined ? m(l.retenue) : "",
-      ],
-      l.total,
-    );
+  const trait = (c: Rvb, epaisseur: number, x1: number, y1: number, x2: number, y2: number) => {
+    doc.setDrawColor(c[0], c[1], c[2]).setLineWidth(epaisseur).line(x1, y1, x2, y2);
+  };
+  const fond = (c: Rvb, x: number, y: number, w: number, h: number, rayon: number) => {
+    doc.setFillColor(c[0], c[1], c[2]).roundedRect(x, y, w, h, rayon, rayon, "F");
+  };
+
+  // En-tête : la société à gauche, « Bulletin de paie » et le mois à droite.
+  let y = 20;
+  texte(societe.raisonSociale, g, y, 11.5, ENCRE, true);
+  const employeur = [societe.cnss ? `Affiliation CNSS ${societe.cnss}` : "", societe.tva ? `MF ${societe.tva}` : ""].filter(Boolean).join(" · ");
+  [societe.adresse, employeur].filter(Boolean).forEach((l, i) => texte(l, g, y + 5 + i * 4.4, 8.5, GRIS));
+  // Lettres espacées : jsPDF n'en tient pas compte pour aligner à droite, on place donc le début du texte.
+  doc.setFont("helvetica", "bold").setFontSize(7);
+  const titre = propre("BULLETIN DE PAIE");
+  const espace = 0.6;
+  texte("BULLETIN DE PAIE", r - doc.getTextWidth(titre) - espace * (titre.length - 1), y - 2, 7, CLAIR, true, { charSpace: espace });
+  texte(majuscule(libelleMois(mois)), r, y + 7, 19, ENCRE, true, { align: "right" });
+  y += 15;
+  trait(FILET, 0.3, g, y, r, y);
+
+  // Identité du salarié : encart gris clair, trois colonnes.
+  y += 6;
+  const lignesId = Math.ceil(md.identite.length / 3);
+  const hautId = 6 + lignesId * 9.5;
+  fond(PALE, g, y, W, hautId, 3);
+  md.identite.forEach((c, i) => {
+    const x = g + 5 + (i % 3) * (W / 3);
+    const yy = y + 6.5 + Math.floor(i / 3) * 9.5;
+    texte(c.cle.toUpperCase(), x, yy, 6.5, CLAIR, true);
+    doc.setFont("helvetica", c.fort ? "bold" : "normal").setFontSize(9);
+    couleur(ENCRE);
+    doc.text(propre(c.valeur), x, yy + 4.2, { maxWidth: W / 3 - 8 });
+  });
+  y += hautId + 6;
+
+  // Tableau : N°, Libellé, Nombre, Taux, Valeur, Déduction.
+  const xN = g + 3;
+  const xLib = g + 13;
+  const droites = [g + 104, g + 128, g + 154, r - 3];
+  fond(PALE, g, y, W, 7.5, 2);
+  texte("N°", xN, y + 4.9, 6.8, GRIS, true);
+  texte("LIBELLÉ", xLib, y + 4.9, 6.8, GRIS, true);
+  ["NOMBRE", "TAUX", "VALEUR", "DÉDUCTION"].forEach((t, i) => texte(t, droites[i], y + 4.9, 6.8, GRIS, true, { align: "right" }));
+  y += 7.5;
+  for (const l of md.lignes) {
+    if (l.total) trait(SOUS_TOTAL, 0.25, g, y, r, y);
+    const base = y + 4.4;
+    texte(String(l.n), xN, base, 7, CLAIR);
+    doc.setFont("helvetica", l.total ? "bold" : "normal").setFontSize(8.8);
+    couleur(ENCRE);
+    doc.text(propre(l.libelle), xLib, base, { maxWidth: droites[0] - xLib - 26 });
+    if (l.nombre) texte(l.nombre, droites[0], base, 8.8, GRIS, false, { align: "right" });
+    if (l.taux) texte(l.taux, droites[1], base, 8.8, GRIS, false, { align: "right" });
+    if (l.valeur) texte(l.valeur, droites[2], base, 8.8, ENCRE, Boolean(l.total), { align: "right" });
+    if (l.deduction) texte(l.deduction, droites[3], base, 8.8, GRIS, false, { align: "right" });
+    y += 6.6;
+    trait(SEPARATEUR, 0.2, g, y, r, y);
   }
-  doc.setLineWidth(0.4 * k).line(g, y - 2.6 * k, r, y - 2.6 * k);
-  y += 2 * k;
-  doc.setFont("helvetica", "bold").setFontSize(10 * k).text("Net à payer", g, y);
-  doc.text(m(d.bulletin.netAPayer), r, y, { align: "right" });
-  y += 7 * k;
-  const pied = [
-    d.variables.congesPris ? `Congés pris ce mois : ${d.variables.congesPris} j.` : "",
-    d.rib ? `Virement · ${d.banque || "banque"} · RIB ${d.rib}` : "",
-  ]
+
+  // Net à payer : encart bleu pâle avec un liseré.
+  y += 5;
+  fond(BLEU_PALE, g, y, W, 15, 3);
+  doc.setFillColor(BLEU[0], BLEU[1], BLEU[2]).rect(g, y + 1, 1, 13, "F");
+  texte("Net à payer", g + 6, y + 6.6, 10, ENCRE, true);
+  texte("Virement du mois", g + 6, y + 11, 7.5, GRIS);
+  texte(md.netAPayer, r - 5, y + 10, 18, BLEU_FONCE, true, { align: "right" });
+  y += 15 + 7;
+
+  // Signatures.
+  const largeur = (W - 5) / 2;
+  doc.setDrawColor(213, 217, 224).setLineWidth(0.25).setLineDashPattern([1.2, 1.2], 0);
+  [g, g + largeur + 5].forEach((x, i) => {
+    doc.roundedRect(x, y, largeur, 24, 3, 3, "S");
+    texte(i === 0 ? "L'EMPLOYEUR" : "L'EMPLOYÉ", x + 4, y + 5.5, 6.8, CLAIR, true);
+    texte("Signature", x + 4, y + 20.5, 7.2, CLAIR);
+  });
+  doc.setLineDashPattern([], 0);
+  y += 24 + 7;
+
+  const pied = [d.variables.congesPris ? `Congés pris ce mois : ${d.variables.congesPris} j.` : "", d.rib ? `Virement · ${d.banque || "banque"} · RIB ${d.rib}` : ""]
     .filter(Boolean)
     .join(" ");
-  if (!pied) return;
-  doc.setLineWidth(0.2 * k).line(g, y - 3 * k, r, y - 3 * k);
-  doc.setFont("helvetica", "normal").setFontSize(6.6 * k).text(doc.splitTextToSize(propre(pied), W - 20 * k) as string[], g, y);
+  if (pied) texte(pied, g, y, 7.5, GRIS, false, { maxWidth: W });
+  couleur(ENCRE);
 }
 
 /** Bulletins de paie, chacun sur sa page A4 portrait (un seul ou tous ceux du mois). */
@@ -145,7 +174,7 @@ export async function telechargerBulletins(societe: Entete, mois: string, bullet
   const doc = await nouveauPdf("portrait", "a4");
   bulletins.forEach((d, i) => {
     if (i) doc.addPage("a4", "portrait");
-    dessinerBulletin(doc, 0, 0, societe, mois, d);
+    dessinerBulletin(doc, societe, mois, d);
   });
   doc.save(`${bulletins.length === 1 ? "bulletin" : "bulletins"}_${nomFichier(bulletins.length === 1 ? bulletins[0].nom : societe.raisonSociale)}_${mois}.pdf`);
 }

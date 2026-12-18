@@ -1,8 +1,8 @@
 import type { Conversation, Employe, Message, Societe } from "@/types";
 
 /*
- * Messagerie, « les correspondants » (docs/messagerie-correspondants.md) : côté cabinet, une carte par client ; on l'ouvre, on choisit
- * son responsable ou un délégué, puis la conversation s'ouvre. L'équipe du cabinet et les groupes se rangent de la même façon.
+ * Messagerie (docs/messagerie-correspondants.md) : la boîte de réception range ces correspondants en une liste de conversations ;
+ * « Nouveau message » les reprend par société (clients), puis l.équipe du cabinet et les groupes.
  * Les conversations, non-lus et présences restent ceux de src/store/data.ts (useConversations) : ce module ne fait que les ranger.
  */
 

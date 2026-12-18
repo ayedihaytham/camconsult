@@ -13,7 +13,6 @@ import { useEmployes, useSocietes } from "@/store/data";
 import { useSocieteActiveStore } from "@/store/societeActive";
 import { formatRelative } from "@/lib/utils";
 import { BandeMois, BoutonFiltres, PanneauFiltres } from "./BandeMois";
-import { EnveloppeOuverte } from "./EnveloppeOuverte";
 import { NouvelleEnveloppe } from "./NouvelleEnveloppe";
 import { PiecesClient } from "./PiecesClient";
 import "./enveloppes.css";
@@ -49,7 +48,6 @@ function Enveloppes() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [recherche, setRecherche] = useState("");
-  const [ouverte, setOuverte] = useState<string | null>(null);
   const [nouvelle, setNouvelle] = useState<{ societe?: string } | null>(null);
   const [pile, setPile] = useState(false);
   const [relance, setRelance] = useState<string | null>(null);
@@ -59,18 +57,18 @@ function Enveloppes() {
   useEffect(() => {
     void fetchList();
   }, [fetchList]);
-  // Liens venus d'ailleurs : ?collecte=<id> ouvre l'enveloppe, ?nouvelle=<société> ouvre la création pour ce client, ?societe=<id> filtre.
+  // Liens venus d'ailleurs : ?collecte=<id> ouvre l'éditeur complet de la collecte, ?nouvelle=<société> ouvre la création pour ce client, ?societe=<id> filtre.
   useEffect(() => {
     const id = params.get("collecte");
     const pour = params.get("nouvelle");
     if (!id && !pour) return;
-    if (id) setOuverte(id);
+    if (id) return navigate(`/collectes/${id}`, { replace: true });
     if (pour && isCollaborateur) setNouvelle({ societe: pour });
     const reste = new URLSearchParams(params);
     reste.delete("collecte");
     reste.delete("nouvelle");
     setParams(reste, { replace: true });
-  }, [params, setParams, isCollaborateur]);
+  }, [params, setParams, isCollaborateur, navigate]);
   // Le client vient du lien (?societe=) ou, à défaut, de la société choisie dans la barre du haut.
   const societeActive = useSocieteActive();
   const choisirSociete = useSocieteActiveStore((s) => s.setSocieteId);
@@ -137,7 +135,8 @@ function Enveloppes() {
     const pieces = c.piecesDemandees ?? 0;
     const aujourdhui = c.derniereRelanceLe?.slice(0, 10) === new Date().toISOString().slice(0, 10);
     const nom = e.societe?.raisonSociale ?? "la société";
-    const ouvrir = () => (e.phase === "preparer" ? navigate(`/collectes/${c.id}`) : setOuverte(c.id));
+    // Une collecte s'ouvre toujours dans l'éditeur complet (décision du 18/12/2026 : plus de carte intermédiaire).
+    const ouvrir = () => navigate(`/collectes/${c.id}`);
     const avance =
       e.phase === "examiner" ? (
         <>
@@ -331,18 +330,14 @@ function Enveloppes() {
         </div>
       </div>
 
-      <GrandeCarte ouverte={Boolean(ouverte)} onFermer={() => setOuverte(null)} titre="Collecte" className="ev-grande is-large">
-        {ouverte && <EnveloppeOuverte id={ouverte} onFermer={() => setOuverte(null)} />}
-      </GrandeCarte>
       <GrandeCarte ouverte={Boolean(nouvelle)} onFermer={() => setNouvelle(null)} titre="Nouvelle collecte" teinte="var(--cs-kraft)" className="ev-grande is-large nv-carte">
         {nouvelle && (
           <NouvelleEnveloppe
             societeInitiale={nouvelle.societe}
             onCree={(id, { envoyee, importer }) => {
               setNouvelle(null);
-              // Envoyée aussitôt : l'enveloppe s'ouvre ; sinon le classeur, pour remplir les tableaux avant de les envoyer au client.
-              if (envoyee) setOuverte(id);
-              else navigate(`/collectes/${id}${importer ? "?import=1" : ""}`);
+              // L'éditeur complet s'ouvre : pour suivre la collecte envoyée, ou pour remplir les tableaux avant de les envoyer au client.
+              navigate(`/collectes/${id}${importer && !envoyee ? "?import=1" : ""}`);
             }}
           />
         )}

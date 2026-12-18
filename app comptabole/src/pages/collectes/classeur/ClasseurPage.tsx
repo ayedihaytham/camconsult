@@ -74,7 +74,7 @@ function Classeur({ c }: { c: CollecteFull }) {
   const remove = useCollectes((s) => s.remove);
   const societe = societes.find((s) => s.id === c.societeId);
   const archivee = c.statut === "archive";
-  const retour = `/collectes?collecte=${c.id}`;
+  const retour = "/collectes";
   const onglets = useMemo(() => ordonnerTableaux(client ? tableauxVisiblesClient(c) : c.onglets), [c, client]);
   const manques = useMemo(() => computeManques(c), [c]);
   const grille = useRef<GrilleRef>(null);

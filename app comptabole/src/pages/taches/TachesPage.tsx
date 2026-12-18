@@ -10,7 +10,7 @@ import {
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
+import { GestesVisibles } from "@/components/layout/tapis/Cartes";
 import {
   Building2,
   CalendarDays,
@@ -23,7 +23,6 @@ import {
   Search,
   Trash2,
   Users,
-  MoreHorizontal,
 } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { actionTache, peutChangerStatut } from "@/lib/tachePermissions";
@@ -946,52 +945,6 @@ function CarteTache({
         {fiche.deLaSociete && (
           <span className="kt-origine">Tâche de la société</span>
         )}
-        {menu && (
-          <DropdownMenuPrimitive.Root>
-            <DropdownMenuPrimitive.Trigger
-              className="kt-carte__menu"
-              aria-label={`Autres actions : ${t.titre}`}
-            >
-              <MoreHorizontal aria-hidden="true" />
-            </DropdownMenuPrimitive.Trigger>
-            <DropdownMenuPrimitive.Portal>
-              <DropdownMenuPrimitive.Content
-                className="tt-jetons kt-menu"
-                align="end"
-                sideOffset={6}
-              >
-                {retour && (
-                  <DropdownMenuPrimitive.Item
-                    className="kt-menu__item"
-                    disabled={enAttente}
-                    onSelect={() => onStatut(retour)}
-                  >
-                    <RotateCcw aria-hidden="true" />
-                    {retour.libelle}
-                  </DropdownMenuPrimitive.Item>
-                )}
-                {modifiable && (
-                  <DropdownMenuPrimitive.Item
-                    className="kt-menu__item"
-                    onSelect={onModifier}
-                  >
-                    <Pencil aria-hidden="true" />
-                    Modifier
-                  </DropdownMenuPrimitive.Item>
-                )}
-                {modifiable && (
-                  <DropdownMenuPrimitive.Item
-                    className="kt-menu__item is-rouge"
-                    onSelect={onSupprimer}
-                  >
-                    <Trash2 aria-hidden="true" />
-                    Supprimer
-                  </DropdownMenuPrimitive.Item>
-                )}
-              </DropdownMenuPrimitive.Content>
-            </DropdownMenuPrimitive.Portal>
-          </DropdownMenuPrimitive.Root>
-        )}
       </header>
       <h3 id={`kt-t-${t.id}`} className="kt-carte__titre">
         {t.titre}
@@ -1011,6 +964,21 @@ function CarteTache({
             </span>
           )}
         </span>
+      )}
+      {menu && (
+        <GestesVisibles
+          className="kt-carte__gestes"
+          libelle={`Actions : ${t.titre}`}
+          gestes={[
+            ...(retour ? [{ libelle: retour.libelle, icone: RotateCcw, onChoisir: () => onStatut(retour), desactive: enAttente }] : []),
+            ...(modifiable
+              ? [
+                  { libelle: "Modifier", icone: Pencil, onChoisir: onModifier },
+                  { libelle: "Supprimer", icone: Trash2, rouge: true, onChoisir: onSupprimer },
+                ]
+              : []),
+          ]}
+        />
       )}
       <footer>
         {montrerPersonne && <Personne personne={fiche.personne} court />}

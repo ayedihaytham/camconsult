@@ -47,7 +47,8 @@ const ouvrir = (sujet?: string) =>
       <CarnetPage />
     </MemoryRouter>,
   );
-const ouvrirMenu = (nom: RegExp) => fireEvent.keyDown(screen.getByRole("button", { name: nom }), { key: "Enter" });
+/** Les gestes d'un compte sont des boutons visibles, groupés sous « Gérer … ». */
+const gestesDe = (nom: RegExp) => within(screen.getByRole("group", { name: nom }));
 
 beforeAll(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
@@ -171,9 +172,8 @@ describe("administrateurs, sur place", () => {
     expect(within(lignes[0]).getByText("Vous")).toBeTruthy();
     expect(within(lignes[0]).queryByRole("button")).toBeNull();
     expect(within(lignes[2]).getByText("Désactivé")).toBeTruthy();
-    ouvrirMenu(/Gérer Admin s/);
-    expect(await screen.findByRole("menuitem", { name: "Réactiver" })).toBeTruthy();
-    expect(screen.queryByRole("menuitem", { name: "Désactiver" })).toBeNull();
+    expect(gestesDe(/Gérer Admin s/).getByRole("button", { name: "Réactiver" })).toBeTruthy();
+    expect(gestesDe(/Gérer Admin s/).queryByRole("button", { name: "Désactiver" })).toBeNull();
   });
 
   it("création : votre mot de passe, puis le mot de passe provisoire montré une fois, qui bloque le carnet tant qu'il n'est pas transmis", async () => {
@@ -218,8 +218,7 @@ describe("administrateurs, sur place", () => {
     });
     ouvrir("administrateurs");
     await screen.findByRole("list", { name: "Liste des administrateurs" });
-    ouvrirMenu(/Gérer Admin k/);
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Désactiver" }));
+    fireEvent.click(gestesDe(/Gérer Admin k/).getByRole("button", { name: "Désactiver" }));
     const geste = screen.getByRole("form", { name: "Désactiver Admin k" });
     fireEvent.change(within(geste).getByLabelText("Votre mot de passe"), { target: { value: "Mon-Mdp" } });
     fireEvent.click(within(geste).getByRole("button", { name: "Désactiver" }));
@@ -234,8 +233,7 @@ describe("administrateurs, sur place", () => {
     });
     ouvrir("administrateurs");
     await screen.findByRole("list", { name: "Liste des administrateurs" });
-    ouvrirMenu(/Gérer Admin k/);
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Appareils connectés" }));
+    fireEvent.click(gestesDe(/Gérer Admin k/).getByRole("button", { name: "Appareils connectés" }));
     expect(await screen.findByText("Chrome sur Windows")).toBeTruthy();
   });
 });

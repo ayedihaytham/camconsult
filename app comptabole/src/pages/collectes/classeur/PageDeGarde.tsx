@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CheckCheck, Mail, Plus, Upload, X } from "lucide-react";
+import { CheckCheck, ChevronDown, ChevronRight, Mail, Plus, Upload, X } from "lucide-react";
 import { TexteModifiable } from "@/components/layout/tapis/Cartes";
 import { checklistRows, type ChecklistRow } from "@/lib/collecte/checklist";
 import { LIBELLE_ETAT_TABLEAU, dateCourte, etatTableau, pluriel } from "@/lib/collecte/enveloppes";
@@ -21,9 +21,9 @@ const demandable = (o: string) => {
 };
 
 /**
- * La page de garde du classeur. Pour le cabinet : le tableau de suivi (ce qui part au client, l'état de chaque tableau, la pièce reçue,
- * la date de suivi, le total et le commentaire, comme la checklist d'app comptabole), ce que reçoit le client, les pièces, les documents,
- * les notes et l'historique, puis la barre d'envoi. Pour le client (ou l'aperçu client) : le mot du cabinet, ses pièces, ses documents.
+ * La page de garde du classeur. Pour le cabinet, une page simple : une phrase qui dit où en est la collecte, la liste des tableaux
+ * (case d'envoi, état en un mot, une action) avec le bouton d'envoi, les pièces demandées, le délai ; le reste (message au client,
+ * envoi par lignes, suivi papier de la checklist, grand-livre, documents, notes, historique) est rangé sous « Plus d'options ». Pour le client (ou l'aperçu client) : le mot du cabinet, ses pièces, ses documents.
  */
 export function PageDeGarde({ c, client, apercu, cabinet, gere, onAller, onImporter }: {
   c: CollecteFull;
@@ -71,12 +71,22 @@ function GardeCabinet({ c, cabinet, gere, onAller, onImporter }: { c: CollecteFu
   const [occupe, setOccupe] = useState(false);
   const [note, setNote] = useState("");
   const [ajout, setAjout] = useState(false);
+  const [plus, setPlus] = useState(false);
   useEffect(() => setCoches((l) => l.filter((o) => aDemander.includes(o))), [c.sections]); // eslint-disable-line react-hooks/exhaustive-deps
   const notes = c.notes.filter((n) => n.kind === "note" && !n.onglet);
   const absents = COLLECTE_TABS.filter((t) => !c.onglets.includes(t.key));
   const enAttente = lignes.filter((r) => !r.recu).map((r) => r.onglet);
   const devise = DEVISE[c.devise] ?? c.devise;
-  const vides = coches.filter((o) => !c.lignes.some((l) => l.onglet === o)).length;
+  const envoi = gere && !archivee && aDemander.length > 0;
+
+  // La phrase du haut : où en est la collecte, en un coup d'œil.
+  const compte = (etats: string[]) => lignes.filter((r) => etats.includes(etatTableau(c, r.onglet))).length;
+  const resume = [
+    [aDemander.length, pluriel(aDemander.length, "tableau à envoyer", "tableaux à envoyer")],
+    [compte(["chez_client", "a_corriger"]), `${compte(["chez_client", "a_corriger"])} chez le client`],
+    [compte(["repondu", "transmis"]), `${compte(["repondu", "transmis"])} à examiner`],
+    [compte(["valide"]), pluriel(compte(["valide"]), "validé", "validés")],
+  ].filter(([n]) => Number(n) > 0).map(([, t]) => String(t));
 
   async function envoyer() {
     if (occupe || coches.length === 0) return;
@@ -99,24 +109,52 @@ function GardeCabinet({ c, cabinet, gere, onAller, onImporter }: { c: CollecteFu
     }
   }
 
+  const cadences = [...new Set([1, 2, 3, 5, 7, 10, 15, 30, c.relanceCadenceJours])].sort((a, b) => a - b);
+
   return (
-    <div className="cl-garde is-cabinet">
-      <section className="cl-suivi" aria-labelledby="cl-suivi">
-        <header className="cl-suivi__tete">
-          <div>
-            <h2 id="cl-suivi" className="cl-garde__titre">Tableau de suivi</h2>
-            <p className="ev-aide">Cochez ce qui part chez le client ; « Préparer » ouvre le tableau pour le remplir d'abord.</p>
-          </div>
-          {modifiable && (
-            <span className="cl-outils">
-              <button type="button" className="tt-b is-petit" onClick={onImporter}><Upload aria-hidden="true" />Importer le grand-livre</button>
-              {enAttente.length > 0 && <button type="button" className="tt-b is-petit" onClick={() => void toutRecu()}><CheckCheck aria-hidden="true" />Tout marquer reçu</button>}
-              {gere && absents.length > 0 && (
-                <button type="button" className="tt-b is-petit" aria-expanded={ajout} onClick={() => setAjout((v) => !v)}><Plus aria-hidden="true" />Ajouter un tableau</button>
-              )}
-            </span>
-          )}
+    <div className="cl-garde gd">
+      <p className="gd-resume">
+        {resume.length === 0 ? "Aucun tableau pour l'instant." : (
+          <>
+            <b>{resume[0]}</b>
+            {resume.length > 1 && `, ${resume.slice(1).join(", ")}`}.
+          </>
+        )}
+      </p>
+
+      <section className="gd-bloc" aria-labelledby="gd-tableaux">
+        <header>
+          <h2 id="gd-tableaux">Les tableaux</h2>
+          {envoi && <p>Cochez ceux à envoyer, puis « Envoyer ».</p>}
         </header>
+        <ul className="gd-liste">
+          {lignes.length === 0 && <li className="gd-vide">Aucun tableau : ajoutez-en un.</li>}
+          {lignes.map((r) => (
+            <Rang
+              key={r.onglet}
+              c={c}
+              r={r}
+              envoyable={gere && modifiable && aDemander.includes(r.onglet)}
+              coche={coches.includes(r.onglet)}
+              onCocher={(v) => setCoches((l) => (v ? [...l, r.onglet] : l.filter((x) => x !== r.onglet)))}
+              retirable={gere && modifiable && etatTableau(c, r.onglet) === "pas_demande" && r.nbLignes === 0}
+              onAller={onAller}
+            />
+          ))}
+        </ul>
+        {(envoi || (gere && modifiable && absents.length > 0)) && (
+          <div className="gd-envoi" role="region" aria-label="Envoi au client">
+            {envoi && (
+              <button type="button" className="tt-b is-plein" disabled={!coches.length || occupe} onClick={() => void envoyer()}>
+                <Mail aria-hidden="true" />
+                {occupe ? "Envoi…" : coches.length ? `Envoyer ${pluriel(coches.length, "tableau")} au client` : "Cochez un tableau à envoyer"}
+              </button>
+            )}
+            {gere && modifiable && absents.length > 0 && (
+              <button type="button" className="tt-b" aria-expanded={ajout} onClick={() => setAjout((v) => !v)}><Plus aria-hidden="true" />Ajouter un tableau</button>
+            )}
+          </div>
+        )}
         {ajout && gere && modifiable && (
           <span className="ev-choix" role="group" aria-label="Tableaux à ajouter">
             {absents.map((t) => (
@@ -126,130 +164,126 @@ function GardeCabinet({ c, cabinet, gere, onAller, onImporter }: { c: CollecteFu
             ))}
           </span>
         )}
-        <div className="cl-cadre cl-suivi__cadre">
-          <table className="cl-table cl-suivi__table">
-            <caption className="sr-only">Les tableaux de la collecte</caption>
-            <thead>
-              <tr>
-                <th scope="col" className="cl-act"><span className="sr-only">À envoyer</span></th>
-                <th scope="col">Tableau</th>
-                <th scope="col">État</th>
-                <th scope="col" className="is-nombre">Lignes</th>
-                <th scope="col" className="is-nombre">Total {devise}</th>
-                <th scope="col">Reçu</th>
-                <th scope="col">Suivi le</th>
-                <th scope="col">Commentaire</th>
-                <th scope="col" className="cl-act"><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {lignes.length === 0 && <tr><td colSpan={9} className="cl-vide">Aucun tableau : ajoutez-en un.</td></tr>}
-              {lignes.map((r) => (
-                <LigneSuivi
-                  key={r.onglet}
-                  c={c}
-                  r={r}
-                  modifiable={modifiable}
-                  envoyable={gere && modifiable && aDemander.includes(r.onglet)}
-                  coche={coches.includes(r.onglet)}
-                  onCocher={(v) => setCoches((l) => (v ? [...l, r.onglet] : l.filter((x) => x !== r.onglet)))}
-                  retirable={gere && modifiable && etatTableau(c, r.onglet) === "pas_demande" && r.nbLignes === 0}
-                  onAller={onAller}
-                />
-              ))}
-            </tbody>
-          </table>
+      </section>
+
+      <div className="gd-bloc gd-pieces">
+        <PiecesDemandees c={c} cabinet={cabinet} gere={gere} />
+      </div>
+
+      <section className="gd-bloc" aria-labelledby="gd-delai">
+        <header><h2 id="gd-delai">Délai</h2></header>
+        <div className="gd-delai">
+          <label className="ev-champ">
+            À rendre avant le
+            <input
+              type="date"
+              value={c.echeance ?? ""}
+              disabled={!gere || archivee}
+              onChange={(e) => void update(c.id, { echeance: e.target.value || null }).then(() => toast.success(e.target.value ? "Échéance enregistrée" : "Échéance retirée"), () => undefined)}
+            />
+          </label>
+          <label className="ev-champ">
+            Relancer le client
+            <select
+              value={c.relanceCadenceJours}
+              disabled={!gere || archivee || !c.echeance}
+              title={c.echeance ? undefined : "Fixez d'abord la date à rendre"}
+              onChange={(e) => {
+                const n = Math.min(30, Math.max(1, Number(e.target.value) || 3));
+                if (n !== c.relanceCadenceJours) void update(c.id, { relanceCadenceJours: n }).then(() => toast.success(`Relance tous les ${pluriel(n, "jour")} après l'échéance`), () => undefined);
+              }}
+            >
+              {cadences.map((n) => <option key={n} value={n}>{n === 1 ? "Tous les jours" : `Tous les ${n} jours`}</option>)}
+            </select>
+          </label>
         </div>
       </section>
 
-      <aside className="cl-garde__cote">
-        <section className="ev-bloc" aria-labelledby="cl-recoit">
-          <h3 id="cl-recoit">Ce que reçoit le client</h3>
-          <p className="ev-consigne">
-            <b>Consigne :</b>{" "}
-            <TexteModifiable
-              valeur={c.consigne ?? ""}
-              libelle="Consigne au client"
-              vide="Aucune ; cliquez pour en écrire une"
-              modifiable={gere && !archivee}
-              onEnregistrer={(v) => update(c.id, { consigne: v.trim() }).then(() => toast.success(v.trim() ? "Consigne enregistrée : le client la voit" : "Consigne retirée"))}
-            />
-          </p>
-          <div className="cl-reglages">
-            <label className="ev-champ">
-              À rendre avant le
-              <input
-                type="date"
-                value={c.echeance ?? ""}
-                disabled={!gere || archivee}
-                onChange={(e) => void update(c.id, { echeance: e.target.value || null }).then(() => toast.success(e.target.value ? "Échéance enregistrée" : "Échéance retirée"), () => undefined)}
-              />
-            </label>
-            {c.echeance && (
-              <label className="ev-champ">
-                Relance automatique tous les (jours)
-                <input
-                  type="number"
-                  min={1}
-                  max={30}
-                  defaultValue={c.relanceCadenceJours}
-                  key={c.relanceCadenceJours}
-                  disabled={!gere || archivee}
-                  onBlur={(e) => {
-                    const n = Math.min(30, Math.max(1, Number(e.target.value) || 3));
-                    if (n !== c.relanceCadenceJours) void update(c.id, { relanceCadenceJours: n }).then(() => toast.success(`Relance tous les ${pluriel(n, "jour")} après l'échéance`), () => undefined);
-                  }}
+      <section className="gd-plus" aria-labelledby="gd-plus">
+        <button type="button" id="gd-plus" className="gd-plus__bouton" aria-expanded={plus} onClick={() => setPlus((v) => !v)}>
+          <span>
+            <b>Plus d'options</b>
+            <small>Message au client, suivi papier, grand-livre, documents, notes, historique</small>
+          </span>
+          <ChevronDown aria-hidden="true" />
+        </button>
+        {plus && (
+          <div className="gd-plus__corps">
+            <section className="gd-sous" aria-labelledby="gd-message">
+              <h3 id="gd-message">Message au client</h3>
+              <p className="ev-consigne">
+                <TexteModifiable
+                  valeur={c.consigne ?? ""}
+                  libelle="Consigne au client"
+                  vide="Aucun ; cliquez pour en écrire un"
+                  modifiable={gere && !archivee}
+                  onEnregistrer={(v) => update(c.id, { consigne: v.trim() }).then(() => toast.success(v.trim() ? "Consigne enregistrée : le client la voit" : "Consigne retirée"))}
                 />
+              </p>
+              <label className="ev-case">
+                <input type="checkbox" checked={Boolean(c.envoiParLignes)} disabled={!gere || archivee} onChange={(e) => void update(c.id, { envoiParLignes: e.target.checked }).then(() => toast.success(e.target.checked ? "Le client enverra chaque ligne complète" : "Envoi par lignes désactivé"), () => undefined)} />
+                Envoi ligne par ligne : le client envoie chaque ligne complète sans attendre la fin du tableau
               </label>
-            )}
-            <label className="ev-case">
-              <input type="checkbox" checked={Boolean(c.envoiParLignes)} disabled={!gere || archivee} onChange={(e) => void update(c.id, { envoiParLignes: e.target.checked }).then(() => toast.success(e.target.checked ? "Le client enverra chaque ligne complète" : "Envoi par lignes désactivé"), () => undefined)} />
-              Envoi par lignes : le client envoie chaque ligne complète sans attendre la fin du tableau
-            </label>
-          </div>
-        </section>
-        <PiecesDemandees c={c} cabinet={cabinet} gere={gere} />
-        <Documents c={c} modifiable={cabinet} />
-        {cabinet && (
-          <section className="ev-bloc" aria-labelledby="cl-notes">
-            <h3 id="cl-notes">Notes du cabinet</h3>
-            {notes.length === 0 && <p className="ev-aide">Aucune note.</p>}
-            <ul className="cl-notes">
-              {notes.map((n) => <li key={n.id}><b>{n.auteurNom ?? (n.auteur === "client" ? "Client" : "Cabinet")}, {dateCourte(n.creeLe)} :</b> {n.texte}</li>)}
-            </ul>
-            {!archivee && (
-              <form className="ev-demande" onSubmit={(e) => (e.preventDefault(), note.trim() && void addNote(c.id, "", note.trim()).then(() => setNote(""), () => undefined))}>
-                <label className="sr-only" htmlFor="cl-note">Nouvelle note</label>
-                <input id="cl-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Une note sur la collecte" />
-                <button type="submit" className="tt-b is-petit" disabled={!note.trim()}>Ajouter</button>
-              </form>
-            )}
-          </section>
-        )}
-        {cabinet && <Historique id={c.id} />}
-      </aside>
+            </section>
 
-      {gere && !archivee && aDemander.length > 0 && (
-        <div className="cl-envoi" role="region" aria-label="Envoi au client">
-          <p>
-            <b>{coches.length ? pluriel(coches.length, "tableau coché", "tableaux cochés") : "Aucun tableau coché"}</b>
-            {coches.length > 0 && (vides === coches.length ? " · vides : le client les remplira entièrement" : vides ? ` · dont ${vides} vide${vides > 1 ? "s" : ""}` : " · préparés : le client complète les « ? »")}
-          </p>
-          <button type="button" className="tt-b is-plein" disabled={!coches.length || occupe} onClick={() => void envoyer()}>
-            <Mail aria-hidden="true" />
-            {occupe ? "Envoi…" : `Envoyer ${pluriel(coches.length, "tableau")} au client`}
-          </button>
-        </div>
-      )}
+            <section className="gd-sous" aria-labelledby="gd-papier">
+              <h3 id="gd-papier">Suivi papier</h3>
+              {modifiable && (
+                <span className="cl-outils">
+                  <button type="button" className="tt-b is-petit" onClick={onImporter}><Upload aria-hidden="true" />Importer le grand-livre</button>
+                  {enAttente.length > 0 && <button type="button" className="tt-b is-petit" onClick={() => void toutRecu()}><CheckCheck aria-hidden="true" />Tout marquer reçu</button>}
+                </span>
+              )}
+              <div className="cl-cadre cl-suivi__cadre">
+                <table className="cl-table cl-suivi__table gd-papier">
+                  <caption className="sr-only">Le suivi papier des tableaux</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Tableau</th>
+                      <th scope="col" className="is-nombre">Lignes</th>
+                      <th scope="col" className="is-nombre">Total {devise}</th>
+                      <th scope="col">Reçu</th>
+                      <th scope="col">Suivi le</th>
+                      <th scope="col">Commentaire</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lignes.length === 0 && <tr><td colSpan={6} className="cl-vide">Aucun tableau.</td></tr>}
+                    {lignes.map((r) => <LigneSuivi key={r.onglet} c={c} r={r} modifiable={modifiable} />)}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <Documents c={c} modifiable={cabinet} />
+            {cabinet && (
+              <section className="ev-bloc" aria-labelledby="cl-notes">
+                <h3 id="cl-notes">Notes du cabinet</h3>
+                {notes.length === 0 && <p className="ev-aide">Aucune note.</p>}
+                <ul className="cl-notes">
+                  {notes.map((n) => <li key={n.id}><b>{n.auteurNom ?? (n.auteur === "client" ? "Client" : "Cabinet")}, {dateCourte(n.creeLe)} :</b> {n.texte}</li>)}
+                </ul>
+                {!archivee && (
+                  <form className="ev-demande" onSubmit={(e) => (e.preventDefault(), note.trim() && void addNote(c.id, "", note.trim()).then(() => setNote(""), () => undefined))}>
+                    <label className="sr-only" htmlFor="cl-note">Nouvelle note</label>
+                    <input id="cl-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Une note sur la collecte" />
+                    <button type="submit" className="tt-b is-petit" disabled={!note.trim()}>Ajouter</button>
+                  </form>
+                )}
+              </section>
+            )}
+            {cabinet && <Historique id={c.id} />}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
 
-/** Une ligne du tableau de suivi : envoi, état, avancement, pièce reçue, date de suivi, total et commentaire, enregistrés aussitôt. */
-function LigneSuivi({ c, r, modifiable, envoyable, coche, onCocher, retirable, onAller }: {
+/** Une ligne de la liste : la case d'envoi, le nom, l'état en un mot et une seule action. */
+function Rang({ c, r, envoyable, coche, onCocher, retirable, onAller }: {
   c: CollecteFull;
   r: ChecklistRow;
-  modifiable: boolean;
   envoyable: boolean;
   coche: boolean;
   onCocher: (v: boolean) => void;
@@ -257,27 +291,58 @@ function LigneSuivi({ c, r, modifiable, envoyable, coche, onCocher, retirable, o
   onAller: (o: string) => void;
 }) {
   const update = useCollectes((s) => s.update);
+  const etat = etatTableau(c, r.onglet);
+  const aPreparer = etat === "pas_demande" && envoyable;
+  const action = aPreparer ? "Préparer" : etat === "transmis" ? "Examiner" : "Voir";
+  return (
+    <li className={coche ? "is-coche" : undefined}>
+      <span className="gd-case">
+        {envoyable && <input type="checkbox" className="cl-coche" checked={coche} onChange={(e) => onCocher(e.target.checked)} aria-label={`Envoyer « ${r.tabLabel} » au client`} />}
+      </span>
+      <b className="gd-nom">{r.tabLabel}</b>
+      <span className="gd-etat">
+        <span className={`ev-ton is-${aPreparer ? "gris" : TON_ETAT[etat]}`}>{aPreparer ? "Pas encore envoyé" : LIBELLE_ETAT_TABLEAU[etat]}</span>
+      </span>
+      <span className="gd-action">
+        <button
+          type="button"
+          className={action === "Examiner" ? "tt-b is-petit gd-examiner" : "tt-lien"}
+          onClick={() => onAller(r.onglet)}
+          aria-label={`${action} « ${r.tabLabel} »`}
+        >
+          {action}{action !== "Examiner" && <ChevronRight aria-hidden="true" />}
+        </button>
+        {retirable && (
+          <button
+            type="button"
+            className="cl-mini"
+            aria-label={`Retirer « ${r.tabLabel} » de la collecte`}
+            onClick={() => void update(c.id, { onglets: c.onglets.filter((x) => x !== r.onglet) }).then(() => toast.success("Tableau retiré"), () => undefined)}
+          >
+            <X aria-hidden="true" />
+          </button>
+        )}
+      </span>
+    </li>
+  );
+}
+
+/** Une ligne du suivi papier : avancement, total, pièce reçue, date de suivi et commentaire, enregistrés aussitôt. */
+function LigneSuivi({ c, r, modifiable }: { c: CollecteFull; r: ChecklistRow; modifiable: boolean }) {
   const saveSuivi = useCollectes((s) => s.saveSuivi);
   const saveComment = useCollectes((s) => s.saveComment);
   const [commentaire, setCommentaire] = useState(r.commentaire);
   useEffect(() => setCommentaire(r.commentaire), [r.commentaire]);
-  const etat = etatTableau(c, r.onglet);
   const def = TAB_BY_KEY[r.onglet];
-  const aPreparer = etat === "pas_demande" && envoyable;
   const saisieManuelle = modifiable && r.recu && !r.recuAuto;
-  const action = aPreparer ? "Préparer" : etat === "transmis" ? "Examiner" : "Voir";
   const sous = def?.module ? "Tenu dans son module" : r.onglet === "souche_cheques" ? "Saisie par le cabinet ou transmise par le client" : familleTableau(r.onglet);
 
   return (
-    <tr className={coche ? "is-coche" : undefined}>
-      <td className="cl-act">
-        {envoyable && <input type="checkbox" className="cl-coche" checked={coche} onChange={(e) => onCocher(e.target.checked)} aria-label={`Envoyer « ${r.tabLabel} » au client`} />}
-      </td>
+    <tr>
       <td className="cl-libelle" data-l="Tableau">
         <b>{r.tabLabel}</b>
         <small>{sous}</small>
       </td>
-      <td data-l="État"><span className={`ev-ton is-${aPreparer ? "bleu" : TON_ETAT[etat]}`}>{aPreparer ? "À préparer" : LIBELLE_ETAT_TABLEAU[etat]}</span></td>
       <td className="is-nombre" data-l="Lignes">{r.nbLignes}</td>
       <td className="is-nombre" data-l="Total">
         {saisieManuelle ? (
@@ -333,21 +398,6 @@ function LigneSuivi({ c, r, modifiable, envoyable, coche, onCocher, retirable, o
         ) : (
           r.commentaire || "—"
         )}
-      </td>
-      <td className="cl-act">
-        <span className="cl-suivi__actions">
-          <button type="button" className="tt-lien" onClick={() => onAller(r.onglet)} aria-label={`${action} « ${r.tabLabel} »`}>{action} →</button>
-          {retirable && (
-            <button
-              type="button"
-              className="cl-mini"
-              aria-label={`Retirer « ${r.tabLabel} » de la collecte`}
-              onClick={() => void update(c.id, { onglets: c.onglets.filter((x) => x !== r.onglet) }).then(() => toast.success("Tableau retiré"), () => undefined)}
-            >
-              <X aria-hidden="true" />
-            </button>
-          )}
-        </span>
       </td>
     </tr>
   );

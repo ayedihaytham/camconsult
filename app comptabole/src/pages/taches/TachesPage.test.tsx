@@ -84,21 +84,19 @@ describe("Mes tâches, sur la table de l'accueil", () => {
     await waitFor(() => expect(setTacheStatut).toHaveBeenCalledWith("t1", "en_cours"));
   });
 
-  it("met tout sur la carte : le lien vers le dossier, puis Remettre à faire, Modifier et Supprimer dans le menu", async () => {
+  it("met tout sur la carte : le lien vers le dossier, puis Remettre à faire, Modifier et Supprimer en boutons visibles", async () => {
     monter();
     const carte = screen.getByRole("article", { name: "Rapprochement bancaire" });
     expect(within(carte).getByRole("link", { name: "Delta SARL" }).getAttribute("href")).toBe("/?societe=s2");
-    fireEvent.keyDown(within(carte).getByRole("button", { name: "Autres actions : Rapprochement bancaire" }), { key: "Enter" });
-    const menu = await screen.findByRole("menu");
-    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Remettre à faire", "Modifier", "Supprimer"]);
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Remettre à faire" }));
+    const gestes = within(carte).getByRole("group", { name: "Actions : Rapprochement bancaire" });
+    expect(within(gestes).getAllByRole("button").map((m) => m.textContent)).toEqual(["Remettre à faire", "Modifier", "Supprimer"]);
+    fireEvent.click(within(gestes).getByRole("button", { name: "Remettre à faire" }));
     await waitFor(() => expect(setTacheStatut).toHaveBeenCalledWith("t2", "a_faire"));
   });
 
   it("demande confirmation avant de supprimer", async () => {
     monter();
-    fireEvent.keyDown(screen.getByRole("button", { name: "Autres actions : Rapprochement bancaire" }), { key: "Enter" });
-    fireEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Supprimer" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Actions : Rapprochement bancaire" })).getByRole("button", { name: "Supprimer" }));
     const confirmation = await screen.findByRole("alertdialog");
     expect(confirmation.textContent).toMatch(/« Rapprochement bancaire » sera supprimée/);
     fireEvent.click(within(confirmation).getByRole("button", { name: "Supprimer la tâche" }));
@@ -110,7 +108,7 @@ describe("Mes tâches, sur la table de l'accueil", () => {
     fireEvent.click(pile("À faire"));
     const carte = screen.getByRole("article", { name: "Inventaire interne" });
     expect(within(carte).queryByRole("button", { name: /Commencer/ })).toBeNull();
-    expect(within(carte).queryByRole("button", { name: /Autres actions/ })).toBeNull();
+    expect(within(carte).queryByRole("group", { name: /^Actions :/ })).toBeNull();
   });
 
   it("n'offre au collaborateur que d'avancer ses propres tâches, sans ligne d'ajout ni menu", () => {
@@ -119,7 +117,8 @@ describe("Mes tâches, sur la table de l'accueil", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Mes tâches" })).toBeTruthy();
     expect(screen.queryByRole("form", { name: "Nouvelle tâche" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Terminer/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Autres actions/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Modifier" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Supprimer" })).toBeNull();
     fireEvent.click(pile("À faire"));
     expect(screen.getByRole("button", { name: "Commencer : Contrôle TVA" })).toBeTruthy();
   });
@@ -188,11 +187,9 @@ describe("Mes tâches, sur la table de l'accueil", () => {
     expect(titres()).toEqual(["Rapprochement bancaire"]);
   });
 
-  it("reste accessible, menu ouvert compris", async () => {
+  it("reste accessible, boutons de carte compris", async () => {
     const { container } = monter();
+    expect(screen.getByRole("group", { name: "Actions : Rapprochement bancaire" })).toBeTruthy();
     expect(await violationsAxe(container)).toEqual([]);
-    fireEvent.keyDown(screen.getByRole("button", { name: "Autres actions : Rapprochement bancaire" }), { key: "Enter" });
-    await screen.findByRole("menu");
-    expect(await violationsAxe(document.body)).toEqual([]);
   });
 });

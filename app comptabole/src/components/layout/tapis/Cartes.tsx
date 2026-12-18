@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { MoreHorizontal, X, type LucideIcon } from "lucide-react";
+import { X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import "./cartes.css";
 
@@ -195,25 +194,34 @@ export interface ActionCarte {
   rouge?: boolean;
 }
 
-/** Le menu « ⋯ » d'une carte : les gestes rares (dupliquer, mettre en sommeil, supprimer…). */
+/**
+ * Les gestes d'une carte, montrés en boutons dans la barre (décision du 18/12/2026 : plus de menu « ⋯ » à ouvrir, pour la clarté).
+ * Même liste qu'avant (dupliquer, mettre en sommeil, supprimer…) ; un geste rouge reste rouge.
+ */
 export function MenuCarte({ libelle, actions, sombre }: { libelle: string; actions: ActionCarte[]; sombre?: boolean }) {
-  if (actions.length === 0) return null;
+  return <GestesVisibles libelle={libelle} gestes={actions} sombre={sombre} />;
+}
+
+export interface GesteVisible {
+  libelle: string;
+  icone: LucideIcon;
+  onChoisir: () => void;
+  rouge?: boolean;
+  desactive?: boolean;
+}
+
+/** Une rangée de boutons clairs (icône et texte), qui passe à la ligne si la place manque. */
+export function GestesVisibles({ libelle, gestes, sombre, className }: { libelle: string; gestes: GesteVisible[]; sombre?: boolean; className?: string }) {
+  if (gestes.length === 0) return null;
   return (
-    <MenuPrimitive.Root modal={false}>
-      <MenuPrimitive.Trigger className={cn("ct-menu", sombre && "is-sombre")} aria-label={libelle}>
-        <MoreHorizontal aria-hidden="true" />
-      </MenuPrimitive.Trigger>
-      <MenuPrimitive.Portal>
-        <MenuPrimitive.Content align="end" sideOffset={6} className="ct-menu__liste tt-jetons">
-          {actions.map((a) => (
-            <MenuPrimitive.Item key={a.libelle} className={cn("ct-menu__choix", a.rouge && "is-rouge")} onSelect={a.onChoisir}>
-              <a.icone aria-hidden="true" />
-              {a.libelle}
-            </MenuPrimitive.Item>
-          ))}
-        </MenuPrimitive.Content>
-      </MenuPrimitive.Portal>
-    </MenuPrimitive.Root>
+    <div className={cn("ct-gestes", sombre && "is-sombre", className)} role="group" aria-label={libelle}>
+      {gestes.map((g) => (
+        <button key={g.libelle} type="button" className={cn("ct-geste", g.rouge && "is-rouge")} disabled={g.desactive} onClick={g.onChoisir}>
+          <g.icone aria-hidden="true" />
+          {g.libelle}
+        </button>
+      ))}
+    </div>
   );
 }
 

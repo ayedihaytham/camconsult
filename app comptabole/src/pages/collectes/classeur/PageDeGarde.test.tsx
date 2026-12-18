@@ -39,7 +39,8 @@ describe("Page de garde du cabinet : préparer puis envoyer au client", () => {
     expect(screen.getByRole("checkbox", { name: "Envoyer « Bordereaux remise de chèques » au client" })).toHaveProperty("checked", true);
     expect(screen.getByRole("checkbox", { name: "Envoyer « Bordereaux traites reçues » au client" })).toHaveProperty("checked", true);
     expect(screen.getByRole("checkbox", { name: "Envoyer « Souche de chèques » au client" })).toHaveProperty("checked", true);
-    expect(screen.getAllByText("À préparer")).toHaveLength(3);
+    expect(screen.getAllByText("Pas encore envoyé")).toHaveLength(3);
+    expect(screen.getByText("3 tableaux à envoyer")).toBeTruthy();
   });
 
   it("« Préparer » ouvre le tableau pour le remplir d'abord", () => {
@@ -59,8 +60,10 @@ describe("Page de garde du cabinet : préparer puis envoyer au client", () => {
     expect(actions.sendRecapSection).not.toHaveBeenCalledWith("c1", "bordereaux_traites_recues", expect.anything());
   });
 
-  it("garde le suivi de la checklist : pièce reçue, commentaire, tout marquer reçu", async () => {
+  it("garde le suivi de la checklist sous « Plus d'options » : pièce reçue, commentaire, tout marquer reçu", async () => {
     monter();
+    expect(screen.queryByRole("button", { name: /Tout marquer reçu/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Plus d'options/ }));
     fireEvent.click(screen.getAllByRole("checkbox", { name: /^Pièce « .* » reçue$/ })[0]);
     expect(actions.saveSuivi).toHaveBeenCalledWith("c1", expect.any(String), { recuManuel: true });
     const commentaire = screen.getByRole("textbox", { name: "Commentaire sur « Bordereaux traites reçues »" });

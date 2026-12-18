@@ -4,7 +4,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { ArrowLeft, Download, FileSpreadsheet, FileText, MoreHorizontal, Plus, Printer, X, type LucideIcon } from "lucide-react";
 import { OutilsCasier } from "@/components/layout/casier/OutilsCasier";
-import { GrandeCarte } from "@/components/layout/tapis/Cartes";
+import { GrandeCarte, GestesVisibles } from "@/components/layout/tapis/Cartes";
 import { lireMontant, montant } from "@/lib/etatsFinanciers/cloture";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/store/auth";
@@ -39,7 +39,7 @@ export interface ChoixMenu {
   desactive?: boolean;
 }
 
-/** Un menu de carte : bouton « ⋯ », ou bouton titré (« Exporter », « Affecter »). */
+/** Un menu de carte titré (« Exporter », « Affecter ») ; sans titre, ses gestes s'affichent en boutons visibles. */
 export function MenuEtats({
   libelle,
   texte,
@@ -61,6 +61,8 @@ export function MenuEtats({
 }) {
   const liste = choix.filter(Boolean) as ChoixMenu[];
   if (liste.length === 0) return null;
+  // Sans titre, c'était un menu « ⋯ » : ses gestes sont désormais des boutons visibles (décision du 18/12/2026).
+  if (!texte && !classe) return <GestesVisibles libelle={libelle} gestes={liste} sombre={sombre} />;
   return (
     <MenuPrimitive.Root modal={false}>
       <MenuPrimitive.Trigger

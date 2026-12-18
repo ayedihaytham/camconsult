@@ -179,8 +179,7 @@ describe("État SWIFT, la balance", () => {
   it("supprimer demande confirmation sur place, avec ce qui part", async () => {
     monter("/etat-swift/s1");
     fireEvent.click(await screen.findByRole("button", { name: "Import tissu denim" }));
-    fireEvent.keyDown(screen.getByRole("button", { name: "Autres gestes : Import tissu denim" }), { key: "Enter" });
-    fireEvent.click(await screen.findByRole("menuitem", { name: /Supprimer le virement/ }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Autres gestes : Import tissu denim" })).getByRole("button", { name: /Supprimer le virement/ }));
     const carte = await screen.findByRole("dialog");
     expect(carte.textContent).toMatch(/ses 2 factures/);
     fireEvent.click(within(carte).getByRole("button", { name: "Supprimer le virement" }));
@@ -194,7 +193,7 @@ describe("État SWIFT, la balance", () => {
     monter("/etat-swift/s1");
     expect(await screen.findByText(/viennent du cabinet/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Nouveau virement/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Autres gestes/ })).toBeNull();
+    expect(screen.queryByRole("group", { name: /Autres gestes/ })).toBeNull();
     // Le serveur ne lui envoie que les virements envoyés ; un brouillon ne s'affiche jamais de son côté.
     expect(screen.queryByRole("button", { name: "Fils et teintures" })).toBeNull();
     expect(screen.getAllByRole("button", { expanded: true }).map((b) => b.textContent)).toEqual(["Import tissu denim"]);

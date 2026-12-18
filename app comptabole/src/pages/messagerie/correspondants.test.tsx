@@ -21,6 +21,7 @@ const message = (conversationId: string, auteurId: string, contenu: string, envo
 beforeAll(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   Element.prototype.scrollIntoView = () => {};
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
 });
 beforeEach(() => {
   useAuth.setState({ session: { role: "admin", cabinetNom: "Cabinet" } as never });
@@ -47,60 +48,54 @@ const afficher = () =>
     </MemoryRouter>,
   );
 
-describe("messagerie : les correspondants", () => {
-  it("une carte par client ; elle se déplie sur place sur le responsable et les délégués", async () => {
+describe("messagerie : la boîte de réception", () => {
+  it("une liste de conversations, la plus récente en haut ; un clic ouvre la conversation", async () => {
     afficher();
     expect(screen.getByRole("heading", { level: 1, name: "Messagerie" })).toBeTruthy();
-    const onglets = screen.getAllByRole("tab");
-    expect(onglets.map((o) => [o.textContent, o.getAttribute("aria-selected")])).toEqual([
-      [expect.stringContaining("Vos clients"), "true"],
-      [expect.stringContaining("Le cabinet"), "false"],
-    ]);
-    expect(onglets[0].textContent).toContain("1");
-    const clients = screen.getByRole("tabpanel", { name: /Vos clients/ });
-    const atlas = within(clients).getByRole("button", { name: /SOC-002/ });
-    expect(atlas.textContent).toContain("Rami Essai, et 1 délégué");
-    expect(atlas.textContent).toContain("Dalia : Les relevés sont partis.");
-    expect(within(clients).getByRole("button", { name: /SOC-003/ }).textContent).toContain("Aucun compte client");
-
-    fireEvent.click(atlas);
-    expect(atlas.getAttribute("aria-expanded")).toBe("true");
-    const depli = screen.getByRole("region", { name: "Atlas Conseil : À qui écrire ?" });
-    const personnes = within(depli).getAllByRole("button", { name: /Essai/ });
-    expect(personnes.map((b) => b.textContent)).toEqual([expect.stringContaining("Responsable"), expect.stringContaining("Délégué")]);
+    const liste = screen.getByRole("region", { name: "Conversations" });
+    const dalia = within(liste).getByRole("button", { name: /Dalia Essai/ });
+    expect(dalia.textContent).toContain("SOC-002 · Atlas Conseil");
+    expect(dalia.textContent).toContain("Dalia : Les relevés sont partis.");
+    // Les personnes sans échange se rangent à part, derrière « Afficher ».
+    expect(within(liste).queryByRole("button", { name: /Rami Essai/ })).toBeNull();
+    expect(liste.textContent).toContain("2 contacts sans échange");
+    fireEvent.click(within(liste).getByRole("button", { name: "Afficher" }));
+    expect(within(liste).getByRole("button", { name: /Rami Essai/ })).toBeTruthy();
+    expect(within(liste).getByRole("button", { name: /Sana Essai/ }).textContent).toContain("Équipe du cabinet");
     const v = await violationsAxe(document.body);
     expect(v).toEqual([]);
 
-    fireEvent.click(personnes[1]);
-    expect(await screen.findByRole("dialog", { name: "Conversation avec Dalia Essai" })).toBeTruthy();
+    fireEvent.click(dalia);
+    expect(dalia.getAttribute("aria-current")).toBe("true");
+    const volet = screen.getByRole("region", { name: "Conversation avec Dalia Essai" });
+    expect(within(volet).getByRole("heading", { level: 2, name: "Dalia Essai" })).toBeTruthy();
+    expect(within(volet).getByText("Les relevés sont partis.")).toBeTruthy();
+    expect(within(volet).queryByRole("group", { name: "Réponses prêtes" })).toBeNull();
   });
 
-  it("un client sans compte le dit, et l'équipe se déplie de la même façon", () => {
+  it("les filtres et la recherche réduisent la liste", () => {
     afficher();
-    fireEvent.click(screen.getByRole("button", { name: /SOC-003/ }));
-    expect(screen.getByText(/pas encore de compte client/)).toBeTruthy();
-    fireEvent.keyDown(screen.getByRole("tab", { name: /Vos clients/ }), { key: "ArrowRight" });
-    expect(screen.getByRole("tab", { name: /Le cabinet/ }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("tabpanel", { name: /Le cabinet/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /L'équipe du cabinet/ }));
-    expect(screen.queryByText(/pas encore de compte client/)).toBeNull();
-    const depli = screen.getByRole("region", { name: "L'équipe du cabinet : À qui écrire ?" });
-    expect(within(depli).getByRole("button", { name: /Sana Essai/ })).toBeTruthy();
-    fireEvent.keyDown(depli, { key: "Escape" });
-    expect(screen.queryByRole("region", { name: /L'équipe du cabinet : / })).toBeNull();
+    const liste = screen.getByRole("region", { name: "Conversations" });
+    fireEvent.click(within(liste).getByRole("button", { name: "Cabinet" }));
+    expect(liste.textContent).toContain("1 contact sans échange");
+    expect(within(liste).queryByRole("button", { name: /Dalia Essai/ })).toBeNull();
+    fireEvent.click(within(liste).getByRole("button", { name: "Tout" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Chercher dans la messagerie" }), { target: { value: "relevés" } });
+    expect(within(liste).getByRole("button", { name: /Dalia Essai/ })).toBeTruthy();
+    expect(liste.textContent).not.toContain("sans échange");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Chercher dans la messagerie" }), { target: { value: "zzz" } });
+    expect(liste.textContent).toContain("Aucune conversation ne répond à « zzz »");
   });
 
-  it("la recherche sans résultat de ce côté mène à l'autre", () => {
+  it("« Nouveau message » : les clients par société, un client sans compte le dit, « Écrire » ouvre la conversation", async () => {
     afficher();
-    fireEvent.change(screen.getByRole("searchbox", { name: "Chercher dans la messagerie" }), { target: { value: "sana" } });
-    fireEvent.click(screen.getByRole("button", { name: "1 résultat dans « Le cabinet »" }));
-    expect(screen.getByRole("tab", { name: /Le cabinet/ }).getAttribute("aria-selected")).toBe("true");
-  });
-
-  it("la recherche trouve un client par une personne", () => {
-    afficher();
-    fireEvent.change(screen.getByRole("searchbox", { name: "Chercher dans la messagerie" }), { target: { value: "dalia" } });
-    const clients = screen.getByRole("tabpanel", { name: /Vos clients/ });
-    expect(within(clients).getAllByRole("button").map((b) => b.textContent)).toEqual([expect.stringContaining("Atlas Conseil")]);
+    fireEvent.click(screen.getByRole("button", { name: "Nouveau message" }));
+    const fenetre = await screen.findByRole("dialog", { name: "Nouveau message" });
+    const atlas = within(fenetre).getByRole("region", { name: "Atlas Conseil" });
+    expect(within(atlas).getAllByRole("button").map((b) => b.textContent)).toEqual([expect.stringContaining("Responsable"), expect.stringContaining("Délégué")]);
+    expect(within(within(fenetre).getByRole("region", { name: "Blue Lagoon" })).getByText(/Pas encore de compte client/)).toBeTruthy();
+    fireEvent.click(within(fenetre).getByRole("button", { name: "Équipe du cabinet" }));
+    fireEvent.click(within(fenetre).getByRole("button", { name: /Sana Essai/ }));
+    expect(screen.getByRole("region", { name: "Conversation avec Sana Essai" })).toBeTruthy();
   });
 });

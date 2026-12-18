@@ -53,11 +53,11 @@ describe("modèle du bulletin (maquette validée)", () => {
     expect(m.identite.find((c) => c.cle === "Régime")?.valeur).toBe("48 h · 26 jours");
   });
 
-  it("absence : les primes au prorata portent le nombre de jours ; l'avance est une déduction après le net", () => {
+  it("absence : seule la ligne des jours de présence porte un nombre ; les primes gardent leur valeur au prorata ; l'avance est une déduction après le net", () => {
     const m = modeleBulletin(donnees({ ...VARIABLES_VIDES, absences: 2, avance: 100_000 }));
     expect(m.lignes[0]).toMatchObject({ libelle: "Jours de présence", nombre: "24,00" });
     expect(m.lignes.some((l) => l.libelle === "Complément de salaire")).toBe(false);
-    expect(m.lignes.find((l) => l.libelle === "Indemnité de transport")).toMatchObject({ nombre: "24,00", taux: "2,277" });
+    expect(m.lignes.find((l) => l.libelle === "Indemnité de transport")).toMatchObject({ nombre: "", taux: "", valeur: "54,646" });
     expect(m.lignes.at(-1)).toMatchObject({ libelle: "Avance ou prêt", deduction: "100,000" });
   });
 });

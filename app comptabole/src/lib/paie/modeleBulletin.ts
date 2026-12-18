@@ -35,7 +35,6 @@ export function modeleBulletin(d: DonneesBulletin): ModeleBulletin {
   const f = d.fiche;
   const mois = joursDuRegime(f.regime);
   const jours = joursPayes(d.variables, mois);
-  const parJour = new Map((f.primes ?? []).filter((p) => p.calcul === "jour").map((p) => [`prime:${p.code}`, p.montant]));
 
   type Brute = Omit<LigneModele, "n">;
   const gains: Brute[] = [];
@@ -47,19 +46,11 @@ export function modeleBulletin(d: DonneesBulletin): ModeleBulletin {
     if (l.total || l.gain === undefined) continue;
     let nombre = "";
     let taux = "";
-    if (l.cle === "hs" && d.variables.hsHeures) {
-      nombre = nb(d.variables.hsHeures);
-    } else if (l.cle === "base") {
+    // Seule la ligne des jours de présence porte un nombre et un taux ; les primes n'affichent que leur valeur (déjà au prorata).
+    if (l.cle === "base") {
       // Le complément de salaire s'ajoute au salaire du mois : taux journalier = (salaire du mois + complément) ÷ jours payés.
       nombre = nb(jours);
       taux = complement > 0 ? (jours > 0 ? taux3((l.gain + complement) / jours) : "") : taux3(f.base / mois);
-    } else if (parJour.has(l.cle)) {
-      nombre = nb(jours);
-      taux = taux3(parJour.get(l.cle)!);
-    } else if (l.base !== undefined && l.base !== l.gain && l.cle !== "complement") {
-      // Prime mensuelle au prorata de la présence : jours payés × montant mensuel / jours du régime.
-      nombre = nb(jours);
-      taux = taux3(l.base / mois);
     }
     if (l.cle === "complement") continue;
     const valeur = l.cle === "base" ? l.gain + complement : l.gain;

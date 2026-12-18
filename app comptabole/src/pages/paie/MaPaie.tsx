@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { totaliser } from "@/lib/paie/bulletin";
 import { declarationMensuelle } from "@/lib/paie/declarations";
-import { nomComplet, paieApi, PARAMETRES_DEFAUT, type BulletinFige, type DossierPaie, type EtatMois, type ParametresSociete, type Salarie } from "@/lib/paie/donnees";
+import { nomComplet, paieApi, PARAMETRES_DEFAUT, type BulletinFige, type DossierPaie, type EtatMois, type ParametresSociete } from "@/lib/paie/donnees";
 import { actifDansMois, decalerMois, libelleMois, majuscule } from "@/lib/paie/mois";
 import { telechargerBulletins, telechargerJournalPdf, telechargerOrdreVirement, telechargerRecapMensuelle } from "@/lib/paie/pdf";
 import { enDinars } from "@/lib/paie/saisie";
@@ -20,13 +19,13 @@ const ABREGES = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Ao�
 const court = (mois: string) => `${ABREGES[Number(mois.slice(5, 7)) - 1] ?? majuscule(libelleMois(mois, false))} ${mois.slice(0, 4)}`;
 
 /**
- * Préparer la paie (responsable de la société) : les fiches des salariés et les variables d'un mois ouvert. Le cabinet contrôle,
- * calcule, clôture et déclare ; il peut lui aussi ajouter ou corriger. Un mois clôturé ne se saisit plus.
+ * Les salariés de la société (responsable de la société) : il ne fait qu'en ajouter (décision du 18/12/2026). Le cabinet complète les
+ * fiches, saisit les variables, calcule, clôture et déclare.
  */
-function PreparerPaie({ societe }: { societe: Societe }) {
+function SalariesSociete({ societe }: { societe: Societe }) {
   const [mois, setMois] = useState(() => new Date().toISOString().slice(0, 7));
   const [dossier, setDossier] = useState<DossierPaie | null>(null);
-  const [fiche, setFiche] = useState<{ ouvert: boolean; salarie: Salarie | null }>({ ouvert: false, salarie: null });
+  const [ajout, setAjout] = useState(false);
 
   const charger = useCallback(async () => {
     try {
@@ -42,31 +41,20 @@ function PreparerPaie({ societe }: { societe: Societe }) {
   }, [charger]);
 
   const salaries = (dossier?.salaries ?? []).filter((s) => actifDansMois(s, mois));
-  const saisies = new Set((dossier?.variables ?? []).map((v) => v.salarieId));
-  const cloture = dossier?.mois.statut === "cloture";
-  const faites = salaries.filter((s) => saisies.has(s.id)).length;
 
   return (
-    <section className="pa-corps" aria-label="Préparer la paie">
+    <section className="pa-corps" aria-label="Salariés de la société">
       <div className="pa-principal pa-carte">
         <header className="pa-carte__tete">
-          <h2>Préparer la paie de {libelleMois(mois)}</h2>
+          <h2>Salariés en {libelleMois(mois)}</h2>
           <div className="pa-actions">
-            <Link className="pa-cb" to={`/paie/${societe.id}/primes?mois=${mois}`}>
-              Primes de la société
-            </Link>
-            <button type="button" className="pa-cb" onClick={() => setFiche({ ouvert: true, salarie: null })}>
+            <button type="button" className="pa-cb is-plein" onClick={() => setAjout(true)}>
               + Salarié
             </button>
-            {!cloture && salaries.length ? (
-              <Link className="pa-cb is-plein" to={`/paie/${societe.id}/variables?mois=${mois}`}>
-                Saisir les variables
-              </Link>
-            ) : null}
           </div>
         </header>
         {!dossier ? null : salaries.length === 0 ? (
-          <p className="pa-note is-pied">Aucun salarié pour ce mois. Ajoutez la fiche de chaque salarié : le cabinet s'en sert pour calculer la paie.</p>
+          <p className="pa-note is-pied">Aucun salarié pour ce mois.</p>
         ) : (
           <div className="pa-defile">
             <table className="pa-table">
@@ -75,13 +63,10 @@ function PreparerPaie({ societe }: { societe: Societe }) {
                   <th scope="col" className="is-g">
                     Salarié
                   </th>
-                  <th scope="col">Salaire de base</th>
                   <th scope="col" className="is-g">
-                    Variables du mois
+                    Fonction
                   </th>
-                  <th scope="col">
-                    <span className="sr-only">Action</span>
-                  </th>
+                  <th scope="col">Salaire de base</th>
                 </tr>
               </thead>
               <tbody>
@@ -89,23 +74,9 @@ function PreparerPaie({ societe }: { societe: Societe }) {
                   <tr key={s.id}>
                     <th scope="row" className="is-g">
                       {nomComplet(s)}
-                      <small>{[s.fonction, !s.cin || !s.cnssMatricule ? "CIN ou n° CNSS à compléter" : ""].filter(Boolean).join(" · ") || " "}</small>
                     </th>
+                    <td className="is-g">{s.fonction || "—"}</td>
                     <td>{enDinars(s.base)}</td>
-                    <td className="is-g">
-                      {cloture ? (
-                        <span className="pa-pastille is-vert">Mois clôturé</span>
-                      ) : saisies.has(s.id) ? (
-                        <span className="pa-pastille is-vert">Transmises</span>
-                      ) : (
-                        <span className="pa-pastille is-ambre">À saisir</span>
-                      )}
-                    </td>
-                    <td>
-                      <button type="button" className="pa-cb is-petit" onClick={() => setFiche({ ouvert: true, salarie: s })}>
-                        Fiche
-                      </button>
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -115,22 +86,14 @@ function PreparerPaie({ societe }: { societe: Societe }) {
       </div>
       <aside className="pa-cote">
         <SelecteurMois mois={mois} onMois={setMois} />
-        <div className="pa-sombre">
-          <h2>Ce que fait le cabinet</h2>
-          <p className="m-0 text-sm">
-            {cloture
-              ? `La paie de ${libelleMois(mois)} est clôturée par le cabinet : la saisie est verrouillée.`
-              : `Variables transmises pour ${faites} salarié${faites > 1 ? "s" : ""} sur ${salaries.length}. Le cabinet contrôle, calcule et clôture le mois, puis met les bulletins à votre disposition ci-dessous. Il peut aussi compléter ou corriger.`}
-          </p>
-        </div>
       </aside>
-      <DialogueSalarie societeId={societe.id} salarie={fiche.salarie} primes={dossier ?? undefined} ouvert={fiche.ouvert} onOuvert={(o) => setFiche((f) => ({ ...f, ouvert: o }))} onEnregistre={charger} />
+      <DialogueSalarie societeId={societe.id} salarie={null} primes={dossier ?? undefined} ouvert={ajout} onOuvert={setAjout} onEnregistre={charger} />
     </section>
   );
 }
 
 /** « Ma paie » : le compte de la société voit, en lecture seule, les mois clôturés et mis à sa disposition par le cabinet ; son
- * responsable y prépare aussi la paie (fiches et variables). */
+ * responsable y ajoute aussi les salariés. */
 export function MaPaie({ societe, saisie = false }: { societe: Societe; saisie?: boolean }) {
   const aujourdhui = new Date().toISOString().slice(0, 7);
   const [donnees, setDonnees] = useState<{ mois: EtatMois[]; bulletins: BulletinFige[] } | null>(null);
@@ -177,7 +140,7 @@ export function MaPaie({ societe, saisie = false }: { societe: Societe; saisie?:
     <div className="tt pa">
       <div className="tt__large">
         <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
-        <p className="pa-surtitre">{saisie ? "Compte de la société · vous saisissez, le cabinet valide" : "Compte de la société · lecture seule"}</p>
+        <p className="pa-surtitre">{saisie ? "Compte de la société · vous ajoutez les salariés" : "Compte de la société · lecture seule"}</p>
         <header className="pa-tete">
           <div>
             <h1>Ma paie</h1>
@@ -185,7 +148,7 @@ export function MaPaie({ societe, saisie = false }: { societe: Societe; saisie?:
           </div>
         </header>
 
-        {saisie ? <PreparerPaie societe={societe} /> : null}
+        {saisie ? <SalariesSociete societe={societe} /> : null}
         {saisie ? <h2 className="m-0 text-[26px] text-[color:var(--tt-fort)]">Bulletins mis à disposition</h2> : null}
 
         {!donnees ? null : moisDispo.length === 0 ? (

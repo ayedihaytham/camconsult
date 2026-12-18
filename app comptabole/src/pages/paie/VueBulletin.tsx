@@ -1,18 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { DT, type Bareme } from "@/lib/paie/baremes";
 import type { DonneesBulletin } from "@/lib/paie/donnees";
 import { paieApi } from "@/lib/paie/donnees";
 import { modeleBulletin } from "@/lib/paie/modeleBulletin";
 import { libelleMois, majuscule } from "@/lib/paie/mois";
 import { telechargerBulletins } from "@/lib/paie/pdf";
-import { enDinars } from "@/lib/paie/saisie";
 import type { ContextePaie } from "./contexte";
 import { DialogueSalarie } from "./Dialogues";
 import { FilPaie } from "./PaieSociete";
 
-const pctCourt = (bp: number) => `${(bp / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 
 /** La feuille A4 d'un bulletin, telle qu'imprimée. */
 export function FeuilleBulletin({ entete, mois, d }: { entete: ContextePaie["entete"]; mois: string; d: DonneesBulletin }) {
@@ -105,46 +102,13 @@ export function FeuilleBulletin({ entete, mois, d }: { entete: ContextePaie["ent
   );
 }
 
-/** « Comment l'impôt est calculé » : les étapes du calcul annualisé, avec les montants du bulletin. */
-export function EtapesImpot({ d, bareme }: { d: DonneesBulletin; bareme: Bareme | undefined }) {
-  const b = d.bulletin;
-  const f = d.fiche;
-  const enfants = bareme ? Math.min(f.enfants, bareme.enfantsMax) : f.enfants;
-  const deduction = [f.chefFamille && bareme ? `Chef de famille ${bareme.deductionChefFamille / DT}` : "", enfants && bareme ? `${enfants} enfant${enfants > 1 ? "s" : ""} × ${bareme.deductionParEnfant / DT}` : ""]
-    .filter(Boolean)
-    .join(" + ");
-  return (
-    <ol className="pa-etapes-impot">
-      <li>
-        Salaire imposable × 12 = <b>{enDinars(b.annuel)}</b>
-      </li>
-      <li>
-        Frais professionnels {bareme ? pctCourt(bareme.fraisProBp) : ""} = <b>{enDinars(b.fraisPro)}</b>
-      </li>
-      <li>
-        {deduction || "Déductions familiales"} = <b>{enDinars(b.deductions)}</b>
-      </li>
-      <li>
-        Revenu imposable annuel = <b>{enDinars(b.revenuImposable)}</b>
-      </li>
-      <li>
-        Barème : impôt annuel {enDinars(b.impotAnnuel)} ÷ 12 = <b>{enDinars(b.irpp)}</b>
-      </li>
-      <li>
-        CSS {bareme ? pctCourt(bareme.cssBp) : ""} du revenu imposable ÷ 12 = <b>{enDinars(b.css)}</b>
-      </li>
-    </ol>
-  );
-}
-
-/** Le bulletin d'un salarié : la feuille A4, le calcul de l'impôt, les règles appliquées et les documents. */
+/** Le bulletin d'un salarié : la feuille A4 et les documents. */
 export function VueBulletin({ ctx, salarieId, onSalarie }: { ctx: ContextePaie; salarieId: string; onSalarie: (id: string) => void }) {
   const { calcul, mois, dossier, societe } = ctx;
   const [ficheOuverte, setFicheOuverte] = useState(false);
   const lignes = calcul.lignes;
   const i = lignes.findIndex((l) => l.salarieId === salarieId);
   const ligne = lignes[i];
-  const bareme = calcul.bareme;
 
   if (!ligne)
     return (
@@ -187,25 +151,7 @@ export function VueBulletin({ ctx, salarieId, onSalarie }: { ctx: ContextePaie; 
 
       <div className="pa-corps">
         <FeuilleBulletin entete={ctx.entete} mois={mois} d={d} />
-        <aside className="pa-cote" aria-label="Comment ce net est calculé">
-          <section className="pa-sombre">
-            <h2>Comment l'impôt est calculé</h2>
-            <EtapesImpot d={d} bareme={bareme} />
-          </section>
-          <section className="pa-carte is-pad">
-            <h2>Règles appliquées</h2>
-            <p className="m-0 text-sm">
-              {bareme ? (
-                <>
-                  Barème {d.bareme} : CNSS {pctCourt(bareme.cnssSalarieBp - bareme.fondsPerteEmploiBp)}
-                  {bareme.fondsPerteEmploiBp ? ` + fonds ${pctCourt(bareme.fondsPerteEmploiBp)}` : ""}, IRPP en {bareme.tranches.length} tranches, CSS {pctCourt(bareme.cssBp)}
-                  {bareme.cssSeuilExoneration !== null ? ` au-delà de ${enDinars(bareme.cssSeuilExoneration)} DT` : ""}.{" "}
-                </>
-              ) : null}
-              {calcul.fige ? "Bulletin figé à la clôture. " : ""}
-              <Link to="/paie/parametres">Voir les paramètres</Link>
-            </p>
-          </section>
+        <aside className="pa-cote" aria-label="Documents du bulletin">
           <section className="pa-liens">
             <button type="button" className="pa-liens__lien" onClick={() => void telechargerBulletins(ctx.entete, mois, lignes.map((l) => l.donnees))}>
               Imprimer les {lignes.length} bulletins (A4, un par page)

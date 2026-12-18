@@ -42,7 +42,7 @@ Tout ce dont un cabinet comptable a besoin pour tenir la paie de ses sociétés 
 | Bulletin A4 portrait (un par page), ordre de virement, journal et livre de paie (PDF, Excel) | `lib/paie/pdf.ts` | Fait |
 | Déclaration mensuelle, CNSS trimestrielle (état PDF + fichier DS), suivi des dépôts | `/paie/:societe/declarations`, `lib/paie/declarations.ts` | Fait |
 | Déclaration annuelle : récapitulatif et certificats de retenue (PDF) | idem | Fait ; **le fichier XML TEJ n'est pas produit** (format officiel de la DGI à intégrer) |
-| Compte de société : le responsable saisit, le cabinet valide | « Ma paie » : « Préparer la paie » (fiches, variables des mois ouverts) pour le responsable ; bulletins et documents des mois clôturés **et mis à disposition**, en lecture, pour le responsable et le délégué | Fait (décision du 15/12/2026) |
+| Compte de société : le responsable ajoute les salariés, le cabinet fait le reste | « Ma paie » : la liste des salariés du mois et « + Salarié » pour le responsable (son seul droit d'écriture, décision du 18/12/2026 ; le serveur refuse le reste) ; bulletins et documents des mois clôturés **et mis à disposition**, en lecture, pour le responsable et le délégué. Seul l'administrateur rouvre un mois clôturé | Fait (décisions du 15/12 et du 18/12/2026) |
 | Congés (solde, acquisition) et prêts (échéancier) | — | Seuls les congés pris et les avances du mois sont saisis |
 | Majorations d'heures supplémentaires | — | Montant saisi ; calcul automatique en attente (points-a-valider.md) |
 
@@ -58,7 +58,7 @@ Non repris de paytn : le multilingue, le portail salarié, la pointeuse, l'accè
 ## Primes et indemnités (16/12/2026)
 
 - **Catalogue du cabinet** (Paramètres › Paie, administrateur) : 14 indemnités individuelles et 9 indemnités de groupe, reprises des listes de DSPaye. Pour chaque prime, le cabinet règle le calcul (mensuel, ou par jour travaillé) et la soumission à la CNSS et à l'IRPP. Réglages de départ à confirmer : frais de déplacement et tickets restaurant hors CNSS et IRPP, panier soumis à la CNSS mais pas à l'IRPP. Table `paie_primes`. Toutes les primes sont mensuelles par défaut (décision du 16/12/2026, migration ponctuelle `primes_mensuelles`) ; le calcul par jour reste disponible au choix du cabinet. Toutes les primes mensuelles (catalogue, transport et prime fixe de la fiche) sont obligatoirement au prorata de la présence : montant × jours payés / jours du régime (`auProrata`). Un mois complet compte 26 jours au régime de 48 heures et 22 jours à 40 heures (`joursDuRegime`) ; l'en-tête du bulletin affiche ces jours sans déduire les absences. La prime du mois, les heures supplémentaires et le panier, saisis chaque mois, ne sont pas proratisés.
-- **Primes de la société** (`/paie/:societeId/primes`, le cabinet ou le responsable de la société) : la société choisit ses primes (`paie_societe_primes`), crée ses groupes de salariés (`paie_groupes`) et fixe le montant de chaque prime de groupe par groupe (`paie_groupe_montants`).
+- **Primes de la société** (`/paie/:societeId/primes`, le cabinet seul depuis le 18/12/2026) : la société choisit ses primes (`paie_societe_primes`), crée ses groupes de salariés (`paie_groupes`) et fixe le montant de chaque prime de groupe par groupe (`paie_groupe_montants`).
 - **Fiche du salarié** : son groupe (`paie_salaries.groupe_id`) lui apporte les montants du groupe ; ses indemnités individuelles (`paie_salarie_primes`) s'y ajoutent.
 - **Bulletin** (`lib/paie/bulletin.ts`) : une ligne par prime. Soumise à la CNSS, elle entre dans le brut (non imposable : retirée de l'imposable, comme le panier) ; hors CNSS, elle ne compte ni dans le brut ni dans les charges et s'ajoute au net. Les mois clôturés gardent leurs bulletins figés.
 
@@ -71,6 +71,7 @@ Non repris de paytn : le multilingue, le portail salarié, la pointeuse, l'accè
 - Absences : les jours payés sont les jours travaillés saisis, plafonnés à 26 moins les absences (`joursPayes`) ; saisir des absences dans les variables retire aussi ces jours de la colonne « Jours travaillés ».
 - L'avance est retirée après le net convenu : net à payer = net convenu du mois − avance.
 - Si le net sans complément dépasse déjà le net convenu, le complément est à 0 et l'étape Contrôle signale le salarié (point « complement », à confirmer).
+- Les points du contrôle (SMIG, écarts, complément, n° CNSS ou CIN manquants) sont des remarques : ils ne bloquent pas la clôture (décision du 18/12/2026). Les écrans de la paie n'affichent plus de cartes d'explication du calcul (« Comment l'impôt est calculé », « Règles appliquées », « Dans cette étape »).
 - Le net convenu est figé avec la fiche à la clôture du mois.
 
 ## Modèle de bulletin (17/12/2026)

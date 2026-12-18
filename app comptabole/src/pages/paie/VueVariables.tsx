@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import type { ContextePaie } from "./contexte";
 import { versSaisie } from "./Dialogues";
 import { FilPaie } from "./PaieSociete";
-import { AideEtape, PageEtape, PiedEtape, etatParcours } from "./Parcours";
+import { PageEtape, PiedEtape, etatParcours } from "./Parcours";
 
 type Saisie = Record<keyof VariablesMois, string>;
 
@@ -245,18 +245,6 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
     </Sheet>
   );
 
-  const notes = (
-    <>
-      <p>
-        <b>Heures supplémentaires.</b> Le nombre d'heures et le montant sont saisis. Le calcul automatique des majorations (jour, nuit, dimanche) attend la validation de
-        l'expert-comptable.
-      </p>
-      <p>
-        <b>Panier</b> : soumis à la CNSS, exonéré d'impôt. <b>Avance ou prêt</b> : retirés du net, sans effet sur la CNSS ni l'impôt. <b>Congés pris</b> : décomptés du solde.
-      </p>
-    </>
-  );
-
   // Cabinet : l'étape 1 du parcours du mois.
   if (ctx.cabinet) {
     const parcours = etatParcours(ctx);
@@ -277,17 +265,6 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
               </button>
             </>
           ) : null
-        }
-        aide={
-          <AideEtape
-            gestes={[
-              `Reprenez ${libelleMois(precedent, false)} ou partez du mois complet pour chacun.`,
-              "Saisissez absences, heures supplémentaires, primes, panier et avances du mois.",
-              "Enregistrez : le calcul se fait aussitôt.",
-            ]}
-          >
-            {notes}
-          </AideEtape>
         }
         pied={
           <PiedEtape
@@ -322,7 +299,6 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
           <>
             {tableau(true)}
             {listeMobile(true)}
-            <p className="pa-note is-pied">Montants en dinars. Le salaire de base, le transport et les primes fixes viennent de la fiche du salarié.</p>
           </>
         )}
         {feuille}
@@ -365,7 +341,6 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
             {tableau(false)}
           </section>
           {listeMobile(false)}
-          <div className="pa-notes">{notes}</div>
         </>
       )}
 

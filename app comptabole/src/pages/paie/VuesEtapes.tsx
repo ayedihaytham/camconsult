@@ -12,7 +12,7 @@ import { enDinars } from "@/lib/paie/saisie";
 import { cn } from "@/lib/utils";
 import type { ContextePaie } from "./contexte";
 import { DialogueDepot, DialogueJournal, DialogueSalarie } from "./Dialogues";
-import { AideEtape, Continuer, etatParcours, PageEtape, PiedEtape } from "./Parcours";
+import { Continuer, etatParcours, PageEtape, PiedEtape } from "./Parcours";
 
 const pct = (bp: number) => `${(bp / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 const dateFr = (iso: string) => iso.split("-").reverse().join("/");
@@ -56,15 +56,6 @@ export function VueCalcul({ ctx }: { ctx: ContextePaie }) {
               <dt className="is-fort">Coût employeur</dt>
               <dd className="is-fort">{enDinars(t.coutEmployeur)}</dd>
             </dl>
-          </section>
-          <section className="pa-sombre pa-aide">
-            <h2>Comment c'est calculé</h2>
-            <ol>
-              <li>Brut = base + transport + primes + heures supplémentaires.</li>
-              <li>CNSS salarié {bareme ? pct(bareme.cnssSalarieBp) : ""} du brut.</li>
-              <li>IRPP : barème {bareme?.annee ?? ""} sur l'imposable annualisé, divisé par 12.</li>
-              <li>CSS sur le revenu imposable.</li>
-            </ol>
           </section>
         </>
       }
@@ -245,32 +236,19 @@ export function VueControle({ ctx }: { ctx: ContextePaie }) {
           </div>
         ) : null
       }
-      aide={
-        <AideEtape
-          gestes={[
-            "Lisez chaque point : ouvrez la fiche ou le bulletin au besoin.",
-            "Corrigez la fiche ou les variables, ou confirmez que c'est voulu.",
-            "Quand tous les points sont traités, la clôture s'ouvre.",
-          ]}
-        >
-          Un écart est signalé quand le net varie de plus de 5 % sur le mois d'avant. Le SMIG est vérifié pour le régime de 48 heures. Les n° CNSS et CIN
-          manquants ne bloquent pas la clôture, mais le fichier de la CNSS les exige.
-        </AideEtape>
-      }
+      aide={null}
       pied={
         <PiedEtape
           retour={{ to: ctx.lien("calcul"), libelle: "Retour : Calcul" }}
           statut={
             calcul.fige
               ? "Mois clôturé : le contrôle a été fait avant la clôture"
-              : controle.aVoir
-                ? `Encore ${pluriel(controle.aVoir, "point")} à traiter avant la clôture`
-                : lignes.length
-                  ? "Tous les points sont traités : la clôture est prête"
-                  : "Aucun bulletin à contrôler"
+              : lignes.length
+                ? "La clôture est prête"
+                : "Aucun bulletin à contrôler"
           }
         >
-          <Continuer to={ctx.lien("cloture")} libelle="Continuer : Clôture" bloque={!calcul.fige && (controle.aVoir > 0 || !lignes.length)} />
+          <Continuer to={ctx.lien("cloture")} libelle="Continuer : Clôture" bloque={!calcul.fige && !lignes.length} />
         </PiedEtape>
       }
     >
@@ -332,7 +310,7 @@ export function VueControle({ ctx }: { ctx: ContextePaie }) {
 export function VueCloture({ ctx }: { ctx: ContextePaie }) {
   const parcours = etatParcours(ctx);
   const { isAdmin } = usePermissions();
-  const { calcul, controle, dossier, societe, mois } = ctx;
+  const { calcul, dossier, societe, mois } = ctx;
   const [confirmation, setConfirmation] = useState<"cloture" | "reouverture" | null>(null);
   const [journalOuvert, setJournalOuvert] = useState(false);
   const lignes = calcul.lignes;
@@ -341,7 +319,7 @@ export function VueCloture({ ctx }: { ctx: ContextePaie }) {
   const fige = calcul.fige;
   const nomMois = libelleMois(mois, false);
   const saisis = lignes.filter((l) => l.variablesSaisies).length;
-  const peutCloturer = !fige && lignes.length > 0 && controle.aVoir === 0 && Boolean(calcul.bareme) && saisis === lignes.length;
+  const peutCloturer = !fige && lignes.length > 0 && Boolean(calcul.bareme) && saisis === lignes.length;
 
   async function publier(publie: boolean) {
     try {
@@ -356,7 +334,6 @@ export function VueCloture({ ctx }: { ctx: ContextePaie }) {
   const verifs = [
     { ok: saisis === lignes.length && lignes.length > 0, texte: `Variables saisies pour ${lignes.length === 1 ? "le salarié" : `les ${lignes.length} salariés`}`, manque: `Variables à saisir : ${lignes.length - saisis} salarié(s)` },
     { ok: Boolean(calcul.bareme), texte: `Bulletins calculés avec le barème ${calcul.bareme?.annee ?? ""}`, manque: "Aucun barème ne couvre ce mois" },
-    { ok: controle.aVoir === 0, texte: `${pluriel(controle.points.length, "point")} du contrôle traité${controle.points.length > 1 ? "s" : ""}`, manque: `${pluriel(controle.aVoir, "point")} du contrôle à traiter` },
   ];
 
   return (
@@ -365,11 +342,7 @@ export function VueCloture({ ctx }: { ctx: ContextePaie }) {
       parcours={parcours}
       cle="cloture"
       titre={fige ? `${majuscule(libelleMois(mois))} clôturé` : "Clôturer le mois"}
-      aide={
-        <AideEtape
-          gestes={["Relisez les montants du mois.", "Clôturez : les bulletins sont figés.", "Téléchargez les documents et mettez les bulletins à disposition de la société."]}
-        />
-      }
+      aide={null}
       pied={
         <PiedEtape
           retour={{ to: ctx.lien("controle"), libelle: "Retour : Contrôle" }}

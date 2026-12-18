@@ -9,9 +9,9 @@ import { safeRouter } from "../asyncRoutes.js";
  * Paie des sociétés clientes (docs/paie/README.md).
  * - Cabinet (admin, responsable des collaborateurs : toutes les sociétés ; collaborateur : ses sociétés) : saisie, calcul, clôture,
  *   déclarations.
- * - Compte de société : le responsable saisit les fiches des salariés et les variables des mois ouverts de SA société ; le cabinet
- *   valide (contrôle, clôture, déclarations) et garde tous ses droits de saisie. Le délégué ne fait que lire. Bulletins et documents :
- *   seulement les mois clôturés et mis à disposition.
+ * - Compte de société : le responsable ne fait qu'ajouter les salariés de SA société (décision du 18/12/2026) ; le cabinet saisit
+ *   tout le reste (fiches, variables, primes, groupes), contrôle, clôture et déclare. Seul l'administrateur rouvre un mois clôturé.
+ *   Le délégué ne fait que lire. Bulletins et documents : seulement les mois clôturés et mis à disposition.
  * - Paramètres légaux (corrections du barème) : écriture réservée à l'administrateur, lecture pour toute session (Simulation de paie).
  * Les bulletins sont calculés par l'application (src/lib/paie) et figés ici à la clôture : un mois clôturé n'est jamais recalculé.
  */
@@ -22,7 +22,7 @@ const estSociete = (s) => s.poste === "societe_employe";
 const estCabinet = (s, societeId) =>
   s.role === "admin" || s.poste === "responsable_collaborateurs" || (!estSociete(s) && (s.societeIds || []).includes(societeId));
 const estSaSociete = (s, societeId) => estSociete(s) && (s.societeIds || []).includes(societeId);
-/** Le responsable de la société (pas son délégué) saisit les salariés et les variables de sa société. */
+/** Le responsable de la société (pas son délégué) ajoute les salariés de sa société ; c'est son seul droit d'écriture. */
 const saisitPourSaSociete = (s, societeId) => estSaSociete(s, societeId) && !s.delegue;
 
 const MOIS = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -131,7 +131,7 @@ function verifierLecture(req, res, societeId) {
   return false;
 }
 
-/** Saisie des fiches et des variables : le cabinet, ou le responsable de la société. */
+/** Ajout d'un salarié : le cabinet, ou le responsable de la société. */
 function verifierSaisie(req, res, societeId) {
   if (estCabinet(req.session, societeId) || saisitPourSaSociete(req.session, societeId)) return true;
   res.status(403).json({ error: "Accès non autorisé" });
@@ -347,7 +347,7 @@ paieRouter.post("/societes/:id/salaries", async (req, res) => {
 paieRouter.patch("/salaries/:id", async (req, res) => {
   const actuel = (await query("select * from paie_salaries where id = $1", [req.params.id])).rows[0];
   if (!actuel) return res.status(404).json({ error: "Salarié introuvable" });
-  if (!verifierSaisie(req, res, actuel.societe_id)) return;
+  if (!verifierCabinet(req, res, actuel.societe_id)) return;
   const p = salarieSchema.safeParse({ ...salarieDto(actuel), ...req.body });
   if (!p.success) return res.status(400).json({ error: p.error.issues[0].message });
   if (!(await groupeValide(p.data.groupeId, actuel.societe_id))) return res.status(400).json({ error: "Groupe d'une autre société" });
@@ -364,7 +364,7 @@ paieRouter.patch("/salaries/:id", async (req, res) => {
 paieRouter.delete("/salaries/:id", async (req, res) => {
   const actuel = (await query("select * from paie_salaries where id = $1", [req.params.id])).rows[0];
   if (!actuel) return res.status(404).json({ error: "Salarié introuvable" });
-  if (!verifierSaisie(req, res, actuel.societe_id)) return;
+  if (!verifierCabinet(req, res, actuel.societe_id)) return;
   const n = (await query("select count(*)::int as n from paie_bulletins where salarie_id = $1", [req.params.id])).rows[0].n;
   if (n > 0) return res.status(409).json({ error: "Ce salarié a des bulletins : indiquez sa date de sortie au lieu de le supprimer." });
   await query("delete from paie_salaries where id = $1", [req.params.id]);
@@ -389,7 +389,7 @@ const ligneVariables = z.object({
 paieRouter.put("/societes/:id/variables/:mois", async (req, res) => {
   const { id: societeId, mois } = req.params;
   if (!MOIS.test(mois)) return res.status(400).json({ error: "Mois invalide" });
-  if (!verifierSaisie(req, res, societeId)) return;
+  if (!verifierCabinet(req, res, societeId)) return;
   const p = z.object({ lignes: z.array(ligneVariables).max(2000) }).safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: p.error.issues[0].message });
   if (await moisCloture(societeId, mois)) return res.status(409).json({ error: "Ce mois est clôturé : ses variables ne changent plus." });
@@ -591,7 +591,7 @@ paieRouter.patch("/primes/:id", requireAdmin, async (req, res) => {
 paieRouter.put("/societes/:id/primes", async (req, res) => {
   const societeId = req.params.id;
   if (!z.string().uuid().safeParse(societeId).success) return res.status(400).json({ error: "Société invalide" });
-  if (!verifierSaisie(req, res, societeId)) return;
+  if (!verifierCabinet(req, res, societeId)) return;
   const soc = await societeExiste(societeId);
   if (!soc) return res.status(404).json({ error: "Société introuvable" });
   const p = z.object({ primeIds: z.array(z.string().uuid()).max(200) }).safeParse(req.body);
@@ -617,7 +617,7 @@ const groupeDto = async (g) => ({
 paieRouter.post("/societes/:id/groupes", async (req, res) => {
   const societeId = req.params.id;
   if (!z.string().uuid().safeParse(societeId).success) return res.status(400).json({ error: "Société invalide" });
-  if (!verifierSaisie(req, res, societeId)) return;
+  if (!verifierCabinet(req, res, societeId)) return;
   const soc = await societeExiste(societeId);
   if (!soc) return res.status(404).json({ error: "Société introuvable" });
   const p = z.object({ nom: z.string().trim().min(1, "Nom du groupe requis").max(60) }).safeParse(req.body);
@@ -632,7 +632,7 @@ paieRouter.patch("/groupes/:id", async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(400).json({ error: "Groupe invalide" });
   const actuel = (await query("select * from paie_groupes where id = $1", [req.params.id])).rows[0];
   if (!actuel) return res.status(404).json({ error: "Groupe introuvable" });
-  if (!verifierSaisie(req, res, actuel.societe_id)) return;
+  if (!verifierCabinet(req, res, actuel.societe_id)) return;
   const p = z
     .object({ nom: z.string().trim().min(1, "Nom du groupe requis").max(60).optional(), montants: z.record(z.string().uuid(), millimes).optional() })
     .safeParse(req.body);
@@ -659,7 +659,7 @@ paieRouter.delete("/groupes/:id", async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(400).json({ error: "Groupe invalide" });
   const actuel = (await query("select * from paie_groupes where id = $1", [req.params.id])).rows[0];
   if (!actuel) return res.status(404).json({ error: "Groupe introuvable" });
-  if (!verifierSaisie(req, res, actuel.societe_id)) return;
+  if (!verifierCabinet(req, res, actuel.societe_id)) return;
   await query("delete from paie_groupes where id = $1", [req.params.id]);
   logAction(auteur(req, actuel.societe_id), "suppression", "paie", `Groupe de salariés ${actuel.nom}`, req.params.id);
   res.status(204).end();

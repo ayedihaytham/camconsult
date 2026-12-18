@@ -43,8 +43,9 @@ export function etatParcours(ctx: ContextePaie): EtatParcours {
       cle: "controle",
       titre: "Contrôle",
       vue: "controle",
-      fait: fige || (lignes.length > 0 && controle.aVoir === 0),
-      etat: fige || controle.aVoir === 0 ? "Fait" : `${controle.aVoir} point${controle.aVoir > 1 ? "s" : ""} à voir`,
+      // Les points du contrôle sont des remarques : ils ne bloquent pas la clôture.
+      fait: fige || lignes.length > 0,
+      etat: fige || controle.aVoir === 0 ? "Fait" : `${controle.aVoir} remarque${controle.aVoir > 1 ? "s" : ""}`,
     },
     { cle: "cloture", titre: "Clôture", vue: "cloture", fait: fige, etat: fige ? "Fait" : "Prête" },
     { cle: "declaration", titre: "Déclarations", vue: "declaration", fait: fige && mensuelleDeposee, etat: mensuelleDeposee ? "Déposée" : fige ? "À déposer" : "Après clôture" },
@@ -161,8 +162,8 @@ export function PageEtape({
   titre: string;
   /** À droite du titre de la carte : compteur, boutons. */
   outils?: ReactNode;
-  /** La colonne « Dans cette étape ». */
-  aide: ReactNode;
+  /** La colonne de droite (synthèse) ; rien pour une étape sans colonne. */
+  aide?: ReactNode;
   pied: ReactNode;
   /** Au-dessus du corps (bandeau de fin du mois). */
   avant?: ReactNode;
@@ -189,26 +190,13 @@ export function PageEtape({
           </header>
           {children}
         </section>
-        <aside className="pa-cote" aria-label="Aide de l'étape">
-          {aide}
-        </aside>
+        {aide ? (
+          <aside className="pa-cote" aria-label="Synthèse de l'étape">
+            {aide}
+          </aside>
+        ) : null}
       </div>
       {pied}
     </>
-  );
-}
-
-/** La colonne sombre « Dans cette étape » : les gestes de l'étape, puis une note. */
-export function AideEtape({ gestes, children }: { gestes: ReactNode[]; children?: ReactNode }) {
-  return (
-    <section className="pa-sombre pa-aide">
-      <h2>Dans cette étape</h2>
-      <ol>
-        {gestes.map((g, i) => (
-          <li key={i}>{g}</li>
-        ))}
-      </ol>
-      {children ? <div className="pa-aide__note">{children}</div> : null}
-    </section>
   );
 }

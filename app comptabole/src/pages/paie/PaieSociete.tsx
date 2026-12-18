@@ -30,7 +30,6 @@ export type VuePaie = "mois" | "variables" | "calcul" | "controle" | "cloture" |
 
 const MOIS_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const moisCourant = () => new Date().toISOString().slice(0, 7);
-const pct = (bp: number) => `${(bp / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 
 /** Fil d'Ariane du module : Paie › société › vue. */
 export function FilPaie({ ctx, ici }: { ctx: Pick<ContextePaie, "societe" | "lien">; ici?: string }) {
@@ -84,9 +83,9 @@ export function PaieSociete({ vue = "mois" }: { vue?: VuePaie }) {
   const [dossier, setDossier] = useState<DossierPaie | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const espaceSociete = session?.poste === "societe_employe";
-  // Le responsable de la société saisit les variables (le délégué ne fait que lire) ; le reste de son espace est « Ma paie ».
+  // Le responsable de la société ne fait qu'ajouter des salariés (le délégué ne fait que lire) : tout son espace est « Ma paie ».
   const saisieSociete = espaceSociete && !session?.delegue;
-  const chargeDossier = !espaceSociete || (saisieSociete && (vue === "variables" || vue === "primes"));
+  const chargeDossier = !espaceSociete;
 
   const charger = useCallback(async () => {
     if (!chargeDossier) return;
@@ -223,7 +222,7 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
     return <span className="pa-pastille is-vert">Calculé</span>;
   };
 
-  const peutCloturer = !fige && lignes.length > 0 && controle.aVoir === 0 && Boolean(bareme);
+  const peutCloturer = !fige && lignes.length > 0 && Boolean(bareme);
   const sansBareme = !bareme;
 
   // Ce qu'il reste à faire pour passer à l'étape suivante, et le bouton qui mène à sa page.
@@ -394,15 +393,6 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
                   </tfoot>
                 </table>
               </div>
-              {bareme ? (
-                <p className="pa-note is-pied">
-                  Montants en dinars. CNSS salarié {pct(bareme.cnssSalarieBp)}
-                  {bareme.fondsPerteEmploiBp
-                    ? `, dont fonds d'assurance perte d'emploi ${pct(bareme.fondsPerteEmploiBp)} sur une ligne à part dans le bulletin`
-                    : ", fonds d'assurance perte d'emploi compris"}
-                  .
-                </p>
-              ) : null}
             </>
           )}
         </section>
@@ -420,12 +410,6 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
               <dt className="is-fort">Coût employeur</dt>
               <dd className="is-fort">{enDinars(t.coutEmployeur)}</dd>
             </dl>
-            {bareme ? (
-              <p className="pa-note pa-large mt-2.5">
-                CNSS {pct(bareme.cnssPatronaleBp - bareme.fondsPerteEmploiBp)}
-                {bareme.fondsPerteEmploiBp ? `, fonds ${pct(bareme.fondsPerteEmploiBp)}` : ""}, accident du travail {pct(p.tauxAtBp)}, TFP {pct(p.tauxTfpBp)}, FOPROLOS {pct(p.tauxFoprolosBp)}.
-              </p>
-            ) : null}
           </section>
 
           {!fige && lignes.length > 0 ? (
@@ -547,7 +531,7 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
                   Clôturer {nomMois}
                 </button>
                 <p className="pa-doux m-0">
-                  {controle.aVoir ? "Confirmez les points du contrôle avant de clôturer. " : ""}Un mois clôturé n'est plus recalculé, même si un paramètre change.
+                  Un mois clôturé n'est plus recalculé, même si un paramètre change.
                 </p>
               </>
             )}

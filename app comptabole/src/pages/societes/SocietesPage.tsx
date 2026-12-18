@@ -43,6 +43,12 @@ import { lienSociete } from "@/lib/societeContext";
 const pluriel = (n: number, mot: string, pl = `${mot}s`) => `${n} ${n > 1 ? pl : mot}`;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Monogramme d'une société, comme le visage d'un badge : initiales des deux premiers mots (lettres seulement, sans « (démo) »). */
+function monogramme(nom: string): string {
+  const mots = nom.replace(/\(.*?\)/g, " ").split(/\s+/).filter((m) => /^\p{L}/u.test(m));
+  return ((mots[0]?.[0] ?? "") + (mots[1]?.[0] ?? "")).toUpperCase() || initials(nom);
+}
+
 /**
  * Sociétés : « les cartes de visite » (docs/cartes-table.md). Une carte par client sur la table, les fiches incomplètes devant avec ce
  * qui leur manque ; la carte s'ouvre en grand et se retourne (la carte, le fiscal, les accès) ; on corrige un texte en cliquant dessus.
@@ -121,7 +127,15 @@ export function SocietesPage() {
         className={cn("cv-carte", c.societe.statut === "inactif" && "is-sommeil")}
         onClick={() => setOuverte(c.societe.id)}
       >
-        <span className="cv-carte__haut">
+        <span className="cv-carte__fente" aria-hidden="true" />
+        <span className="cv-carte__visage" aria-hidden="true">
+          {monogramme(c.societe.raisonSociale)}
+        </span>
+        <span className="cv-carte__nom">{c.societe.raisonSociale}</span>
+        <span className="cv-carte__ou">
+          {c.societe.theme}, {c.ville || "ville à préciser"}
+        </span>
+        <span className="cv-carte__pied">
           <b className="cv-carte__code">{c.societe.code || "···"}</b>
           {c.suivie.length > 0 ? (
             <span className="ct-ini" title={`Suivie par ${c.suivie.map((e) => `${e.prenom} ${e.nom}`).join(", ")}`}>
@@ -130,10 +144,6 @@ export function SocietesPage() {
           ) : (
             <span className="cv-carte__libre">À confier</span>
           )}
-        </span>
-        <span className="cv-carte__nom">{c.societe.raisonSociale}</span>
-        <span className="cv-carte__ou">
-          {c.societe.theme}, {c.ville || "ville à préciser"}
         </span>
         {c.manques.length > 0 ? (
           <span className="cv-carte__manque">Il manque {enPhrase(c.manques)}</span>
@@ -209,6 +219,7 @@ export function SocietesPage() {
             {droits.creer && !recherche && (
               <li>
                 <button type="button" data-tour="page-nouveau" className="cv-carte is-vierge" onClick={() => setNouvelle(true)}>
+                  <span className="cv-carte__fente" aria-hidden="true" />
                   <Plus aria-hidden="true" />
                   <b>Nouvelle société</b>
                   <small>Une carte vierge, à remplir sur place</small>

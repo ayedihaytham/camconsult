@@ -1,32 +1,38 @@
 /* Sociétés : les cartes de visite (docs/cartes-table.md). Jetons de la table (tapis.css) et des cartes (cartes.css). */
 .cv-recherche input { width: 280px; font-size: 16px; }
 
-.cv-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+/* Une carte par client, au format des badges de l'Équipe (badges.css) : fente, monogramme teinté du type, nom, code et suivi. */
+.cv-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
 .cv-carte {
-  position: relative; display: flex; width: 100%; height: 100%; min-height: 156px; flex-direction: column; gap: 2px; padding: 16px 18px 14px 22px;
-  overflow: hidden; border: 0; border-radius: 12px; background: var(--tt-carte); color: var(--tt-encre); text-align: left; box-shadow: var(--tt-ombre);
-  cursor: pointer; transition: transform 0.22s var(--cs-courbe, ease), box-shadow 0.22s var(--cs-courbe, ease);
+  position: relative; display: flex; width: 100%; height: 100%; min-height: 270px; flex-direction: column; align-items: center; gap: 4px; padding: 30px 14px 16px;
+  overflow: hidden; border: 0; border-radius: 14px; background: var(--tt-carte); color: var(--tt-encre); text-align: center; box-shadow: var(--tt-ombre);
+  cursor: pointer; transition: transform 0.22s var(--cs-courbe, ease);
   animation: ct-pose 0.4s var(--cs-courbe, ease) both; animation-delay: calc(min(var(--k, 0), 12) * 35ms);
 }
-.cv-carte::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--ct-teinte); }
-.cv-carte:hover { transform: translateY(-4px) rotate(-0.6deg); }
-.cv-carte__haut { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cv-carte__code { font: 800 30px/1 var(--cs-titre); letter-spacing: 0.06em; }
+.cv-carte::after { content: ""; position: absolute; inset: auto 0 0 0; height: 7px; background: var(--ct-teinte); }
+.cv-carte:hover { transform: translateY(-4px) rotate(0.8deg); }
+.cv-carte__fente { position: absolute; top: 10px; left: 50%; width: 38px; height: 7px; border-radius: 99px; background: var(--tt-profond); box-shadow: inset 0 1px 2px hsl(var(--sidebar-deep) / 0.6); transform: translateX(-50%); }
+.cv-carte__visage { display: grid; width: 72px; height: 72px; margin: 8px 0 6px; place-items: center; border-radius: 18px; background: var(--ct-teinte); color: #fff; font: 800 31px var(--cs-titre); }
+.cv-carte__nom { font: 800 23px/1.02 var(--cs-titre); overflow-wrap: anywhere; }
+.cv-carte__ou { color: var(--tt-gris); font-size: 13px; }
 /* Ce qui manque à une fiche est un rappel, pas une erreur : orange lisible sur la carte claire. */
 .cv-carte { --cv-rappel: hsl(var(--warning)); }
+.cv-carte__pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: auto; padding-top: 8px; }
+.cv-carte__code { padding: 0 6px; border-radius: 5px; background: var(--tt-pale); font-size: 12px; letter-spacing: 0.04em; }
+.cv-carte__pied .ct-ini { width: 26px; height: 26px; font-size: 10.5px; }
 .cv-carte__libre { padding: 1px 8px; border: 1px dashed var(--cv-rappel); border-radius: 6px; color: var(--cv-rappel); font-size: 12px; font-weight: 600; }
-.cv-carte__nom { margin-top: auto; padding-top: 10px; font-size: 17px; font-weight: 700; line-height: 1.2; }
-.cv-carte__ou { color: var(--tt-gris); font-size: 13px; }
-.cv-carte__contact { display: grid; gap: 1px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--tt-filet); font-size: 13px; }
-.cv-carte__contact span { display: flex; align-items: center; gap: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-carte__contact { display: grid; width: 100%; gap: 1px; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--tt-filet); font-size: 12.5px; }
+.cv-carte__contact span { display: flex; align-items: center; justify-content: center; gap: 6px; overflow-wrap: anywhere; }
 .cv-carte__contact svg { width: 13px; height: 13px; flex: none; color: var(--tt-gris); }
-.cv-carte__manque { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--tt-filet); color: var(--cv-rappel); font-size: 13px; font-weight: 600; }
-.cv-carte > .cv-ton { align-self: flex-start; margin-top: 8px; }
+.cv-carte__manque { width: 100%; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--tt-filet); color: var(--cv-rappel); font-size: 12.5px; font-weight: 600; }
+.cv-carte > .cv-ton { margin-top: 6px; margin-bottom: 4px; }
 .cv-carte.is-sommeil { background: var(--tt-pale); }
-.cv-carte.is-vierge { align-items: center; justify-content: center; gap: 6px; border: 2px dashed var(--tt-trait); background: none; color: var(--tt-texte); box-shadow: none; text-align: center; }
-.cv-carte.is-vierge::before { display: none; }
+.cv-carte.is-sommeil .cv-carte__visage { background: var(--tt-gris); }
+.cv-carte.is-vierge { justify-content: center; gap: 6px; border: 2px dashed var(--tt-trait); background: none; color: var(--tt-texte); box-shadow: none; }
+.cv-carte.is-vierge::after { display: none; }
+.cv-carte.is-vierge .cv-carte__fente { background: var(--tt-trait); }
 .cv-carte.is-vierge:hover { border-color: var(--tt-vif); }
-.cv-carte.is-vierge svg { width: 28px; height: 28px; color: var(--tt-vif); }
+.cv-carte.is-vierge svg { width: 30px; height: 30px; color: var(--tt-vif); }
 .cv-carte.is-vierge b { font: 800 24px var(--cs-titre); }
 .cv-carte.is-vierge small { color: var(--tt-doux); }
 .cv-vide { margin: 14px 0 0; color: var(--tt-doux); }
@@ -80,7 +86,10 @@
 
 @media (max-width: 767px) {
   .cv-recherche, .cv-recherche input { width: 100%; }
-  .cv-cartes { grid-template-columns: minmax(0, 1fr); }
+  .cv-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .cv-carte { min-height: 240px; }
+  .cv-carte__visage { width: 56px; height: 56px; font-size: 24px; }
+  .cv-carte__nom { font-size: 19px; }
   .cv-grande__coord, .cv-fiscal, .cv-ajout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {

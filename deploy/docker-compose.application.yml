@@ -15,7 +15,8 @@
 #   Cours de change, Facturation, etc. ; tout ce qui est saisi ici est écrit dans la base de production). Une liste plus courte
 #   reste possible avec MODULES_ACTIFS_APPLICATION dans .env.application. Changer la liste demande docker compose up -d.
 # - TACHES_PLANIFIEES=non : relances des collectes et suivi TTN restent faits par la production seule (sinon en double).
-# - Aucun SMTP : cette application n'envoie aucun e-mail.
+# - SMTP : mêmes réglages que la production (.env), pour les liens d'accès et « mot de passe oublié » (liens vers APP_URL).
+#   Les relances automatiques restent coupées (TACHES_PLANIFIEES=non) : aucun e-mail envoyé en double.
 # - Le conteneur et la base de la production ne sont ni redémarrés ni modifiés ; on rejoint seulement leur réseau.
 # ⚠ Une modification du schéma de la base poussée sur la branche `application` s'appliquerait à la base de production au
 #   redémarrage (Watchtower) : toute évolution de schéma passe d'abord par main (test), puis production.
@@ -46,6 +47,12 @@ services:
       ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
       CLAUDE_EXTRACT_MODEL: ${CLAUDE_EXTRACT_MODEL:-}
       DOUANE_ECONOMIQUE: ${DOUANE_ECONOMIQUE:-}
+      # Envoi d'e-mails (SMTP) repris du .env de la production ; absent = envoi sauté
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
     ports:
       # Nginx (sur l'hôte) fait le reverse-proxy depuis application.camconsult.com.tn ; 5181 = production, 5182 = test.
       - "127.0.0.1:5183:8080"

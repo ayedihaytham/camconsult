@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { ChampAcces, FicheAcces } from "@/components/auth/FicheAcces";
 import { useAuth } from "@/store/auth";
 import { regleMotDePasse } from "../../shared/motDePasse.js";
@@ -53,8 +54,8 @@ export function ChangePasswordRequiredPage() {
           label="Nouveau mot de passe"
           htmlFor="new-password"
           trailing={
-            <button type="button" onClick={() => setVisible((v) => !v)} aria-label={visible ? "Masquer" : "Afficher"} aria-pressed={visible}>
-              {visible ? "Masquer" : "Afficher"}
+            <button type="button" onClick={() => setVisible((v) => !v)} aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"} aria-pressed={visible}>
+              {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
             </button>
           }
         >

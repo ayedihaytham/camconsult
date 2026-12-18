@@ -355,3 +355,10 @@ button.ev-tache:hover { transform: translateY(-4px); }
   .ev-taches .ev-tache { grid-template-columns: minmax(0, 1fr); }
   .ev-taches .ev-tache__pied { grid-column: 1; grid-row: auto; }
 }
+/* Mobile : le bouton de fermeture reste en haut à droite, à côté du titre ; les actions passent dessous. */
+@media (max-width: 767px) {
+  .ev-grande__tete { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .ev-grande__tete > div { grid-column: 1; grid-row: 1; }
+  .ev-grande__tete > .ct-fermer { grid-column: 2; grid-row: 1; }
+  .ev-grande__actions { grid-column: 1 / -1; grid-row: 2; }
+}

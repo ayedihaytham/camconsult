@@ -165,3 +165,35 @@ export function filtrerCollectes(collectes: Collecte[], f: FiltresCollectes, mai
 
 /** Nombre de filtres actifs (le mois compris). */
 export const nombreFiltresCollectes = (f: FiltresCollectes) => Number(Boolean(f.mois)) + Number(f.statut !== "tous") + Number(f.echeance !== "toutes") + Number(Boolean(f.tableau));
+
+export interface EtapeCircuit {
+  cle: "preparer" | "client" | "examiner" | "valide";
+  titre: string;
+  /** Les tableaux à cette étape, dans l'ordre de la collecte. */
+  onglets: string[];
+  aide: string;
+}
+
+/**
+ * Le circuit d'une collecte, vu du cabinet (classeur et enveloppe ouverte) : où en est chaque tableau qui se demande au client.
+ * L'étape courante est « À examiner » dès qu'un tableau est transmis, sinon la première étape qui a des tableaux.
+ */
+export function circuitCollecte(c: Pick<CollecteFull, "onglets" | "sections" | "statut">): { etapes: EtapeCircuit[]; courante: EtapeCircuit["cle"] } {
+  const suivis = c.onglets.filter((o) => {
+    const d = TAB_BY_KEY[o];
+    return d && !d.cabinetSeul && !d.module;
+  });
+  const de = (...e: EtatTableau[]) => suivis.filter((o) => e.includes(etatTableau(c, o)));
+  const preparer = de("pas_demande");
+  const client = de("chez_client", "a_corriger", "repondu");
+  const examiner = de("transmis");
+  const valide = de("valide", "archive");
+  const etapes: EtapeCircuit[] = [
+    { cle: "preparer", titre: "Préparer", onglets: preparer, aide: preparer.length ? `${pluriel(preparer.length, "tableau")} à remplir puis envoyer` : "rien à préparer" },
+    { cle: "client", titre: "Chez le client", onglets: client, aide: client.length ? `${pluriel(client.length, "tableau")} attendu${client.length > 1 ? "s" : ""}` : "rien d'envoyé" },
+    { cle: "examiner", titre: "À examiner", onglets: examiner, aide: pluriel(examiner.length, "transmis", "transmis") },
+    { cle: "valide", titre: "Validé", onglets: valide, aide: `${valide.length} sur ${suivis.length}` },
+  ];
+  const courante = examiner.length ? "examiner" : (etapes.find((e) => e.cle !== "valide" && e.onglets.length)?.cle ?? "valide");
+  return { etapes, courante };
+}

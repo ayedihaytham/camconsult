@@ -104,7 +104,7 @@ export function PiecesClient() {
         onFermer={() => setTableau(null)}
         titre={tableau ? (TAB_BY_KEY[tableau]?.label ?? "Tableau") : "Tableau"}
         teinte={c && tableau ? TEINTE[sectionStatut(c, tableau)] : undefined}
-        className="ev-grande"
+        className="ev-grande is-large"
       >
         {c && tableau && (
           <>
@@ -194,8 +194,32 @@ function Contenu({ c, onOuvrir }: { c: CollecteFull; onOuvrir: (o: string) => vo
       </li>
     );
   };
+  const faits = chezCabinet.length + valides.length;
+  const jours = c.echeance ? Math.round((Date.parse(c.echeance) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000) : null;
   return (
     <>
+      {vus.length > 0 && (
+        <div className="ev-progres">
+          <p className="ev-progres__titre">
+            <b>{faits} sur {vus.length}</b> {faits > 1 ? "tableaux faits" : "tableau fait"}
+            {jours !== null && (
+              <span className={jours < 0 ? "is-rouge" : undefined}>
+                {jours < 0 ? `En retard de ${pluriel(-jours, "jour")}` : jours === 0 ? "À rendre aujourd'hui" : `Plus que ${pluriel(jours, "jour")}`}
+              </span>
+            )}
+          </p>
+          <span className="ev-barre" role="img" aria-label={`${valides.length} validés, ${chezCabinet.length} chez le cabinet, ${aFaire.length} à faire`}>
+            {valides.length > 0 && <i className="is-valide" style={{ flexGrow: valides.length }} />}
+            {chezCabinet.length > 0 && <i className="is-transmis" style={{ flexGrow: chezCabinet.length }} />}
+            {aFaire.length > 0 && <i style={{ flexGrow: aFaire.length }} />}
+          </span>
+          <p className="ev-legende">
+            <span><i className="is-validees" aria-hidden="true" />validés</span>
+            <span><i className="is-transmis" aria-hidden="true" />chez le cabinet</span>
+            <span><i className="is-en_cours" aria-hidden="true" />à faire</span>
+          </p>
+        </div>
+      )}
       {c.consigne && (
         <p className="ev-mot">
           <b>Le mot du cabinet</b>

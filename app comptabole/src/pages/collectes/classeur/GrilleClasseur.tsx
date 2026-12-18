@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, 
 import { toast } from "sonner";
 import { BellRing, FilePlus, Paperclip, Plus, Send, Trash2, Undo2, X } from "lucide-react";
 import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
+import { largeurColonne } from "@/lib/collecte/largeurs";
 import { ecrireBrouillon, effacerBrouillon, lireBrouillon } from "@/lib/brouillons";
 import { pluriel } from "@/lib/collecte/enveloppes";
 import { ligneComplete } from "@/lib/collecte/manques";
@@ -435,6 +436,12 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
       <div className="cl-cadre" ref={cadre}>
         <table className="cl-table">
           <caption className="sr-only">{def.label}</caption>
+          <colgroup>
+            <col className="cl-n" />
+            {def.columns.map((col) => <col key={col.key} style={{ width: largeurColonne(col, editable && !col.computed) }} />)}
+            {colPiece && <col className="cl-act" />}
+            <col className="cl-act" />
+          </colgroup>
           <thead>
             <tr>
               <th scope="col" className="cl-n">#</th>
@@ -463,7 +470,7 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
                     const cle = `${i}:${col.key}`;
                     const saisie = editable && !fige && !col.computed && !suiteTotal && !caseEntete;
                     return (
-                      <td key={col.key} className={cn(col.type === "number" && "is-nombre", q && "is-trou", col.computed && "is-calcule", trop && "is-trop", suiteTotal && "is-suite")} title={trop ? `Les chèques dépassent le montant du ${def.groupe!.libelle.toLowerCase()}` : undefined}>
+                      <td key={col.key} data-l={col.label} className={cn(col.type === "number" && "is-nombre", col.type === "date" && "is-date", q && "is-trou", col.computed && "is-calcule", trop && "is-trop", suiteTotal && "is-suite")} title={trop ? `Les chèques dépassent le montant du ${def.groupe!.libelle.toLowerCase()}` : undefined}>
                         <span className="cl-case">
                           {saisie ? (
                             col.type === "select" && col.options ? (
@@ -476,6 +483,7 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
                                 type={col.type === "date" ? "date" : "text"}
                                 inputMode={col.type === "number" ? "decimal" : undefined}
                                 value={col.type === "number" && focus !== cle ? lire(col, v) : String(v ?? "")}
+                                title={col.type === "text" && String(v ?? "").length > 12 ? String(v) : undefined}
                                 placeholder={q ? "?" : undefined}
                                 aria-invalid={trop || undefined}
                                 onFocus={() => setFocus(cle)}
@@ -494,7 +502,7 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
                       </td>
                     );
                   })}
-                  {colPiece && <td className="cl-act">{piece(r, i, CLE_PIECE)}</td>}
+                  {colPiece && <td className="cl-act" data-l="Pièce">{piece(r, i, CLE_PIECE)}</td>}
                   <td className="cl-act">
                     {fige && editable && r.id && (
                       <button

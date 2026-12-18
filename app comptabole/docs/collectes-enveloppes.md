@@ -17,9 +17,16 @@ l'accueil (`tt`, sans barre du casier) comme Sociétés, Équipe et Messagerie.
 
 ## Règles
 
-- **Rangées** : « À examiner » dès qu'un tableau est transmis ; « Chez le client » sinon (les plus en retard d'abord, carte
-  « Nouvelle collecte » en tête pour un collaborateur) ; « Validées » (validées et archivées) en pile qu'on étale.
-- **Teinte du rabat** = qui doit agir : bleu (examiner), kraft (client), rouge (retard), vert (validée), gris (archivée).
+- **Rangées** (refonte du 2026-12-18) : « À examiner » dès qu'un tableau est transmis ; « Chez le client » (les plus en retard
+  d'abord) ; « À préparer » si elle a des collectes ; « Validées » (validées et archivées) en pile qu'on étale. Chaque collecte
+  est une ligne (client, période, barre d'avancement, reste à recevoir, échéance, suivi, action) ; cinq lignes par rangée puis
+  « Voir les N autres » (tout s'affiche dès qu'une recherche ou un filtre est actif). « Nouvelle collecte » est dans l'en-tête.
+  Sous 1024 px, les lignes deviennent des cartes.
+- **Teinte du liseré** = qui doit agir : bleu (examiner), kraft (client), rouge (retard), vert (validée), gris (archivée).
+- **Enveloppe ouverte** (`is-large`, 1180 px) : circuit en 4 étapes (`circuitCollecte`), « Suivant à examiner » après un verdict,
+  consigne / pièces / documents côte à côte sous les tableaux.
+- **Tableaux sans défilement horizontal** : `table-layout: fixed`, largeurs de `src/lib/collecte/largeurs.ts` (dates et montants
+  fixes, texte qui passe à la ligne) ; sur mobile chaque ligne devient une carte libellée (`data-l`). Même règle dans le classeur.
 - **Phrase** : tirée des comptes par tableau de la liste (`tableauxTransmis`, `tableauxValides`, `tableauxDemandes`,
   `tableauxACorriger`, `piecesDemandees`) ; jamais du seul statut global (« Renvoyée » seulement si un tableau l'est vraiment).
 - **Aucune requête par collecte** sur la table : seule l'enveloppe ouverte charge la collecte (`fetchOne`).

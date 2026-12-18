@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, ArrowLeft, Bell, Check, Download, Eye, FileSpreadsheet, FileText, Printer, Send, Trash2, Undo2, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Bell, Check, Download, Eye, FileSpreadsheet, FileText, Printer, Send, Trash2, Undo2, Upload } from "lucide-react";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { ConfirmationCarte, GrandeCarte, MenuCarte, type ActionCarte } from "@/components/layout/tapis/Cartes";
 import { usePermissions } from "@/hooks/usePermissions";
-import { LIBELLE_ETAT_TABLEAU, dateCourte, etatTableau, pluriel, type EtatTableau } from "@/lib/collecte/enveloppes";
+import { LIBELLE_ETAT_TABLEAU, circuitCollecte, dateCourte, etatTableau, pluriel, type EtatTableau } from "@/lib/collecte/enveloppes";
 import { exportCollecteXlsx, printCollecteSection } from "@/lib/collecte/exportXlsx";
 import { ApercuExport, type DemandeApercu } from "./ApercuExport";
 import { computeManques } from "@/lib/collecte/manques";
@@ -160,21 +160,11 @@ function Classeur({ c }: { c: CollecteFull }) {
         ]
       : []),
   ];
-  // Le circuit de la collecte, vu du cabinet : où en est chaque tableau qui se demande au client.
-  const circuit = useMemo(() => {
-    const suivis = c.onglets.filter((o) => {
-      const d = TAB_BY_KEY[o];
-      return d && !d.cabinetSeul && !d.module;
-    });
-    const de = (...e: EtatTableau[]) => suivis.filter((o) => e.includes(etatTableau(c, o)));
-    return [
-      { cle: "preparer", titre: "Préparer", onglets: de("pas_demande"), aide: (n: number) => (n ? `${pluriel(n, "tableau")} à remplir puis envoyer` : "rien à préparer") },
-      { cle: "client", titre: "Chez le client", onglets: de("chez_client", "a_corriger", "repondu"), aide: (n: number) => (n ? `${pluriel(n, "tableau")} attendu${n > 1 ? "s" : ""}` : "rien d'envoyé") },
-      { cle: "examiner", titre: "À examiner", onglets: de("transmis"), aide: (n: number) => `${pluriel(n, "transmis", "transmis")}` },
-      { cle: "valide", titre: "Validé", onglets: de("valide", "archive"), aide: (n: number) => `${n} sur ${suivis.length}` },
-    ];
-  }, [c]);
-  const etape = circuit.find((e) => e.cle === "examiner")!.onglets.length ? "examiner" : (circuit.find((e) => e.cle !== "valide" && e.onglets.length)?.cle ?? "valide");
+  // Le circuit de la collecte, vu du cabinet : où en est chaque tableau qui se demande au client (le même que l'enveloppe ouverte).
+  const { etapes: circuit, courante: etape } = useMemo(() => circuitCollecte(c), [c]);
+  const rangCourant = circuit.findIndex((e) => e.cle === etape);
+  // Le tableau suivant à examiner, pour enchaîner sans repasser par les intercalaires.
+  const suivantAExaminer = onglets.find((o) => o !== page && etatTableau(c, o) === "transmis");
   const def = page === GARDE ? null : TAB_BY_KEY[page];
   const etat = def ? etatTableau(c, page) : null;
   const vuClient = def ? ETAT_CLIENT[sectionStatut(c, page)] : null;
@@ -196,16 +186,22 @@ function Classeur({ c }: { c: CollecteFull }) {
         }
         titreReplie={client ? `Vos pièces, ${c.periode.toLowerCase()}` : `${societe?.raisonSociale ?? "Société"}, ${c.periode.toLowerCase()}`}
         phrase={
-          <>
-                {client ? (c.echeance ? `À rendre avant le ${dateCourte(c.echeance)}.` : "Sans date limite.") : resume(c)}
-                {!client && (
-                  <>
-                    {" "}{c.echeance ? `À rendre avant le ${dateCourte(c.echeance)}` : "Sans échéance"} ; {c.derniereRelanceLe ? `relancé ${formatRelative(c.derniereRelanceLe)}` : "jamais relancé"}.
-                    {suivi.length > 0 && ` Suivie par ${suivi.map((e) => `${e.prenom} ${e.nom}`).join(", ")}.`}
-                    {contact && ` Interlocuteur : ${contact.prenom} ${contact.nom}.`}
-                  </>
-                )}
-          </>
+          client ? (
+            c.echeance ? `À rendre avant le ${dateCourte(c.echeance)}.` : "Sans date limite."
+          ) : (
+            <>
+              {resume(c)}
+              {/* Les repères de la collecte en étiquettes : échéance, relance, suivi, interlocuteur. */}
+              <span className="cl-puces">
+                <span className={c.echeance && c.statut !== "valide" && c.echeance < new Date().toISOString().slice(0, 10) ? "is-rouge" : undefined}>
+                  {c.echeance ? `À rendre avant le ${dateCourte(c.echeance)}` : "Sans échéance"}
+                </span>
+                <span>{c.derniereRelanceLe ? `Relancé ${formatRelative(c.derniereRelanceLe)}` : "Jamais relancé"}</span>
+                {suivi.length > 0 && <span>Suivie par {suivi.map((e) => `${e.prenom} ${e.nom}`).join(", ")}</span>}
+                {contact && <span>Interlocuteur : {contact.prenom} {contact.nom}</span>}
+              </span>
+            </>
+          )
         }
         actions={
           !apercu && ((gere && !archivee && attendClient) || actions.length > 0) && (
@@ -230,8 +226,13 @@ function Classeur({ c }: { c: CollecteFull }) {
           {circuit.map((e, k) => (
             <li key={e.cle} aria-current={etape === e.cle ? "step" : undefined}>
               <button type="button" onClick={() => void aller(e.cle === "preparer" || !e.onglets.length ? GARDE : e.onglets[0])}>
-                <b>{k + 1} · {e.titre}</b>
-                <small>{e.aide(e.onglets.length)}</small>
+                <span className={`cl-circuit__n${k < rangCourant && !e.onglets.length ? " is-fait" : ""}`} aria-hidden="true">
+                  {k < rangCourant && !e.onglets.length ? <Check /> : k + 1}
+                </span>
+                <span>
+                  <b>{e.titre}</b>
+                  <small>{e.aide}</small>
+                </span>
               </button>
             </li>
           ))}
@@ -346,7 +347,7 @@ function Classeur({ c }: { c: CollecteFull }) {
                 ) : client ? (
                   <Transmettre c={c} onglet={page} actif={modifiable(page)} grille={grille} />
                 ) : (
-                  <Verdict c={c} onglet={page} cabinet={cabinet} gere={gere} trous={manques.filter((m) => m.onglet === page).length} modifie={modifie} grille={grille} />
+                  <Verdict c={c} onglet={page} cabinet={cabinet} gere={gere} trous={manques.filter((m) => m.onglet === page).length} modifie={modifie} grille={grille} onSuivant={suivantAExaminer ? () => void aller(suivantAExaminer) : undefined} />
                 )}
               </footer>
             </>
@@ -364,8 +365,8 @@ function Classeur({ c }: { c: CollecteFull }) {
 }
 
 /** Le verdict du cabinet en pied de page : demander au client, retirer la demande, valider, ou renvoyer avec un motif. */
-function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille }: {
-  c: CollecteFull; onglet: string; cabinet: boolean; gere: boolean; trous: number; modifie: boolean; grille: React.RefObject<GrilleRef>;
+function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille, onSuivant }: {
+  c: CollecteFull; onglet: string; cabinet: boolean; gere: boolean; trous: number; modifie: boolean; grille: React.RefObject<GrilleRef>; onSuivant?: () => void;
 }) {
   const valider = useCollectes((s) => s.validerSection);
   const renvoyer = useCollectes((s) => s.renvoyerSection);
@@ -424,6 +425,11 @@ function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille }: {
         <span className="ev-verdict__reste" />
         <button type="button" className="tt-b is-petit" onClick={() => (setRenvoi(true), setMotif(trous ? `Complétez les ${pluriel(trous, "case vide", "cases vides")} du tableau.` : ""))}><Undo2 aria-hidden="true" />Renvoyer…</button>
         <button type="button" className="tt-b is-petit is-vert" disabled={occupe} onClick={() => void agir(() => valider(c.id, onglet), `« ${def.label} » validé`)}><Check aria-hidden="true" />Valider ce tableau</button>
+        {onSuivant && (
+          <button type="button" className="tt-lien ev-suivant" onClick={onSuivant}>
+            Suivant à examiner<ArrowRight aria-hidden="true" />
+          </button>
+        )}
       </div>
     );
   if (gere && etat === "pas_demande" && !def.module && !def.cabinetSeul)

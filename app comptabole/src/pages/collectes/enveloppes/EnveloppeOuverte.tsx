@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, Bell, ChevronDown, Download, ExternalLink, History, Paperclip, RefreshCw, Trash2, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, Bell, Check, ChevronDown, Download, ExternalLink, History, Paperclip, RefreshCw, Trash2, Upload } from "lucide-react";
 import { ConfirmationCarte, MenuCarte, ReposerCarte, TexteModifiable, type ActionCarte } from "@/components/layout/tapis/Cartes";
 import { usePermissions } from "@/hooks/usePermissions";
-import { LIBELLE_ETAT_TABLEAU, dateCourte, etatTableau, pluriel, point, type EtatTableau } from "@/lib/collecte/enveloppes";
+import { LIBELLE_ETAT_TABLEAU, circuitCollecte, dateCourte, etatTableau, pluriel, point, type EtatTableau } from "@/lib/collecte/enveloppes";
 import { computeManques } from "@/lib/collecte/manques";
 import { TAB_BY_KEY, cellNumber, ordonnerTableaux } from "@/lib/collecte/tabs";
 import { downloadDataUrl, fileExtension, formatFileSize, readFileAsDataUrl } from "@/lib/file";
@@ -93,8 +93,9 @@ export function EnveloppeOuverte({ id, onFermer }: { id: string; onFermer: () =>
     }
   }
 
+  const { etapes, courante } = circuitCollecte(c);
+  const rangCourant = etapes.findIndex((e) => e.cle === courante);
   const actions: ActionCarte[] = [
-    { libelle: "Ouvrir l'éditeur complet", icone: ExternalLink, onChoisir: () => navigate(`/collectes/${c.id}`) },
     ...(gere
       ? [
           archivee
@@ -113,12 +114,17 @@ export function EnveloppeOuverte({ id, onFermer }: { id: string; onFermer: () =>
           <h2>{societe?.raisonSociale ?? "Société"}, {c.periode.toLowerCase()}</h2>
           <p>{resume(c)}</p>
         </div>
-        {gere && !archivee && attendClient && (
-          <button type="button" className="tt-b is-petit" onClick={() => void relancer()} disabled={occupe}>
-            <Bell aria-hidden="true" />Relancer
+        <span className="ev-grande__actions">
+          {gere && !archivee && attendClient && (
+            <button type="button" className="tt-b is-petit" onClick={() => void relancer()} disabled={occupe}>
+              <Bell aria-hidden="true" />Relancer
+            </button>
+          )}
+          <button type="button" className="tt-b is-petit" onClick={() => navigate(`/collectes/${c.id}`)}>
+            <ExternalLink aria-hidden="true" />Éditeur complet
           </button>
-        )}
-        <MenuCarte libelle="Autres actions sur la collecte" actions={actions} />
+          {actions.length > 0 && <MenuCarte libelle="Autres actions sur la collecte" actions={actions} />}
+        </span>
         <ReposerCarte libelle="Reposer l'enveloppe" />
       </header>
       {confirmer && (
@@ -161,16 +167,22 @@ export function EnveloppeOuverte({ id, onFermer }: { id: string; onFermer: () =>
         <span>{suivi.length ? `Suivie par ${suivi.map((e) => `${e.prenom} ${e.nom}`).join(", ")}` : "Aucun collaborateur pour la suivre"}</span>
         {contacts[0] && <span>Interlocuteur : {contacts[0].prenom} {contacts[0].nom}</span>}
       </p>
-      <p className="ev-consigne">
-        <b>Consigne au client :</b>{" "}
-        <TexteModifiable
-          valeur={c.consigne ?? ""}
-          libelle="Consigne au client"
-          vide="Aucune ; cliquez pour en écrire une"
-          modifiable={gere && !archivee}
-          onEnregistrer={(v) => update(c.id, { consigne: v.trim() }).then(() => toast.success(v.trim() ? "Consigne enregistrée : le client la voit" : "Consigne retirée"))}
-        />
-      </p>
+      {!archivee && (
+        <ol className="ev-circuit" aria-label="Circuit de la collecte">
+          {etapes.map((e, k) => {
+            const fait = k < rangCourant && !e.onglets.length;
+            return (
+              <li key={e.cle} aria-current={courante === e.cle ? "step" : undefined}>
+                <span className={`ev-circuit__n${fait ? " is-fait" : ""}`} aria-hidden="true">{fait ? <Check /> : k + 1}</span>
+                <span>
+                  <b>{e.titre}</b>
+                  <small>{e.aide}</small>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
       <div className="ev-grande__corps">
         <section className="ev-bloc" aria-labelledby="ev-tableaux">
           <h3 id="ev-tableaux">Les tableaux <small>{pluriel(c.onglets.filter((o) => etatTableau(c, o) === "valide").length, "validé", "validés")} sur {c.onglets.length}</small></h3>
@@ -196,14 +208,35 @@ export function EnveloppeOuverte({ id, onFermer }: { id: string; onFermer: () =>
                     <span className={`ev-ton is-${TON_ETAT[etat]}`}>{LIBELLE_ETAT_TABLEAU[etat]}</span>
                     <ChevronDown aria-hidden="true" className="ev-liasse__fleche" />
                   </button>
-                  {on && <Feuille c={c} onglet={o} onDecide={suivant} />}
+                  {on && (
+                    <Feuille
+                      c={c}
+                      onglet={o}
+                      onDecide={suivant}
+                      onSuivant={onglets.some((x) => x !== o && etatTableau(c, x) === "transmis") ? suivant : undefined}
+                    />
+                  )}
                 </li>
               );
             })}
           </ol>
         </section>
-        <PiecesDemandees c={c} cabinet={cabinet} gere={gere} />
-        <Documents c={c} modifiable={cabinet} />
+        <div className="ev-annexes">
+          <section className="ev-bloc" aria-labelledby="ev-consigne">
+            <h3 id="ev-consigne">Consigne au client</h3>
+            <p className="ev-consigne">
+              <TexteModifiable
+                valeur={c.consigne ?? ""}
+                libelle="Consigne au client"
+                vide="Aucune ; cliquez pour en écrire une"
+                modifiable={gere && !archivee}
+                onEnregistrer={(v) => update(c.id, { consigne: v.trim() }).then(() => toast.success(v.trim() ? "Consigne enregistrée : le client la voit" : "Consigne retirée"))}
+              />
+            </p>
+          </section>
+          <PiecesDemandees c={c} cabinet={cabinet} gere={gere} />
+          <Documents c={c} modifiable={cabinet} />
+        </div>
         <Historique id={c.id} />
       </div>
     </>

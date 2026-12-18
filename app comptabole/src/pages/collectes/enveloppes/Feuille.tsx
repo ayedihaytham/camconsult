@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Check, Paperclip, Plus, Send, Trash2, Undo2 } from "lucide-react";
+import { ArrowRight, Check, Paperclip, Plus, Send, Trash2, Undo2 } from "lucide-react";
 import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
 import { usePermissions } from "@/hooks/usePermissions";
 import { etatTableau, pluriel } from "@/lib/collecte/enveloppes";
+import { largeurColonne } from "@/lib/collecte/largeurs";
 import { computeManques, ligneComplete } from "@/lib/collecte/manques";
 import { sectionOuverte, sectionStatut } from "@/lib/collecte/sections";
 import { TAB_BY_KEY, cellNumber, estColonneMontant, type TabColumn, type TabDef, type TabRow } from "@/lib/collecte/tabs";
@@ -36,7 +37,7 @@ export function saisieAvancee(def: TabDef | undefined, c: Pick<CollecteFull, "en
  * Une feuille de la collecte : les lignes d'un tableau, denses, montants alignés ; une case vide demandée au client porte un « ? ».
  * Le cabinet rend son verdict (valider, renvoyer avec un motif) ou demande le tableau au client ; le client remplit et transmet.
  */
-export function Feuille({ c, onglet, client, onDecide }: { c: CollecteFull; onglet: string; client?: boolean; onDecide?: () => void }) {
+export function Feuille({ c, onglet, client, onDecide, onSuivant }: { c: CollecteFull; onglet: string; client?: boolean; onDecide?: () => void; onSuivant?: () => void }) {
   const { isAdmin, isCollaborateur, canManageCollaborateurs } = usePermissions();
   const valider = useCollectes((s) => s.validerSection);
   const renvoyer = useCollectes((s) => s.renvoyerSection);
@@ -122,6 +123,11 @@ export function Feuille({ c, onglet, client, onDecide }: { c: CollecteFull; ongl
             <button type="button" className="tt-b is-vert" disabled={occupe} onClick={() => void agir(() => valider(c.id, onglet), `« ${def.label} » validé`)}>
               <Check aria-hidden="true" />Valider ce tableau
             </button>
+            {onSuivant && (
+              <button type="button" className="tt-lien ev-suivant" onClick={onSuivant}>
+                Suivant à examiner<ArrowRight aria-hidden="true" />
+              </button>
+            )}
           </div>
         ))}
       {gere && !archivee && etat === "pas_demande" && !def.module && (
@@ -153,6 +159,7 @@ function Grille({ def, lignes, trous, total }: { def: TabDef; lignes: TabRow[]; 
     <div className="ev-cadre">
       <table className="ev-table">
         <caption className="sr-only">{def.label}</caption>
+        <colgroup>{def.columns.map((col) => <col key={col.key} style={{ width: largeurColonne(col, false) }} />)}</colgroup>
         <thead>
           <tr>{def.columns.map((col) => <th key={col.key} scope="col" className={cn(col.type === "number" && "is-nombre")}>{col.label}</th>)}</tr>
         </thead>
@@ -165,7 +172,7 @@ function Grille({ def, lignes, trous, total }: { def: TabDef; lignes: TabRow[]; 
               {def.columns.map((col) => {
                 const trou = trous.has(`${i}:${col.key}`);
                 return (
-                  <td key={col.key} className={cn(col.type === "number" && "is-nombre", trou && "is-question")}>
+                  <td key={col.key} data-l={col.label} className={cn(col.type === "number" && "is-nombre", col.type === "date" && "is-date", trou && "is-question")}>
                     {trou ? <span className="ev-q" aria-label="À compléter">?</span> : lire(col, r[col.key])}
                     {col.piece && !vide(r[`${col.key}_fichier`]) && <Paperclip className="ev-trombone" aria-label="Pièce jointe" />}
                   </td>
@@ -252,6 +259,10 @@ function Saisie({ c, def, onglet, onFait }: { c: CollecteFull; def: TabDef; ongl
       <div className="ev-cadre">
         <table className="ev-table is-saisie">
           <caption className="sr-only">{def.label}, à remplir</caption>
+          <colgroup>
+            {def.columns.map((col) => <col key={col.key} style={{ width: largeurColonne(col, !col.computed) }} />)}
+            <col className="ev-col-retirer" />
+          </colgroup>
           <thead>
             <tr>
               {def.columns.map((col) => <th key={col.key} scope="col" className={cn(col.type === "number" && "is-nombre")}>{col.label}</th>)}
@@ -265,10 +276,10 @@ function Saisie({ c, def, onglet, onFait }: { c: CollecteFull; def: TabDef; ongl
                 {def.columns.map((col) => {
                   const v = r.data[col.key];
                   const lib = `${col.label}, ligne ${i + 1}`;
-                  if (col.computed) return <td key={col.key} className={cn(col.type === "number" && "is-nombre")}>{lire(col, derives[i]?.[col.key])}</td>;
+                  if (col.computed) return <td key={col.key} data-l={col.label} className={cn(col.type === "number" && "is-nombre")}>{lire(col, derives[i]?.[col.key])}</td>;
                   const manque = nonVides.includes(r) && vide(v) && !(col.piece && !vide(r.data[`${col.key}_fichier`]));
                   return (
-                    <td key={col.key} className={cn(col.type === "number" && "is-nombre", manque && "is-question")}>
+                    <td key={col.key} data-l={col.label} className={cn(col.type === "number" && "is-nombre", col.type === "date" && "is-date", manque && "is-question")}>
                       {col.type === "select" && col.options ? (
                         <ChoixTable aria-label={lib} value={String(v ?? "")} onChange={(x) => changer(i, col.key, x)} placeholder="Choisir" options={col.options.map((o) => ({ value: o, label: o }))} />
                       ) : (

@@ -11,7 +11,9 @@ l'accueil (`tt`, sans barre du casier) comme Sociétés, Équipe et Messagerie.
   - `EnveloppesPage.tsx` : la table du cabinet (ou `PiecesClient` pour un compte `societe_employe`).
   - `EnveloppeOuverte.tsx` : l'enveloppe en grand (tableaux en accordéon, pièces, documents, historique).
   - `Feuille.tsx` : un tableau — lecture dense et verdict (cabinet) ou saisie simple (client).
-  - `NouvelleEnveloppe.tsx` : création (client, période, tableaux repris de la dernière collecte, échéance, consigne).
+  - `NouvelleEnveloppe.tsx` : création en trois étapes comme l'assistant d'origine (client et période saisie librement ; tableaux
+    repris de la dernière collecte, grand-livre PDF facultatif qui coche et pré-remplit les tableaux détectés ; échéance, relances,
+    mot au client, devise, envoi par lignes, puis « Préparer d'abord » ou « Envoyer tout de suite »), récapitulatif toujours visible.
   - `PiecesClient.tsx` : « Vos pièces pour le cabinet ».
   - `enveloppes.css` : classes `ev-*`.
 

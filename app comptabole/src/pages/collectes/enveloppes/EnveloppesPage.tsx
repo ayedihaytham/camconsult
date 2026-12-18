@@ -334,7 +334,7 @@ function Enveloppes() {
       <GrandeCarte ouverte={Boolean(ouverte)} onFermer={() => setOuverte(null)} titre="Collecte" className="ev-grande is-large">
         {ouverte && <EnveloppeOuverte id={ouverte} onFermer={() => setOuverte(null)} />}
       </GrandeCarte>
-      <GrandeCarte ouverte={Boolean(nouvelle)} onFermer={() => setNouvelle(null)} titre="Nouvelle collecte" teinte="var(--cs-kraft)" className="ev-grande">
+      <GrandeCarte ouverte={Boolean(nouvelle)} onFermer={() => setNouvelle(null)} titre="Nouvelle collecte" teinte="var(--cs-kraft)" className="ev-grande is-large nv-carte">
         {nouvelle && (
           <NouvelleEnveloppe
             societeInitiale={nouvelle.societe}

@@ -87,15 +87,13 @@ describe("messagerie : la boîte de réception", () => {
     expect(liste.textContent).toContain("Aucune conversation ne répond à « zzz »");
   });
 
-  it("« Nouveau message » : les clients par société, un client sans compte le dit, « Écrire » ouvre la conversation", async () => {
+  it("sans « Nouveau message » : tout le monde est dans la liste, et un groupe se crée depuis le filtre « Groupes »", async () => {
     afficher();
-    fireEvent.click(screen.getByRole("button", { name: "Nouveau message" }));
-    const fenetre = await screen.findByRole("dialog", { name: "Nouveau message" });
-    const atlas = within(fenetre).getByRole("region", { name: "Atlas Conseil" });
-    expect(within(atlas).getAllByRole("button").map((b) => b.textContent)).toEqual([expect.stringContaining("Responsable"), expect.stringContaining("Délégué")]);
-    expect(within(within(fenetre).getByRole("region", { name: "Blue Lagoon" })).getByText(/Pas encore de compte client/)).toBeTruthy();
-    fireEvent.click(within(fenetre).getByRole("button", { name: "Équipe du cabinet" }));
-    fireEvent.click(within(fenetre).getByRole("button", { name: /Sana Essai/ }));
-    expect(screen.getByRole("region", { name: "Conversation avec Sana Essai" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Nouveau message" })).toBeNull();
+    const liste = screen.getByRole("region", { name: "Conversations" });
+    fireEvent.click(within(liste).getByRole("button", { name: "Groupes" }));
+    fireEvent.click(within(liste).getByRole("button", { name: "Créer un groupe" }));
+    expect(await screen.findByRole("dialog", { name: "Nouveau groupe" })).toBeTruthy();
   });
+
 });

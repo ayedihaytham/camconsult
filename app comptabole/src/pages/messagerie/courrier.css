@@ -177,3 +177,28 @@
   .sc-choix__tete h2 { font-size: 30px; }
   .sc-choix__quand { display: none; }
 }
+
+/* La messagerie tient dans l'écran, sans défiler : l'en-tête court, puis la boîte qui prend toute la hauteur restante ; seules
+   la liste des conversations et la conversation ouverte défilent, chacune dans son cadre (web et mobile). */
+.tt.sc { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 20px; }
+.tt.sc > .tt__large { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+.tt.sc .sc-boite { min-height: 0; flex: 1; height: auto; margin-top: 14px; }
+.sc-creer-groupe { padding: 12px 16px; border-bottom: 1px solid var(--tt-filet); }
+.sc-creer-groupe .tt-b { display: inline-flex; align-items: center; gap: 6px; }
+.sc-creer-groupe svg { width: 15px; height: 15px; }
+@media (max-width: 899px) {
+  .tt.sc { padding-bottom: 12px; }
+  .tt.sc .sc-boite { display: flex; flex-direction: column; overflow: hidden; }
+  .tt.sc .sc-boite__liste { min-height: 0; flex: 1; }
+  .tt.sc .sc-boite__outils { position: static; }
+  .tt.sc .sc-lignes { overflow: auto; }
+  .tt.sc .sc-lignes > li:last-child > * { border-radius: 0; }
+}
+/* L'en-tête de la messagerie, encadré : le titre et les non-lus dans un bandeau, aligné sur la boîte en dessous. */
+.tt.sc .em.is-leger { margin-top: 6px; padding: 12px 18px; border: 1px solid var(--tt-trait); border-radius: 16px; background: color-mix(in srgb, var(--tt-texte) 5%, transparent); }
+.tt.sc .em.is-leger h1 { font-size: clamp(28px, 2.6vw, 34px); }
+@media (max-width: 767px) {
+  .tt.sc .em.is-leger { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 14px; }
+  .tt.sc .em.is-leger h1 { font-size: 26px; }
+  .tt.sc .em.is-leger .em-compte { flex: none; width: auto; }
+}

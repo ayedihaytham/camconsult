@@ -57,7 +57,21 @@ Le nom du client ouvre la fiche **sous sa ligne** et met l'adresse à `/:suiviId
 Sous la liste figurent :
 - le restant dû devise par devise, quand il y a plusieurs devises ;
 - les clients du stock qui n'ont pas encore de fiche. « Créer la fiche depuis le stock » crée la fiche, y reprend toutes ses ventes, puis
-  l'ouvre.
+  l'ouvre. « Rattacher à la fiche de… » (fiches de la même devise) sert quand le nom du stock est mal écrit : le nom est gardé comme alias
+  (`suivi_devise_alias`), ses ventes rejoignent la fiche, maintenant et ensuite ;
+- « Facture de vente à saisir » : les ventes du stock qui ont un client mais pas de n° de facture de vente (`GET /stock-sans-facture`).
+  Elles ne comptent pas comme créance. « Ouvrir le lot » ouvre le lot dans le Stock (`state.ouvrirLot`).
+
+### Ce qui se fait tout seul
+
+`server/suiviDevise/rattachement.js` tourne à la lecture des fiches et après chaque saisie de lot dans le Stock :
+- une vente du stock avec un n° de facture rejoint la fiche existante du client (même devise, même exercice), s'il n'y en a qu'une ;
+- sans fiche pour l'exercice, mais avec une seule fiche de l'exercice précédent, la fiche de l'année est créée avec le report d'ouverture
+  égal au solde précédent ;
+- une facture reprise puis retirée de la fiche (`devise_auto_ecartee`) n'est plus reprise d'elle-même.
+
+Un encaissement bancaire qui cite le client et égale le reste d'une seule facture est relié automatiquement
+(`server/rapprochement/automatique.js`). La fiche le dit (« Relié automatiquement ») ; supprimer ce règlement empêche de le refaire.
 
 Les points de cohérence avec la banque (`GET /banque/coherence`, module « devise ») tiennent dans une bande repliable. Chaque point mène à
 l'écran où le corriger.
@@ -134,3 +148,11 @@ Avec un encaissement choisi, la saisie d'un règlement :
   - `SuiviDeviseVolet`, `SuiviDeviseFactureFormSheet`, `SuiviDeviseLotFormSheet`, `SuiviDeviseMouvementFormSheet` ;
   - `SuiviDeviseImportDialog`, `SuiviDeviseStockDialog` ;
   - leurs tests, et `ficheChoisie`.
+
+## Section 11 : plus léger
+
+Depuis le 19/12/2026 (maquettes, section 11) :
+- en-tête court (`EnteteModule leger`) : titre réduit suivi du code, sans phrase, totaux en puces ;
+- un plateau « À traiter » en haut (`components/layout/tapis/Plateau.tsx`) : une ligne, une phrase, une action ;
+- une seule action par ligne (l'étape suivante) ; les autres gestes n'apparaissent que sur la ligne ouverte, en barre fine dessous.
+- Le plateau réunit les clients du stock sans fiche (« Oui, rattacher » quand un nom de fiche ressemble, « Autre client… », « Nouvelle fiche ») et les ventes sans n° de facture : le n° se saisit sur place (il s'écrit dans le lot du Stock, la vente rejoint seule la fiche). Les gestes secondaires de la fiche sont dans « Plus ».

@@ -41,6 +41,8 @@ interface BanqueState extends EtatBanque {
   removeEnCours: (id: string) => Promise<void>;
   /** Marque ou démarque une ligne « à revoir ». */
   marquerARevoir: (id: string, aRevoir: boolean, note?: string) => Promise<void>;
+  /** Défait le rapprochement automatique d'une ligne (règlement fournisseur ou client créé depuis la banque). */
+  defaireAuto: (id: string) => Promise<void>;
   /** Relie des paires de lignes comme les deux jambes d'un même change. */
   lierChanges: (paires: { a: string; b: string }[]) => Promise<void>;
   delierChange: (id: string) => Promise<void>;
@@ -110,6 +112,7 @@ export const useBanque = create<BanqueState>((set) => {
     updateEnCours: (id, data) => run(() => api.patch<EtatBanque>(`/banque/en-cours/${id}`, data)),
     removeEnCours: (id) => run(() => api.del<EtatBanque>(`/banque/en-cours/${id}`)),
     marquerARevoir: (id, aRevoir, note) => run(() => api.patch<EtatBanque>(`/banque/mouvements/${id}/revoir`, { aRevoir, ...(note === undefined ? {} : { note }) })),
+    defaireAuto: (id) => run(() => api.post<EtatBanque>(`/banque/mouvements/${id}/defaire-auto`, {})),
     lierChanges: (paires) => run(() => api.post<EtatBanque>("/banque/changes-lies", { paires })),
     delierChange: (id) => run(() => api.del<EtatBanque>(`/banque/mouvements/${id}/change-lie`)),
     convertirEncaissement: (id, conversions) => run(() => api.post<EtatBanque>(`/banque/mouvements/${id}/conversions`, { conversions })),

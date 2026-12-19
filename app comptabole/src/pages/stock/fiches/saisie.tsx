@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Check, ChevronDown, Copy, Eye, FileSearch, Loader2, Plus, Trash2, Upload, X } from "lucide-react";
 import type { CoursAuto } from "@/lib/coursStock";
@@ -19,6 +19,7 @@ import {
   recalculerLigne,
 } from "@/lib/stock/fiches";
 import { champsVidesCote } from "@/lib/stockLot";
+import { valeursTiers } from "@/lib/stockFiltres";
 import { cn } from "@/lib/utils";
 import { useCoursChange } from "@/store/coursChange";
 import { useStock, type StockMouvementInput } from "@/store/stock";
@@ -267,6 +268,10 @@ function PieceCote({ cote, v, setV, auto, tables, societeId, onVoir, vue }: Omit
 
 function SaisieFacture({ cote, v, changer, setV, auto, tables, societeId, seul }: SaisieProps & { cote: "achat" | "vente" }) {
   const a = cote === "achat";
+  // Noms déjà connus dans le stock de la société : choisis dans la liste, ils s'écrivent toujours pareil (les ventes rejoignent la bonne fiche client).
+  const mouvements = useStock((s) => s.list);
+  const connus = useMemo(() => valeursTiers(mouvements, a ? "fournisseur" : "client").map((x) => x.nom), [mouvements, a]);
+  const idConnus = useId();
   const devise = (a ? v.achatDevise : v.venteDevise) || "TND";
   const cours = a ? v.achatCours : v.venteCours;
   const coursUsd = (a ? v.achatCoursUsd : v.venteCoursUsd) ?? 0;
@@ -303,7 +308,14 @@ function SaisieFacture({ cote, v, changer, setV, auto, tables, societeId, seul }
         <div className="ef5-grille is-trois">
           <label className="ef5-champ">
             <span>{a ? "Fournisseur" : "Client"}</span>
-            <input value={a ? v.fournisseur : v.client} onChange={(e) => changer(a ? { fournisseur: e.target.value } : { client: e.target.value })} />
+            <input list={connus.length ? idConnus : undefined} autoComplete="off" value={a ? v.fournisseur : v.client} onChange={(e) => changer(a ? { fournisseur: e.target.value } : { client: e.target.value })} />
+            {connus.length > 0 && (
+              <datalist id={idConnus}>
+                {connus.map((n) => (
+                  <option key={n} value={n} />
+                ))}
+              </datalist>
+            )}
           </label>
           <label className="ef5-champ">
             <span>N° de facture</span>

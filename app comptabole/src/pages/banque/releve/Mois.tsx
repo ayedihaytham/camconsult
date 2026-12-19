@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ArrowLeftRight, Check, ChevronDown, Flag, Link2, Pencil, Plus, Trash2, Unlink } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, Check, ChevronDown, Flag, Link2, Pencil, Plus, Trash2, Undo2, Unlink } from "lucide-react";
 import { classerMouvement, TYPE_LABELS } from "@/lib/banque";
 import type { Piste } from "@/lib/banqueEcart";
 import type { RapprochementMois } from "@/lib/banqueMois";
@@ -40,6 +40,8 @@ export interface Gestes {
   onARevoir: (m: MouvementBancaire) => void;
   onRapprocher: (m: MouvementBancaire) => void;
   onRapprocherClient: (m: MouvementBancaire) => void;
+  /** Défait un rapprochement fait automatiquement ; la ligne ne sera plus reliée d'elle-même. */
+  onDefaireAuto: (m: MouvementBancaire) => void;
   onDelierChange: (m: MouvementBancaire) => void;
   onRelierChanges: () => void;
   onConvertir: (m: MouvementBancaire) => void;
@@ -112,13 +114,13 @@ function Marques({ m, g, devise }: { m: MouvementBancaire; g: Gestes; devise: st
       marques.push(
         <Link key="r" className="efq-ton is-vert bq-geste" to={g.routeFournisseurs}>
           <Link2 aria-hidden="true" />
-          Règlement
+          {m.rapprocheAuto ? "Règlement, auto" : "Règlement"}
         </Link>,
       );
     else if (!g.lecture)
       marques.push(
-        <button key="r" type="button" className="efq-ton is-ambre bq-geste" onClick={() => g.onRapprocher(m)}>
-          <Link2 aria-hidden="true" />À rapprocher
+        <button key="r" type="button" className="efq-b is-petit is-plein bq-etape" onClick={() => g.onRapprocher(m)}>
+          Choisir la facture
         </button>,
       );
     else marques.push(<span key="r" className="efq-ton is-ambre">Non rapproché</span>);
@@ -128,17 +130,24 @@ function Marques({ m, g, devise }: { m: MouvementBancaire; g: Gestes; devise: st
       <Link key="c" className="efq-ton is-vert bq-geste" to={`/suivi-devise/${g.societeId}/${m.reglementsClient[0].suiviId}`}>
         <Link2 aria-hidden="true" />
         Client{m.reglementsClient.length > 1 ? `, ${m.reglementsClient.length} fiches` : ""}
+        {m.rapprocheAuto ? ", auto" : ""}
         {m.credit - m.affecteClient > 0.0005 ? `, reste ${fmtMontant(m.credit - m.affecteClient)}` : ""}
       </Link>,
     );
   } else if (m.credit > 0 && m.type === "encaissement_client" && !g.lecture) {
     marques.push(
-      <button key="c" type="button" className="efq-ton is-gris bq-geste" onClick={() => g.onRapprocherClient(m)}>
-        <Link2 aria-hidden="true" />
-        Règlement client
+      <button key="c" type="button" className="efq-b is-petit is-plein bq-etape" onClick={() => g.onRapprocherClient(m)}>
+        Relier au client
       </button>,
     );
   }
+  if (m.rapprocheAuto && !g.lecture)
+    marques.push(
+      <button key="a" type="button" className="bq-defaire" title="Rapproché automatiquement : défaire si ce n'est pas le bon" onClick={() => g.onDefaireAuto(m)}>
+        <Undo2 aria-hidden="true" />
+        Défaire
+      </button>,
+    );
   if (m.type === "change") {
     if (m.changeLie)
       marques.push(
@@ -180,6 +189,9 @@ function Marques({ m, g, devise }: { m: MouvementBancaire; g: Gestes; devise: st
   return marques.length ? <span className="bq-marques">{marques}</span> : null;
 }
 
+/** Une ligne qui attend un geste : paiement fournisseur sans règlement, encaissement client sans fiche, ligne à revoir. */
+const ligneATraiter = (m: MouvementBancaire) => aRapprocher(m) || (m.type === "encaissement_client" && m.credit > 0 && m.reglementsClient.length === 0) || m.aRevoir;
+
 function MenuLigne({ m, g, devise }: { m: MouvementBancaire; g: Gestes; devise: string }) {
   if (g.lecture) return null;
   return (
@@ -203,6 +215,10 @@ function Lignes({ p, compte, mouvements, g, filtre, recherche }: { p: Rapprochem
   const [d, c] = titresSens(g);
   const toutes = lignesDuMois(p, compte.id, mouvements);
   const lignes = toutes.filter((x) => ligneVisible(x.ligne, filtre, recherche));
+  // Section 11 : ce qui attend un geste passe devant (« À traiter »), le reste suit ; chaque ligne garde son solde.
+  const [ouverte, setOuverte] = useState<string | null>(null);
+  const aTraiter = lignes.filter((x) => ligneATraiter(x.ligne));
+  const groupes = aTraiter.length && aTraiter.length < lignes.length ? [{ titre: "À traiter", lignes: aTraiter }, { titre: "Les autres lignes", lignes: lignes.filter((x) => !ligneATraiter(x.ligne)) }] : [{ titre: "", lignes }];
   if (!lignes.length) return <p className="efq-doux bq-rien">{toutes.length ? "Aucune ligne de ce mois ne répond au filtre." : "Aucune ligne ce mois-ci."}</p>;
   return (
     <div className="ef-defile">
@@ -233,38 +249,61 @@ function Lignes({ p, compte, mouvements, g, filtre, recherche }: { p: Rapprochem
             </th>
           </tr>
         </thead>
-        <tbody>
-          {lignes.map(({ ligne: m, solde }, i) => {
-            const v = sens(g, m);
-            const suite = i > 0 && Boolean(m.numPiece) && lignes[i - 1].ligne.numPiece === m.numPiece;
-            return (
-              <tr key={m.id} className={cn(suite && "is-suite", m.aRevoir && "is-revoir")}>
-                <td>{suite ? "" : formatDate(m.dateOp)}</td>
-                <th scope="row">
-                  <span className="bq-lib">
-                    {m.libelle || "Sans libellé"}
-                    {m.details && <small>{m.details}</small>}
-                    {m.cours ? <small>Cours {m.cours.toLocaleString("fr-FR", { maximumFractionDigits: 5 })}</small> : null}
-                  </span>
-                  {m.aRevoir && m.note && <small className="bq-note-ligne">{m.note}</small>}
+        {groupes.map((gr) => (
+          <tbody key={gr.titre || "toutes"}>
+            {gr.titre && (
+              <tr className="bq-groupe">
+                <th scope="colgroup" colSpan={9}>
+                  {gr.titre} · {gr.lignes.length}
                 </th>
-                <td className="bq-piece">{suite ? "" : m.numPiece || "–"}</td>
-                <td>
-                  <span className={cn("efq-ton", TON_TYPE[m.type])}>{TYPE_LABELS[m.type]}</span>
-                </td>
-                <td className="is-n">{montant(v.d)}</td>
-                <td className="is-n">{montant(v.c)}</td>
-                <td className={cn("is-n bq-solde", solde < 0 && "is-rouge")}>{montant(solde)}</td>
-                <td>
-                  <Marques m={m} g={g} devise={compte.devise} />
-                </td>
-                <td className="bq-menu">
-                  <MenuLigne m={m} g={g} devise={compte.devise} />
-                </td>
               </tr>
-            );
-          })}
-        </tbody>
+            )}
+            {gr.lignes.map(({ ligne: m, solde }, i) => {
+              const v = sens(g, m);
+              const suite = i > 0 && Boolean(m.numPiece) && gr.lignes[i - 1].ligne.numPiece === m.numPiece;
+              const o = ouverte === m.id;
+              return (
+                <Fragment key={m.id}>
+                  <tr className={cn(suite && "is-suite", m.aRevoir && "is-revoir", o && "is-ouverte")}>
+                    <td>{suite ? "" : formatDate(m.dateOp)}</td>
+                    <th scope="row">
+                      <span className="bq-lib">
+                        {m.libelle || "Sans libellé"}
+                        {m.details && <small>{m.details}</small>}
+                        {m.cours ? <small>Cours {m.cours.toLocaleString("fr-FR", { maximumFractionDigits: 5 })}</small> : null}
+                      </span>
+                      {m.aRevoir && m.note && <small className="bq-note-ligne">{m.note}</small>}
+                    </th>
+                    <td className="bq-piece">{suite ? "" : m.numPiece || "–"}</td>
+                    <td>
+                      <span className={cn("efq-ton", TON_TYPE[m.type])}>{TYPE_LABELS[m.type]}</span>
+                    </td>
+                    <td className="is-n">{montant(v.d)}</td>
+                    <td className="is-n">{montant(v.c)}</td>
+                    <td className={cn("is-n bq-solde", solde < 0 && "is-rouge")}>{montant(solde)}</td>
+                    <td>
+                      <Marques m={m} g={g} devise={compte.devise} />
+                    </td>
+                    <td className="bq-menu">
+                      {!g.lecture && (
+                        <button type="button" className="bq-ouvrir" aria-expanded={o} aria-label={`Gestes sur « ${m.libelle || "la ligne"} » du ${formatDate(m.dateOp)}`} onClick={() => setOuverte(o ? null : m.id)}>
+                          <ChevronDown aria-hidden="true" />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                  {o && !g.lecture && (
+                    <tr className="bq-gestes-ligne">
+                      <td colSpan={9}>
+                        <MenuLigne m={m} g={g} devise={compte.devise} />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        ))}
       </table>
     </div>
   );

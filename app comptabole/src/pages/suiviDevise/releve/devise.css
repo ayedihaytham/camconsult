@@ -258,3 +258,12 @@
   .sd-fiche__corps, .sd-detail, .sd-panneau, .sd-repartir, .sd-saisie, .sd-nouvelle { animation:none; }
   .sd-fleche { transition:none; }
 }
+
+/* Rattacher un nom du stock à une fiche existante ; ventes du stock sans n° de facture de vente. */
+.sd-rattacher { min-height:30px; max-width:100%; padding:0 10px; border:1px solid var(--trait); border-radius:8px; background:transparent; color:var(--clair); font:inherit; font-size:13px; }
+.sd-rattacher option { color:#14181f; }
+.sd-sans-fiche.is-sans-facture h2 { margin:0; color:var(--clair); font-size:14px; font-weight:600; }
+.sd-sans-fiche.is-sans-facture h2 small { margin-left:6px; color:var(--ambre); font-size:13px; }
+.sd-sans-fiche.is-sans-facture p > svg { color:var(--ambre); }
+.sd-numero { display:flex; flex-wrap:wrap; gap:8px; margin:0; }
+.pl-plateau .sd-rattacher { min-height:34px; border-color:color-mix(in srgb, #d8b878 45%, transparent); }

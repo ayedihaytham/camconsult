@@ -296,7 +296,7 @@ export function Fiche({ full, societeId, societeNom, lecture, encaissementEntran
               <Landmark aria-hidden="true" />
               {m.mouvementBancaireId ? (
                 <span>
-                  Encaissement du suivi bancaire, {date(m.banqueDate)} : <b>{m.banqueLibelle || "sans libellé"}</b>
+                  {m.automatique ? "Relié automatiquement à l'encaissement" : "Encaissement"} du suivi bancaire, {date(m.banqueDate)} : <b>{m.banqueLibelle || "sans libellé"}</b>
                 </span>
               ) : (
                 <span>Saisi à la main, sans lien avec le suivi bancaire.</span>
@@ -475,6 +475,9 @@ export function Fiche({ full, societeId, societeNom, lecture, encaissementEntran
           <span className="sd-outils__fin">
             <MenuEtats
               libelle={`Autres gestes de la fiche ${full.client}`}
+              texte="Plus"
+              icone={ChevronDown}
+              inverse
               choix={[
                 { libelle: "Importer des factures (Excel)", icone: Upload, onChoisir: () => (setEdition(null), setPanneau("import")) },
                 { libelle: "Exporter le relevé en Excel", icone: FileSpreadsheet, onChoisir: () => void exporterExcel() },

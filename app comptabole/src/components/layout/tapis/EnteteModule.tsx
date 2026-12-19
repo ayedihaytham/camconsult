@@ -46,6 +46,8 @@ type Props = {
   className?: string;
   /** Les données arrivent : les totaux gardent leur place (valeur d'attente), pour que rien ne saute à l'arrivée des chiffres. */
   chargement?: boolean;
+  /** En-tête court (section 11, « plus léger ») : titre réduit suivi du surtitre, sans phrase, totaux en puces. */
+  leger?: boolean;
 };
 
 const mouvementReduit = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -54,7 +56,7 @@ function mener(id: string) {
   requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: mouvementReduit() ? "auto" : "smooth", block: "start" }));
 }
 
-export function EnteteModule({ titre, titreReplie, phrase, surtitre, totaux = [], libelleTotaux = "Totaux", onglets, outils, actions, fixe, dataTour, tours, className, chargement }: Props) {
+export function EnteteModule({ titre, titreReplie, phrase, surtitre, totaux = [], libelleTotaux = "Totaux", onglets, outils, actions, fixe, dataTour, tours, className, chargement, leger }: Props) {
   const sentinelle = useRef<HTMLDivElement>(null);
   const [replie, setReplie] = useState(false);
   const barre = Boolean(outils || actions);
@@ -118,12 +120,19 @@ export function EnteteModule({ titre, titreReplie, phrase, surtitre, totaux = []
 
   return (
     <>
-      <header className={cn("em", className)} data-tour={dataTour}>
-        <div className="em__texte">
-          {surtitre && <span className="em__surtitre">{surtitre}</span>}
-          <h1>{titre}</h1>
-          {phrase && <p>{phrase}</p>}
-        </div>
+      <header className={cn("em", leger && "is-leger", className)} data-tour={dataTour}>
+        {leger ? (
+          <div className="em__texte">
+            <h1>{titre}</h1>
+            {surtitre && <span className="em__surtitre">{surtitre}</span>}
+          </div>
+        ) : (
+          <div className="em__texte">
+            {surtitre && <span className="em__surtitre">{surtitre}</span>}
+            <h1>{titre}</h1>
+            {phrase && <p>{phrase}</p>}
+          </div>
+        )}
         {totaux.length > 0 &&
           (onglets ? (
             <div className="em-compte" role={chargement ? undefined : "tablist"} aria-label={libelleTotaux} aria-busy={chargement || undefined} data-tour={tours?.totaux}>

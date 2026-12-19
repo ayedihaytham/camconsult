@@ -1,13 +1,14 @@
 import { Fragment, useState } from "react";
-import { AlertTriangle, ClipboardList, Landmark, Link2, Merge, Pencil, Plus, Trash2 } from "lucide-react";
-import { grandLivre, regleAvantFacture, type PaiementBanque } from "@/lib/fournisseursCompte";
+import { AlertTriangle, ChevronDown, Landmark, Merge, Pencil, Plus, Trash2 } from "lucide-react";
+import { grandLivre, regleAvantFacture } from "@/lib/fournisseursCompte";
 import { lireMontant } from "@/lib/etatsFinanciers/cloture";
 import { MODE_LABELS, proformas as proformasDe, type RecapFournisseur, type ReglementPrefill, type SoldeFacture } from "@/lib/fournisseurs";
 import { fmtMontant, fmtQuantite } from "@/lib/stockRecap";
 import { cn, formatDate } from "@/lib/utils";
 import type { ReglementInput } from "@/store/fournisseurs";
 import type { FactureFournisseur, FactureSuivi, ReglementFournisseur } from "@/types";
-import { Champ, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
+import { Champ } from "@/pages/etatsFinanciers/cloture/pieces";
+import { GestesVisibles } from "@/components/layout/tapis/Cartes";
 import { Reglement } from "./Reglement";
 
 const STATUT = { reglee: { libelle: "Réglée", ton: "is-vert" }, partielle: { libelle: "Partielle", ton: "is-ambre" }, impayee: { libelle: "À régler", ton: "is-rouge" } } as const;
@@ -140,29 +141,24 @@ function Proformas({ factures }: { factures: FactureFournisseur[] }) {
  */
 export function GrandLivre({
   four,
-  paiements,
   forme,
   setForme,
   g,
 }: {
   four: RecapFournisseur;
-  paiements: PaiementBanque[];
   forme: Forme | null;
   setForme: (f: Forme | null) => void;
   g: GestesLivre;
 }) {
   const [detail, setDetail] = useState<string | null>(null);
+  // Une ligne de règlement ouverte montre ses gestes (modifier, supprimer) dessous ; les autres lignes n'en portent aucun.
+  const [ouvert, setOuvert] = useState<string | null>(null);
   const siennes = g.factures.filter((f) => f.fournisseurCle === four.cle);
   const livre = grandLivre(four.cle, g.factures, g.reglements);
   const nums = [...new Set(siennes.filter((f) => g.doublons.has(f.id)).map((f) => f.numFacture))];
   const avant = g.reglements.filter((r) => r.fournisseurCle === four.cle && regleAvantFacture(r, g.factures));
   const numDe = (id: string) => g.factures.find((f) => f.id === id)?.numFacture || "sans n°";
   const nbDevises = four.totaux.length;
-
-  const ouvrirPaiement = (p: PaiementBanque) => {
-    // Une facture dont le reste tombe sur le montant payé est proposée ; sinon le formulaire lit les n° cités dans le libellé.
-    setForme({ reglement: null, prefill: p.prefill });
-  };
 
   return (
     <div className="fo-livre">
@@ -182,29 +178,6 @@ export function GrandLivre({
               <span>
                 <b>Règlement du {r.date ? formatDate(r.date) : "?"} daté avant sa facture.</b> Avance à la commande, ou date à corriger ?
               </span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {paiements.length > 0 && (
-        <ul className="fo-banque">
-          {paiements.map((p) => (
-            <li key={p.mouvement.id}>
-              <Landmark aria-hidden="true" />
-              <span>
-                <b>
-                  {fmtMontant(p.mouvement.debit)} {p.prefill.devise}
-                </b>{" "}
-                payés en banque le {formatDate(p.mouvement.dateOp)}
-                {p.compte ? ` (${p.compte.banque}${p.prefill.reference ? `, ${p.prefill.reference}` : ""})` : ""}, sans règlement en face.
-              </span>
-              {!g.lecture && (
-                <button type="button" className="efq-b is-petit is-plein" onClick={() => ouvrirPaiement(p)}>
-                  <Link2 aria-hidden="true" />
-                  Créer le règlement
-                </button>
-              )}
             </li>
           ))}
         </ul>
@@ -288,14 +261,12 @@ export function GrandLivre({
                       <td>
                         <span className={cn("efq-ton", STATUT[statut].ton)}>{STATUT[statut].libelle}</span>
                       </td>
-                      <td className="bq-menu">
-                        <MenuEtats
-                          libelle={`Actions sur la facture ${f.numFacture || "sans numéro"}`}
-                          choix={[
-                            { libelle: "Détail et suivi (proforma, chargement)", icone: ClipboardList, onChoisir: () => setDetail(f.id) },
-                            !g.lecture && statut !== "reglee" && { libelle: "Régler cette facture", icone: Plus, onChoisir: () => setForme({ reglement: null, prefill: null, choix: [f.id] }) },
-                          ]}
-                        />
+                      <td className="bq-menu fo-action">
+                        {!g.lecture && statut !== "reglee" && (
+                          <button type="button" className="efq-lien" aria-label={`Régler la facture ${f.numFacture || "sans numéro"}`} onClick={() => setForme({ reglement: null, prefill: null, choix: [f.id] })}>
+                            Régler
+                          </button>
+                        )}
                       </td>
                     </tr>
                     {o && (
@@ -340,8 +311,11 @@ export function GrandLivre({
               }
               const r = l.reglement;
               const pour = r.affectations.map((a) => numDe(a.mouvementId)).join(", ");
+              const ro = ouvert === r.id;
+              const dateR = r.date ? formatDate(r.date) : "sans date";
               return (
-                <tr key={l.cle} className="is-reglement">
+                <Fragment key={l.cle}>
+                <tr className={cn("is-reglement", ro && "is-ouvert")}>
                   <td>{r.date ? formatDate(r.date) : "–"}</td>
                   <td>{r.reference || "–"}</td>
                   <th scope="row">
@@ -372,24 +346,34 @@ export function GrandLivre({
                     {r.mouvementBancaireId ? (
                       <span className="efq-ton is-vert">
                         <Landmark aria-hidden="true" />
-                        En banque
+                        {r.automatique ? "Auto" : "En banque"}
                       </span>
                     ) : (
                       <span className="efq-ton is-gris">Hors banque</span>
                     )}
                   </td>
-                  <td className="bq-menu">
+                  <td className="bq-menu fo-action">
                     {!g.lecture && (
-                      <MenuEtats
-                        libelle={`Actions sur le règlement du ${r.date ? formatDate(r.date) : "sans date"}`}
-                        choix={[
-                          { libelle: "Modifier le règlement", icone: Pencil, onChoisir: () => setForme({ reglement: r, prefill: null }) },
-                          { libelle: "Supprimer le règlement", icone: Trash2, rouge: true, onChoisir: () => g.onSupprimer(r) },
-                        ]}
-                      />
+                      <button type="button" className="fo-ouvrir" aria-expanded={ro} aria-label={`Gestes du règlement du ${dateR}`} onClick={() => setOuvert(ro ? null : r.id)}>
+                        <ChevronDown aria-hidden="true" />
+                      </button>
                     )}
                   </td>
                 </tr>
+                {ro && !g.lecture && (
+                  <tr className="fo-gestes">
+                    <td colSpan={9}>
+                      <GestesVisibles
+                        libelle={`Gestes du règlement du ${dateR}`}
+                        gestes={[
+                          { libelle: "Modifier", icone: Pencil, onChoisir: () => (setOuvert(null), setForme({ reglement: r, prefill: null })) },
+                          { libelle: "Supprimer", icone: Trash2, rouge: true, onChoisir: () => (setOuvert(null), g.onSupprimer(r)) },
+                        ]}
+                      />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               );
             })}
           </tbody>

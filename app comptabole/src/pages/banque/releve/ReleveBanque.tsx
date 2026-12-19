@@ -84,6 +84,7 @@ export function ReleveBanque() {
   const addEnCours = useBanque((s) => s.addEnCours);
   const removeEnCours = useBanque((s) => s.removeEnCours);
   const marquerARevoir = useBanque((s) => s.marquerARevoir);
+  const defaireAuto = useBanque((s) => s.defaireAuto);
   const lierChanges = useBanque((s) => s.lierChanges);
   const delierChange = useBanque((s) => s.delierChange);
   const convertirEncaissement = useBanque((s) => s.convertirEncaissement);
@@ -210,6 +211,7 @@ export function ReleveBanque() {
     onARevoir: (m) => void marquerARevoir(m.id, !m.aRevoir).then(() => toast.success(m.aRevoir ? "Ligne revue" : "Ligne marquée à revoir")),
     onRapprocher: rapprocher,
     onRapprocherClient: (m) => void rapprocherClient(m),
+    onDefaireAuto: (m) => void defaireAuto(m.id).then(() => toast.success("Rapprochement défait : la ligne est de nouveau à rapprocher")),
     onDelierChange: (m) => void delierChange(m.id).then(() => toast.success("Change délié")),
     onRelierChanges: () => setCarte({ t: "changes" }),
     onConvertir: (m) => setCarte({ t: "convertir", m }),
@@ -317,7 +319,8 @@ export function ReleveBanque() {
         <CoinEtats retour={{ libelle: "Banque", to: "/banque" }} />
         <EnteteModule
           dataTour="page-identity"
-          surtitre={`${societe?.code ? `${societe.code}, ` : ""}banque`}
+          leger
+          surtitre={`${societe?.code ? `${societe.code} · ` : ""}banque`}
           titre={
             autres.length > 1 ? (
               <MenuEtats

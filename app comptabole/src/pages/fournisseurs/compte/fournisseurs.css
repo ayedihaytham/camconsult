@@ -19,10 +19,16 @@
 .fo-feuille-comptes { margin-top:22px; border-radius:18px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); }
 .fo-comptes { margin:0; padding:0; list-style:none; }
 .fo-compte { border-bottom:1px solid var(--filet); border-left:5px solid transparent; scroll-margin-top:90px; }
-.fo-compte.is-ouvert { border-left-color:var(--encre); background:linear-gradient(var(--pale), var(--carte) 140px); }
-.fo-ligne { position:relative; display:grid; align-items:center; gap:18px; padding:14px 18px; grid-template-columns:minmax(0, 1.3fr) auto minmax(0, 2.4fr) minmax(150px, auto) 22px; }
+.fo-compte.is-ouvert { border-left-color:var(--encre); }
+.fo-compte.is-ouvert > .fo-ligne { background:#eef0fb; }
+.fo-ligne { position:relative; display:grid; align-items:center; gap:2px 18px; padding:11px 18px; grid-template-columns:minmax(0, 1.3fr) minmax(0, 2.4fr) minmax(110px, auto) 22px; }
+.fo-ligne h3 { grid-column:1; grid-row:1; }
+.fo-ligne__n { grid-column:1; grid-row:2; }
+.fo-ligne__mt { grid-column:2; grid-row:1 / 3; }
+.fo-ligne__marques { grid-column:3; grid-row:1 / 3; }
+.fo-ligne .fo-fleche { grid-column:4; grid-row:1 / 3; }
 .fo-ligne h3 { min-width:0; margin:0; font:inherit; }
-.fo-ligne h3 button { padding:0; border:0; background:none; color:inherit; font:800 23px/1.05 var(--titre); text-align:left; overflow-wrap:anywhere; }
+.fo-ligne h3 button { padding:0; border:0; background:none; color:inherit; font-family:inherit; font-size:15px; font-weight:700; line-height:1.25; text-align:left; overflow-wrap:anywhere; }
 .fo-ligne h3 button::after { content:""; position:absolute; inset:0; }
 .fo-ligne h3 button:focus-visible { outline:none; }
 .fo-ligne h3 button:focus-visible::after { outline:2px solid var(--bleu); outline-offset:-3px; }
@@ -31,8 +37,8 @@
 .fo-ligne__mt { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; margin:0; }
 .fo-ligne__mt > div { display:grid; justify-items:end; min-width:0; }
 .fo-ligne__mt dt { color:var(--gris); font-size:11.5px; font-weight:600; }
-.fo-ligne__mt dd { max-width:100%; margin:0; overflow:hidden; font-weight:600; font-variant-numeric:tabular-nums; text-align:right; text-overflow:ellipsis; white-space:nowrap; }
-.fo-ligne__mt .is-fort dd { font:800 19px/1.1 var(--titre); }
+.fo-ligne__mt dd { max-width:100%; margin:0; font-weight:700; font-variant-numeric:tabular-nums; text-align:right; overflow-wrap:anywhere; }
+.fo-ligne__mt .is-fort dd { color:var(--rouge, #b3361f); font-size:14.5px; }
 .fo-ligne__marques { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; }
 .fo-ligne__marques .efq-ton { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
 .fo-ligne__marques svg { width:13px; height:13px; }
@@ -141,6 +147,16 @@
 .fo-details summary svg { width:15px; height:15px; }
 .fo-details ul { margin:6px 0 0; padding-left:22px; font-size:13.5px; }
 
+/* Section 11 : une action par ligne ; les gestes d'un règlement s'ouvrent en barre fine sous sa ligne. */
+.fo-action { width:1%; text-align:right; white-space:nowrap; }
+.fo-ouvrir { display:inline-grid; place-items:center; width:30px; height:30px; border:1px solid var(--filet); border-radius:8px; background:#fff; color:var(--gris); cursor:pointer; }
+.fo-ouvrir svg { width:16px; height:16px; transition:transform .15s ease; }
+.fo-ouvrir[aria-expanded="true"] svg { transform:rotate(180deg); }
+.fo-table tr.is-ouvert, .fo-table tr.fo-gestes { background:#eef0fb; }
+.fo-table tr.is-ouvert > * { border-bottom:0; }
+.fo-gestes .ct-gestes { justify-content:flex-start; }
+.fo-gestes .ct-geste { min-height:30px; font-size:12.5px; }
+
 @media (max-width: 1100px) {
   .fo-ligne { grid-template-columns:minmax(0, 1fr) auto 22px; gap:8px 14px; }
   .fo-ligne__n { grid-column:1; grid-row:2; }
@@ -153,9 +169,10 @@
 }
 @media (max-width: 767px) {
   .fo-ligne { padding:12px; }
-  .fo-ligne h3 button { font-size:20px; }
+  .fo-ligne h3 button { font-size:15px; }
   .fo-ligne__marques { grid-column:1 / -1; grid-row:4; justify-content:flex-start; }
   .fo-ligne__mt .is-fort dd { font-size:17px; }
+  .fo-ligne__mt dd { overflow:visible; text-overflow:clip; white-space:normal; font-size:13px; }
   .fo-ouvert { padding:0 10px 14px; }
   .fo-regl, .fo-suivi__champs, .fo-regl__champs { grid-template-columns:minmax(0, 1fr); }
   .fo-regl__factures > div { grid-template-columns:minmax(0, 1fr); }
@@ -165,7 +182,10 @@
   .fo-ouvert .ef-defile { overflow:visible; }
   .fo-table thead, .fo-table tfoot tr > :empty { display:none; }
   .fo-table, .fo-table tbody, .fo-table tfoot { display:block; }
-  .fo-table tr { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) 40px; grid-template-areas:"lib lib menu" "date piece etat" "mt mt solde"; gap:2px 8px; padding:8px 0; border-bottom:1px solid var(--filet); }
+  /* Une seule action par ligne (Régler, ou le bouton qui ouvre les gestes) : elle reste en haut à droite ; rien n'est coupé. */
+  .fo-table tr { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-areas:"lib lib menu" "date piece etat" "mt mt solde"; gap:2px 8px; padding:8px 0; border-bottom:1px solid var(--filet); }
+  .fo-table tr.fo-gestes { display:block; padding:0 0 10px; }
+  .fo-table tr > td:nth-child(7) { white-space:nowrap !important; text-align:right; }
   .fo-table tr > * { padding:0 !important; border:0 !important; white-space:normal; }
   .fo-table tbody th { grid-area:lib; min-width:0; font-weight:600; }
   .fo-table tr > td:nth-child(1) { grid-area:date; }
@@ -182,8 +202,12 @@
   .fo-table tr.is-reglement > td:nth-child(5)::before { content:"Réglé "; color:var(--gris); font-size:12px; }
   .fo-table tr > td:nth-child(7)::before { content:"Dû "; color:var(--gris); font-size:12px; }
   .fo-table tr.fo-detail { display:block; }
-  .fo-table tfoot tr { grid-template-areas:none; grid-template-columns:minmax(0, 1fr); border-top:2px solid var(--encre); }
-  .fo-table tfoot tr > * { text-align:left; }
+  /* Pied : « Solde dû à … » et le solde, sur une ligne ; facturé et réglé sont déjà dans l'en-tête du fournisseur. */
+  .fo-table tfoot tr { grid-template-areas:"lib solde"; grid-template-columns:minmax(0, 1fr) auto; align-items:baseline; border-top:2px solid var(--encre); }
+  .fo-table tfoot tr > td { display:none; }
+  .fo-table tfoot th { grid-area:lib; text-align:left; }
+  .fo-table tfoot tr > td.fo-solde { display:block; grid-area:solde; text-align:right; }
+  .fo-table tfoot tr > td.fo-solde::before { content:none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fo-fleche { transition:none; }

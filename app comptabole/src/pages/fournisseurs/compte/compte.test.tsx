@@ -108,10 +108,11 @@ describe("le compte d'un fournisseur", () => {
     expect(await violationsAxe(document.body)).toEqual([]);
   });
 
-  it("prépare le règlement d'un paiement en banque dans le compte du fournisseur cité", async () => {
+  it("prépare le règlement d'un paiement en banque, depuis « À traiter », dans le compte du fournisseur cité", async () => {
     monter("/fournisseurs/s1");
-    fireEvent.click(await screen.findByRole("button", { name: "SABLES DU SUD" }));
-    fireEvent.click(await screen.findByRole("button", { name: /Créer le règlement/ }));
+    const traiter = await screen.findByRole("region", { name: "À traiter" });
+    fireEvent.click(within(traiter).getByRole("button", { name: "Choisir la facture" }));
+    expect(screen.getByRole("button", { name: "SABLES DU SUD" }).getAttribute("aria-expanded")).toBe("true");
     const form = screen.getByRole("form", { name: "Nouveau règlement" });
     expect(within(form).getByText(/Paiement en banque du 15\/02\/2026/)).toBeTruthy();
     expect(within(form).getByRole("button", { name: "Enregistrer et rapprocher" })).toBeTruthy();

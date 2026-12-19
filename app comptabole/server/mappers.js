@@ -727,6 +727,8 @@ export const suiviDeviseMouvementDto = (r) => ({
   mouvementBancaireId: r.mouvement_bancaire_id ?? null,
   banqueDate: r.bank_date ? dateStr(r.bank_date) : null,
   banqueLibelle: r.bank_libelle ?? "",
+  // Règlement créé par le rapprochement automatique de la banque (il se défait d'un clic).
+  automatique: Boolean(r.automatique),
   affectations: [],
 });
 

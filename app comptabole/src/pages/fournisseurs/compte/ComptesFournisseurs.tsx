@@ -14,6 +14,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteById, useSocietes } from "@/store/data";
 import { useFournisseurs, type ReglementInput } from "@/store/fournisseurs";
 import type { EtatBanque, FusionFournisseur, ReglementFournisseur } from "@/types";
+import { PlateauATraiter } from "@/components/layout/tapis/Plateau";
 import { EnteteModule, type TotalEntete } from "@/components/layout/tapis/EnteteModule";
 import { CarteSaisie, CoinEtats, Confirmer, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { GrandLivre, parDevise, type Forme, type GestesLivre } from "./Livre";
@@ -314,7 +315,8 @@ export function ComptesFournisseurs() {
         <CoinEtats retour={{ libelle: "Fournisseurs", to: "/fournisseurs" }} />
         <EnteteModule
           dataTour="page-identity"
-          surtitre={`${societe?.code ? `${societe.code}, ` : ""}fournisseurs`}
+          leger
+          surtitre={`${societe?.code ? `${societe.code} · ` : ""}fournisseurs`}
           titre={
             autres.length > 1 ? (
               <MenuEtats
@@ -354,34 +356,37 @@ export function ComptesFournisseurs() {
           </div>
         ) : (
           <>
-            {paiements.sansFournisseur.length > 0 && (
-              <section className="fo-sans" aria-labelledby="fo-sans-titre">
-                <h2 id="fo-sans-titre">
-                  <Landmark aria-hidden="true" />
-                  {paiements.sansFournisseur.length} paiement{paiements.sansFournisseur.length > 1 ? "s" : ""} en banque sans fournisseur reconnu
-                </h2>
-                <ul>
-                  {paiements.sansFournisseur.map((p) => (
-                    <li key={p.mouvement.id}>
-                      <span>
-                        <b>
-                          {fmtMontant(p.mouvement.debit)} {p.prefill.devise}
-                        </b>{" "}
-                        le {formatDate(p.mouvement.dateOp)}, « {p.prefill.libelle || "sans libellé"} »
-                      </span>
-                      {!lectureSeule && (
-                        <MenuEtats
-                          libelle={`Choisir le fournisseur payé le ${formatDate(p.mouvement.dateOp)}`}
-                          texte="Choisir le fournisseur"
-                          icone={ChevronDown}
-                          inverse
-                          choix={recap.map((r) => ({ libelle: r.nom, icone: ArrowRight, onChoisir: () => ouvrir(r.cle, { reglement: null, prefill: p.prefill }) }))}
-                        />
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
+            {!lectureSeule && (
+              <PlateauATraiter
+                points={[
+                  ...[...paiements.parFournisseur.entries()].flatMap(([cle, liste]) =>
+                    liste.map((p) => ({
+                      cle: p.mouvement.id,
+                      quoi: p.prefill.libelle || "Paiement en banque",
+                      detail: `${fmtMontant(p.mouvement.debit)} ${p.prefill.devise} le ${formatDate(p.mouvement.dateOp)}, payés à ${recap.find((r) => r.cle === cle)?.nom ?? "ce fournisseur"} : aucun règlement en face.`,
+                      actions: (
+                        <button type="button" className="efq-b is-petit is-plein" onClick={() => ouvrir(cle, { reglement: null, prefill: p.prefill })}>
+                          Choisir la facture
+                        </button>
+                      ),
+                    })),
+                  ),
+                  ...paiements.sansFournisseur.map((p) => ({
+                    cle: p.mouvement.id,
+                    quoi: p.prefill.libelle || "Paiement en banque",
+                    detail: `${fmtMontant(p.mouvement.debit)} ${p.prefill.devise} le ${formatDate(p.mouvement.dateOp)} : aucun fournisseur reconnu dans le libellé.`,
+                    actions: (
+                      <MenuEtats
+                        libelle={`Choisir le fournisseur payé le ${formatDate(p.mouvement.dateOp)}`}
+                        texte="Choisir le fournisseur"
+                        icone={ChevronDown}
+                        inverse
+                        choix={recap.map((r) => ({ libelle: r.nom, icone: ArrowRight, onChoisir: () => ouvrir(r.cle, { reglement: null, prefill: p.prefill }) }))}
+                      />
+                    ),
+                  })),
+                ]}
+              />
             )}
 
             <section className="fo-feuille-comptes" aria-label="Comptes fournisseurs" data-tour="fournisseurs-summary">
@@ -439,7 +444,7 @@ export function ComptesFournisseurs() {
                         </div>
                         {o && (
                           <div id={`fo-livre-${r.cle}`} className="fo-ouvert">
-                            <GrandLivre four={r} paiements={enBanque} forme={forme} setForme={setForme} g={g} />
+                            <GrandLivre four={r} forme={forme} setForme={setForme} g={g} />
                           </div>
                         )}
                       </li>

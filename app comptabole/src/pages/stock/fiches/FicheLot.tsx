@@ -39,6 +39,8 @@ export interface FicheLotProps {
   onRetirerCote: (m: StockMouvement, cote: CoteMouvement) => void;
   onClasser: (m: StockMouvement, cote: CoteMouvement) => void;
   onApurement: (m: StockMouvement) => void;
+  /** Le n° de facture de vente saisi sur la ligne (section 11) ; absent en lecture seule. */
+  onNumeroVente?: (m: StockMouvement, numero: string) => Promise<void>;
 }
 
 type Vue = "lot" | "pieces" | "argent";
@@ -50,6 +52,9 @@ export function FicheLot(p: FicheLotProps) {
   const racine = useRef<HTMLLIElement>(null);
   const [vue, setVue] = useState<Vue>("lot");
   const [edition, setEdition] = useState<CoteMouvement | "tout" | null>(null);
+  const [saisieNumero, setSaisieNumero] = useState(false);
+  const [numero, setNumero] = useState("");
+  const [envoi, setEnvoi] = useState(false);
   useEffect(() => {
     if (!ouverte) {
       setEdition(null);
@@ -68,8 +73,83 @@ export function FicheLot(p: FicheLotProps) {
   };
   const date = m.achatDate ?? m.venteDate ?? m.douaneDate;
 
+  const numeroVente = manques[0]?.cle === "numero-vente" && Boolean(p.onNumeroVente);
+  async function enregistrerNumero() {
+    if (!numero.trim() || !p.onNumeroVente) return;
+    setEnvoi(true);
+    try {
+      await p.onNumeroVente(m, numero.trim());
+      setSaisieNumero(false);
+      setNumero("");
+    } finally {
+      setEnvoi(false);
+    }
+  }
+
+  if (!ouverte)
+    return (
+      <li ref={racine} id={`lot-${m.id}`} className={cn("sk-fiche is-ligne", manques.length > 0 && "is-a-completer", p.nouveau && "is-nouveau")}>
+        <button type="button" className="sk-ligne__tete" aria-expanded={false} onClick={() => p.onOuvrir(true)}>
+          <span className="sk-ligne__date">
+            <b>{date ? formatDate(date) : "Sans date"}</b>
+            <small>{m.venteNumFacture || m.achatNumFacture || "Sans n°"}</small>
+          </span>
+          <span className="sk-ligne__nom">{m.natureMarchandise || "Lot sans marchandise"}</span>
+        </button>
+        <span className="sk-ligne__tiers">
+          <b>{coteRenseigne(m, "achat") ? m.fournisseur || "Fournisseur ?" : "Achat à saisir"}</b>
+          <small>achat</small>
+        </span>
+        <span className="sk-ligne__tiers">
+          <b>{coteRenseigne(m, "vente") ? m.client || "Client ?" : "Pas encore vendu"}</b>
+          <small>vente</small>
+        </span>
+        <p className="sk-ligne__etat">
+          {b.ecart !== null && Math.abs(b.ecart) > 0.0005 && <span className="sk-tampon">Écart {b.ecart > 0 ? "+" : ""}{fmtQuantiteUnite(b.ecart, b.unite)}</span>}
+          {manques.length ? (
+            <button type="button" className="sk-manque" onClick={() => completer(manques[0])}>
+              <AlertTriangle aria-hidden="true" />
+              <span>
+                {manques[0].libelle}
+                {manques.length > 1 && <span className="sk-manque__suite">, et {manques.length - 1} autre{manques.length > 2 ? "s" : ""}</span>}
+              </span>
+            </button>
+          ) : b.marge !== null ? (
+            <span className="sk-ligne__ok"><Check aria-hidden="true" />Marge {b.marge > 0 ? "+" : ""}{fmtMontant(p.base === "USD" ? margeUsd(m) : b.marge)} {p.base}</span>
+          ) : b.achat && !b.vente ? (
+            <span className="efq-doux">En stock : {fmtQuantiteUnite(b.achat.quantite, b.unite || "u.")}</span>
+          ) : (
+            <span className="sk-ligne__ok"><Check aria-hidden="true" />Complet</span>
+          )}
+          {numeroVente && !saisieNumero && (
+            <button type="button" className="efq-b is-petit is-plein" onClick={() => setSaisieNumero(true)}>
+              Saisir
+            </button>
+          )}
+        </p>
+        {saisieNumero && (
+          <form
+            className="sk-ligne__numero"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void enregistrerNumero();
+            }}
+          >
+            <input autoFocus aria-label="N° de facture de vente" placeholder="N° de facture de vente" value={numero} onChange={(e) => setNumero(e.target.value)} />
+            <button type="submit" className="efq-b is-petit is-plein" disabled={envoi || !numero.trim()}>
+              {envoi ? "Un instant…" : "Enregistrer"}
+            </button>
+            <button type="button" className="efq-b is-petit" onClick={() => setSaisieNumero(false)}>
+              Annuler
+            </button>
+            {m.client && <small>la vente rejoint seule la fiche de {m.client} dans le suivi devise</small>}
+          </form>
+        )}
+      </li>
+    );
+
   return (
-    <li ref={racine} id={`lot-${m.id}`} className={cn("sk-fiche", ouverte && "is-ouverte", manques.length > 0 && "is-a-completer", p.nouveau && "is-nouveau")}>
+    <li ref={racine} id={`lot-${m.id}`} className={cn("sk-fiche", "is-ouverte", manques.length > 0 && "is-a-completer", p.nouveau && "is-nouveau")}>
       <button type="button" className="sk-fiche__tete" aria-expanded={ouverte} onClick={() => p.onOuvrir(!ouverte)}>
         <span className="sk-fiche__titre">
           <span className="sk-fiche__meta">
@@ -97,26 +177,6 @@ export function FicheLot(p: FicheLotProps) {
           );
         })}
       </ol>
-
-      {!ouverte && (
-        <p className="sk-fiche__pied">
-          {manques.length ? (
-            <button type="button" className="sk-manque" onClick={() => completer(manques[0])}>
-              <AlertTriangle aria-hidden="true" />
-              <span>
-                {manques[0].libelle}
-                {manques.length > 1 && <span className="sk-manque__suite">, et {manques.length - 1} autre{manques.length > 2 ? "s" : ""}</span>}
-              </span>
-            </button>
-          ) : b.marge !== null ? (
-            <span><Check aria-hidden="true" />Marge {b.marge > 0 ? "+" : ""}{fmtMontant(p.base === "USD" ? margeUsd(m) : b.marge)} {p.base}</span>
-          ) : b.achat && !b.vente ? (
-            <span className="efq-doux">En stock : {fmtQuantiteUnite(b.achat.quantite, b.unite || "u.")}</span>
-          ) : (
-            <span><Check aria-hidden="true" />Complet</span>
-          )}
-        </p>
-      )}
 
       {ouverte && (
         <div className="sk-ouverte">

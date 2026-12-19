@@ -20,6 +20,11 @@ AppLayout ne pose pas la barre du casier sur `/banque` et `/fournisseurs` (`MODU
 - **En-tête** : paiements à rapprocher et lignes à revoir sont des filtres ; mois en écart et soldes à saisir ouvrent le mois concerné ; les points de cohérence mènent à leur encart.
 - **Outils** : recherche, frais bancaires (synthèse des frais du compte), sens des montants (comme la banque ou comme la société).
 - **Actions** : Excel, saisie rapide (grille), importer un relevé (PDF, OCR ou Excel, avec contrôle des soldes).
+- **Rapprochement automatique** (`server/rapprochement/automatique.js`, à la lecture, à la saisie et à l'import) : un paiement fournisseur ou
+  un encaissement client est relié tout seul quand le libellé cite un seul fournisseur ou client, qu'une seule facture ouverte de même devise,
+  datée avant l'opération, a un reste égal au montant (à 0,01 près). Les cas douteux restent « À rapprocher ». La ligne porte
+  « Relié automatiquement · Défaire » ; défaire (`POST /banque/mouvements/:id/defaire-auto`) supprime le règlement créé et marque la ligne
+  `rapprochement_auto_refuse` pour qu'elle ne soit plus reliée d'elle-même.
 - **Rapprocher un paiement fournisseur** ouvre Fournisseurs avec le règlement prérempli (`state.prefill`).
 - La cohérence avec Fournisseurs et le suivi client devise (`/banque/coherence`) n'est lue que pour le cabinet (pas en lecture seule).
 
@@ -31,3 +36,11 @@ AppLayout ne pose pas la barre du casier sur `/banque` et `/fournisseurs` (`MODU
 - Store inchangé : `src/store/banque.ts`.
 - `src/pages/banque/CoherenceBanque.tsx` et `CoherenceModule.tsx` restent : le suivi client devise les utilise.
 - Rendu testé dans `src/pages/fournisseurs/compte/compte.test.tsx`, avec axe.
+
+## Section 11 : plus léger
+
+Depuis le 19/12/2026 (maquettes, section 11) :
+- en-tête court (`EnteteModule leger`) : titre réduit suivi du code, sans phrase, totaux en puces ;
+- un plateau « À traiter » en haut (`components/layout/tapis/Plateau.tsx`) : une ligne, une phrase, une action ;
+- une seule action par ligne (l'étape suivante) ; les autres gestes n'apparaissent que sur la ligne ouverte, en barre fine dessous.
+- Le mois ouvert sépare « À traiter » (paiement sans règlement, encaissement sans fiche, ligne à revoir) et « Les autres lignes » ; chaque ligne garde son solde. L'étape est un bouton (« Choisir la facture », « Relier au client ») ; le chevron de la ligne ouvre ses gestes.

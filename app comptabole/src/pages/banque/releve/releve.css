@@ -258,7 +258,8 @@
   .bq-mois__corps .ef-defile { overflow:visible; }
   .bq-lignes thead { display:none; }
   .bq-lignes, .bq-lignes tbody { display:block; }
-  .bq-lignes tr { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) 40px; grid-template-areas:"lib lib menu" "date type type" "deb cre cre" "marq marq marq"; gap:2px 8px; padding:8px 0; border-bottom:1px solid var(--filet); }
+  /* Un seul bouton par ligne (il ouvre les gestes, qui passent dessous) : en haut à droite ; le libellé garde sa place. */
+  .bq-lignes tr { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-areas:"lib lib menu" "date type type" "deb cre cre" "marq marq marq"; gap:2px 8px; padding:8px 0; border-bottom:1px solid var(--filet); }
   .bq-lignes tr > * { padding:0 !important; border:0 !important; white-space:normal; }
   .bq-lignes tbody th { grid-area:lib; min-width:0; font-weight:600; }
   .bq-lignes td:nth-child(1) { grid-area:date; }
@@ -269,7 +270,9 @@
   .bq-lignes td:nth-child(5)::before { content:"Débit "; color:var(--gris); font-size:12px; }
   .bq-lignes td:nth-child(6)::before { content:"Crédit "; color:var(--gris); font-size:12px; }
   .bq-lignes td:nth-child(8) { grid-area:marq; }
-  .bq-lignes td:nth-child(9) { grid-area:menu; }
+  .bq-lignes td:nth-child(9) { grid-area:menu; width:auto; }
+  .bq-lignes tr.bq-groupe, .bq-lignes tr.bq-gestes-ligne { display:block; }
+  .bq-lignes tr.bq-gestes-ligne { padding:0 0 10px; }
   .bq-lignes tr.is-suite td:nth-child(1) { display:none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -283,3 +286,18 @@
 .bq-controle b { color:var(--encre); }
 .bq-controle .is-ecart, .bq-controle .is-ecart b { color:var(--rouge); }
 @media (max-width:767px) { .bq-controle { gap:4px 12px; padding:8px 14px 12px; } }
+
+/* Section 11 : « À traiter » devant, une étape par ligne, les gestes sur la ligne ouverte. */
+.bq-lignes tr.bq-groupe th { padding:12px 10px 4px; color:var(--gris); font-size:12px; font-weight:700; letter-spacing:.08em; text-align:left; text-transform:uppercase; }
+.bq-etape { white-space:nowrap; }
+.bq-defaire { display:inline-flex; align-items:center; gap:4px; padding:2px 4px; border:0; background:none; color:var(--gris); font-size:12.5px; font-weight:700; cursor:pointer; }
+.bq-defaire svg { width:13px; height:13px; }
+.bq-defaire:hover { color:var(--encre); text-decoration:underline; }
+.bq-ouvrir { display:inline-grid; place-items:center; width:30px; height:30px; border:1px solid var(--filet); border-radius:8px; background:#fff; color:var(--gris); cursor:pointer; }
+.bq-ouvrir svg { width:16px; height:16px; transition:transform .15s ease; }
+.bq-ouvrir[aria-expanded="true"] svg { transform:rotate(180deg); }
+.bq-lignes tr.is-ouverte, .bq-lignes tr.bq-gestes-ligne { background:#eef0fb; }
+.bq-lignes tr.is-ouverte > * { border-bottom:0; }
+.bq-gestes-ligne .ct-gestes { justify-content:flex-start; }
+.bq-gestes-ligne .ct-geste { min-height:30px; font-size:12.5px; }
+@media (prefers-reduced-motion: reduce) { .bq-ouvrir svg { transition:none; } }

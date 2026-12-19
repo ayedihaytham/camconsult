@@ -408,12 +408,11 @@ export function getPageTour(
   if (pathname === "/") {
     if (_session?.poste === "societe_employe") return TOURS.dashboard;
     return {
-      id: "accueil-modules", version: 1, title: "Accueil",
+      id: "accueil-modules", version: 3, title: "Accueil",
       steps: [
-        { target: "accueil-priorites", title: "Vos priorités du jour", body: "Tâches ouvertes, messages non lus et collectes à examiner. Chaque carte ouvre son module." },
+        { target: "accueil-coin", title: "Société, aide, courrier, compte", body: "Choisissez ici la société active : chaque module s'ouvre alors directement sur elle." },
         { target: "accueil-pioche", title: "Chercher un module", body: "Tapez le nom d'un module, n'importe où sur la page : seules les cartes qui correspondent restent posées. Échap efface la recherche." },
-        { target: "accueil-piles", title: "Tous vos modules", body: "Chaque domaine a sa colonne de cartes, toutes visibles dès l'ouverture. Un chiffre au clavier amène le domaine correspondant." },
-        { target: "accueil-mes-cartes", title: "Mes cartes", body: "Glissez une carte ici, ou touchez son épingle, pour garder ce module sous la main." },
+        { target: "accueil-piles", title: "Tous vos modules", body: "Chaque domaine a sa colonne de cartes, toutes visibles dès l'ouverture ; le chiffre bleu d'une carte compte ce qui attend. Un chiffre au clavier amène le domaine correspondant." },
       ],
     };
   }

@@ -24,6 +24,9 @@ AppLayout ne pose pas la barre du casier sur `/stock` et `/stock/…` (`estStock
 - **Fiche ouverte** : « Le lot » (trois côtés, note, bilan), « Les pièces » (document, classer dans Structuration), « L'argent » (circuit).
   « Tout modifier » ouvre l'éditeur complet dans la fiche.
   Le menu de la fiche permet de retirer un côté ou de supprimer le lot, avec l'avertissement sur les règlements.
+- **Fournisseur et client** se choisissent parmi les noms déjà connus dans le stock de la société (liste proposée à la frappe), pour qu'une vente rejoigne toujours la bonne fiche du suivi client devise.
+- **Après chaque saisie**, les ventes facturées rejoignent d'elles-mêmes la fiche du client dans le suivi client devise (`rattacherVentesStock`). Une vente sans n° de facture de vente reste un manque du lot.
+- **Venir du suivi client devise** : `state.ouvrirLot` ouvre le lot demandé, puis l'état de navigation est effacé.
 - **Nouveau lot** s'ouvre au-dessus des piles. **Depuis des pièces** (`ImportPieces`) lit jusqu'à 40 fichiers, regroupe les pages en lots et ne crée que les groupes cochés.
 - **Exporter** : lots en Excel ou CSV, récapitulatif en Excel du cabinet ou en PDF (`fiches/exports.ts`).
 
@@ -40,3 +43,11 @@ AppLayout ne pose pas la barre du casier sur `/stock` et `/stock/…` (`estStock
 
 L'ancien éditeur de collecte, `DocPreviewDialog.tsx` et `VisionneuseDocument.tsx` ont été supprimés le 2026-12-11 avec les autres anciennes interfaces ; `stock-page.css` reste (cours de change, souche de chèques).
 Ils partiront avec le nettoyage des anciennes interfaces.
+
+## Section 11 : plus léger
+
+Depuis le 19/12/2026 (maquettes, section 11) :
+- en-tête court (`EnteteModule leger`) : titre réduit suivi du code, sans phrase, totaux en puces ;
+- un plateau « À traiter » en haut (`components/layout/tapis/Plateau.tsx`) : une ligne, une phrase, une action ;
+- une seule action par ligne (l'étape suivante) ; les autres gestes n'apparaissent que sur la ligne ouverte, en barre fine dessous.
+- Un lot fermé est une ligne (date et n°, marchandise, achat, vente, ce qui manque) dans une seule feuille ; ouvert, il reprend sa carte. Quand le premier manque est le n° de facture de vente, « Saisir » l'enregistre sur la ligne.

@@ -1662,3 +1662,20 @@ alter table paie_salaries add column if not exists net_convenu bigint check (net
 create table if not exists paie_migrations (cle text primary key, faite_le timestamptz not null default now());
 with faite as (insert into paie_migrations (cle) values ('primes_mensuelles') on conflict (cle) do nothing returning cle)
 update paie_primes set calcul = 'mensuel', maj_le = now() where calcul = 'jour' and exists (select 1 from faite);
+
+-- Circuit stock, fournisseurs, banque, ventes en devise (décision du 19/12/2026) : rattachements et rapprochements automatiques.
+-- Nom d'un client tel qu'il est écrit dans le stock -> client de la fiche devise où ses ventes vont (rattachement choisi une fois).
+create table if not exists suivi_devise_alias (
+  societe_id uuid not null references societes(id) on delete cascade,
+  nom_stock  text not null,
+  client     text not null,
+  cree_le    timestamptz not null default now(),
+  primary key (societe_id, nom_stock)
+);
+-- Une vente retirée à la main d'une fiche n'y est plus remise automatiquement (elle reste « à reprendre »).
+alter table stock_mouvements add column if not exists devise_auto_ecartee boolean not null default false;
+-- Règlement créé par le rapprochement automatique de la banque (il se défait d'un clic).
+alter table fournisseur_reglements add column if not exists automatique boolean not null default false;
+alter table suivi_devise_mouvements add column if not exists automatique boolean not null default false;
+-- Rapprochement automatique défait par l'utilisateur : la ligne du relevé n'est plus rapprochée seule.
+alter table mouvements_bancaires add column if not exists rapprochement_auto_refuse boolean not null default false;

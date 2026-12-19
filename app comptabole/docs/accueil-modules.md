@@ -1,37 +1,29 @@
-# Accueil « piles de cartes »
+# Accueil « domaines et cartes »
 
 The first page after login for cabinet accounts (`/`). The UI copy is in French; this document is in English.
 
 ## Files
 
 - Page: `src/pages/accueil/AccueilModules.tsx`, with its styles in `accueil-modules.css`.
-- Pure rules: `src/lib/accueil/piles.ts`, tested in `piles.test.ts`. This covers piles, search, priorities and saved cards.
+- Pure rules: `src/lib/accueil/piles.ts`, tested in `piles.test.ts`. This covers domains (`pilesAccueil`) and search.
 - Previous cabinet dashboard: `/tableau-de-bord` (`AccueilCabinet`). It is guarded by `RequireEquipe`, and the "Tableau de bord" card leads to it.
 - Company accounts (`societe_employe`): `/` still shows their own dashboard (`TableauSociete`).
 
 ## Data and permissions
 
-- **Modules:** one pile per navigation domain, one card per visible module. The list comes from `useNavigationGroups()`, which is the same `visibleNavigation` filter as the Sommaire. The home page never widens what a user can see. The backend guards are unchanged.
+- **Modules:** one domain per navigation group, one card per visible module. The list comes from `useNavigationGroups()`, which is the same `visibleNavigation` filter as the Sommaire. The home page never widens what a user can see. The backend guards are unchanged.
 - **Counters:** they come from `useCompteursMenu()` (open tasks, collectes to review, unread messages). The values are already in the bootstrap stores, so the page sends no extra request and none per société.
-- **Mes cartes:** the saved routes live in `localStorage`, under `camconsult:accueil:mes-cartes:<account>`. When read back, the list is filtered against the visible modules.
+- The page has no priority cards and no pinned cards ("Mes cartes"). The `prioritesDuJour` and `mesCartes` helpers in `piles.ts` are no longer used by the page.
 
 ## Behaviour
 
-- **Header:**
-  - the date as a card;
-  - the greeting;
-  - up to three priority cards (tasks, messages, collectes), fanned out like a hand;
-  - a search line.
-- **Opening a pile:** a pile opens on click or with keys `1`–`9`.
-  - The piles shrink into a band that sticks to the top of the shell's scroll area. The shell scrolls an inner container, not the window.
-  - The page scrolls down to the table, then deals the cards.
-- **Gathering:** `Échap`, "Ramasser" or a second click on the active pile gathers the cards and scrolls back up. The page handles `Échap` before the shell, so the Sommaire does not open.
-- **Search:** typing a letter anywhere focuses the search. The matching cards come from every pile. Accents are ignored.
-- **Opening a card:** the card grows until it covers the scroll area, then the module route loads. Ctrl-click and middle-click keep the native link behaviour.
-- **Shell:**
-  - the shell's exercise band is hidden on this page, via `ajusterBandeauIntegre`;
-  - the Sommaire no longer opens by itself over this home. It still does so once per session for company accounts;
-  - the home has no top bar. An ink plate in the corner keeps the drawer handle (Sommaire) and the casier tools (`OutilsCasier`, see `casier-de-tri.md`). Modules use the casier bar, whose « Accueil » label returns here.
+- **Header:** the original left header (date and greeting), then a framed search bar.
+- **Domains:** every domain is shown at once, as a column with a centered title and its module count. The cards hold the module name only, centered (the description is the link's `title`). A blue counter sits in the card's top-right corner when the module has something waiting.
+- **Keyboard:** keys `1`–`9` bring a domain into view. `/` or any letter focuses the search, and `Échap` clears it. The page handles `Échap` before the shell, so the Sommaire does not open.
+- **Search:** the matching cards come from every domain. Accents are ignored. A live line gives the number of modules found.
+- **Opening a card:** a veil grows from the card, then the module route loads. Ctrl-click and middle-click keep the native link behaviour.
+- **Corner:** an ink plate (`data-tour="accueil-coin"`) keeps the casier tools (`OutilsCasier`, see `casier-de-tri.md`): société, help, mail, account.
+- **Tour:** the accueil tour (version 3) has three steps: the corner, the search and the domains.
 
 ## Design
 
@@ -40,15 +32,14 @@ The first page after login for cabinet accounts (`/`). The UI copy is in French;
   - the cards use `--card`.
   - No colour is specific to this page, so every palette in `src/lib/theme.ts` stays legible.
 - **Motion:**
-  - one load sequence (the date card, then the priority cards);
-  - motion that answers user actions (deal, gather, lock, open).
+  - one load sequence (the date card, then the domains);
+  - motion that answers user actions (card hover, opening veil).
   - All of it is disabled under `prefers-reduced-motion`.
 - **Responsive:**
   - **Desktop (≥ 1024 px):** the home fits the window height and the page never scrolls.
-    - Heights are set in `vh`.
-    - Only the table scrolls inside itself once a pile is dealt; dealing resets it to the top.
-  - **Phone (≤ 640 px):** piles in a strip that scrolls sideways; cards in one column.
-  - **Tablet (641–1023 px):** five piles on one row; cards in 2–3 columns.
+    - Card heights are set with `clamp()` on `vh`, and shrink further on short screens (height ≤ 760 px).
+  - **Phone (≤ 640 px):** one domain per screen, in a strip that snaps sideways. Previous/next buttons sit beside the title, dots below. Cards are in two columns, and the search placeholder is shortened.
+  - **Tablet (641–1023 px):** domains wrap; the page scrolls vertically.
   - **Touch screens:** no hover peek.
   - **Page width:** the page itself never scrolls horizontally.
 

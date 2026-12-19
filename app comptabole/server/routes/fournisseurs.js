@@ -20,6 +20,7 @@ const canRead = (s, societeId) =>
 
 import { chargerFusions, cleFournisseur, resoudre } from "../fournisseurCle.js";
 import { syntheseFournisseurs } from "../fournisseurs/synthese.js";
+import { rapprocherFournisseurs } from "../rapprochement/automatique.js";
 export { cleFournisseur };
 
 const MODES = ["virement", "cheque", "effet", "especes", "autre"];
@@ -109,6 +110,7 @@ async function etat(societeId) {
         rsMontant: Number(r.rs_montant),
         note: r.note,
         mouvementBancaireId: r.mouvement_bancaire_id ?? null,
+        automatique: Boolean(r.automatique),
         brut,
         vire: r3(brut - Number(r.rs_montant)),
         affectations: affs,
@@ -136,6 +138,8 @@ fournisseursRouter.get("/", async (req, res) => {
   const societeId = req.query.societeId;
   if (!societeId) return res.status(400).json({ error: "societeId requis" });
   if (!canRead(req.session, societeId)) return res.status(403).json({ error: "Accès non autorisé" });
+  // Les paiements du relevé dont le rapprochement est sûr deviennent des règlements avant la lecture.
+  await rapprocherFournisseurs(societeId);
   res.json(await etat(societeId));
 });
 
@@ -248,10 +252,12 @@ fournisseursRouter.patch("/reglements/:id", async (req, res) => {
 });
 
 fournisseursRouter.delete("/reglements/:id", async (req, res) => {
-  const { rows } = await query("select societe_id, reference, mode from fournisseur_reglements where id = $1", [req.params.id]);
+  const { rows } = await query("select societe_id, reference, mode, mouvement_bancaire_id from fournisseur_reglements where id = $1", [req.params.id]);
   if (!rows[0]) return res.status(404).json({ error: "Règlement introuvable" });
   if (!canWrite(req.session, rows[0].societe_id)) return res.status(403).json({ error: "Accès non autorisé" });
   await query("delete from fournisseur_reglements where id = $1", [req.params.id]);
+  // Un règlement relié à la banque et supprimé à la main : la ligne du relevé n'est plus rapprochée seule.
+  if (rows[0].mouvement_bancaire_id) await query("update mouvements_bancaires set rapprochement_auto_refuse = true where id = $1", [rows[0].mouvement_bancaire_id]);
   logAction(req.session.nom, "suppression", "suivi fournisseur", `Règlement ${rows[0].reference || rows[0].mode}`);
   res.json(await etat(rows[0].societe_id));
 });

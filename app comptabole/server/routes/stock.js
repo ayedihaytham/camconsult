@@ -13,6 +13,7 @@ import { safeRouter } from "../asyncRoutes.js";
 import { persistStock, deleteStock } from "../stock/stockService.js";
 import { circuitDuMouvement } from "../stock/circuitFinancier.js";
 import { lockCompany } from "../apurement/audit.js";
+import { rattacherVentesStock } from "../suiviDevise/rattachement.js";
 
 export const stockRouter = safeRouter(Router());
 stockRouter.use(requireAuth);
@@ -195,6 +196,8 @@ stockRouter.post("/mouvements", async (req, res) => {
     `${v.natureMarchandise || "Mouvement"} — ${soc.raison_sociale}`,
   );
   console.log(`[stock] mouvement créé en ${Date.now() - debut} ms (${(Number(req.headers["content-length"] || 0) / 1048576).toFixed(1)} Mo reçus)`);
+  // Une vente facturée rejoint seule la fiche devise du client (suivi client devise).
+  await rattacherVentesStock(v.societeId);
   res.status(201).json(stockMouvementDto(row, await lignesOf(row.id)));
 });
 
@@ -239,6 +242,7 @@ stockRouter.patch("/mouvements/:id", async (req, res) => {
     "stock",
     `${v.natureMarchandise || "Mouvement"}${resume.detache ? ` — ${resume.detache.touches} règlement(s) détaché(s), ${resume.detache.supprimes} supprimé(s)` : ""}`,
   );
+  await rattacherVentesStock(existing.societe_id);
   res.json(stockMouvementDto(row, await lignesOf(row.id)));
 });
 

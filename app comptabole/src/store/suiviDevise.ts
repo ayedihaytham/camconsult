@@ -7,6 +7,7 @@ import type {
   SuiviDeviseLot,
   SuiviDeviseFacture,
   SuiviDeviseMouvement,
+  SuiviDeviseSansFacture,
   SuiviDeviseStockClient,
   SuiviDeviseStockVente,
   SyntheseDevise,
@@ -49,7 +50,7 @@ export type FactureInput = Omit<
   "id" | "suiviId" | "ordre" | "mouvementStockId" | "achatNumFacture" | "achatDate" | "achatDevise" | "achatMontant" | "regle" | "reste"
 >;
 /** Un règlement peut être relié à un encaissement du suivi bancaire et réparti sur des factures de la fiche. */
-export type MouvementInput = Omit<SuiviDeviseMouvement, "id" | "suiviId" | "ordre" | "mouvementBancaireId" | "banqueDate" | "banqueLibelle" | "affectations"> & {
+export type MouvementInput = Omit<SuiviDeviseMouvement, "id" | "suiviId" | "ordre" | "mouvementBancaireId" | "banqueDate" | "banqueLibelle" | "automatique" | "affectations"> & {
   mouvementBancaireId?: string | null;
   affectations?: { factureId: string; montant: number }[];
 };
@@ -98,6 +99,10 @@ interface SuiviDeviseState {
   importFactures: (suiviId: string, data: FactureInput[]) => Promise<void>;
   /** Clients de la gestion de stock qui n'ont pas encore de fiche. */
   fetchStockClients: (societeId: string) => Promise<SuiviDeviseStockClient[]>;
+  /** Ventes du stock sans n° de facture de vente (signalées, hors des fiches). */
+  fetchSansFacture: (societeId: string) => Promise<SuiviDeviseSansFacture[]>;
+  /** Rattache un nom de client du stock à une fiche : ses ventes y vont, maintenant et ensuite. Renvoie le nombre de ventes reprises. */
+  rattacherClient: (suiviId: string, client: string) => Promise<number>;
   /** Ventes de la gestion de stock que la fiche peut encore reprendre (même client, devise et exercice). */
   fetchStockVentes: (suiviId: string) => Promise<SuiviDeviseStockVente[]>;
   /** Reprend des ventes du stock : une facture liée à chaque mouvement. */
@@ -231,6 +236,22 @@ export const useSuiviDevise = create<SuiviDeviseState>((set) => ({
   fetchStockClients: async (societeId) => {
     try {
       return await api.get<SuiviDeviseStockClient[]>(`/suivi-devise/stock-clients?societeId=${societeId}`);
+    } catch (e) {
+      return fail(e);
+    }
+  },
+  fetchSansFacture: async (societeId) => {
+    try {
+      return await api.get<SuiviDeviseSansFacture[]>(`/suivi-devise/stock-sans-facture?societeId=${societeId}`);
+    } catch (e) {
+      return fail(e);
+    }
+  },
+  rattacherClient: async (suiviId, client) => {
+    try {
+      const r = await api.post<{ reprises: number; fiche: SuiviDeviseFull }>(`/suivi-devise/${suiviId}/rattacher`, { client });
+      set((st) => ({ list: avecCourant(st.list, r.fiche), current: st.current?.id === r.fiche.id ? r.fiche : st.current }));
+      return r.reprises;
     } catch (e) {
       return fail(e);
     }

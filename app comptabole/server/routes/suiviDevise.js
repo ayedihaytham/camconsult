@@ -5,13 +5,28 @@ import { requireAuth } from "../auth.js";
 import { logAction } from "../journal.js";
 import {
   suiviDeviseDto,
-  suiviDeviseFullDto,
   suiviDeviseFactureDto,
   suiviDeviseMouvementDto,
 } from "../mappers.js";
 
 import { arrondi3 as r3 } from "../../shared/arrondi.js";
 import { safeRouter } from "../asyncRoutes.js";
+import {
+  STOCK_VENTE_SQL,
+  anneeDe,
+  chargerAlias,
+  convientA,
+  jourLocal,
+  loadFull,
+  loadFulls,
+  memeClient,
+  normaliser,
+  parDate,
+  ventesStockDe,
+  ventesStockLibres,
+} from "../suiviDevise/fiches.js";
+import { rattacherVentesStock } from "../suiviDevise/rattachement.js";
+import { rapprocherClients } from "../rapprochement/automatique.js";
 export const suiviDeviseRouter = safeRouter(Router());
 suiviDeviseRouter.use(requireAuth);
 
@@ -37,125 +52,6 @@ async function loadSuiviOrFail(id, session, res) {
   return s;
 }
 
-/** Vente d'un mouvement de stock, au format d'une facture du suivi (quantité en tonnes : les kilos sont convertis). */
-const STOCK_VENTE_SQL = (filtre) => `
-  select m.id, m.societe_id, m.client, m.vente_devise as devise, m.vente_num_facture as n_facture,
-         m.vente_date as date_facture, m.fournisseur,
-         coalesce(string_agg(distinct l.designation, ' / ') filter (where l.categorie = 'vente' and l.designation <> ''), '') as designation_produit,
-         coalesce(sum(case when l.unite = 'KG' then l.quantite / 1000 else l.quantite end) filter (where l.categorie = 'vente'), 0) as qte_tonnes,
-         coalesce(sum(l.montant_devise) filter (where l.categorie = 'vente'), 0) as montant_total,
-         -- Facture d'achat du même mouvement : ce que la marchandise vendue a coûté.
-         m.achat_num_facture, m.achat_date, m.achat_devise,
-         coalesce(sum(l.montant_devise) filter (where l.categorie = 'achat'), 0) as achat_montant
-    from stock_mouvements m
-    left join stock_lignes l on l.mouvement_id = m.id
-   where ${filtre}
-   group by m.id`;
-
-const normaliser = (s) =>
-  String(s || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-
-/** Même client : noms identiques, ou l'un commence par l'autre (« TAKWA » / « TAKWA CEMENT »). */
-function memeClient(a, b) {
-  const x = normaliser(a);
-  const y = normaliser(b);
-  if (!x || !y) return false;
-  if (x === y) return true;
-  const [court, long] = x.length <= y.length ? [x, y] : [y, x];
-  return court.length >= 4 && (long === court || long.startsWith(`${court} `));
-}
-
-/** Ventes de la société avec facture de vente, pas encore reprises par une fiche. */
-async function ventesStockLibres(societeId) {
-  const { rows } = await query(
-    STOCK_VENTE_SQL(`m.societe_id = $1 and m.vente_num_facture <> ''
-      and not exists (select 1 from suivi_devise_factures f where f.mouvement_stock_id = m.id)`),
-    [societeId],
-  );
-  return rows;
-}
-
-const anneeDe = (r) => (r.date_facture ? new Date(r.date_facture).getFullYear() : null);
-
-/** Une vente convient à une fiche : même client, même devise, et même année quand l'exercice en est une. */
-function convientA(suivi, r) {
-  if (r.devise !== suivi.devise || !memeClient(r.client, suivi.client)) return false;
-  return !/^\d{4}$/.test(suivi.exercice) || anneeDe(r) === Number(suivi.exercice);
-}
-
-const parDate = (a, b) =>
-  String(a.date_facture ?? "").localeCompare(String(b.date_facture ?? "")) || a.n_facture.localeCompare(b.n_facture);
-
-/** Ventes du stock que cette fiche peut reprendre. */
-async function ventesStockDe(suivi) {
-  return (await ventesStockLibres(suivi.societe_id)).filter((r) => convientA(suivi, r)).sort(parDate);
-}
-
-/** Date PostgreSQL (minuit local) -> AAAA-MM-JJ, sans décalage de fuseau. */
-const jourLocal = (d) => {
-  const x = new Date(d);
-  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
-};
-
-
-/** Fiches complètes, toutes chargées en cinq requêtes quel que soit leur nombre (liste, synthèse) : pas une série par fiche. */
-async function loadFulls(suivis) {
-  if (suivis.length === 0) return [];
-  const ids = suivis.map((s) => s.id);
-  const [lots, factures, mouvements, affectations] = await Promise.all([
-    query("select * from suivi_devise_lots where suivi_id = any($1::uuid[]) order by ordre", [ids]),
-    // Les champs d'une facture reprise du stock se lisent en direct sur la vente du mouvement.
-    query(
-      `select f.id, f.suivi_id, f.lot_id, f.ordre, f.n_secondaire, f.mode_paiement, f.avoir_montant, f.avoir_date,
-              f.mouvement_stock_id,
-              s.achat_num_facture, s.achat_date, s.achat_devise, s.achat_montant,
-              case when s.id is null then f.n_facture else s.n_facture end as n_facture,
-              case when s.id is null then f.date_facture else s.date_facture end as date_facture,
-              case when s.id is null then f.designation_produit else s.designation_produit end as designation_produit,
-              case when s.id is null then f.fournisseur else s.fournisseur end as fournisseur,
-              case when s.id is null then f.qte_tonnes else s.qte_tonnes end as qte_tonnes,
-              case when s.id is null then f.pu else case when s.qte_tonnes > 0 then round(s.montant_total / s.qte_tonnes, 3) else 0 end end as pu,
-              case when s.id is null then f.montant_total else s.montant_total end as montant_total
-         from suivi_devise_factures f
-         left join (${STOCK_VENTE_SQL("m.id in (select mouvement_stock_id from suivi_devise_factures where suivi_id = any($1::uuid[]))")}) s
-                on s.id = f.mouvement_stock_id
-        where f.suivi_id = any($1::uuid[])
-        order by f.ordre`,
-      [ids],
-    ),
-    query(
-      `select mv.*, b.date_op as bank_date, b.libelle as bank_libelle
-         from suivi_devise_mouvements mv left join mouvements_bancaires b on b.id = mv.mouvement_bancaire_id
-        where mv.suivi_id = any($1::uuid[]) order by mv.ordre`,
-      [ids],
-    ),
-    query(
-      `select a.*, mv.suivi_id from suivi_devise_affectations a join suivi_devise_mouvements mv on mv.id = a.mouvement_id where mv.suivi_id = any($1::uuid[])`,
-      [ids],
-    ),
-  ]);
-  const parFiche = (rows) => {
-    const m = new Map();
-    for (const r of rows) {
-      if (!m.has(r.suivi_id)) m.set(r.suivi_id, []);
-      m.get(r.suivi_id).push(r);
-    }
-    return m;
-  };
-  const [l, f, mv, a] = [lots, factures, mouvements, affectations].map((r) => parFiche(r.rows));
-  return suivis.map((s) => suiviDeviseFullDto(s, l.get(s.id) ?? [], f.get(s.id) ?? [], mv.get(s.id) ?? [], a.get(s.id) ?? []));
-}
-
-async function loadFull(suiviId) {
-  const suivi = (await query("select * from suivi_devise where id = $1", [suiviId])).rows[0];
-  return (await loadFulls([suivi]))[0];
-}
-
 // ── Fiche (suivi_devise) ───────────────────────────
 const createSchema = z.object({
   societeId: z.string().uuid(),
@@ -172,12 +68,15 @@ suiviDeviseRouter.get("/", async (req, res) => {
   if (!societeId) return res.status(400).json({ error: "societeId requis" });
   if (!canAccess(req.session, societeId))
     return res.status(403).json({ error: "Accès non autorisé" });
+  // Les ventes du stock et les encaissements dont le rangement est sûr sont rangés avant la lecture.
+  await rattacherVentesStock(societeId);
+  await rapprocherClients(societeId);
   const { rows } = await query(
     "select * from suivi_devise where societe_id = $1 order by exercice desc, client",
     [societeId],
   );
   // Toutes les fiches de la société en une passe (loadFulls), puis les ventes du stock encore libres.
-  const [fulls, libres] = await Promise.all([loadFulls(rows), ventesStockLibres(societeId)]);
+  const [fulls, libres, alias] = await Promise.all([loadFulls(rows), ventesStockLibres(societeId), chargerAlias(societeId)]);
   const withSolde = rows.map((r, i) => {
     const full = fulls[i];
     // Aperçu : calculé à partir de la fiche déjà chargée (aucune requête de plus).
@@ -187,7 +86,7 @@ suiviDeviseRouter.get("/", async (req, res) => {
       ...suiviDeviseDto(r),
       solde: full.solde,
       totalVentes: full.totalVentes,
-      stockAReprendre: libres.filter((v) => convientA(r, v)).length,
+      stockAReprendre: libres.filter((v) => convientA(r, v, alias)).length,
       nbFactures: full.factures.length,
       totalReglements: full.totalReglements,
       dernierReglement: reglements[0]?.date ?? null,
@@ -207,7 +106,16 @@ suiviDeviseRouter.get("/synthese", async (req, res) => {
   if (session.poste === "societe_employe") return res.status(403).json({ error: "Accès non autorisé" });
   const tout = session.role === "admin" || session.poste === "responsable_collaborateurs";
   const portee = tout ? null : (session.societeIds || []);
+  // Sociétés qui ont des ventes du stock à ranger : elles le sont d'abord (rattachement automatique).
+  const { rows: aRanger } = await query(
+    `select distinct m.societe_id from stock_mouvements m
+      where ($1::uuid[] is null or m.societe_id = any($1::uuid[])) and m.vente_num_facture <> '' and m.vente_date is not null
+        and not m.devise_auto_ecartee and not exists (select 1 from suivi_devise_factures f where f.mouvement_stock_id = m.id)`,
+    [portee],
+  );
+  for (const { societe_id } of aRanger) await rattacherVentesStock(societe_id);
   const { rows: fiches } = await query("select * from suivi_devise where ($1::uuid[] is null or societe_id = any($1::uuid[]))", [portee]);
+  const aliasPar = await chargerAlias(null);
   const [fulls, { rows: libres }] = await Promise.all([
     loadFulls(fiches),
     query(
@@ -234,7 +142,7 @@ suiviDeviseRouter.get("/synthese", async (req, res) => {
   for (const f of fiches) fichesPar.set(f.societe_id, [...(fichesPar.get(f.societe_id) ?? []), f]);
   for (const v of libres) {
     const siennes = fichesPar.get(v.societe_id) ?? [];
-    if (siennes.some((f) => convientA(f, v))) ligne(v.societe_id).aReprendre += 1;
+    if (siennes.some((f) => convientA(f, v, aliasPar.get(v.societe_id)))) ligne(v.societe_id).aReprendre += 1;
     else if (v.date_facture) ligne(v.societe_id).sansFiche += 1;
   }
   res.json(
@@ -288,10 +196,11 @@ suiviDeviseRouter.get("/stock-clients", async (req, res) => {
   if (!societeId) return res.status(400).json({ error: "societeId requis" });
   if (!canAccess(req.session, societeId)) return res.status(403).json({ error: "Accès non autorisé" });
   const { rows: fiches } = await query("select client, exercice, devise from suivi_devise where societe_id = $1", [societeId]);
+  const alias = await chargerAlias(societeId);
   const libres = (await ventesStockLibres(societeId)).filter((r) => r.date_facture);
   const groupes = [];
   for (const r of libres.sort(parDate)) {
-    if (fiches.some((f) => convientA(f, r))) continue; // une fiche existe : elle propose déjà ces ventes
+    if (fiches.some((f) => convientA(f, r, alias))) continue; // une fiche existe : elle propose déjà ces ventes
     const annee = anneeDe(r);
     let g = groupes.find((x) => x.devise === r.devise && x.exercice === String(annee) && memeClient(x.client, r.client));
     if (!g) {
@@ -313,6 +222,49 @@ suiviDeviseRouter.get("/stock-clients", async (req, res) => {
       }))
       .sort((a, b) => b.exercice.localeCompare(a.exercice) || a.client.localeCompare(b.client)),
   );
+});
+
+/** Ventes du stock sans n° de facture de vente : pas encore une créance, donc hors des fiches, mais signalées pour que le n° soit
+ * saisi dans le stock (la vente rejoint alors seule la fiche du client). */
+suiviDeviseRouter.get("/stock-sans-facture", async (req, res) => {
+  const societeId = req.query.societeId;
+  if (!societeId) return res.status(400).json({ error: "societeId requis" });
+  if (!canAccess(req.session, societeId)) return res.status(403).json({ error: "Accès non autorisé" });
+  const { rows } = await query(
+    `select v.* from (${STOCK_VENTE_SQL("m.societe_id = $1 and m.vente_num_facture = '' and m.client <> ''")}) v
+      where v.montant_total > 0 or v.date_facture is not null
+      order by v.date_facture nulls last`,
+    [societeId],
+  );
+  res.json(
+    rows.map((r) => ({
+      mouvementId: r.id,
+      client: r.client,
+      devise: r.devise,
+      dateVente: r.date_facture ? jourLocal(r.date_facture) : null,
+      designationProduit: r.designation_produit,
+      montantTotal: r3(r.montant_total),
+      achatNumFacture: r.achat_num_facture || "",
+    })),
+  );
+});
+
+/** Rattache un nom de client du stock à cette fiche (faute de frappe, autre écriture) : ses ventes y vont, maintenant et ensuite. */
+suiviDeviseRouter.post("/:id/rattacher", async (req, res) => {
+  const s = await loadSuiviOrFail(req.params.id, req.session, res);
+  if (!s) return;
+  const parsed = z.object({ client: z.string().trim().min(1, "Client du stock requis") }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
+  const nomStock = normaliser(parsed.data.client);
+  if (!nomStock) return res.status(400).json({ error: "Client du stock requis" });
+  await query(
+    `insert into suivi_devise_alias (societe_id, nom_stock, client) values ($1, $2, $3)
+     on conflict (societe_id, nom_stock) do update set client = excluded.client`,
+    [s.societe_id, nomStock, s.client],
+  );
+  const reprises = await rattacherVentesStock(s.societe_id);
+  logAction(req.session.nom, "modification", "suivi_devise", `« ${parsed.data.client} » rattaché à ${s.client}`);
+  res.json({ reprises, fiche: await loadFull(s.id) });
 });
 
 suiviDeviseRouter.get("/:id", async (req, res) => {
@@ -587,6 +539,7 @@ suiviDeviseRouter.post("/:id/factures/depuis-stock", async (req, res) => {
     }
   });
   await query("update suivi_devise set maj_le = now() where id = $1", [req.params.id]);
+  await query("update stock_mouvements set devise_auto_ecartee = false where id = any($1::uuid[])", [ventes.map((r) => r.id)]);
   logAction(req.session.nom, "creation", "suivi_devise", `Reprise de ${ventes.length} vente(s) du stock — ${s.client}`);
   res.status(201).json(await loadFull(req.params.id));
 });
@@ -654,6 +607,8 @@ suiviDeviseRouter.delete("/factures/:factureId", async (req, res) => {
   const existing = await loadFactureOrFail(req.params.factureId, req.session, res);
   if (!existing) return;
   await query("delete from suivi_devise_factures where id = $1", [req.params.factureId]);
+  // Une vente du stock retirée à la main n'est plus remise seule dans une fiche : elle redevient « à reprendre ».
+  if (existing.mouvement_stock_id) await query("update stock_mouvements set devise_auto_ecartee = true where id = $1", [existing.mouvement_stock_id]);
   logAction(req.session.nom, "suppression", "suivi_devise", `Facture — ${existing.client}`);
   res.json(await loadFull(existing.suivi_id));
 });
@@ -800,6 +755,8 @@ suiviDeviseRouter.delete("/mouvements/:mouvementId", async (req, res) => {
   const existing = await loadMouvementOrFail(req.params.mouvementId, req.session, res);
   if (!existing) return;
   await query("delete from suivi_devise_mouvements where id = $1", [req.params.mouvementId]);
+  // Un règlement relié à la banque et supprimé à la main : l'encaissement n'est plus rapproché seul.
+  if (existing.mouvement_bancaire_id) await query("update mouvements_bancaires set rapprochement_auto_refuse = true where id = $1", [existing.mouvement_bancaire_id]);
   logAction(req.session.nom, "suppression", "suivi_devise", `Mouvement — ${existing.client}`);
   res.json(await loadFull(existing.suivi_id));
 });

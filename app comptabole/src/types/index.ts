@@ -763,6 +763,17 @@ export interface SuiviDeviseStockClient {
   montantTotal: number;
 }
 
+/** Vente du stock sans n° de facture de vente : pas encore une créance, signalée pour que le n° soit saisi dans le stock. */
+export interface SuiviDeviseSansFacture {
+  mouvementId: string;
+  client: string;
+  devise: string;
+  dateVente: string | null;
+  designationProduit: string;
+  montantTotal: number;
+  achatNumFacture: string;
+}
+
 /** Vente de la gestion de stock que la fiche peut reprendre comme facture. */
 export interface SuiviDeviseStockVente {
   mouvementId: string;
@@ -795,6 +806,8 @@ export interface SuiviDeviseMouvement {
   mouvementBancaireId: string | null;
   banqueDate: string | null;
   banqueLibelle: string;
+  /** Règlement créé par le rapprochement automatique de la banque (il se défait depuis la banque). */
+  automatique?: boolean;
   /** Répartition du règlement sur les factures de la fiche. */
   affectations: { factureId: string; montant: number }[];
 }
@@ -1181,6 +1194,8 @@ export interface ReglementFournisseur {
   note: string;
   /** Mouvement bancaire qui a payé ce règlement (rapprochement). */
   mouvementBancaireId: string | null;
+  /** Règlement créé par le rapprochement automatique de la banque. */
+  automatique?: boolean;
   /** Total des factures couvertes, retenue à la source comprise. */
   brut: number;
   /** Montant réellement viré : brut − retenue à la source. */
@@ -1242,6 +1257,8 @@ export interface MouvementBancaire {
   /** Règlement fournisseur rapproché de ce mouvement. */
   reglementId: string | null;
   fournisseurCle: string | null;
+  /** Rapprochement fait par l'application (règlement fournisseur ou client créé seul) : il se défait d'un clic. */
+  rapprocheAuto?: boolean;
   /** L'autre jambe du même change (sortie d'un compte, entrée de l'autre). */
   changeLie?: { id: string; compteId: string; devise: string; montant: number; dateOp: string; coursReel: number | null } | null;
   /** Cours réel du change relié : dinars ÷ devise (information, rien n'est recalculé avec). */

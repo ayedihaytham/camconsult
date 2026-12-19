@@ -159,6 +159,17 @@ export function LotsPage() {
     }
   }, [location.state, location.pathname, navigate]);
 
+  // « Ouvrir le lot » depuis le suivi client devise (vente sans n° de facture) : la fiche s'ouvre une fois les lots lus, puis l'adresse est nettoyée.
+  useEffect(() => {
+    const id = (location.state as { ouvrirLot?: string } | null)?.ouvrirLot;
+    if (!id || !liste.some((m) => m.id === id)) return;
+    setVue("fiches");
+    setCriteres(CRITERES_VIDES);
+    setOuvert(id);
+    setRecent(id);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, location.pathname, navigate, liste]);
+
   // Règlements des factures d'achat (Suivi fournisseur), en une lecture : statut par lot, reste à payer, et avertissement avant suppression.
   useEffect(() => {
     let actif = true;
@@ -257,6 +268,13 @@ export function LotsPage() {
     void fetchCounts();
   }
 
+  /** Le n° de facture de vente saisi sur la ligne du lot : la vente rejoint seule la fiche du client (suivi devise). */
+  async function numeroVente(m: StockMouvement, numero: string) {
+    await update(m.id, { venteNumFacture: numero, apurementRevision: m.apurementRevision });
+    toast.success(m.client ? `Facture ${numero} enregistrée : la vente rejoint la fiche de ${m.client}` : `Facture ${numero} enregistrée`);
+    void fetchCounts();
+  }
+
   async function creer(saisie: StockMouvementInput) {
     const m = await create(saisie);
     toast.success("Lot créé");
@@ -322,6 +340,7 @@ export function LotsPage() {
       doublons={doublons}
       reglement={reglements.get(m.id)}
       nouveau={recent === m.id}
+      onNumeroVente={lectureSeule ? undefined : numeroVente}
       classing={classing}
       onEnregistrer={enregistrer}
       onSupprimer={setASupprimer}
@@ -444,7 +463,8 @@ export function LotsPage() {
         <CoinEtats retour={{ libelle: "Stock", to: "/stock" }} />
         <EnteteModule
           dataTour="page-identity"
-          surtitre={`${societe?.code ? `${societe.code}, ` : ""}stock`}
+          leger
+          surtitre={`${societe?.code ? `${societe.code} · ` : ""}stock`}
           titre={
             autres.length > 1 ? (
                 <MenuEtats

@@ -5,6 +5,7 @@ import { requireAuth } from "../auth.js";
 import { logAction } from "../journal.js";
 import { safeRouter } from "../asyncRoutes.js";
 import { alertesCoherence } from "../banque/coherence.js";
+import { rapprocherBanque } from "../rapprochement/automatique.js";
 import { statutsMoisCompte } from "../../shared/banqueStatuts.js";
 import { arrondi3 as r3 } from "../../shared/arrondi.js";
 
@@ -34,7 +35,8 @@ async function etat(societeId) {
     [societeId],
   );
   const { rows: mouvements } = await query(
-    `select m.*, r.id as reglement_id, r.fournisseur_cle,
+    `select m.*, r.id as reglement_id, r.fournisseur_cle, coalesce(r.automatique, false) as reglement_auto,
+            exists (select 1 from suivi_devise_mouvements mv where mv.mouvement_bancaire_id = m.id and mv.automatique) as client_auto,
             coalesce((select sum(mv.montant) from suivi_devise_mouvements mv where mv.mouvement_bancaire_id = m.id), 0) as affecte_client,
             coalesce((select json_agg(json_build_object('suiviId', mv.suivi_id, 'mouvementId', mv.id)) from suivi_devise_mouvements mv where mv.mouvement_bancaire_id = m.id), '[]'::json) as reglements_client
        from mouvements_bancaires m
@@ -123,6 +125,8 @@ async function etat(societeId) {
       note: m.note ?? "",
       reglementId: m.reglement_id ?? null,
       fournisseurCle: m.fournisseur_cle ?? null,
+      /** Rapprochement fait par l'application (règlement fournisseur ou client créé seul) : il se défait d'un clic. */
+      rapprocheAuto: Boolean(m.reglement_auto) || Boolean(m.client_auto),
     })),
   };
 }
@@ -131,7 +135,27 @@ banqueRouter.get("/", async (req, res) => {
   const societeId = req.query.societeId;
   if (!societeId) return res.status(400).json({ error: "societeId requis" });
   if (!canRead(req.session, societeId)) return res.status(403).json({ error: "Accès non autorisé" });
+  await rapprocherBanque(societeId);
   res.json(await etat(societeId));
+});
+
+/** Défait le rapprochement automatique d'une ligne du relevé : ses règlements créés seuls sont supprimés, et la ligne ne sera plus
+ * rapprochée seule (elle redevient une proposition à valider). */
+banqueRouter.post("/mouvements/:id/defaire-auto", async (req, res) => {
+  const { rows } = await query("select societe_id from mouvements_bancaires where id = $1", [req.params.id]);
+  if (!rows[0]) return res.status(404).json({ error: "Mouvement introuvable" });
+  if (!canWrite(req.session, rows[0].societe_id)) return res.status(403).json({ error: "Accès non autorisé" });
+  await withTransaction(async (client) => {
+    await client.query("delete from fournisseur_reglements where mouvement_bancaire_id = $1 and automatique", [req.params.id]);
+    const { rows: fiches } = await client.query(
+      "delete from suivi_devise_mouvements where mouvement_bancaire_id = $1 and automatique returning suivi_id",
+      [req.params.id],
+    );
+    for (const f of fiches) await client.query("update suivi_devise set maj_le = now() where id = $1", [f.suivi_id]);
+    await client.query("update mouvements_bancaires set rapprochement_auto_refuse = true where id = $1", [req.params.id]);
+  });
+  logAction(req.session.nom, "suppression", "banque", "Rapprochement automatique défait");
+  res.json(await etat(rows[0].societe_id));
 });
 
 /** Cohérence entre le suivi bancaire, le suivi fournisseur et le suivi client devise : réservée au cabinet (elle reprend des données des trois modules). */
@@ -287,6 +311,7 @@ banqueRouter.post("/comptes/:id/mouvements", async (req, res) => {
     [societeId, req.params.id, v.dateOp, v.dateValeur || null, v.libelle, v.details, v.reference, v.numPiece, v.debit, v.credit, v.type, v.cours ?? null],
   );
   logAction(req.session.nom, "creation", "suivi bancaire", v.libelle || "Mouvement");
+  await rapprocherBanque(societeId);
   res.json(await etat(societeId));
 });
 
@@ -360,6 +385,7 @@ banqueRouter.post("/comptes/:id/import", async (req, res) => {
     return { importes, ignores: parsed.data.mouvements.length - importes };
   });
   logAction(req.session.nom, "creation", "suivi bancaire", `Import de ${bilan.importes} mouvement(s)`);
+  await rapprocherBanque(societeId);
   res.json({ ...(await etat(societeId)), ...bilan });
 });
 
@@ -446,6 +472,7 @@ banqueRouter.patch("/mouvements/:id", async (req, res) => {
     [req.params.id, v.dateOp, v.dateValeur || null, v.libelle, v.details, v.reference, v.numPiece, v.debit, v.credit, v.type, v.cours ?? null],
   );
   logAction(req.session.nom, "modification", "suivi bancaire", v.libelle || "Mouvement");
+  await rapprocherBanque(rows[0].societe_id);
   res.json(await etat(rows[0].societe_id));
 });
 

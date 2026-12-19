@@ -22,6 +22,8 @@ Choisi le 2026-12-13 (prototype `prototypes/ze-fournisseurs.html`, direction 1 ;
 - **En-tête** : factures à régler et paiements en banque à rapprocher sont des filtres ; les soldes dus par devise suivent.
 - **Actions** : Excel (fournisseur ouvert), Regrouper (deux écritures d'un même fournisseur, sans toucher au stock, et défaire), Importer un état.
 - Les paiements qu'aucun fournisseur ne nomme attendent en tête de page, avec « Choisir le fournisseur ».
+- Un règlement créé automatiquement depuis la banque (voir `banque-releve.md`) porte « Relié automatiquement » au lieu de « En banque ».
+  Le supprimer empêche la banque de le recréer.
 - **Venir de la banque** : `state.prefill` ouvre le fournisseur cité dans le libellé (`fournisseurCite`) avec le règlement prérempli, puis l'état de navigation est effacé.
 
 ## Données
@@ -37,3 +39,11 @@ Choisi le 2026-12-13 (prototype `prototypes/ze-fournisseurs.html`, direction 1 ;
 - `src/pages/fournisseurs/compte/` : `Livre.tsx` (grand-livre, suivi, proformas), `Reglement.tsx`, `ImportEtat.tsx`, `fournisseurs.css` (préfixe `fo-`, avec les pièces `bq-` de la banque).
 - Store inchangé : `src/store/fournisseurs.ts`.
 - Rendu testé dans `compte.test.tsx`, avec axe.
+
+## Section 11 : plus léger
+
+Depuis le 19/12/2026 (maquettes, section 11) :
+- en-tête court (`EnteteModule leger`) : titre réduit suivi du code, sans phrase, totaux en puces ;
+- un plateau « À traiter » en haut (`components/layout/tapis/Plateau.tsx`) : une ligne, une phrase, une action ;
+- une seule action par ligne (l'étape suivante) ; les autres gestes n'apparaissent que sur la ligne ouverte, en barre fine dessous.
+- Les paiements en banque sans règlement sont dans le plateau (« Choisir la facture » ouvre le compte du fournisseur avec le règlement prérempli ; « Choisir le fournisseur » quand aucun n'est cité). Dans le grand-livre, une facture ouverte porte « Régler » ; un règlement s'ouvre par son chevron sur Modifier et Supprimer.

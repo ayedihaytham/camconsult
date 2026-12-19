@@ -37,7 +37,30 @@
 .sk-pile > h2 { display:flex; align-items:baseline; gap:10px; margin:0 0 12px; color:var(--clair); font:800 26px/1 var(--titre); }
 .sk-pile > h2 small { color:var(--doux); font:600 14px var(--corps); }
 /* Les fiches d'une rangée ont la même hauteur : le pied (ce qui manque) s'aligne en bas de chaque carte. */
-.sk-fiches { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:14px; margin:0; padding:0; list-style:none; align-items:stretch; }
+/* Section 11 : une feuille, un lot par ligne (date et n°, marchandise, achat, vente, ce qui manque) ; ouvert, le lot reprend sa carte. */
+.sk-fiches { display:grid; gap:0; margin:0; padding:0; list-style:none; border-radius:16px; background:var(--carte); box-shadow:var(--ombre); overflow:hidden; }
+.sk-fiches > .sk-fiche { border-radius:0; box-shadow:none; }
+.sk-fiches > .sk-fiche + .sk-fiche { border-top:1px solid var(--filet); }
+.sk-fiches > .sk-fiche.is-a-completer { box-shadow:inset 4px 0 0 var(--ambre); }
+.sk-fiches > .sk-fiche.is-ouverte { background:linear-gradient(#eef0fb, var(--carte) 120px); }
+.sk-fiche.is-ligne { display:grid; grid-template-columns:minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.7fr); align-items:center; gap:4px 16px; padding:11px 18px 11px 20px; }
+.sk-ligne__tete { display:grid; grid-template-columns:150px minmax(0, 1fr); align-items:center; gap:12px; padding:0; border:0; background:none; color:inherit; text-align:left; cursor:pointer; }
+.sk-ligne__tete:hover .sk-ligne__nom { text-decoration:underline; text-underline-offset:3px; }
+.sk-ligne__tete:focus-visible { outline:2px solid var(--bleu); outline-offset:3px; border-radius:6px; }
+.sk-ligne__date { display:grid; gap:1px; }
+.sk-ligne__date b { font:800 18px/1 var(--titre); font-variant-numeric:lining-nums tabular-nums; }
+.sk-ligne__date small { color:var(--gris); font-size:12px; font-weight:700; overflow-wrap:anywhere; }
+.sk-ligne__nom { font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+.sk-ligne__tiers { display:grid; gap:1px; min-width:0; }
+.sk-ligne__tiers b { font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+.sk-ligne__tiers small { color:var(--gris); font-size:12px; }
+.sk-ligne__etat { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px 10px; margin:0; font-size:13.5px; }
+.sk-ligne__etat .sk-manque { padding:3px 9px; border-radius:99px; background:var(--ambre-pale); font-size:12.5px; }
+.sk-ligne__ok { display:inline-flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; }
+.sk-ligne__ok svg { width:15px; height:15px; color:var(--vert); }
+.sk-ligne__numero { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 0 0 162px; }
+.sk-ligne__numero input { width:200px; min-height:32px; padding:0 10px; border:1px solid var(--filet); border-radius:8px; font:inherit; font-size:14px; }
+.sk-ligne__numero small { color:var(--gris); font-size:12.5px; }
 
 /* La fiche : carte blanche, onglet ambre à gauche quand quelque chose manque. */
 .sk-fiche { position:relative; display:flex; flex-direction:column; min-width:0; border-radius:14px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); }
@@ -232,7 +255,11 @@ a.sk-ton-vert:hover { text-decoration:underline; }
   .sk-du { padding:12px 0; }
   .sk-du + .sk-du { padding-left:0; border-left:0; border-top:1px solid var(--trait); }
   .sk-du:first-child dd { font-size:28px; }
-  .sk-fiches { grid-template-columns:minmax(0, 1fr); }
+  .sk-fiche.is-ligne { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); padding:11px 14px 11px 16px; }
+  .sk-ligne__tete { grid-column:1 / -1; grid-template-columns:minmax(0, 1fr); gap:2px; }
+  .sk-ligne__etat { grid-column:1 / -1; justify-content:flex-start; }
+  .sk-ligne__numero { margin-left:0; }
+  .sk-ligne__numero input { flex:1 1 140px; width:auto; font-size:16px; }
   .sk-cases { grid-template-columns:minmax(0, 1fr); margin-right:16px; }
   .sk-ouverte { padding:6px 14px 16px; }
   .sk-editeur__lot { grid-template-columns:minmax(0, 1fr); }
@@ -310,3 +337,4 @@ a.sk-ton-vert:hover { text-decoration:underline; }
   .sk-colonnes__termine { height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) { .sk-colonnes__panneau { animation: none; } }
+.sk-fiches > .sk-fiche.is-nouveau { outline-offset:-3px; }

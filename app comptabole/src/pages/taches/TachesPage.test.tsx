@@ -11,7 +11,7 @@ const TACHES: Tache[] = [
   { ...base, id: "t1", titre: "Contrôle TVA", societeId: "s1", assigneId: "e1", statut: "a_faire" },
   { ...base, id: "t2", titre: "Rapprochement bancaire", societeId: "s2", assigneId: "e2", statut: "en_cours", debutPrevu: "2026-12-05", finPrevue: "2026-12-17" },
   { ...base, id: "t3", titre: "Inventaire interne", societeId: "s1", assigneId: null, statut: "a_faire", origine: "societe" },
-  { ...base, id: "t4", titre: "Déclaration CNSS", societeId: "s2", assigneId: "e1", statut: "termine", termineLe: "2026-12-06T08:00:00Z" },
+  { ...base, id: "t4", titre: "Déclaration CNSS", societeId: "s2", assigneId: "e1", statut: "termine", termineLe: "2026-12-06T08:00:00Z", commenceLe: "2026-12-04T08:00:00Z" },
 ] as Tache[];
 const SOCIETES = [{ id: "s1", raisonSociale: "Atlas Conseil" }, { id: "s2", raisonSociale: "Delta SARL" }] as Societe[];
 const EMPLOYES = [{ id: "e1", prenom: "Amira", nom: "Ben Salah" }, { id: "e2", prenom: "Karim", nom: "Trabelsi" }] as Employe[];
@@ -77,6 +77,17 @@ describe("Mes tâches, sur la table de l'accueil", () => {
     expect(screen.getByText("Tâche de la société")).toBeTruthy();
   });
 
+  it("montre le temps passé : en cours depuis le premier « Commencer », figé une fois terminée", () => {
+    TACHES[1].commenceLe = new Date(Date.now() - (2 * 60 + 5) * 60_000).toISOString();
+    monter();
+    expect(within(screen.getByRole("article", { name: "Rapprochement bancaire" })).getByText("En cours depuis 2 h 05")).toBeTruthy();
+    fireEvent.click(pile("Terminées"));
+    expect(within(screen.getByRole("article", { name: "Déclaration CNSS" })).getByText("Faite en 2 jours")).toBeTruthy();
+    fireEvent.click(pile("À faire"));
+    expect(screen.queryByText(/En cours depuis|Faite en/)).toBeNull();
+    TACHES[1].commenceLe = undefined;
+  });
+
   it("fait avancer une tâche depuis sa carte", async () => {
     monter();
     fireEvent.click(pile("À faire"));
@@ -123,13 +134,15 @@ describe("Mes tâches, sur la table de l'accueil", () => {
     expect(screen.getByRole("button", { name: "Commencer : Contrôle TVA" })).toBeTruthy();
   });
 
-  it("crée une tâche depuis la ligne d'ajout", async () => {
+  it("crée une tâche depuis la carte en trois questions", async () => {
     etat.addTache.mockResolvedValue(undefined);
     monter();
     const ajout = screen.getByRole("form", { name: "Nouvelle tâche" });
-    fireEvent.change(within(ajout).getByLabelText("Titre de la nouvelle tâche"), { target: { value: "Lettrage clients" } });
-    await choisir(within(ajout).getByLabelText("Société de la nouvelle tâche"), "Delta SARL");
-    fireEvent.click(within(ajout).getByRole("button", { name: "Créer" }));
+    expect(within(ajout).getByText("Il manque : l'intitulé")).toBeTruthy();
+    fireEvent.change(within(ajout).getByLabelText("Intitulé de la tâche"), { target: { value: "Lettrage clients" } });
+    expect(within(ajout).getByText("Il manque : la société")).toBeTruthy();
+    await choisir(within(ajout).getByLabelText("Société"), "Delta SARL");
+    fireEvent.click(within(ajout).getByRole("button", { name: "Créer la tâche" }));
     await waitFor(() => expect(etat.addTache).toHaveBeenCalledWith(expect.objectContaining({ titre: "Lettrage clients", societeId: "s2", assigneId: null })));
   });
 
@@ -141,16 +154,16 @@ describe("Mes tâches, sur la table de l'accueil", () => {
     expect(details.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(details);
     expect(details.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.change(within(ajout).getByLabelText("Titre de la nouvelle tâche"), { target: { value: "Inventaire de fin d'année" } });
-    await choisir(within(ajout).getByLabelText("Société de la nouvelle tâche"), "Atlas Conseil");
+    fireEvent.change(within(ajout).getByLabelText("Intitulé de la tâche"), { target: { value: "Inventaire de fin d'année" } });
+    await choisir(within(ajout).getByLabelText("Société"), "Atlas Conseil");
     fireEvent.change(within(ajout).getByLabelText("Précisions"), { target: { value: "Compter le stock du dépôt." } });
     await choisir(within(ajout).getByLabelText("Confiée à"), "Karim Trabelsi");
     fireEvent.change(within(ajout).getByLabelText("Fin prévue"), { target: { value: "2026-12-20" } });
     expect(within(ajout).getByRole("alert")).toBeTruthy();
-    expect((within(ajout).getByRole("button", { name: "Créer" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(ajout).getByRole("button", { name: "Créer la tâche" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(within(ajout).getByLabelText("Début prévu"), { target: { value: "2026-12-14" } });
-    expect((within(ajout).getByRole("button", { name: "Créer" }) as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(within(ajout).getByRole("button", { name: "Créer" }));
+    expect((within(ajout).getByRole("button", { name: "Créer la tâche" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(within(ajout).getByRole("button", { name: "Créer la tâche" }));
     await waitFor(() =>
       expect(etat.addTache).toHaveBeenCalledWith({
         titre: "Inventaire de fin d'année",

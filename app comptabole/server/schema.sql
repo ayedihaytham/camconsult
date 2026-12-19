@@ -433,6 +433,8 @@ alter table taches add column if not exists module text;
 -- Planification Gantt facultative : aucune date n'est déduite de cree_le/maj_le.
 alter table taches add column if not exists debut_prevu date;
 alter table taches add column if not exists fin_prevue date;
+-- Heure du premier « Commencer » : avec termine_le, le temps passé sur la tâche (effacée par « Remettre à faire »).
+alter table taches add column if not exists commence_le timestamptz;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'taches_planification_check' and conrelid = 'taches'::regclass) then
     alter table taches add constraint taches_planification_check check (

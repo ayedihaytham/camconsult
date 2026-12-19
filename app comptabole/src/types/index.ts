@@ -94,6 +94,8 @@ export interface Tache {
   creeLe: string; // ISO
   majLe: string; // ISO
   termineLe: string | null; // ISO
+  /** Premier « Commencer » (ISO) : avec termineLe, le temps passé. Absent pour les tâches commencées avant son ajout. */
+  commenceLe?: string | null;
   /** Planification facultative AAAA-MM-JJ ; distincte des dates d'activité. */
   debutPrevu?: string | null;
   finPrevue?: string | null;

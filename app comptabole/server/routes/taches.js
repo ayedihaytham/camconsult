@@ -275,15 +275,20 @@ tachesRouter.patch("/:id", async (req, res) => {
   if (planningError) return res.status(400).json({ error: planningError });
   const termineLe =
     next.statut === "termine" ? existing.termine_le ?? new Date() : null;
+  // Le temps passé court du premier « Commencer » à « Terminer » ; « Rouvrir » le reprend, « Remettre à faire » l'efface.
+  const commenceLe =
+    next.statut === "a_faire"
+      ? null
+      : existing.commence_le ?? (next.statut === "en_cours" ? new Date() : null);
 
   const { rows } = await query(
     `update taches set titre=$1, description=$2, societe_id=$3, assigne_id=$4,
-       statut=$5, termine_le=$6, module=$8, debut_prevu=$9, fin_prevue=$10, maj_le=now()
+       statut=$5, termine_le=$6, module=$8, debut_prevu=$9, fin_prevue=$10, commence_le=$11, maj_le=now()
      where id=$7 returning *`,
     [
       next.titre, next.description, next.societe_id, next.assigne_id,
       next.statut, termineLe, req.params.id, next.module,
-      next.debut_prevu ?? null, next.fin_prevue ?? null,
+      next.debut_prevu ?? null, next.fin_prevue ?? null, commenceLe,
     ],
   );
   const statutChange = v.statut && v.statut !== existing.statut;

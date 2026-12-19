@@ -217,7 +217,7 @@ export function ImportReleve({
             <button type="button" className="efq-b" onClick={onFermer}>
               Annuler
             </button>
-            <button type="button" className="efq-b is-plein" disabled={saving || !releve || n === 0 || bloque} onClick={() => void importer()}>
+            <button type="button" className="efq-b is-plein bq-imp-valider" disabled={saving || !releve || n === 0 || bloque} onClick={() => void importer()}>
               {saving ? "Import…" : `Importer ${n} ligne${n > 1 ? "s" : ""}`}
             </button>
           </>
@@ -226,7 +226,7 @@ export function ImportReleve({
     >
       {!importe && (
         <div
-          className={cn("ef5-depot", survol && "is-survol")}
+          className={cn("ef5-depot", releve && !lecture && "bq-imp-fichier", survol && "is-survol")}
           onDragOver={(e) => (e.preventDefault(), setSurvol(true))}
           onDragLeave={() => setSurvol(false)}
           onDrop={(e) => {
@@ -235,11 +235,28 @@ export function ImportReleve({
             void choisir(e.dataTransfer.files?.[0]);
           }}
         >
-          <Upload aria-hidden="true" />
-          <p>{lecture ? etatLecture || "Lecture en cours…" : releve ? <>Lu : <b>{releve.nom}</b>. Déposez-en un autre pour le remplacer.</> : <><b>Déposez le relevé ici</b> ou choisissez-le. Les soldes de fin de mois d'un classeur sont repris avec les lignes.</>}</p>
-          <button type="button" className="efq-b is-petit" disabled={lecture} onClick={() => entree.current?.click()}>
-            Choisir un fichier
-          </button>
+          {releve && !lecture ? (
+            <>
+              <span className="bq-imp-fichier__type" aria-hidden="true">
+                {/\.pdf$/i.test(releve.nom) ? "PDF" : "XLS"}
+              </span>
+              <p>
+                <b>{releve.nom}</b>
+                <small>Lu · déposez un autre fichier ici pour le remplacer</small>
+              </p>
+              <button type="button" className="efq-b is-petit" onClick={() => entree.current?.click()}>
+                Remplacer le fichier
+              </button>
+            </>
+          ) : (
+            <>
+              <Upload aria-hidden="true" />
+              <p>{lecture ? etatLecture || "Lecture en cours…" : <><b>Déposez le relevé ici</b> ou choisissez-le. Les soldes de fin de mois d'un classeur sont repris avec les lignes.</>}</p>
+              <button type="button" className="efq-b is-petit" disabled={lecture} onClick={() => entree.current?.click()}>
+                Choisir un fichier
+              </button>
+            </>
+          )}
           <input
             ref={entree}
             type="file"
@@ -278,14 +295,16 @@ export function ImportReleve({
               {lecture ? etatLecture : "Relire les montants (plus lent)"}
             </button>
           )}
-          <p className="bq-resume">
-            <b>{n}</b> ligne{n > 1 ? "s" : ""} lue{n > 1 ? "s" : ""}, débit {nombre(debit)}, crédit {nombre(credit)} {devise}
-            {releve.ignorees > 0 && <small> ; {releve.ignorees} ligne{releve.ignorees > 1 ? "s" : ""} ignorée{releve.ignorees > 1 ? "s" : ""} (totaux, lignes vides)</small>}
-          </p>
+          <Chiffres n={n} debit={debit} credit={credit} devise={devise} controle={releve.controle} />
+          {releve.ignorees > 0 && (
+            <p className="bq-imp-note">
+              {releve.ignorees} ligne{releve.ignorees > 1 ? "s" : ""} ignorée{releve.ignorees > 1 ? "s" : ""} (totaux, lignes vides)
+            </p>
+          )}
 
           {releve.feuilles.length > 0 && (
             <div className="ef-defile">
-              <table className="bq-table" aria-label="Feuilles du classeur">
+              <table className="bq-table bq-imp-feuilles" aria-label="Feuilles du classeur">
                 <thead>
                   <tr>
                     <th scope="col">Feuille</th>
@@ -305,14 +324,14 @@ export function ImportReleve({
                     return (
                       <tr key={f.nom}>
                         <th scope="row">{f.nom}</th>
-                        <td className="is-n">{f.nbMouvements}</td>
-                        <td className="is-n">{f.ouverture == null ? "–" : nombre(f.ouverture)}</td>
-                        <td className="is-n">{nombre(f.debit)}</td>
-                        <td className="is-n">{nombre(f.credit)}</td>
-                        <td className="is-n">{f.cloture == null ? "–" : nombre(f.cloture)}</td>
-                        <td className="is-n">{f.soldeBanque == null ? "–" : nombre(f.soldeBanque)}</td>
-                        <td className={cn("is-n bq-fort", ecart ? "is-rouge" : "bq-vert")}>{ecart === null ? "–" : nombre(ecart)}</td>
-                        <td className="is-n">{f.enCours.length || "–"}</td>
+                        <td className="is-n" data-l="Lignes">{f.nbMouvements}</td>
+                        <td className="is-n" data-l="Départ">{f.ouverture == null ? "–" : nombre(f.ouverture)}</td>
+                        <td className="is-n" data-l="Débit">{nombre(f.debit)}</td>
+                        <td className="is-n" data-l="Crédit">{nombre(f.credit)}</td>
+                        <td className="is-n" data-l="Calculé">{f.cloture == null ? "–" : nombre(f.cloture)}</td>
+                        <td className="is-n" data-l="Réel (banque)">{f.soldeBanque == null ? "–" : nombre(f.soldeBanque)}</td>
+                        <td className={cn("is-n bq-fort", ecart ? "is-rouge" : "bq-vert")} data-l="Écart">{ecart === null ? "–" : nombre(ecart)}</td>
+                        <td className="is-n" data-l="En cours">{f.enCours.length || "–"}</td>
                       </tr>
                     );
                   })}
@@ -347,7 +366,11 @@ export function ImportReleve({
             </div>
           )}
 
-          <div className="ef-defile bq-apercu">
+          <div className="bq-imp-titre">
+            <b>Les lignes lues</b>
+            <small>{n > 200 ? `200 premières affichées sur ${n}` : `${n} ligne${n > 1 ? "s" : ""}`}</small>
+          </div>
+          <div className="ef-defile bq-apercu bq-imp-table">
             <table className="bq-table">
               <caption className="sr-only">Lignes lues dans le relevé</caption>
               <thead>
@@ -369,15 +392,30 @@ export function ImportReleve({
                       {m.cours ? <small> cours {m.cours}</small> : null}
                     </th>
                     <td>{m.numPiece || "–"}</td>
-                    <td>{TYPE_LABELS[m.type]}</td>
+                    <td>
+                      <span className="bq-imp-type">{TYPE_LABELS[m.type]}</span>
+                    </td>
                     <td className="is-n">{m.debit ? nombre(m.debit) : ""}</td>
-                    <td className="is-n">{m.credit ? nombre(m.credit) : ""}</td>
+                    <td className="is-n bq-imp-credit">{m.credit ? nombre(m.credit) : ""}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             {n > 200 && <p className="efq-doux">Et {n - 200} autres lignes.</p>}
           </div>
+          <ul className="bq-imp-liste" aria-label="Lignes lues dans le relevé">
+            {releve.mouvements.slice(0, 200).map((m, i) => (
+              <li key={i}>
+                <b>{m.libelle}</b>
+                <b className={m.credit ? "is-credit" : undefined}>{m.credit ? `+ ${nombre(m.credit)}` : `− ${nombre(m.debit)}`}</b>
+                <small>
+                  {formatDate(m.dateOp)} · {TYPE_LABELS[m.type]}
+                  {m.numPiece ? ` · n° ${m.numPiece}` : ""}
+                </small>
+              </li>
+            ))}
+            {n > 200 && <li className="efq-doux">Et {n - 200} autres lignes.</li>}
+          </ul>
 
           {proposerOuverture && releve.ouverture?.date && (
             <label className="bq-case">
@@ -408,11 +446,12 @@ export function ImportReleve({
 /** Totaux et solde du PDF comparés à ceux que le relevé imprime : avant l'import, la preuve que chaque montant a été lu juste. */
 function Controle({ controle, devise }: { controle: ControleReleve; devise: string }) {
   return (
-    <div role="status" className={cn("bq-controle", controle.ok ? "is-ok" : "is-ecart")}>
+    <div role="status" className={cn("bq-imp-controle", controle.ok ? "is-ok" : "is-ecart")}>
       <h4>
         {controle.ok ? <CheckCircle2 aria-hidden="true" /> : <XCircle aria-hidden="true" />}
-        {controle.ok ? "Relevé contrôlé : les totaux calculés sont exactement ceux que le relevé imprime" : "Les totaux calculés ne sont pas ceux que le relevé imprime : vérifiez les lignes avant d'importer"}
+        {controle.ok ? "Relevé contrôlé : chaque total est celui que la banque imprime." : "Les totaux calculés ne sont pas ceux que le relevé imprime : vérifiez les lignes avant d'importer"}
       </h4>
+      {!controle.ok && (
       <ul>
         {controle.lignes.map((l) => (
           <li key={l.libelle}>
@@ -421,7 +460,38 @@ function Controle({ controle, devise }: { controle: ControleReleve; devise: stri
           </li>
         ))}
       </ul>
+      )}
     </div>
+  );
+}
+
+/** Ce qui a été lu, en quatre chiffres : lignes, débit, crédit, et le solde final comparé à celui que le relevé imprime. */
+function Chiffres({ n, debit, credit, devise, controle }: { n: number; debit: number; credit: number; devise: string; controle: ControleReleve | null | undefined }) {
+  const solde = controle?.lignes.find((l) => l.libelle.startsWith("Solde final"));
+  return (
+    <dl className="bq-imp-chiffres">
+      <div>
+        <dt>Lignes lues</dt>
+        <dd>{n}</dd>
+      </div>
+      <div>
+        <dt>Débit</dt>
+        <dd>{nombre(debit)}</dd>
+        <small>{devise}</small>
+      </div>
+      <div>
+        <dt>Crédit</dt>
+        <dd>{nombre(credit)}</dd>
+        <small>{devise}</small>
+      </div>
+      {solde && (
+        <div className={solde.ok ? "is-ok" : "is-ecart"}>
+          <dt>Solde final</dt>
+          <dd>{nombre(solde.calcule)}</dd>
+          <small>{solde.ok ? "✓ juste au relevé" : `écart ${nombre(solde.ecart)} avec le relevé`}</small>
+        </div>
+      )}
+    </dl>
   );
 }
 

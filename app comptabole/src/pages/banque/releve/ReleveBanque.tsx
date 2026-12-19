@@ -269,10 +269,13 @@ export function ReleveBanque() {
         <span className="sr-only">Chercher une ligne</span>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Libellé, tiers, n° de pièce" />
       </label>
-      <button type="button" className="em-b" aria-pressed={filtre === "frais"} onClick={() => setFiltre(filtre === "frais" ? null : "frais")}>
-        <Receipt aria-hidden="true" />
-        Frais bancaires{compteurs.frais ? `, ${compteurs.frais}` : ""}
-      </button>
+      {/* Le filtre est dans « Plus » ; actif, il reste visible ici pour revenir à toutes les lignes (toujours visible en lecture seule, sans « Plus »). */}
+      {(filtre === "frais" || lectureSeule) && (
+        <button type="button" className="em-b" aria-pressed={filtre === "frais"} onClick={() => setFiltre(filtre === "frais" ? null : "frais")}>
+          <Receipt aria-hidden="true" />
+          Frais bancaires{compteurs.frais ? `, ${compteurs.frais}` : ""}
+        </button>
+      )}
       <div className="ef2-choix is-sombre" role="group" aria-label="Sens des montants">
         <button type="button" aria-pressed={!vueSociete} onClick={() => setVueSociete(false)}>
           Comme la banque
@@ -291,14 +294,18 @@ export function ReleveBanque() {
   const actions = compte
     ? !lectureSeule && (
         <>
-          <button type="button" className="em-b" onClick={() => void exporterCompte(compte, duCompte, releves, enCours)}>
-            <Download aria-hidden="true" />
-            Excel
-          </button>
-          <button type="button" className="em-b" onClick={() => setCarte({ t: "rapide" })}>
-            <Table2 aria-hidden="true" />
-            Saisie rapide
-          </button>
+          <MenuEtats
+            libelle="Autres actions du compte"
+            texte="Plus"
+            icone={ChevronDown}
+            inverse
+            classe="em-b"
+            choix={[
+              { libelle: filtre === "frais" ? "Toutes les lignes" : `Frais bancaires${compteurs.frais ? `, ${compteurs.frais}` : ""}`, icone: Receipt, onChoisir: () => setFiltre(filtre === "frais" ? null : "frais") },
+              { libelle: "Exporter en Excel", icone: Download, onChoisir: () => void exporterCompte(compte, duCompte, releves, enCours) },
+              { libelle: "Saisie rapide", icone: Table2, onChoisir: () => setCarte({ t: "rapide" }) },
+            ]}
+          />
           <button type="button" data-tour="page-primary-action" className="em-b is-plein" onClick={() => setCarte({ t: "import" })}>
             <Upload aria-hidden="true" />
             Importer un relevé

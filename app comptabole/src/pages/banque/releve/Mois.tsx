@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ArrowLeftRight, Check, ChevronDown, Flag, Link2, Pencil, Plus, Trash2, Undo2, Unlink } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, Check, ChevronDown, Flag, Link2, MoreHorizontal, Pencil, Plus, Trash2, Undo2, Unlink } from "lucide-react";
 import { classerMouvement, TYPE_LABELS } from "@/lib/banque";
 import type { Piste } from "@/lib/banqueEcart";
 import type { RapprochementMois } from "@/lib/banqueMois";
@@ -54,34 +54,30 @@ export interface Gestes {
 const sens = (g: Gestes, x: { debit: number; credit: number }) => (g.vueSociete ? { d: x.credit, c: x.debit } : { d: x.debit, c: x.credit });
 const titresSens = (g: Gestes) => (g.vueSociete ? ["Débit société", "Crédit société"] : ["Débit", "Crédit"]);
 
-/** Le tampon du mois : il tombe juste, a un écart, ou attend le solde réel. */
+/** L'état du mois, seul (maquette 15) : il tombe juste, a un écart, ou attend le solde réel. */
 export function Tampon({ p, devise }: { p: RapprochementMois; devise: string }) {
   const e = etatMois(p);
-  if (e === "saisir") return <span className="bq-tampon is-ambre">Solde réel à saisir</span>;
+  if (e === "saisir") return <span className="bq-etat is-ambre">Solde réel à saisir</span>;
   if (e === "ok")
     return (
-      <span className="bq-tampon is-vert">
+      <span className="bq-etat is-vert">
         <Check aria-hidden="true" />
-        Tombe juste
+        Juste
       </span>
     );
   return (
-    <span className="bq-tampon is-rouge">
+    <span className="bq-etat is-rouge">
       Écart {montant(p.ecart)} {devise}
     </span>
   );
 }
 
-/** La ligne de rapprochement : départ, débit, crédit, calculé, réel, écart. */
+/** La ligne du mois : débit, crédit et solde calculé ; le départ et le solde réel sont dans le mois ouvert. */
 export function LigneRappro({ p, g }: { p: RapprochementMois; g: Gestes }) {
   const [d, c] = titresSens(g);
   const v = sens(g, { debit: p.totalDebit, credit: p.totalCredit });
   return (
     <dl className="bq-rappro">
-      <div>
-        <dt>Départ</dt>
-        <dd>{montant(p.ouverture)}</dd>
-      </div>
       <div>
         <dt>{d}</dt>
         <dd>{montant(v.d)}</dd>
@@ -93,14 +89,6 @@ export function LigneRappro({ p, g }: { p: RapprochementMois; g: Gestes }) {
       <div className="is-fort">
         <dt>Solde calculé</dt>
         <dd>{montant(p.calcule)}</dd>
-      </div>
-      <div>
-        <dt>Solde réel</dt>
-        <dd>{p.soldeReel === null ? <span className="bq-a-saisir">à saisir</span> : montant(p.soldeReel)}</dd>
-      </div>
-      <div className={cn(etatMois(p) === "ecart" && "is-ecart")}>
-        <dt>Écart</dt>
-        <dd>{p.ecart === null ? "–" : montant(p.ecart)}</dd>
       </div>
     </dl>
   );
@@ -119,7 +107,7 @@ function Marques({ m, g, devise }: { m: MouvementBancaire; g: Gestes; devise: st
       );
     else if (!g.lecture)
       marques.push(
-        <button key="r" type="button" className="efq-b is-petit is-plein bq-etape" onClick={() => g.onRapprocher(m)}>
+        <button key="r" type="button" className="efq-b is-petit bq-etape" onClick={() => g.onRapprocher(m)}>
           Choisir la facture
         </button>,
       );
@@ -136,7 +124,7 @@ function Marques({ m, g, devise }: { m: MouvementBancaire; g: Gestes; devise: st
     );
   } else if (m.credit > 0 && m.type === "encaissement_client" && !g.lecture) {
     marques.push(
-      <button key="c" type="button" className="efq-b is-petit is-plein bq-etape" onClick={() => g.onRapprocherClient(m)}>
+      <button key="c" type="button" className="efq-b is-petit bq-etape" onClick={() => g.onRapprocherClient(m)}>
         Relier au client
       </button>,
     );
@@ -210,13 +198,20 @@ function MenuLigne({ m, g, devise }: { m: MouvementBancaire; g: Gestes; devise: 
   );
 }
 
-/** Les lignes d'un mois, regroupées par n° de pièce (opération, commission, TVA) ; le solde court à droite. */
+/** Premières lignes « À traiter » montrées avant « Voir les autres ». */
+const A_TRAITER_VISIBLES = 5;
+
+/**
+ * Les lignes d'un mois, regroupées par n° de pièce (opération, commission, TVA). Maquette 15 : une ligne = date, libellé avec son type
+ * et sa pièce dessous, débit, crédit, une action claire, et « ⋯ » qui ouvre les autres gestes sous la ligne. Ce qui attend un geste
+ * passe devant (« À traiter », les 5 premières puis « Voir les autres »), le reste suit.
+ */
 function Lignes({ p, compte, mouvements, g, filtre, recherche }: { p: RapprochementMois; compte: CompteBancaire; mouvements: MouvementBancaire[]; g: Gestes; filtre: FiltreLignes | null; recherche: string }) {
   const [d, c] = titresSens(g);
   const toutes = lignesDuMois(p, compte.id, mouvements);
   const lignes = toutes.filter((x) => ligneVisible(x.ligne, filtre, recherche));
-  // Section 11 : ce qui attend un geste passe devant (« À traiter »), le reste suit ; chaque ligne garde son solde.
   const [ouverte, setOuverte] = useState<string | null>(null);
+  const [toutATraiter, setToutATraiter] = useState(false);
   const aTraiter = lignes.filter((x) => ligneATraiter(x.ligne));
   const groupes = aTraiter.length && aTraiter.length < lignes.length ? [{ titre: "À traiter", lignes: aTraiter }, { titre: "Les autres lignes", lignes: lignes.filter((x) => !ligneATraiter(x.ligne)) }] : [{ titre: "", lignes }];
   if (!lignes.length) return <p className="efq-doux bq-rien">{toutes.length ? "Aucune ligne de ce mois ne répond au filtre." : "Aucune ligne ce mois-ci."}</p>;
@@ -230,16 +225,11 @@ function Lignes({ p, compte, mouvements, g, filtre, recherche }: { p: Rapprochem
           <tr>
             <th scope="col">Date</th>
             <th scope="col">Libellé</th>
-            <th scope="col">Pièce</th>
-            <th scope="col">Type</th>
             <th scope="col" className="is-n">
               {d}
             </th>
             <th scope="col" className="is-n">
               {c}
-            </th>
-            <th scope="col" className="is-n">
-              Solde
             </th>
             <th scope="col">
               <span className="sr-only">À faire</span>
@@ -249,61 +239,73 @@ function Lignes({ p, compte, mouvements, g, filtre, recherche }: { p: Rapprochem
             </th>
           </tr>
         </thead>
-        {groupes.map((gr) => (
-          <tbody key={gr.titre || "toutes"}>
-            {gr.titre && (
-              <tr className="bq-groupe">
-                <th scope="colgroup" colSpan={9}>
-                  {gr.titre} · {gr.lignes.length}
-                </th>
-              </tr>
-            )}
-            {gr.lignes.map(({ ligne: m, solde }, i) => {
-              const v = sens(g, m);
-              const suite = i > 0 && Boolean(m.numPiece) && gr.lignes[i - 1].ligne.numPiece === m.numPiece;
-              const o = ouverte === m.id;
-              return (
-                <Fragment key={m.id}>
-                  <tr className={cn(suite && "is-suite", m.aRevoir && "is-revoir", o && "is-ouverte")}>
-                    <td>{suite ? "" : formatDate(m.dateOp)}</td>
-                    <th scope="row">
-                      <span className="bq-lib">
-                        {m.libelle || "Sans libellé"}
-                        {m.details && <small>{m.details}</small>}
-                        {m.cours ? <small>Cours {m.cours.toLocaleString("fr-FR", { maximumFractionDigits: 5 })}</small> : null}
-                      </span>
-                      {m.aRevoir && m.note && <small className="bq-note-ligne">{m.note}</small>}
-                    </th>
-                    <td className="bq-piece">{suite ? "" : m.numPiece || "–"}</td>
-                    <td>
-                      <span className={cn("efq-ton", TON_TYPE[m.type])}>{TYPE_LABELS[m.type]}</span>
-                    </td>
-                    <td className="is-n">{montant(v.d)}</td>
-                    <td className="is-n">{montant(v.c)}</td>
-                    <td className={cn("is-n bq-solde", solde < 0 && "is-rouge")}>{montant(solde)}</td>
-                    <td>
-                      <Marques m={m} g={g} devise={compte.devise} />
-                    </td>
-                    <td className="bq-menu">
-                      {!g.lecture && (
-                        <button type="button" className="bq-ouvrir" aria-expanded={o} aria-label={`Gestes sur « ${m.libelle || "la ligne"} » du ${formatDate(m.dateOp)}`} onClick={() => setOuverte(o ? null : m.id)}>
-                          <ChevronDown aria-hidden="true" />
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                  {o && !g.lecture && (
-                    <tr className="bq-gestes-ligne">
-                      <td colSpan={9}>
-                        <MenuLigne m={m} g={g} devise={compte.devise} />
+        {groupes.map((gr) => {
+          const coupe = gr.titre === "À traiter" && !toutATraiter && gr.lignes.length > A_TRAITER_VISIBLES;
+          const visibles = coupe ? gr.lignes.slice(0, A_TRAITER_VISIBLES) : gr.lignes;
+          return (
+            <tbody key={gr.titre || "toutes"}>
+              {gr.titre && (
+                <tr className="bq-groupe">
+                  <th scope="colgroup" colSpan={6}>
+                    {gr.titre} · {gr.lignes.length}
+                  </th>
+                </tr>
+              )}
+              {visibles.map(({ ligne: m }, i) => {
+                const v = sens(g, m);
+                const suite = i > 0 && Boolean(m.numPiece) && visibles[i - 1].ligne.numPiece === m.numPiece;
+                const o = ouverte === m.id;
+                return (
+                  <Fragment key={m.id}>
+                    <tr className={cn(suite && "is-suite", m.aRevoir && "is-revoir", o && "is-ouverte")}>
+                      <td className="bq-date">{suite ? "" : formatDate(m.dateOp)}</td>
+                      <th scope="row">
+                        <span className="bq-lib">
+                          {m.libelle || "Sans libellé"}
+                          <small className={cn("bq-type", TON_TYPE[m.type])}>
+                            {TYPE_LABELS[m.type]}
+                            {m.numPiece && !suite ? ` · n° ${m.numPiece}` : ""}
+                          </small>
+                          {m.details && <small>{m.details}</small>}
+                          {m.cours ? <small>Cours {m.cours.toLocaleString("fr-FR", { maximumFractionDigits: 5 })}</small> : null}
+                        </span>
+                        {m.aRevoir && m.note && <small className="bq-note-ligne">{m.note}</small>}
+                      </th>
+                      <td className={cn("is-n bq-debit", Math.abs(v.d) < 0.0005 && "is-vide")}>{montant(v.d)}</td>
+                      <td className={cn("is-n bq-credit", Math.abs(v.c) < 0.0005 && "is-vide")}>{montant(v.c)}</td>
+                      <td className="bq-marques-cell">
+                        <Marques m={m} g={g} devise={compte.devise} />
+                      </td>
+                      <td className="bq-menu">
+                        {!g.lecture && (
+                          <button type="button" className="bq-ouvrir" aria-expanded={o} aria-label={`Gestes sur « ${m.libelle || "la ligne"} » du ${formatDate(m.dateOp)}`} onClick={() => setOuverte(o ? null : m.id)}>
+                            <MoreHorizontal aria-hidden="true" />
+                          </button>
+                        )}
                       </td>
                     </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        ))}
+                    {o && !g.lecture && (
+                      <tr className="bq-gestes-ligne">
+                        <td colSpan={6}>
+                          <MenuLigne m={m} g={g} devise={compte.devise} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+              {coupe && (
+                <tr className="bq-voir">
+                  <td colSpan={6}>
+                    <button type="button" className="efq-lien" onClick={() => setToutATraiter(true)}>
+                      Voir les {gr.lignes.length - A_TRAITER_VISIBLES} autres à traiter
+                    </button>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          );
+        })}
       </table>
     </div>
   );
@@ -323,14 +325,16 @@ function SoldeReel({ p, compte, g }: { p: RapprochementMois; compte: CompteBanca
     if (n === p.soldeReel || (n !== null && p.soldeReel !== null && Math.abs(n - p.soldeReel) < 0.0005)) return;
     void g.onSoldeReel(p.mois, n);
   };
+  const aSaisir = p.soldeReel === null;
   return (
-    <label className="bq-reel">
-      <span>Solde réel du relevé, fin {libelleMoisLong(p.mois)}</span>
+    <div className={cn("bq-reel", aSaisir && "is-a-saisir")}>
+      <label htmlFor={`bq-reel-${compte.id}-${p.mois}`}>Solde réel au relevé, fin {libelleMoisLong(p.mois)}</label>
       <span className="bq-reel__champ">
         <input
+          id={`bq-reel-${compte.id}-${p.mois}`}
           inputMode="decimal"
           value={v}
-          placeholder="À saisir"
+          placeholder="Montant du relevé"
           disabled={g.lecture}
           aria-invalid={erreur || undefined}
           onChange={(e) => setV(e.target.value)}
@@ -344,9 +348,20 @@ function SoldeReel({ p, compte, g }: { p: RapprochementMois; compte: CompteBanca
           }}
         />
         <small>{compte.devise}</small>
+        {!g.lecture && (
+          <button type="button" className="efq-b is-petit is-plein bq-reel__ok" onMouseDown={(e) => e.preventDefault()} onClick={valider}>
+            Enregistrer
+          </button>
+        )}
       </span>
-      {erreur && <small className="is-rouge">Ce n'est pas un montant.</small>}
-    </label>
+      <small className={cn("bq-reel__aide", erreur && "is-rouge")}>
+        {erreur
+          ? "Ce n'est pas un montant."
+          : aSaisir
+            ? `Départ du mois ${fmtMontant(p.ouverture)} ${compte.devise}. On le compare au solde calculé : l'écart s'affiche aussitôt.`
+            : `Départ du mois ${fmtMontant(p.ouverture)}, solde calculé ${fmtMontant(p.calcule)} ${compte.devise}.`}
+      </small>
+    </div>
   );
 }
 

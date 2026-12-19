@@ -23,7 +23,7 @@ beforeEach(() => {
     if (sql.startsWith("select * from taches")) return { rows: [{ ...state.task }] };
     if (sql.startsWith("select raison_sociale from societes")) return { rows: [{ raison_sociale: "Société" }] };
     if (sql.includes("insert into taches")) { state.task = { ...state.task, titre: params[0], description: params[1], societe_id: params[2], assigne_id: params[3], statut: params[4], origine: params[6], module: params[7], debut_prevu: params[8], fin_prevue: params[9] }; return { rows: [state.task] }; }
-    if (sql.includes("update taches set")) { state.task = { ...state.task, titre: params[0], description: params[1], societe_id: params[2], assigne_id: params[3], statut: params[4], termine_le: params[5], module: params[7], debut_prevu: params[8], fin_prevue: params[9] }; return { rows: [state.task] }; }
+    if (sql.includes("update taches set")) { state.task = { ...state.task, titre: params[0], description: params[1], societe_id: params[2], assigne_id: params[3], statut: params[4], termine_le: params[5], module: params[7], debut_prevu: params[8], fin_prevue: params[9], commence_le: params[10] }; return { rows: [state.task] }; }
     return { rows: [] };
   });
 });

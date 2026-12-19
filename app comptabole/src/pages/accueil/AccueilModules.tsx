@@ -241,15 +241,14 @@ export function AccueilModules() {
               placeholder={etroit ? "Chercher un module…" : "Chercher un module : paie, banque, collectes…"}
               autoComplete="off"
             />
-            {f ? (
+            {f && (
               <button type="button" className="tp-pioche__effacer" onClick={() => setQ("")}>
                 Effacer <kbd aria-hidden="true">Échap</kbd>
               </button>
-            ) : (
-              <span className="tp-pioche__aide">Tapez n'importe où</span>
             )}
           </label>
-          <p className="tp-recherche__bilan" aria-live="polite">
+          {/* Le nombre de modules n'est plus affiché ; il reste annoncé aux lecteurs d'écran pendant la recherche. */}
+          <p className="tp-recherche__bilan sr-only" aria-live="polite">
             {f
               ? `${trouvees} module${trouvees > 1 ? "s" : ""} sur ${totalModules}`
               : `${totalModules} module${totalModules > 1 ? "s" : ""}`}

@@ -108,3 +108,66 @@
 .kt-carte__gestes .ct-geste svg { display: none; }
 .kt-carte__gestes .ct-geste:hover:not(:disabled) { border-color: var(--tt-filet); }
 .kt-carte__gestes + footer { margin-top: 0; }
+
+/* ---------- Nouvelle tâche en trois questions (maquette 12) : la carte, puis l'aperçu à droite (dessous sur mobile) ---------- */
+.kt-ajout.kt-nt { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 18px; padding: 0; border: 0; background: none; box-shadow: none; }
+.kt-ajout.kt-nt:focus-within { box-shadow: none; }
+.kt-nt__carte { display: grid; overflow: hidden; border-radius: 16px; background: linear-gradient(180deg, var(--tt-carte), color-mix(in srgb, var(--tt-carte) 94%, var(--tt-pale))); color: var(--tt-encre); box-shadow: var(--tt-ombre); }
+.kt-nt__carte:focus-within { box-shadow: 0 0 0 2px hsl(var(--sidebar-ring)), var(--tt-ombre); }
+.kt-nt__tete { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 18px; }
+.kt-nt__tete h2 { margin: 0; font: 800 22px var(--cs-titre); }
+.kt-nt__tete small { margin-left: auto; color: var(--tt-gris); font-size: 12.5px; }
+.kt-nt__etape { display: grid; gap: 10px; padding: 16px 18px; border-top: 1px solid var(--tt-filet); }
+.kt-nt__etape-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.kt-nt__etape-tete > b { font-size: 15px; }
+.kt-nt__etape-tete > small { flex-basis: 100%; padding-left: 36px; color: var(--tt-gris); font-size: 12.5px; }
+.kt-nt__num { display: inline-grid; width: 26px; height: 26px; flex: none; place-items: center; border-radius: 99px; background: var(--tt-pale); color: var(--tt-gris); font-size: 13px; font-weight: 800; }
+.kt-nt__etape.is-requis .kt-nt__num { background: #3046b8; color: #fff; }
+.kt-nt__etape.is-fait .kt-nt__num { background: hsl(var(--success)); color: #fff; }
+.kt-nt__num svg { width: 15px; height: 15px; stroke-width: 3; }
+.kt-nt__etiquette { padding: 2px 8px; border-radius: 99px; background: var(--tt-pale); color: var(--tt-gris); font-size: 11.5px; font-weight: 700; }
+.kt-nt__etape.is-requis .kt-nt__etiquette { background: color-mix(in srgb, var(--cs-kraft) 30%, white); color: #6b4d17; }
+.kt-nt__etape-corps { display: grid; gap: 12px; padding-left: 36px; }
+.kt-nt__champ { width: 100%; height: 44px; padding: 0 12px; border: 1px solid hsl(var(--input)); border-radius: 10px; background: var(--tt-carte); color: var(--tt-encre); font: 600 15px var(--cs-texte); }
+.kt-nt__champ:focus-visible { outline: none; border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.18); }
+.kt-nt__champ::placeholder { color: var(--tt-gris); font-weight: 400; }
+.kt-nt__deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.kt-nt__fixe { display: flex; align-items: center; min-height: 40px; font-size: 15px; }
+p.kt-ajout__champ { margin: 0; }
+.kt-nt .kt-ajout__dates { grid-column: auto; display: grid; gap: 8px; }
+.kt-nt #kt-ajout-details[hidden] { display: none; }
+.kt-nt__pied { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 18px; border-top: 1px solid var(--tt-filet); }
+.kt-nt__etat { margin-right: auto; color: #8a5a12; font-size: 13.5px; font-weight: 700; }
+.kt-nt__etat.is-pret { color: hsl(var(--success)); }
+.tt-b.is-plein.kt-nt__creer:not(:disabled) { border-color: #3046b8; background: #3046b8; color: #fff; }
+.kt-nt__apercu { display: grid; gap: 8px; padding: 14px 16px; border: 1px dashed #b9bfd0; border-radius: 12px; background: var(--tt-carte); color: var(--tt-encre); }
+.kt-nt__apercu > small { color: var(--tt-gris); font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.kt-nt__apercu-haut { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.kt-nt__apercu-haut b { font-size: 15px; overflow-wrap: anywhere; }
+.kt-nt__apercu-haut b.is-vide { color: var(--tt-gris); font-weight: 500; }
+.kt-nt__apercu-haut span { flex: none; padding: 2px 9px; border-radius: 99px; background: var(--tt-pale); color: var(--tt-gris); font-size: 12px; font-weight: 700; }
+.kt-nt__apercu p { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; color: var(--tt-gris); font-size: 12.5px; }
+@media (max-width: 1023px) {
+  .kt-ajout.kt-nt { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .kt-nt__tete { padding: 14px; }
+  .kt-nt__tete small { display: none; }
+  .kt-nt__tete .kt-ajout__details { margin-left: auto; }
+  .kt-nt__etape { padding: 14px; }
+  .kt-nt__etape-corps { padding-left: 0; }
+  .kt-nt__deux { grid-template-columns: minmax(0, 1fr); }
+  .kt-nt__pied { padding: 14px; }
+  .kt-nt__etat { flex-basis: 100%; }
+  .kt-nt__pied .tt-b { flex: 1; justify-content: center; }
+  .kt-nt__pied .kt-nt__creer { flex: 1.6; }
+}
+
+/* ---------- Temps passé sur la carte (maquette 13) ---------- */
+.kt-temps { display: grid; justify-items: start; gap: 4px; }
+.kt-temps__duree { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+.kt-temps__duree.is-en-cours { background: #e9ecfa; color: #3046b8; }
+.kt-temps__duree.is-fait { background: color-mix(in srgb, hsl(var(--success)) 14%, white); color: hsl(var(--success)); }
+.kt-temps__duree svg { width: 14px; height: 14px; stroke-width: 3; }
+.kt-temps__point { width: 7px; height: 7px; border-radius: 99px; background: currentColor; box-shadow: 0 0 0 3px rgba(48, 70, 184, .18); }
+.kt-temps small { color: var(--tt-gris); font-size: 12px; font-variant-numeric: lining-nums tabular-nums; }

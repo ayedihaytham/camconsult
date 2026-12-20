@@ -88,7 +88,7 @@ export function OutilsCasier({ className }: { className?: string }) {
     if (active) ouvrirDossier(active.id);
   }, [active, ouvrirDossier]);
 
-  const { tour, contextTour, invitation, dismissInvitation, start, startContext } = usePageTour();
+  const { tour, contextTour, dismissInvitation, start, startContext } = usePageTour();
   const boutonAide = useRef<HTMLButtonElement>(null);
   const boutonCompte = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
@@ -96,12 +96,8 @@ export function OutilsCasier({ className }: { className?: string }) {
   // « Module précédent » à la place de l'Aide (20/12/2026) ; la visite guidée passe dans le menu du compte.
   const modulePrecedent = useReprise((s) => s.module);
   const retourModule = modulePrecedent && sectionDe(modulePrecedent) !== sectionDe(pathname) ? modulePrecedent : null;
-  const sommaireOpen = useUi((s) => s.sommaireOpen);
-  // Première visite d'une page qui a une visite guidée : le volet d'aide s'ouvre de lui-même, une fois.
-  useEffect(() => {
-    if (invitation && !sommaireOpen) v.ouvrir("aide");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [invitation, sommaireOpen]);
+  // Le volet « Découvrir cette page » ne s'ouvre plus de lui-même (20/12/2026, demande du cabinet) : la visite reste dans le menu
+  // du compte. Pour le rétablir : ouvrir « aide » quand `invitation` est vraie et le sommaire fermé.
   const lancerVisite = () => {
     v.fermer();
     const declencheur = boutonAide.current ?? boutonCompte.current;

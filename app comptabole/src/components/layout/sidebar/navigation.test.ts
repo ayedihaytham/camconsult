@@ -277,11 +277,11 @@ describe("sidebar indicators", () => {
 });
 
 describe("espace du compte de société cliente", () => {
-  it("ne garde que le Dashboard, la Collecte, la Structuration, la Messagerie, le Stock, la Souche, l'État SWIFT et, en lecture, Honoraires, Fournisseurs et Banque", () => {
+  it("ne garde que (sans tableau de bord, masqué le 20/12/2026) la Collecte, la Structuration, la Messagerie, le Stock, la Souche, l'État SWIFT et, en lecture, Honoraires, Fournisseurs et Banque", () => {
     const routes = destinations(
       visibleNavigation({ isAdmin: false, lectureSeule: true, can: allowAll, isResponsableSociete: true, espaceCollecteSeul: true }),
     );
-    expect(routes).toEqual(["/", "/messagerie", "/collectes", "/structuration", "/paie", "/honoraires", "/fournisseurs", "/stock", "/banque", "/ma-souche", "/etat-swift"]);
+    expect(routes).toEqual(["/messagerie", "/collectes", "/structuration", "/paie", "/honoraires", "/fournisseurs", "/stock", "/banque", "/ma-souche", "/etat-swift"]);
   });
 
   it("nomme « Cabinet » le domaine que le cabinet appelle « Clients »", () => {

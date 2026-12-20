@@ -172,6 +172,8 @@ export function visibleNavigation({
       .filter((item) => {
         // Module fermé dans cet environnement (production) : absent du menu.
         if (item.to && !cheminActif(item.to)) return false;
+        // Le tableau de bord du compte société est masqué pour le moment (20/12/2026) : son accueil reste la table des modules.
+        if (espaceCollecteSeul && item.to === "/") return false;
         if (espaceCollecteSeul) return Boolean(item.to) && cheminAutoriseClient(item.to!) && (!item.adminOnly || Boolean(item.responsableSocieteOk)) && (!item.perm || can(item.perm));
         if (
           item.adminOnly &&

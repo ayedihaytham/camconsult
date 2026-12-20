@@ -246,7 +246,9 @@
 .tt.sc .sc-agrafe em { color: #5fc79a; }
 .tt.sc .sc-ecrire { padding: 0 16px 16px; border-top: 0; }
 .tt.sc .sc-ecrire__boite { padding: 8px 10px; border-color: rgba(255, 255, 255, .12); border-radius: 20px; background: rgba(0, 0, 0, .3); }
-.tt.sc .sc-ecrire__boite:focus-within { border-color: rgba(115, 137, 245, .6); box-shadow: 0 0 0 3px rgba(115, 137, 245, .18); }
+/* Pas de cadre bleu à la saisie (20/12/2026) : la capsule s'éclaircit seulement, le champ n'a ni contour ni anneau. */
+.tt.sc .sc-ecrire__boite:focus-within { border-color: rgba(255, 255, 255, .24); box-shadow: none; }
+.tt.sc .sc-ecrire textarea:focus, .tt.sc .sc-ecrire textarea:focus-visible { outline: none; border: 0; box-shadow: none; }
 .tt.sc .sc-ecrire textarea { color: #fff; }
 .tt.sc .sc-ecrire__bouton { border-radius: 99px; }
 .tt.sc .sc-ecrire__envoyer { border-radius: 99px; background: #7389f5; color: #0f1318; box-shadow: 0 12px 26px -14px #7389f5; }

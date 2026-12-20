@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { query, withTransaction } from "../db.js";
-import { requireAuth, requireAdmin } from "../auth.js";
+import { requireAuth, requireEquipeManager } from "../auth.js";
 import { canAccessFinanceSociete } from "../financeAccess.js";
 import { logAction } from "../journal.js";
 import {
@@ -15,7 +15,7 @@ import {
 import { safeRouter } from "../asyncRoutes.js";
 
 export const balancesRouter = safeRouter(Router());
-balancesRouter.use(requireAuth, requireAdmin);
+balancesRouter.use(requireAuth, requireEquipeManager);
 
 const ligneSchema = z.object({
   compte: z.string().default(""),

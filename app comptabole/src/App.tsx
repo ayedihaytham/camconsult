@@ -10,7 +10,7 @@ import { RequireAuth } from "@/components/auth/RequireAuth";
 import { RequireModule } from "@/components/auth/RequireModule";
 import { useConfig } from "@/store/config";
 import { RequireAdmin } from "@/components/auth/RequireAdmin";
-import { RequireEquipeManager } from "@/components/auth/RequireEquipeManager";
+import { RequireEquipeManager, RequireSansResponsableCollaborateurs } from "@/components/auth/RequireEquipeManager";
 import { RequireEquipe } from "@/components/auth/RequireEquipe";
 import { RequireEtatClient } from "@/components/auth/RequireEtatClient";
 import { RequireSocieteEmploye } from "@/components/auth/RequireSocieteEmploye";
@@ -160,9 +160,6 @@ const CarnetPage = lazy(() =>
 const PaieAccueil = lazy(() => import("@/pages/paie/PaieAccueil").then((m) => ({ default: m.PaieAccueil })));
 const PaieSociete = lazy(() => import("@/pages/paie/PaieSociete").then((m) => ({ default: m.PaieSociete })));
 const ParametresPaie = lazy(() => import("@/pages/paie/ParametresPaie").then((m) => ({ default: m.ParametresPaie })));
-const SimulationPaiePage = lazy(() =>
-  import("@/pages/SimulationPaiePage").then((m) => ({ default: m.SimulationPaiePage })),
-);
 const EtabliPage = lazy(() =>
   import("@/pages/conversions/etabli/EtabliPage").then((m) => ({ default: m.EtabliPage })),
 );
@@ -350,6 +347,7 @@ export default function App() {
                   </Suspense>
                 }
               />
+              <Route element={<RequireSansResponsableCollaborateurs />}>
               <Route
                 path="/societes"
                 element={
@@ -358,6 +356,7 @@ export default function App() {
                   </Suspense>
                 }
               />
+              </Route>
               <Route
                 path="/taches"
                 element={
@@ -384,8 +383,6 @@ export default function App() {
               <Route path="/paie/:societeId/declarations" element={<Suspense fallback={<PageFallback />}><PaieSociete vue="declarations" /></Suspense>} />
               <Route path="/paie/:societeId/primes" element={<Suspense fallback={<PageFallback />}><PaieSociete vue="primes" /></Suspense>} />
               <Route element={<RequireEquipe />}>
-                {/* Simulation de paie : outil du cabinet, absente du menu des comptes de société. */}
-                <Route path="/simulation-paie" element={<Suspense fallback={<PageFallback />}><SimulationPaiePage /></Suspense>} />
                 <Route path="/apurement" element={<Suspense fallback={<PageFallback />}><ApurementSocietes /></Suspense>} />
                 <Route path="/apurement/:societeId" element={<Suspense fallback={<PageFallback />}><ApurementAutorisations /></Suspense>} />
                 <Route path="/apurement/:societeId/bcs/:bcId" element={<Suspense fallback={<PageFallback />}><ApurementAutorisations /></Suspense>} />
@@ -580,18 +577,28 @@ export default function App() {
                   }
                 />
                 <Route
-                  path="/parametres"
-                  element={
-                    <Suspense fallback={<PageFallback />}>
-                      <CarnetPage />
-                    </Suspense>
-                  }
-                />
-                <Route
                   path="/journal"
                   element={
                     <Suspense fallback={<PageFallback />}>
                       <JournalMainCourante />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/employes"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <EquipePage />
+                    </Suspense>
+                  }
+                />
+              </Route>
+              <Route element={<RequireEquipeManager />}>
+                <Route
+                  path="/parametres"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <CarnetPage />
                     </Suspense>
                   }
                 />
@@ -640,16 +647,6 @@ export default function App() {
                   element={
                     <Suspense fallback={<PageFallback />}>
                       <GrillePage />
-                    </Suspense>
-                  }
-                />
-              </Route>
-              <Route element={<RequireEquipeManager />}>
-                <Route
-                  path="/employes"
-                  element={
-                    <Suspense fallback={<PageFallback />}>
-                      <EquipePage />
                     </Suspense>
                   }
                 />

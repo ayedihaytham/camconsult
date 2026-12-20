@@ -59,10 +59,11 @@ interface AuthState {
     nom?: string;
     role?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
-  /** Changement de mot de passe forcé (1ère connexion / après réinitialisation) —
-   * l'employé choisit lui-même son mot de passe définitif. */
+  /** Mot de passe d'un employé : forcé (1ère connexion / après réinitialisation, sans `actuel`) ou choisi dans
+   * Paramètres › Connexion (avec `actuel`, vérifié par le serveur). */
   changePassword: (
     motDePasse: string,
+    actuel?: string,
   ) => Promise<{ ok: boolean; error?: string }>;
 }
 
@@ -187,11 +188,11 @@ export const useAuth = create<AuthState>((set) => ({
     }
   },
 
-  changePassword: async (motDePasse) => {
+  changePassword: async (motDePasse, actuel) => {
     try {
       const { session, token } = await api.post<{ session: Session; token?: string }>(
         "/auth/change-password",
-        { motDePasse },
+        actuel === undefined ? { motDePasse } : { motDePasse, actuel },
       );
       // Le changement de mot de passe annule les anciens jetons : celui-ci les remplace pour cet appareil.
       if (token) setToken(token);

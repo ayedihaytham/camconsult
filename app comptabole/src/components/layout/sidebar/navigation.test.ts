@@ -60,12 +60,11 @@ describe("sidebar navigation policy", () => {
       "/etat-swift",
       "/employes",
       "/conversions",
-      "/simulation-paie",
       "/parametres",
     ]);
   });
 
-  it("gives the collaborateurs destination (and nothing else admin-only) to a responsable des collaborateurs", () => {
+  it("gives the responsable des collaborateurs États financiers, AFFECTAT and Paramètres, but not Équipe nor Sociétés", () => {
     const routes = destinations(
       visibleNavigation({
         isAdmin: false,
@@ -79,20 +78,20 @@ describe("sidebar navigation policy", () => {
       "/",
       "/taches",
       "/messagerie",
-      "/societes",
       "/collectes",
       "/structuration",
       "/paie",
       "/apurement",
       "/fournisseurs",
       "/stock",
+      "/etats-financiers",
+      "/grille-affectat",
       "/banque",
       "/cours-change",
       "/suivi-devise",
       "/etat-swift",
-      "/employes",
       "/conversions",
-      "/simulation-paie",
+      "/parametres",
     ]);
   });
 
@@ -120,7 +119,6 @@ describe("sidebar navigation policy", () => {
       "/suivi-devise",
       "/etat-swift",
       "/conversions",
-      "/simulation-paie",
     ]);
   });
 

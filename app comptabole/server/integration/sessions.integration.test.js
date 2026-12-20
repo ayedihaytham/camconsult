@@ -223,8 +223,8 @@ describe.skipIf(!actif)("intégration PostgreSQL : sessions et rôles", () => {
 
     it("gestion d'équipe : administrateur et responsable des collaborateurs seulement", async () => {
       expect((await admin("GET", "/api/employes")).status).toBe(200);
-      expect((await roles.responsableEquipe.appel("GET", "/api/employes")).status).toBe(200);
-      for (const c of [roles.collaborateur, roles.societe, roles.delegue]) expect((await c.appel("GET", "/api/employes")).status).toBe(403);
+      // Équipe réservée à l'administrateur depuis le 20/12/2026, responsable des collaborateurs compris.
+      for (const c of [roles.responsableEquipe, roles.collaborateur, roles.societe, roles.delegue]) expect((await c.appel("GET", "/api/employes")).status).toBe(403);
     });
 
     it("un compte de société n'accède pas aux outils internes du cabinet (apurement, cours de change, état SWIFT)", async () => {

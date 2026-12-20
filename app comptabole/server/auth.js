@@ -296,9 +296,8 @@ export function requireAdmin(req, res, next) {
   next();
 }
 
-/** Admin OU responsable des collaborateurs — pour les routes de gestion
- * d'équipe (voir routes/employes.js), jamais pour Journal/Paramètres/État
- * client/Bordereaux, qui restent strictement requireAdmin. */
+/** Admin OU responsable des collaborateurs : cours de change, états financiers et AFFECTAT (balances, notes, immobilisations,
+ * grille). Jamais Équipe, Journal, État client ou Bordereaux, qui restent strictement requireAdmin. */
 export function requireEquipeManager(req, res, next) {
   const s = req.session;
   if (s?.role === "admin" || s?.poste === "responsable_collaborateurs")

@@ -21,7 +21,7 @@ describe("modules par environnement", () => {
     const actifs = lireModulesActifs(MODULES_PRODUCTION.join(","));
     for (const ouvert of ["/", "/taches", "/messagerie", "/societes", "/collectes/12", "/structuration", "/journal", "/employes", "/conversions", "/parametres", "/ma-souche", "/etats-financiers/1", "/grille-affectat", "/login", "/profil"])
       expect(cheminOuvert(actifs, ouvert), ouvert).toBe(true);
-    for (const ferme of ["/stock", "/cours-change", "/suivi-devise/x", "/bordereaux", "/souche-cheques", "/fournisseurs", "/banque/x", "/facturation", "/honoraires", "/apurement/x", "/etat-swift", "/simulation-paie"])
+    for (const ferme of ["/stock", "/cours-change", "/suivi-devise/x", "/bordereaux", "/souche-cheques", "/fournisseurs", "/banque/x", "/facturation", "/honoraires", "/apurement/x", "/etat-swift"])
       expect(cheminOuvert(actifs, ferme), ferme).toBe(false);
   });
 

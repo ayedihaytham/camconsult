@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { query } from "../db.js";
-import { requireAuth, requireAdmin, requireEquipeManager } from "../auth.js";
+import { requireAuth, requireAdmin } from "../auth.js";
 import { logAction } from "../journal.js";
 import { notify } from "../notifications.js";
 import { employeDto, employeDtoFor } from "../mappers.js";
@@ -17,10 +17,9 @@ import {
 import { safeRouter } from "../asyncRoutes.js";
 
 export const employesRouter = safeRouter(Router());
-// Gestion d'équipe ouverte à l'admin ET au responsable des collaborateurs
-// (voir requireEquipeManager) — la suppression reste strictement admin
-// (voir POST /bulk-delete ci-dessous, seule route avec son propre requireAdmin).
-employesRouter.use(requireAuth, requireEquipeManager);
+// Gestion d'équipe réservée à l'administrateur depuis le 20/12/2026 (le responsable des collaborateurs n'a plus la page Équipe ni
+// celle des Sociétés, où se gèrent les comptes de société).
+employesRouter.use(requireAuth, requireAdmin);
 
 const schema = z.object({
   nom: z.string().min(2),

@@ -13,7 +13,7 @@ import { useSuiviPagesRecentes } from "./sidebar/PagesRecentes";
 import { useNavigationGroups } from "./sidebar/useNavigationGroups";
 
 /** Pages du cabinet posées sur la table de l'accueil : pas de barre, elles portent leur propre coin (src/components/layout/tapis). */
-const PAGES_TABLE = new Set(["/", "/tableau-de-bord", "/taches", "/societes", "/employes", "/messagerie", "/collectes", "/structuration", "/conversions", "/parametres", "/simulation-paie"]);
+const PAGES_TABLE = new Set(["/", "/tableau-de-bord", "/taches", "/societes", "/employes", "/messagerie", "/collectes", "/structuration", "/conversions", "/parametres"]);
 /** Le classeur d'une collecte (/collectes/:id) est posé sur la table, comme la liste des enveloppes. */
 const estClasseur = (pathname: string) => /^\/collectes\/[^/]+$/.test(pathname);
 /** Les États financiers (sociétés, clôture, liasse) et la grille AFFECTAT sont posés sur la table (docs/etats-financiers-cloture.md). */

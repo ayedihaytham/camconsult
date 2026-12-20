@@ -92,7 +92,7 @@ function lireSaisie(r: Regle, s: string): { valeur: number | null | Tranche[] } 
 
 /** Paramètres › Paie : l'administrateur corrige une règle du barème, datée et sourcée ; les mois clôturés ne changent pas. */
 export function ParametresPaie() {
-  const { isAdmin } = usePermissions();
+  const { isAdmin, canManageCollaborateurs } = usePermissions();
   const baremes = useBaremes();
   const corrections = useCorrectionsPaie((s) => s.corrections);
   const recharger = useCorrectionsPaie((s) => s.charger);
@@ -110,7 +110,8 @@ export function ParametresPaie() {
   const bareme = useMemo(() => baremes.filter((b) => b.annee === annee).sort((a, b) => a.dateEffet.localeCompare(b.dateEffet)).at(-1), [baremes, annee]);
   const derniere = (cle: CleBareme) => [...corrections].filter((c) => c.cle === cle && c.dateEffet.startsWith(String(annee))).sort((a, b) => a.dateEffet.localeCompare(b.dateEffet)).at(-1);
 
-  if (!isAdmin) return <Navigate to="/paie" replace />;
+  // Barèmes : administrateur et responsable des collaborateurs (20/12/2026).
+  if (!isAdmin && !canManageCollaborateurs) return <Navigate to="/paie" replace />;
 
   function choisir(r: Regle) {
     if (!bareme) return;

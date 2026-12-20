@@ -1,13 +1,13 @@
 import { Router } from "express";
 import { z } from "zod";
 import { query } from "../db.js";
-import { requireAuth, requireAdmin } from "../auth.js";
+import { requireAuth, requireEquipeManager } from "../auth.js";
 import { logAction } from "../journal.js";
 import { notesModeleDto, ficheSocieteDto, notesExerciceDto } from "../mappers.js";
 import { safeRouter } from "../asyncRoutes.js";
 
 export const notesRouter = safeRouter(Router());
-notesRouter.use(requireAuth, requireAdmin);
+notesRouter.use(requireAuth, requireEquipeManager);
 
 /** Notes aux états financiers = données comptables internes, même règle
  * d'accès que le reste du module (voir server/routes/balances.js). */

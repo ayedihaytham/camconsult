@@ -11,14 +11,15 @@ import { releverRoutes } from "./routesProtegees.integration.test.js";
 const actif = Boolean(process.env.TEST_DATABASE_URL);
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 90_000 });
 
-const MODULES_ADMIN = ["/api/administrateurs", "/api/balances", "/api/bordereaux", "/api/facturation", "/api/grille-affectat", "/api/immobilisations", "/api/journal", "/api/notes", "/api/souche-cheques"];
+const MODULES_ADMIN = ["/api/administrateurs", "/api/bordereaux", "/api/employes", "/api/facturation", "/api/journal", "/api/souche-cheques"];
+// États financiers et AFFECTAT : admin et responsable des collaborateurs (20/12/2026), jamais un collaborateur ni un compte société.
+const MODULES_FINANCE = ["/api/balances", "/api/grille-affectat", "/api/immobilisations", "/api/notes"];
 const OPERATIONS_ADMIN = [
   "GET /api/data/backup", "POST /api/data/restore", "POST /api/data/reset", "POST /api/employes/bulk-delete",
   "GET /api/employes/:ID/sessions", "POST /api/employes/:ID/sessions/revoquer-toutes",
   "POST /api/auth/2fa/preparer", "POST /api/auth/2fa/activer", "POST /api/auth/2fa/desactiver", "POST /api/auth/2fa/codes-secours", "GET /api/auth/2fa/statut",
   "PATCH /api/auth/credentials", "PATCH /api/auth/profile",
   "POST /api/honoraires", "POST /api/honoraires/import", "PATCH /api/honoraires/:ID", "DELETE /api/honoraires/:ID",
-  "PATCH /api/grille-affectat/codes/:ID", "POST /api/grille-affectat/codes/:ID/rename", "DELETE /api/grille-affectat/codes/:ID",
   "POST /api/conversations", "PATCH /api/conversations/:ID", "DELETE /api/conversations/:ID",
   "POST /api/societes", "POST /api/societes/:ID/duplicate",
 ];
@@ -28,7 +29,7 @@ const normaliser = (s) => s.replace(/:ID/g, ID);
 describe("matrice des routes réservées à l'admin", () => {
   it("le relevé contient bien les routes de chaque module réservé (garde-fou)", () => {
     const routes = releverRoutes();
-    for (const p of MODULES_ADMIN) expect(routes.filter((r) => r.chemin.startsWith(p)).length, p).toBeGreaterThan(0);
+    for (const p of [...MODULES_ADMIN, ...MODULES_FINANCE]) expect(routes.filter((r) => r.chemin.startsWith(p)).length, p).toBeGreaterThan(0);
     for (const op of OPERATIONS_ADMIN) {
       const [m, c] = normaliser(op).split(" ");
       expect(routes.some((r) => r.methode === m && r.chemin === c), op).toBe(true);
@@ -74,6 +75,15 @@ describe.skipIf(!actif)("intégration PostgreSQL : matrice rôles × routes admi
     for (const { methode, chemin } of routes) {
       for (const [nom, qui] of [["collaborateur", collab], ["responsable collaborateurs", rc], ["société", client]]) await refus(qui, nom, methode, chemin);
     }
+  });
+
+  it("états financiers et AFFECTAT : collaborateur et compte société refusés, responsable des collaborateurs admis", async () => {
+    const routes = releverRoutes().filter((r) => MODULES_FINANCE.some((p) => r.chemin.startsWith(p)));
+    expect(routes.length).toBeGreaterThan(5);
+    for (const { methode, chemin } of routes) {
+      for (const [nom, qui] of [["collaborateur", collab], ["société", client]]) await refus(qui, nom, methode, chemin);
+    }
+    expect((await rc("GET", "/api/grille-affectat")).status).toBe(200);
   });
 
   it("opérations réservées à l'admin : refusées aux trois autres rôles", async () => {

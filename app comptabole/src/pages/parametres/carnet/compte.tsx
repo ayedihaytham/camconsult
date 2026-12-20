@@ -84,6 +84,9 @@ export function Profil() {
 export function Connexion() {
   const session = useAuth((s) => s.session);
   const changeCredentials = useAuth((s) => s.changeCredentials);
+  const changePassword = useAuth((s) => s.changePassword);
+  // Un employé (responsable des collaborateurs) change son mot de passe ; son identifiant reste géré par l'administrateur.
+  const admin = session?.role === "admin";
   const [identifiant, setIdentifiant] = useState("");
   const [nouveau, setNouveau] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -98,10 +101,12 @@ export function Connexion() {
     if (nouveau && nouveau !== confirmation) return setErreur("Le nouveau mot de passe et sa confirmation sont différents.");
     setEnCours(true);
     setErreur("");
-    const r = await changeCredentials(actuel, { identifiant: identifiant.trim() || undefined, motDePasse: nouveau || undefined });
+    const r = admin
+      ? await changeCredentials(actuel, { identifiant: identifiant.trim() || undefined, motDePasse: nouveau || undefined })
+      : await changePassword(nouveau, actuel);
     setEnCours(false);
-    if (!r.ok) return setErreur(r.error ?? "Les identifiants n'ont pas pu être changés.");
-    toast.success("Identifiants changés");
+    if (!r.ok) return setErreur(r.error ?? (admin ? "Les identifiants n'ont pas pu être changés." : "Le mot de passe n'a pas pu être changé."));
+    toast.success(admin ? "Identifiants changés" : "Mot de passe changé");
     setIdentifiant("");
     setNouveau("");
     setConfirmation("");
@@ -111,15 +116,17 @@ export function Connexion() {
   return (
     <form className="pm-form" onSubmit={enregistrer}>
       <p className="pm-intro">
-        Changez l'identifiant, le mot de passe, ou les deux.
+        {admin ? "Changez l'identifiant, le mot de passe, ou les deux." : "Changez votre mot de passe."}
         {session?.identifiant && <> Identifiant actuel : <b className="pm-code">{session.identifiant}</b>.</>}
       </p>
-      <label className="ef5-champ">
-        <span>Nouvel identifiant</span>
-        <input value={identifiant} onChange={(e) => setIdentifiant(e.target.value)} autoComplete="username" placeholder="Vide : l'identifiant ne change pas" />
-      </label>
+      {admin && (
+        <label className="ef5-champ">
+          <span>Nouvel identifiant</span>
+          <input value={identifiant} onChange={(e) => setIdentifiant(e.target.value)} autoComplete="username" placeholder="Vide : l'identifiant ne change pas" />
+        </label>
+      )}
       <div className="ef5-grille">
-        <ChampMotDePasse id="pm-nouveau" libelle="Nouveau mot de passe" valeur={nouveau} onChange={setNouveau} autoComplete="new-password" generer force aide="Vide : le mot de passe ne change pas." />
+        <ChampMotDePasse id="pm-nouveau" libelle="Nouveau mot de passe" valeur={nouveau} onChange={setNouveau} autoComplete="new-password" generer force aide={admin ? "Vide : le mot de passe ne change pas." : undefined} />
         <ChampMotDePasse id="pm-confirmation" libelle="Le même, une seconde fois" valeur={confirmation} onChange={setConfirmation} autoComplete="new-password" aide={differents ? "Les deux mots de passe sont différents." : undefined} />
       </div>
       <div className="pm-garde">
@@ -129,7 +136,7 @@ export function Connexion() {
       <footer className="pm-pied">
         <button type="submit" className="efq-b is-plein" disabled={!actuel || rien || differents || enCours}>
           {enCours ? <Loader2 className="pm-tourne" aria-hidden="true" /> : <KeyRound aria-hidden="true" />}
-          Changer les identifiants
+          {admin ? "Changer les identifiants" : "Changer le mot de passe"}
         </button>
       </footer>
     </form>

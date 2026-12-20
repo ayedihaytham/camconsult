@@ -305,7 +305,7 @@ authRouter.get("/me", requireAuth, (req, res) => {
  * l'admin/le responsable des collaborateurs, voir routes/employes.js).
  * L'admin change le sien via PATCH /credentials, pas cette route. */
 authRouter.post("/change-password", requireAuth, async (req, res) => {
-  const { motDePasse } = req.body ?? {};
+  const { motDePasse, actuel } = req.body ?? {};
   const refus = motDePasseAcceptable(motDePasse, req.session.identifiant);
   if (refus) return res.status(400).json({ error: refus });
   if (req.session.role === "admin") {
@@ -315,6 +315,11 @@ authRouter.post("/change-password", requireAuth, async (req, res) => {
     logAction(req.session.nom, "modification", "compte", "Mot de passe choisi (administrateur)");
     const tokenAdmin = await ouvrirJeton(req, { role: "admin", adminId: req.session.adminId }, { remplacer: true });
     return res.json({ session: await sessionAdmin(req.session.adminId), ...livrerJeton(req, res, tokenAdmin) });
+  }
+  // Hors mot de passe provisoire (premier accès, réinitialisation), le mot de passe actuel confirme la demande (Paramètres › Connexion).
+  if (!req.session.doitChangerMotDePasse) {
+    const emp = (await query("select * from employes where id = $1", [req.session.employeId])).rows[0];
+    if (!emp || !(await motDePasseValide(emp, String(actuel ?? "")))) return res.status(400).json({ error: "Mot de passe actuel incorrect." });
   }
   await query(
     "update employes set mdp_hash = $1, mot_de_passe = '', doit_changer_mdp = false, session_version = session_version + 1 where id = $2",

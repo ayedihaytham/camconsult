@@ -58,6 +58,8 @@ export interface NavItem {
   hideForDelegue?: boolean;
   /** Seulement pour le compte de société cliente (responsable ou délégué). */
   societeOnly?: boolean;
+  /** Masqué pour le responsable des collaborateurs (pas pour l'admin ni les collaborateurs). */
+  hideForResponsableCollaborateurs?: boolean;
 }
 
 export interface NavGroup {
@@ -84,7 +86,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Clients",
     items: [
-      { label: "Sociétés", description: "Fiches, contacts et accès", to: "/societes", icon: Building2, hideForSocieteEmploye: true },
+      { label: "Sociétés", description: "Fiches, contacts et accès", to: "/societes", icon: Building2, hideForSocieteEmploye: true, hideForResponsableCollaborateurs: true },
       { label: "Collectes de pièces", description: "Pièces demandées, transmises, validées", to: "/collectes", icon: ClipboardList, badgeKey: "collectes" },
       { label: "Structuration", description: "Classement des dossiers et fichiers", to: "/structuration", icon: FolderTree },
       { label: "Paie", description: "Salariés, variables, bulletins et déclarations", to: "/paie", icon: Wallet },
@@ -112,8 +114,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Fournisseurs", description: "Suivi des fournisseurs par société", to: "/fournisseurs", icon: Truck, hideForDelegue: true },
       { label: "Stock", description: "Mouvements et inventaire par société", to: "/stock", icon: Boxes, hideForSocieteEmploye: true },
       { label: "Journal", description: "Historique des actions dans l'application", to: "/journal", icon: ScrollText, adminOnly: true },
-      { label: "États financiers", description: "Balances, AFFECTAT et classeurs", to: "/etats-financiers", icon: BarChart3, adminOnly: true },
-      { label: "Paramétrage AFFECTAT", description: "Grille d'affectation des comptes", to: "/grille-affectat", icon: Calculator, adminOnly: true },
+      { label: "États financiers", description: "Balances, AFFECTAT et classeurs", to: "/etats-financiers", icon: BarChart3, adminOnly: true, equipeManagerOk: true },
+      { label: "Paramétrage AFFECTAT", description: "Grille d'affectation des comptes", to: "/grille-affectat", icon: Calculator, adminOnly: true, equipeManagerOk: true },
     ],
   },
   {
@@ -131,10 +133,9 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Cabinet",
     items: [
-      { label: "Équipe", description: "Collaborateurs, rôles et affectations", to: "/employes", icon: Users, adminOnly: true, equipeManagerOk: true },
+      { label: "Équipe", description: "Collaborateurs, rôles et affectations", to: "/employes", icon: Users, adminOnly: true },
       { label: "Conversions", description: "Conversion de relevés et fichiers", to: "/conversions", icon: ArrowLeftRight, hideForSocieteEmploye: true },
-      { label: "Simulation de paie", description: "Brut, net et charges", to: "/simulation-paie", icon: Calculator, hideForSocieteEmploye: true },
-      { label: "Paramètres", description: "Cabinet, sécurité et préférences", to: "/parametres", icon: SlidersHorizontal, adminOnly: true },
+      { label: "Paramètres", description: "Cabinet, sécurité et préférences", to: "/parametres", icon: SlidersHorizontal, adminOnly: true, equipeManagerOk: true },
     ],
   },
 ];
@@ -179,6 +180,7 @@ export function visibleNavigation({
           !(item.equipeManagerOk && canManageCollaborateurs)
         )
           return false;
+        if (item.hideForResponsableCollaborateurs && !isAdmin && canManageCollaborateurs) return false;
         if (item.societeOnly && !lectureSeule) return false;
         if (item.hideForSocieteEmploye && lectureSeule) return false;
         if (item.hideForDelegue && lectureSeule && !isResponsableSociete) return false;

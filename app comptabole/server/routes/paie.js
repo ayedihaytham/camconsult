@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { query, withTransaction } from "../db.js";
-import { requireAuth, requireAdmin } from "../auth.js";
+import { requireAuth, requireAdmin, requireEquipeManager } from "../auth.js";
 import { logAction } from "../journal.js";
 import { safeRouter } from "../asyncRoutes.js";
 
@@ -670,7 +670,7 @@ paieRouter.get("/parametres", async (_req, res) => {
   res.json(rows.map(correctionDto));
 });
 
-paieRouter.post("/parametres", requireAdmin, async (req, res) => {
+paieRouter.post("/parametres", requireEquipeManager, async (req, res) => {
   const p = correctionSchema.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: p.error.issues[0].message });
   const v = p.data;
@@ -685,7 +685,7 @@ paieRouter.post("/parametres", requireAdmin, async (req, res) => {
   res.status(201).json(correctionDto(rows[0]));
 });
 
-paieRouter.delete("/parametres", requireAdmin, async (req, res) => {
+paieRouter.delete("/parametres", requireEquipeManager, async (req, res) => {
   const { rowCount } = await query("delete from paie_parametres");
   logAction(req.session.nom, "suppression", "paie", `Retour au barème d'origine (${rowCount} correction${rowCount > 1 ? "s" : ""} retirée${rowCount > 1 ? "s" : ""})`);
   res.status(204).end();

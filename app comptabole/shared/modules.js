@@ -35,7 +35,6 @@ export const MODULES = [
   { cle: "etat-swift", libelle: "État SWIFT", chemins: ["/etat-swift"], api: ["/api/etat-swift"], dependants: ["collectes"] },
   { cle: "etats-financiers", libelle: "États financiers", chemins: ["/etats-financiers"], api: ["/api/balances", "/api/notes", "/api/immobilisations"] },
   { cle: "affectat", libelle: "Paramétrage AFFECTAT", chemins: ["/grille-affectat"], api: ["/api/grille-affectat"], dependants: ["etats-financiers"] },
-  { cle: "simulation-paie", libelle: "Simulation de paie", chemins: ["/simulation-paie"], api: [] },
   // Paie des sociétés clientes : salariés, variables, bulletins, journal, déclarations (docs/paie/README.md).
   { cle: "paie", libelle: "Paie", chemins: ["/paie"], api: ["/api/paie"] },
 ];

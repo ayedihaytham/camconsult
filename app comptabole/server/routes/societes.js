@@ -36,11 +36,17 @@ const schema = z.object({
 const COLS = `raison_sociale, rne, tva, theme, code, statut, telephone, email, adresse, adresse_rue, ville, code_postal, pays`;
 
 function requireEdit(req, res, next) {
+  // Le responsable des collaborateurs n'a plus accès aux Sociétés (20/12/2026), quels que soient ses droits.
+  if (req.session.role !== "admin" && req.session.poste === "responsable_collaborateurs")
+    return res.status(403).json({ error: "Accès réservé" });
   if (req.session.role === "admin" || can(req.session, "modifierSocietes"))
     return next();
   res.status(403).json({ error: "Droit « modifier les sociétés » requis" });
 }
 function requireDelete(req, res, next) {
+  // Le responsable des collaborateurs n'a plus accès aux Sociétés (20/12/2026), quels que soient ses droits.
+  if (req.session.role !== "admin" && req.session.poste === "responsable_collaborateurs")
+    return res.status(403).json({ error: "Accès réservé" });
   if (req.session.role === "admin" || can(req.session, "supprimer"))
     return next();
   res.status(403).json({ error: "Droit « supprimer » requis" });

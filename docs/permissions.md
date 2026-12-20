@@ -41,6 +41,17 @@
   société accounts are never valid assignees. Former société tasks stay in the
   database but are not served.
 
+### Responsable des collaborateurs (2026-12-20)
+
+- No longer has **Équipe** (`/employes`, `/api/employes` → `requireAdmin`) nor **Sociétés** (`/societes` page guarded by
+  `RequireSansResponsableCollaborateurs`; `PATCH`/delete on `/api/societes` refused whatever his stored permissions). He still
+  reads the company list (`GET /api/societes`) used by the other modules.
+- Gains **États financiers** and **Paramétrage AFFECTAT** (`/api/balances`, `/api/notes`, `/api/immobilisations`,
+  `/api/grille-affectat` → `requireEquipeManager`) and **Paramètres** limited to *Connexion* (his own password, current password
+  checked by `POST /api/auth/change-password`) and the Paie barèmes (`/paie/parametres`, `POST`/`DELETE /api/paie/parametres`).
+  Administrateurs, Données du cabinet, double authentification and Zone sensible stay admin-only.
+- **Simulation de paie** was removed for every role (page, route, menu and module key).
+
 ### `societe_employe`
 
 - Product scope: the sidebar offers Dashboard, Messagerie, Collecte de pièces, Structuration, Souche (`/ma-souche`), État SWIFT and, read-only on its own society, Honoraires (État client), Suivi fournisseur and Suivi bancaire

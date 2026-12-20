@@ -29,6 +29,8 @@ export function CarnetPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const session = useAuth((s) => s.session);
+  // Responsable des collaborateurs (20/12/2026) : seulement sa connexion et les barèmes de la Paie ; le reste est à l'administrateur.
+  const admin = session?.role === "admin";
   const fichiers = useData((s) => s.noeuds.filter((n) => n.type === "fichier").length);
   const [verrou, setVerrou] = useState<string | null>(null);
 
@@ -39,11 +41,12 @@ export function CarnetPage() {
   const [erreurAdmins, setErreurAdmins] = useState(false);
   const chargerAdmins = useCallback(() => void listerAdministrateurs().then((l) => (setAdmins(l), setErreurAdmins(false))).catch(() => setErreurAdmins(true)), []);
   useEffect(() => {
+    if (!admin) return;
     chargerStatut();
     chargerAdmins();
-  }, [chargerStatut, chargerAdmins]);
+  }, [admin, chargerStatut, chargerAdmins]);
 
-  const compte: Entree[] = [
+  const compteAdmin: Entree[] = [
     { k: "profil", libelle: "Profil", icone: UserCog, resume: [session?.nom, session?.fonction].filter(Boolean).join(", ") || "Nom et fonction affichés" },
     { k: "connexion", libelle: "Connexion", icone: KeyRound, resume: session?.identifiant ? `Identifiant ${session.identifiant}` : "Identifiant et mot de passe" },
     {
@@ -54,13 +57,14 @@ export function CarnetPage() {
       aFaire: statut ? !statut.actif || statut.codesSecoursRestants <= 3 : false,
     },
   ];
+  const compte = admin ? compteAdmin : compteAdmin.filter((e) => e.k === "connexion");
   const actifs = admins?.filter((a) => a.statut === "actif").length ?? 0;
-  const cabinet: Entree[] = [
+  const cabinet: Entree[] = !admin ? [] : [
     { k: "administrateurs", libelle: "Administrateurs", icone: Users, resume: admins ? `${actifs} actif${actifs > 1 ? "s" : ""} sur ${admins.length}` : "…" },
     { k: "donnees", libelle: "Données du cabinet", icone: Archive, resume: `${formatNumber(fichiers)} fichier${fichiers > 1 ? "s" : ""}, sauvegarde et restauration` },
   ];
   const sensible: Entree = { k: "zone-sensible", libelle: "Zone sensible", icone: AlertTriangle, resume: "Effacer toutes les données métier" };
-  const toutes = [...compte, ...cabinet, sensible];
+  const toutes = admin ? [...compte, ...cabinet, sensible] : compte;
   const demande = params.get("sujet") as Sujet | null;
   const sujet = toutes.find((e) => e.k === demande) ?? compte[0];
   const choisir = (k: Sujet) => !verrou && setParams(k === "profil" ? {} : { sujet: k });
@@ -112,7 +116,7 @@ export function CarnetPage() {
                 </li>
               )}
             </ul>
-            <ul className="pm-index__sensible">{lien(sensible)}</ul>
+            {admin && <ul className="pm-index__sensible">{lien(sensible)}</ul>}
             {verrou && <p className="pm-verrou" role="status">{verrou}</p>}
           </nav>
 

@@ -10,3 +10,11 @@ export function RequireEquipeManager() {
     return <Navigate to="/" replace />;
   return <Outlet />;
 }
+
+/** Route fermée au responsable des collaborateurs (Sociétés, 20/12/2026) : l'admin et les collaborateurs y gardent accès. */
+export function RequireSansResponsableCollaborateurs() {
+  const session = useAuth((s) => s.session);
+  if (!session) return <Navigate to="/login" replace />;
+  if (session.role !== "admin" && session.poste === "responsable_collaborateurs") return <Navigate to="/" replace />;
+  return <Outlet />;
+}

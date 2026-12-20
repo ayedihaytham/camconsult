@@ -69,7 +69,7 @@ origin <ancien-sha>:production` (ou relancer l'image `app-comptable:prod-<ancien
 
 | | **Application** |
 | --- | --- |
-| Adresse | `https://application.camconsult.com.tn` |
+| Adresse | `https://camconsult.com.tn` (et `www`) depuis le 20/12/2026 ; `application.camconsult.com.tn` sert désormais le site vitrine |
 | Branche Git | `application` (refonte de l'interface + toutes les fonctionnalités de `main`) |
 | Image Docker | `merba7/app-comptable:application` |
 | Pile Docker | `docker-compose.application.yml` (projet `camconsult-application`, un seul conteneur) |
@@ -90,6 +90,11 @@ docker compose -f docker-compose.application.yml --env-file .env --env-file .env
 Toujours passer `-f docker-compose.application.yml` : un `docker compose up` sans `-f` agit sur la pile de production.
 Nginx : fichier à part `/etc/nginx/sites-available/application.camconsult.com.tn` (bloc dans `nginx-camconsult.conf`) ; HTTPS :
 certificat séparé (`certbot --nginx -d application.camconsult.com.tn`).
+
+**Inversion du 20/12/2026** (`inverser-domaines.sh`) : les noms de serveur et les certificats restent où ils sont, seule la cible
+change. Les blocs `camconsult.com.tn` / `www` vont à `127.0.0.1:5183` (avec `snippets/camconsult-application-api.conf` pour l'OCR et
+la messagerie en direct, fichiers jusqu'à 15 Mo) ; ceux d'`application.camconsult.com.tn` vont au site vitrine `127.0.0.1:3000`.
+`cabinet.` et `test.` ne sont pas touchés. Sauvegarde dans `/root/nginx-sauvegardes/`, retour arrière : `sudo bash inverser-domaines.sh --annuler`.
 
 Retirer cet environnement : `docker compose -f docker-compose.application.yml --env-file .env --env-file .env.application down`
 (la base de production n'est pas touchée), retirer son fichier nginx, `certbot delete --cert-name application.camconsult.com.tn`.

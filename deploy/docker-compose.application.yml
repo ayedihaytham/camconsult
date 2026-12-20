@@ -1,4 +1,5 @@
-# Environnement APPLICATION (nouvelle interface) — https://application.camconsult.com.tn
+# Environnement APPLICATION (nouvelle interface) — https://camconsult.com.tn (depuis le 20/12/2026 ; avant : application.camconsult.com.tn,
+# qui sert désormais le site vitrine : voir inverser-domaines.sh)
 #
 # Branchée EN DIRECT sur la base de PRODUCTION (choix du cabinet, 14/12/2026) : ce qui est fait ici apparaît aussitôt sur
 # cabinet.camconsult.com.tn, et inversement. Elle suit la branche `application` (image « :application »).
@@ -36,8 +37,8 @@ services:
       MODULES_ACTIFS: "${MODULES_ACTIFS_APPLICATION:-*}"
       TACHES_PLANIFIEES: "non"
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant (.env.application)}
-      CORS_ORIGIN: https://application.camconsult.com.tn
-      APP_URL: https://application.camconsult.com.tn
+      CORS_ORIGIN: https://camconsult.com.tn
+      APP_URL: https://camconsult.com.tn
       SIGNATURE_CLE_SECRET: ${SIGNATURE_CLE_SECRET:-}
       ADMIN_IDENTIFIANT: ${ADMIN_IDENTIFIANT:-mohamed.ayedi}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD manquant (.env de la production)}
@@ -54,7 +55,7 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
     ports:
-      # Nginx (sur l'hôte) fait le reverse-proxy depuis application.camconsult.com.tn ; 5181 = production, 5182 = test.
+      # Nginx (sur l'hôte) fait le reverse-proxy depuis camconsult.com.tn / www ; 5181 = production, 5182 = test.
       - "127.0.0.1:5183:8080"
     networks:
       - production

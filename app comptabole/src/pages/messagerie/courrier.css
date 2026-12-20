@@ -197,3 +197,72 @@
 /* L'en-tête de la messagerie : la capsule et un ruban resserré, la boîte juste dessous. */
 .tt.sc .em.is-leger { margin-top: 6px; }
 .tt.sc .em-ruban.is-leger { margin-top: 10px; }
+
+/* ---------- Maquette AT « verre continu » : la liste et la conversation deviennent deux panneaux de verre ---------- */
+.tt.sc .sc-boite {
+  --tt-carte: rgba(255, 255, 255, .045); --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .06); --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.14;
+  gap: 18px; border-radius: 0; background: none; box-shadow: none; overflow: visible; font-variant-numeric: lining-nums;
+}
+.tt.sc :is(.sc-boite__liste, .sc-volet) { overflow: hidden; border: 1px solid rgba(255, 255, 255, .08); border-radius: 24px; background: rgba(255, 255, 255, .045); }
+.tt.sc .sc-boite__outils { padding: 14px; border-bottom: 0; }
+.tt.sc .sc-chercher { border-color: rgba(255, 255, 255, .12); border-radius: 99px; background: rgba(0, 0, 0, .3); }
+.tt.sc .sc-chercher input { color: #fff; }
+.tt.sc .sc-filtres button { min-height: 32px; border-color: rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .06); color: #dce0e6; }
+.tt.sc .sc-filtres button:hover { border-color: rgba(255, 255, 255, .3); }
+.tt.sc .sc-filtres button[aria-pressed="true"] { border-color: #e9ecf1; background: #e9ecf1; color: #10141a; }
+.tt.sc .sc-lignes { display: grid; align-content: start; gap: 6px; padding: 0 14px 14px; }
+.tt.sc .sc-ligne { border: 1px solid rgba(255, 255, 255, .08); border-radius: 16px; background: rgba(255, 255, 255, .045); }
+.tt.sc .sc-ligne:hover { background: rgba(255, 255, 255, .08); }
+.tt.sc .sc-ligne[aria-current="true"] { border-color: rgba(115, 137, 245, .45); background: rgba(115, 137, 245, .16); }
+.tt.sc .sc-ligne__corps b { color: #fff; }
+.tt.sc .sc-ligne.is-nouveau .sc-ligne__dernier { color: #dce0e6; }
+.tt.sc .sc-compte { background: #ef7d66; color: #1b1210; }
+.tt.sc .sc-visage { background: color-mix(in srgb, var(--ct-teinte, #7389f5) 30%, #1b2129); color: #fff; }
+.tt.sc .sc-present { border-color: #1b2129; }
+.tt.sc .sc-tag { border-radius: 12px; padding: 1px 9px; }
+.tt.sc .sc-tag.is-client { background: rgba(227, 183, 94, .16); color: #edcd8c; }
+.tt.sc .sc-tag.is-equipe { background: rgba(86, 194, 214, .16); color: #93dbe8; }
+.tt.sc .sc-tag.is-groupe { background: rgba(177, 140, 242, .16); color: #d3bff8; }
+.tt.sc .sc-muettes { border-radius: 16px; background: rgba(255, 255, 255, .03); }
+.tt.sc .sc-muettes b { color: #fff; }
+.tt.sc .sc-creer-groupe { padding: 0 0 6px; border-bottom: 0; }
+.tt.sc :is(.sc-boite, .sc-volet) .tt-b { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; }
+.tt.sc :is(.sc-boite, .sc-volet) .tt-b.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; }
+.tt.sc .tt-lien { color: #9fb0ff; }
+
+.tt.sc .sc-grande__tete { padding: 16px 18px 16px 22px; }
+.tt.sc .sc-grande__tete h2 { color: #fff; }
+.tt.sc .sc-etiquette { min-height: 34px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; }
+.tt.sc .sc-retour { border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; }
+.tt.sc .sc-jour { letter-spacing: 0; text-transform: none; font-weight: 800; }
+.tt.sc .sc-bulle { border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px 18px 18px 6px; background: rgba(255, 255, 255, .07); color: #fff; }
+.tt.sc .is-moi .sc-bulle { border-color: #7389f5; border-radius: 18px 18px 6px 18px; background: #7389f5; color: #0f1318; }
+.tt.sc .is-moi .sc-bulle p { font-weight: 600; }
+.tt.sc .is-moi .sc-bulle small { color: rgba(15, 19, 24, .7); font-weight: 700; }
+.tt.sc .sc-reactions > button { border-color: rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .06); color: #fff; }
+.tt.sc .sc-reactions > button[aria-pressed="true"] { border-color: #7389f5; background: rgba(115, 137, 245, .18); }
+.tt.sc .sc-agrafe { border-radius: 16px; background: rgba(0, 0, 0, .22); }
+.tt.sc .sc-agrafe > svg { color: #9fb0ff; }
+.tt.sc .sc-agrafe em { color: #5fc79a; }
+.tt.sc .sc-ecrire { padding: 0 16px 16px; border-top: 0; }
+.tt.sc .sc-ecrire__boite { padding: 8px 10px; border-color: rgba(255, 255, 255, .12); border-radius: 20px; background: rgba(0, 0, 0, .3); }
+.tt.sc .sc-ecrire__boite:focus-within { border-color: rgba(115, 137, 245, .6); box-shadow: 0 0 0 3px rgba(115, 137, 245, .18); }
+.tt.sc .sc-ecrire textarea { color: #fff; }
+.tt.sc .sc-ecrire__bouton { border-radius: 99px; }
+.tt.sc .sc-ecrire__envoyer { border-radius: 99px; background: #7389f5; color: #0f1318; box-shadow: 0 12px 26px -14px #7389f5; }
+.tt.sc .sc-ecrire__envoyer:disabled { background: rgba(255, 255, 255, .07); color: #8a919b; box-shadow: none; opacity: 1; }
+.tt.sc .sc-ecrire__piece { border-radius: 99px; background: rgba(255, 255, 255, .08); }
+.tt.sc .sc-fichiers h3, .tt.sc .sc-nouvelle__titre { color: #fff; }
+.tt.sc .sc-groupe ul button[aria-checked="true"] .sc-coche { border-color: #7389f5; background: #7389f5; color: #0f1318; }
+.tt.sc .sc-coche { border-color: rgba(255, 255, 255, .25); }
+@media (max-width: 899px) {
+  .tt.sc .sc-boite { display: flex; }
+  .tt.sc .sc-boite__outils { border-radius: 0; background: none; }
+  .tt.sc .sc-volet { border: 0; border-radius: 0; }
+  .tt.sc .sc-boite.is-ouverte .sc-volet { background: radial-gradient(130% 90% at 50% 0%, #2b323b, #1b2129 55%, #0f1318); }
+}
+/* Téléphone : le nom garde toute la première ligne, les boutons de la conversation passent dessous. */
+@media (max-width: 767px) {
+  .tt.sc .sc-grande__tete { display: flex; flex-wrap: wrap; }
+  .tt.sc .sc-grande__tete > div { flex: 1 1 calc(100% - 110px); }
+}

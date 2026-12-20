@@ -185,3 +185,14 @@
   .tp-jour, .tp-mod, .tp-voile__nom { animation: none; }
   .tp-mod, .tp-pages__points i { transition: none; }
 }
+
+/* Le rail de verre en tête de l'accueil, comme sur les pages de modules. */
+.tp-rail { margin-bottom: 30px; }
+.tp-rail .tt-fil b { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; }
+@media (max-width: 1023px) { .tp-rail { margin-bottom: clamp(12px, 2.4vh, 30px); } }
+@media (max-width: 767px) { .tp-rail { margin-bottom: 18px; } }
+/* Téléphone : sans bouton retour, le rail de l'accueil garde son fil « Accueil » à gauche. */
+@media (max-width: 767px) {
+  .tp-rail .tt-fil { display: flex; }
+  .tp-rail .tt-fil b { padding-left: 12px; font-size: 14px; }
+}

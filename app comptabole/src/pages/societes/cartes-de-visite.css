@@ -111,3 +111,8 @@
   .cv-onglets__aide { display: none; }
   .cv-cartes { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 }
+/* Téléphone : l'en-tête prend presque tout l'écran ; la page entière défile au lieu d'enfermer les cartes dans une fenêtre de 250 px. */
+@media (max-width: 767px) {
+  .tt.cv { height: auto; min-height: 100dvh; overflow: visible; }
+  .cv-zone { flex: none; overflow: visible; overscroll-behavior: auto; }
+}

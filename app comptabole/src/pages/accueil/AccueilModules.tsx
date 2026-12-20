@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, House, Search } from "lucide-react";
 import { toTitleCase } from "@/lib/utils";
 import { useAuth } from "@/store/auth";
 import { useUi } from "@/store/ui";
@@ -18,6 +18,7 @@ import {
   type CarteModule,
   type Compteurs,
 } from "@/lib/accueil/piles";
+import "@/components/layout/tapis/tapis.css";
 import "./accueil-modules.css";
 
 const COURBE = "cubic-bezier(0.2, 0, 0, 1)";
@@ -208,9 +209,17 @@ export function AccueilModules() {
   return (
     <div ref={racine} className="tp">
       <div className="tp__large">
-        {/* Pas de barre sur l'accueil : une plaque d'encre au coin porte les outils (société, aide, courrier, compte). */}
-        <div className="tp-coin cs-coin" data-tour="accueil-coin">
-          <OutilsCasier />
+        {/* Le rail de verre des pages de modules (maquette S) : le fil « Accueil », puis les outils du compte (société, aide, courrier, compte). */}
+        <div className="tt-coin tt-jetons tp-rail" data-tour="accueil-coin">
+          <nav className="tt-fil" aria-label="Fil d'Ariane">
+            <b aria-current="page">
+              <House aria-hidden="true" />
+              Accueil
+            </b>
+          </nav>
+          <div className="cs-coin">
+            <OutilsCasier />
+          </div>
         </div>
         <header className="tp-tete">
           <time className="tp-jour" dateTime={maintenant.toISOString().slice(0, 10)}>

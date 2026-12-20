@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, Check, ChevronDown, Download, FileSpreadsheet, FileText, Pencil, Plus, Printer, Receipt, Search, Trash2, Upload } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Download, FileSpreadsheet, FileText, ListOrdered, Pencil, Plus, Printer, Receipt, Search, Trash2, Upload } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
-import { banquesDe, carnets, compteurs, garde, SANS_BANQUE, tampon, type FiltreSouche } from "@/lib/soucheCarnets";
+import { banquesDe, carnets, compteurs, garde, SANS_BANQUE, tampon, vierge, type FiltreSouche } from "@/lib/soucheCarnets";
 import { fmtDate, fmtMontant, SEUIL_ATTENTE_JOURS } from "@/lib/soucheCheques/model";
 import { cn } from "@/lib/utils";
 import { useSocieteById, useSocietes } from "@/store/data";
@@ -11,6 +11,7 @@ import { useSoucheCheques, type SoucheChequeInput } from "@/store/soucheCheques"
 import type { SoucheCheque } from "@/types";
 import { EnteteModule, type TotalEntete } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats, Confirmer, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
+import { AjoutPlage } from "./AjoutPlage";
 import { ImportCheques } from "./ImportCheques";
 import { SaisieCheque } from "./SaisieCheque";
 import "@/components/layout/tapis/tapis.css";
@@ -43,14 +44,24 @@ type Nouveau = { banque: string } | null;
  * La souche de chèques d'une société, « les carnets » (docs/souche-carnets.md) : un carnet par banque, chaque chèque est un talon dans
  * l'ordre des n°, avec son tampon (débité, à débiter, en attente). Le tampon débite d'un geste ; un talon s'ouvre sur place pour être modifié.
  *
+ * Côté admin, la société vient de l'adresse (/souche-cheques/:societeId). Côté société (« Ma souche », responsable ou délégué), la même
+ * page est figée sur la société du compte : `societeFixe`, sans changement de société, et le compte y crée ses chèques lui-même.
  */
-export function SoucheCarnets() {
-  const { societeId = "" } = useParams();
+export function SoucheCarnets({ societeFixe }: { societeFixe?: string } = {}) {
+  const params = useParams();
+  const espaceSociete = societeFixe !== undefined;
+  const societeId = espaceSociete ? societeFixe : (params.societeId ?? "");
   const navigate = useNavigate();
   const societe = useSocieteById(societeId);
   const toutes = useSocietes();
-  const { lectureSeule, canSeeSociete } = usePermissions();
-  const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr")), [toutes, canSeeSociete]);
+  const perms = usePermissions();
+  const { canSeeSociete } = perms;
+  // Le compte société est en lecture seule ailleurs ; sa souche, il la tient lui-même.
+  const lectureSeule = espaceSociete ? false : perms.lectureSeule;
+  const autres = useMemo(
+    () => (espaceSociete ? [] : toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr"))),
+    [toutes, canSeeSociete, espaceSociete],
+  );
   const nom = societe?.raisonSociale ?? "Société";
 
   const list = useSoucheCheques((s) => s.list);
@@ -59,6 +70,7 @@ export function SoucheCarnets() {
   const create = useSoucheCheques((s) => s.create);
   const update = useSoucheCheques((s) => s.update);
   const remove = useSoucheCheques((s) => s.remove);
+  const importLignes = useSoucheCheques((s) => s.importLignes);
 
   const [aCharge, setACharge] = useState(false);
   const [q, setQ] = useState("");
@@ -68,11 +80,17 @@ export function SoucheCarnets() {
   const [nouveau, setNouveau] = useState<Nouveau>(null);
   const [aSupprimer, setASupprimer] = useState<SoucheCheque | null>(null);
   const [importer, setImporter] = useState(false);
+  const [plage, setPlage] = useState(false);
+  const [ajoutEnCours, setAjoutEnCours] = useState(false);
   const [occupe, setOccupe] = useState(false);
 
   useEffect(() => {
     let courant = true;
     setACharge(false);
+    if (!societeId) {
+      setACharge(true);
+      return;
+    }
     void fetchList(societeId)
       .catch(() => undefined)
       .finally(() => courant && setACharge(true));
@@ -106,6 +124,26 @@ export function SoucheCarnets() {
   async function ajouter(data: SoucheChequeInput) {
     await create(societeId, data);
     toast.success(`Chèque ${data.numCheque} ajouté à la souche`);
+  }
+
+  /** « Ajouter des n° de chèque » : un talon vierge par n°, sur la banque choisie ; un n° déjà dans la souche est ignoré. */
+  async function ajouterPlage(numeros: string[], b: string) {
+    setAjoutEnCours(true);
+    try {
+      const lignes = numeros.map((numCheque) => ({ banque: b, numCheque, dateEmission: null, beneficiaire: "", motif: "", montant: 0, devise: "TND" as const, debite: false, dateDebit: null }));
+      const { importes, ignores } = await importLignes(societeId, lignes);
+      setPlage(false);
+      setBanque(null);
+      setFiltre(null);
+      toast.success(
+        `${importes} chèque${importes > 1 ? "s" : ""} ajouté${importes > 1 ? "s" : ""} au carnet ${b}` +
+          (ignores ? `, ${ignores} déjà dans la souche` : ""),
+      );
+    } catch {
+      // Message déjà affiché par le store.
+    } finally {
+      setAjoutEnCours(false);
+    }
   }
 
   async function modifier(c: SoucheCheque, data: SoucheChequeInput) {
@@ -154,12 +192,17 @@ export function SoucheCarnets() {
     }
   }
 
-  const phrase = "Un carnet par banque, les chèques dans l'ordre de la souche. Le tampon d'un talon le marque débité d'un geste.";
+  const phrase = espaceSociete
+    ? "Vos carnets, un par banque. Ajoutez les n° d'un carnet, du premier au dernier chèque, puis remplissez chaque talon quand le chèque est émis."
+    : "Un carnet par banque, les chèques dans l'ordre de la souche. Le tampon d'un talon le marque débité d'un geste.";
   const totaux: TotalEntete[] =
     aCharge && list.length === 0
       ? []
       : [
           { cle: "adebiter", valeur: cpt.aDebiter, libelle: cpt.aDebiter > 1 ? "chèques à débiter" : "chèque à débiter", actif: filtre === "adebiter", onChoisir: () => choisirFiltre("adebiter") },
+          ...(cpt.aRemplir > 0
+            ? [{ cle: "aremplir", valeur: cpt.aRemplir, libelle: cpt.aRemplir > 1 ? "talons à remplir" : "talon à remplir", actif: filtre === "aremplir", onChoisir: () => choisirFiltre("aremplir") }]
+            : []),
           { cle: "debites", valeur: cpt.debites, libelle: cpt.debites > 1 ? "chèques débités" : "chèque débité", actif: filtre === "debites", onChoisir: () => choisirFiltre("debites") },
           ...cpt.restes.map((t) => ({ cle: `reste-${t.devise}`, valeur: fmtMontant(t.restant), libelle: `${t.devise} pas encore débités` })),
           { cle: "attente", valeur: cpt.attente, libelle: `émis il y a plus de ${SEUIL_ATTENTE_JOURS} jours`, alerte: cpt.attente > 0, actif: filtre === "attente", onChoisir: () => choisirFiltre("attente") },
@@ -201,6 +244,12 @@ export function SoucheCarnets() {
           Importer
         </button>
       )}
+      {!lectureSeule && (
+        <button type="button" className={bouton} onClick={() => setPlage(true)}>
+          <ListOrdered aria-hidden="true" />
+          Ajouter des n° de chèque
+        </button>
+      )}
       {list.length > 0 && (
         <MenuEtats
           libelle="Exporter la souche, ce qui est affiché"
@@ -235,18 +284,32 @@ export function SoucheCarnets() {
         </li>
       );
     const t = tampon(c);
+    const vide = vierge(c);
     return (
-      <li key={c.id} className={cn("sc-talon", c.debite && "is-debite")}>
+      <li key={c.id} className={cn("sc-talon", c.debite && "is-debite", vide && "is-vide")}>
         <span className="sc-talon__num">{c.numCheque || "–"}</span>
         <span className="sc-talon__date">{fmtDate(c.dateEmission) || "–"}</span>
         <span className="sc-talon__qui">
-          <b>{c.beneficiaire || "Bénéficiaire non renseigné"}</b>
+          <b>{c.beneficiaire || (vide ? "Talon à remplir" : "Bénéficiaire non renseigné")}</b>
           {c.motif && <small>{c.motif}</small>}
         </span>
-        <b className="sc-talon__mt">
-          {fmtMontant(c.montant)} <small>{c.devise}</small>
-        </b>
-        {lectureSeule ? (
+        {vide ? (
+          <b className="sc-talon__mt is-vide"><span aria-hidden="true">–</span><span className="sr-only">Montant à remplir</span></b>
+        ) : (
+          <b className="sc-talon__mt">
+            {fmtMontant(c.montant)} <small>{c.devise}</small>
+          </b>
+        )}
+        {vide ? (
+          lectureSeule ? (
+            <span className="efq-ton is-gris sc-talon__remplir">À remplir</span>
+          ) : (
+            <button type="button" className="efq-b is-petit sc-talon__remplir" aria-label={`Remplir le chèque ${c.numCheque}`} onClick={() => (setNouveau(null), setEdition(c.id))}>
+              <Pencil aria-hidden="true" />
+              Remplir
+            </button>
+          )
+        ) : lectureSeule ? (
           <span className={cn("sc-tampon is-lu", `is-${t.ton}`)}>
             {c.debite && <Check aria-hidden="true" />}
             {t.texte}
@@ -265,8 +328,10 @@ export function SoucheCarnets() {
         )}
         {!lectureSeule && (
           <span className="sc-talon__gestes">
+            {/* Un menu « ⋯ » : la colonne du talon est étroite, deux boutons visibles recouvraient le tampon. */}
             <MenuEtats
               libelle={`Gestes pour le chèque ${c.numCheque}`}
+              classe="efq-menu__bouton"
               choix={[
                 { libelle: "Modifier le chèque", icone: Pencil, onChoisir: () => (setNouveau(null), setEdition(c.id)) },
                 { libelle: "Supprimer le chèque", icone: Trash2, rouge: true, onChoisir: () => setASupprimer(c) },
@@ -284,9 +349,11 @@ export function SoucheCarnets() {
         <CoinEtats retour={{ libelle: "Souches", to: "/souche-cheques" }} />
         <EnteteModule
           dataTour="page-identity"
-          surtitre={`${societe?.code ? `${societe.code}, ` : ""}chèques émis`}
+          surtitre={espaceSociete ? `Votre espace, ${nom}` : `${societe?.code ? `${societe.code}, ` : ""}chèques émis`}
           titre={
-            autres.length > 1 ? (
+            espaceSociete ? (
+              "Ma souche de chèques"
+            ) : autres.length > 1 ? (
               <MenuEtats
                 libelle="Changer de société"
                 texte={nom}
@@ -298,7 +365,7 @@ export function SoucheCarnets() {
               nom
             )
           }
-          titreReplie={nom}
+          titreReplie={espaceSociete ? "Ma souche de chèques" : nom}
           phrase={phrase}
           libelleTotaux="Ce que la banque n'a pas encore débité"
           chargement={!aCharge}
@@ -314,9 +381,17 @@ export function SoucheCarnets() {
           <div className="bq-vide">
             <Receipt aria-hidden="true" />
             <h2>Aucun chèque dans la souche</h2>
-            <p>Saisissez les chèques émis par {nom}, ou importez le fichier du cabinet : chaque banque devient un carnet, et chaque chèque un talon à pointer quand la banque le débite.</p>
+            <p>
+              {espaceSociete
+                ? "Indiquez les n° de votre carnet, du premier au dernier chèque, et sa banque : chaque chèque devient un talon, à remplir quand vous l'émettez."
+                : `Saisissez les chèques émis par ${nom}, ou importez le fichier du cabinet : chaque banque devient un carnet, et chaque chèque un talon à pointer quand la banque le débite.`}
+            </p>
             {!lectureSeule && (
               <span className="sc-vide__gestes">
+                <button type="button" className="efq-b" onClick={() => setPlage(true)}>
+                  <ListOrdered aria-hidden="true" />
+                  Ajouter des n° de chèque
+                </button>
                 <button type="button" className="efq-b" onClick={() => setImporter(true)}>
                   <Upload aria-hidden="true" />
                   Importer
@@ -390,6 +465,9 @@ export function SoucheCarnets() {
         )}
       </div>
 
+      {plage && (
+        <AjoutPlage banqueParDefaut={banque && banque !== SANS_BANQUE ? banque : (nomsBanques.find((b) => b !== SANS_BANQUE) ?? "")} occupe={ajoutEnCours} onAjouter={(n, b) => void ajouterPlage(n, b)} onFermer={() => setPlage(false)} />
+      )}
       {importer && <ImportCheques societeId={societeId} liste={list} onFermer={() => setImporter(false)} />}
       {aSupprimer && (
         <Confirmer

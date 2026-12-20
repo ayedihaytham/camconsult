@@ -11,7 +11,9 @@ import { releverRoutes } from "./routesProtegees.integration.test.js";
 const actif = Boolean(process.env.TEST_DATABASE_URL);
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 90_000 });
 
-const MODULES_ADMIN = ["/api/administrateurs", "/api/bordereaux", "/api/employes", "/api/facturation", "/api/journal", "/api/souche-cheques"];
+const MODULES_ADMIN = ["/api/administrateurs", "/api/bordereaux", "/api/employes", "/api/facturation", "/api/journal"];
+// Souche de chèques (20/12/2026) : l'admin, et le compte société (« Ma souche ») pour sa propre société seulement.
+const SOUCHE = "/api/souche-cheques";
 // États financiers et AFFECTAT : admin et responsable des collaborateurs (20/12/2026), jamais un collaborateur ni un compte société.
 const MODULES_FINANCE = ["/api/balances", "/api/grille-affectat", "/api/immobilisations", "/api/notes"];
 const OPERATIONS_ADMIN = [
@@ -29,7 +31,7 @@ const normaliser = (s) => s.replace(/:ID/g, ID);
 describe("matrice des routes réservées à l'admin", () => {
   it("le relevé contient bien les routes de chaque module réservé (garde-fou)", () => {
     const routes = releverRoutes();
-    for (const p of [...MODULES_ADMIN, ...MODULES_FINANCE]) expect(routes.filter((r) => r.chemin.startsWith(p)).length, p).toBeGreaterThan(0);
+    for (const p of [...MODULES_ADMIN, ...MODULES_FINANCE, SOUCHE]) expect(routes.filter((r) => r.chemin.startsWith(p)).length, p).toBeGreaterThan(0);
     for (const op of OPERATIONS_ADMIN) {
       const [m, c] = normaliser(op).split(" ");
       expect(routes.some((r) => r.methode === m && r.chemin === c), op).toBe(true);
@@ -91,6 +93,30 @@ describe.skipIf(!actif)("intégration PostgreSQL : matrice rôles × routes admi
       const [methode, chemin] = normaliser(op).split(" ");
       for (const [nom, qui] of [["collaborateur", collab], ["responsable collaborateurs", rc], ["société", client]]) await refus(qui, nom, methode, chemin);
     }
+  });
+
+  it("souche de chèques : collaborateur et responsable des collaborateurs refusés ; le compte société, sa société seulement", async () => {
+    const routes = releverRoutes().filter((r) => r.chemin.startsWith(SOUCHE));
+    expect(routes.length).toBeGreaterThan(4);
+    for (const { methode, chemin } of routes) {
+      for (const [nom, qui] of [["collaborateur", collab], ["responsable collaborateurs", rc]]) await refus(qui, nom, methode, chemin);
+    }
+    await refus(client, "société", "GET", `${SOUCHE}/synthese`);
+    const autre = (await admin("POST", "/api/societes", { raisonSociale: "Société B", code: "SB" })).json.id;
+    await refus(client, "société", "GET", `${SOUCHE}?societeId=${autre}`);
+    const etrangere = await client("POST", SOUCHE, { societeId: autre, banque: "BIAT", numCheque: "1" });
+    expect(etrangere.status, etrangere.texte).toBe(403);
+    const plage = await client("POST", `${SOUCHE}/import`, { societeId: sA, lignes: [{ banque: "BIAT", numCheque: "101" }, { banque: "BIAT", numCheque: "102" }] });
+    expect(plage.status, plage.texte).toBe(201);
+    expect(plage.json.importes).toBe(2);
+    const mien = await client("GET", `${SOUCHE}?societeId=${sA}`);
+    expect(mien.status).toBe(200);
+    expect(mien.json.map((c) => c.numCheque)).toEqual(["101", "102"]);
+    const chezB = await admin("POST", SOUCHE, { societeId: autre, banque: "STB", numCheque: "9" });
+    const idB = chezB.json[0].id;
+    expect((await client("PATCH", `${SOUCHE}/${idB}`, { banque: "STB", numCheque: "9", montant: 1 })).status).toBe(403);
+    expect((await client("DELETE", `${SOUCHE}/${idB}`)).status).toBe(403);
+    expect((await client("DELETE", `${SOUCHE}/${mien.json[0].id}`)).status).toBe(200);
   });
 
   it("apurement (module cabinet) : fermé au compte société sur toutes ses routes", async () => {

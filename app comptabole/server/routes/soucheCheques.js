@@ -6,9 +6,23 @@ import { logAction } from "../journal.js";
 import { safeRouter } from "../asyncRoutes.js";
 import { soucheChequeDto } from "../mappers.js";
 
-/** État de souche de chèques — réservé à l'admin. */
+/**
+ * État de souche de chèques : l'admin pour toutes les sociétés ; le responsable ou le délégué d'une société (compte société,
+ * « Ma souche ») pour la sienne seulement. Les collaborateurs du cabinet n'y ont pas accès.
+ */
 export const soucheChequesRouter = safeRouter(Router());
-soucheChequesRouter.use(requireAuth, requireAdmin);
+
+const estCompteSociete = (s) => s?.role === "employe" && s?.poste === "societe_employe";
+
+soucheChequesRouter.use(requireAuth, (req, res, next) => {
+  if (req.session?.role === "admin" || estCompteSociete(req.session)) return next();
+  return res.status(403).json({ error: "Accès réservé à l'administrateur" });
+});
+
+/** L'admin voit toutes les sociétés ; un compte société, la sienne seulement. */
+const peutSociete = (session, societeId) =>
+  session.role === "admin" || (session.societeIds || []).includes(societeId);
+const refus = (res) => res.status(403).json({ error: "Accès refusé à cette société" });
 
 const DEVISES = ["TND", "EUR", "USD"];
 
@@ -62,10 +76,10 @@ const SEUIL_ATTENTE_JOURS = 30;
  * Entrée du module : pour chaque société, par devise, le nombre de chèques, ceux qui restent à débiter, leur montant et ceux en attente.
  * Une seule requête groupée, jamais une par société (route réservée à l'admin, comme tout ce routeur).
  */
-soucheChequesRouter.get("/synthese", async (_req, res) => {
+soucheChequesRouter.get("/synthese", requireAdmin, async (_req, res) => {
   const { rows } = await query(
     `select societe_id, devise, count(*)::int as nb,
-            count(*) filter (where not debite)::int as a_debiter,
+            count(*) filter (where not debite and (montant <> 0 or beneficiaire <> ''))::int as a_debiter,
             coalesce(sum(montant) filter (where not debite), 0) as reste,
             count(*) filter (where not debite and date_emission < current_date - $1::int)::int as attente
        from souche_cheques group by societe_id, devise`,
@@ -79,6 +93,7 @@ soucheChequesRouter.get("/synthese", async (_req, res) => {
 soucheChequesRouter.get("/", async (req, res) => {
   const societeId = req.query.societeId;
   if (!societeId) return res.status(400).json({ error: "societeId requis" });
+  if (!peutSociete(req.session, societeId)) return refus(res);
   res.json(await lignesFor(societeId));
 });
 
@@ -87,6 +102,7 @@ soucheChequesRouter.post("/", async (req, res) => {
   if (!parsed.success)
     return res.status(400).json({ error: parsed.error.issues[0].message });
   const v = normaliser(parsed.data);
+  if (!peutSociete(req.session, v.societeId)) return refus(res);
   const soc = (
     await query("select raison_sociale from societes where id = $1", [v.societeId])
   ).rows[0];
@@ -125,6 +141,7 @@ soucheChequesRouter.post("/import", async (req, res) => {
   if (!parsed.success)
     return res.status(400).json({ error: parsed.error.issues[0].message });
   const { societeId, lignes } = parsed.data;
+  if (!peutSociete(req.session, societeId)) return refus(res);
   const soc = (
     await query("select raison_sociale from societes where id = $1", [societeId])
   ).rows[0];
@@ -170,6 +187,7 @@ soucheChequesRouter.patch("/:id", async (req, res) => {
     await query("select * from souche_cheques where id = $1", [req.params.id])
   ).rows[0];
   if (!existing) return res.status(404).json({ error: "Chèque introuvable" });
+  if (!peutSociete(req.session, existing.societe_id)) return refus(res);
   const parsed = ligneSchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ error: parsed.error.issues[0].message });
@@ -194,6 +212,11 @@ soucheChequesRouter.patch("/:id", async (req, res) => {
 });
 
 soucheChequesRouter.delete("/:id", async (req, res) => {
+  const existing = (
+    await query("select societe_id from souche_cheques where id = $1", [req.params.id])
+  ).rows[0];
+  if (!existing) return res.status(404).json({ error: "Chèque introuvable" });
+  if (!peutSociete(req.session, existing.societe_id)) return refus(res);
   const { rows } = await query(
     "delete from souche_cheques where id = $1 returning societe_id, n_cheque",
     [req.params.id],

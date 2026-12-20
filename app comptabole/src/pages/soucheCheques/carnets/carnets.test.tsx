@@ -39,6 +39,11 @@ vi.mock("@/lib/api", async (orig) => {
   };
   const ecrit = (methode: string) => async (path: string, data?: unknown) => {
     appels.push({ methode, path, data });
+    if (path === "/souche-cheques/import") {
+      const { lignes } = data as { lignes: Partial<SoucheCheque>[] };
+      base = [...base, ...lignes.map((l, i) => cheque(`i${base.length + i}`, "", "", 0, l))];
+      return { lignes: structuredClone(base), importes: lignes.length, ignores: 0 };
+    }
     if (path.startsWith("/souche-cheques/")) {
       const id = path.split("/").pop();
       base = base.map((c) => (c.id === id ? { ...c, ...(data as Partial<SoucheCheque>) } : c));
@@ -158,28 +163,30 @@ describe("les carnets d'une société", { timeout: 20_000 }, () => {
   });
 });
 
-describe("ma souche (client)", { timeout: 20_000 }, () => {
-  it("ouvre le premier talon à remplir, l'enregistre avec « Chèque suivant »", async () => {
+describe("ma souche (responsable ou délégué de société)", { timeout: 20_000 }, () => {
+  it("crée les chèques d'un carnet, du n° au n° et la banque, sans changement de société", async () => {
     monter("/ma-souche");
-    const form = await screen.findByRole("form", { name: "Remplir le chèque 4002" });
-    fireEvent.change(within(form).getByLabelText("Bénéficiaire"), { target: { value: "SONEDE" } });
-    fireEvent.change(within(form).getByLabelText("Montant (TND)"), { target: { value: "412,35" } });
-    fireEvent.change(within(form).getByLabelText("Émis le"), { target: { value: "2026-12-10" } });
-    fireEvent.click(within(form).getByRole("button", { name: /Chèque suivant/ }));
-    await waitFor(() => expect(appels.find((a) => a.methode === "put")).toBeTruthy());
-    const envoi = appels.find((a) => a.methode === "put")!.data as { lignes: { id: string; data: Record<string, unknown> }[] };
-    expect(envoi.lignes[1]).toMatchObject({ id: "l2", data: { beneficiaire: "SONEDE", montant: 412.35, date: "2026-12-10" } });
-    await waitFor(() => expect(screen.queryByRole("form", { name: /Remplir le chèque/ })).toBeNull());
+    expect(await screen.findByRole("heading", { name: "Ma souche de chèques" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Changer de société/ })).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: /Ajouter des n° de chèque/ })[0]);
+    fireEvent.change(screen.getByLabelText("Du chèque n°"), { target: { value: "5001" } });
+    fireEvent.change(screen.getByLabelText("Au chèque n°"), { target: { value: "5003" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /^Banque/ }), { target: { value: "STB" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter 3 chèques" }));
+    await waitFor(() => expect(appels.find((a) => a.path === "/souche-cheques/import")).toBeTruthy());
+    const envoi = appels.find((a) => a.path === "/souche-cheques/import")!.data as { societeId: string; lignes: Partial<SoucheCheque>[] };
+    expect(envoi.societeId).toBe("s1");
+    expect(envoi.lignes.map((l) => [l.numCheque, l.banque, l.montant])).toEqual([["5001", "STB", 0], ["5002", "STB", 0], ["5003", "STB", 0]]);
+    expect(await screen.findByRole("heading", { name: "STB" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Remplir le chèque 500/ })).toHaveLength(3);
     expect(await violationsAxe(document.body)).toEqual([]);
   });
 
-  it("demande confirmation avant de transférer une souche incomplète", async () => {
+  it("un talon vierge n'est pas « à débiter » : il se remplit", async () => {
+    base = [...base, cheque("v", "BIAT", "4001011", 0, { beneficiaire: "", dateEmission: null })];
     monter("/ma-souche");
-    await screen.findByRole("form", { name: "Remplir le chèque 4002" });
-    fireEvent.click(screen.getByRole("button", { name: /Transférer au cabinet/ }));
-    expect(await screen.findByText(/1 chèque sans date, bénéficiaire, montant : n° 4002/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Transférer quand même/ }));
-    await waitFor(() => expect(appels.find((a) => a.path.endsWith("/transmettre"))).toMatchObject({ data: { incomplet: true } }));
-    expect(await screen.findByText("Transférée au cabinet")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Remplir le chèque 4001011" }));
+    expect(screen.queryByRole("button", { name: /Chèque 4001011 :/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /1\s*talon à remplir/ })).toBeTruthy();
   });
 });

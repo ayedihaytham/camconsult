@@ -23,7 +23,7 @@
 .sc-talon__num, .sc-num { font:800 20px var(--titre); letter-spacing:.03em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .sc-talon__date { color:var(--gris); font-variant-numeric:tabular-nums; }
 .sc-talon__qui { min-width:0; }
-.sc-talon__qui b, .sc-talon__qui small { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.sc-talon__qui b, .sc-talon__qui small { display:block; overflow-wrap:break-word; } /* jamais de texte coupé */
 .sc-talon__qui small { color:var(--gris); }
 .sc-talon__mt { justify-self:end; font:800 21px var(--titre); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .sc-talon__mt.is-vide { color:var(--ligne); }

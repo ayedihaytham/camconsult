@@ -11,7 +11,7 @@ describe("modules par environnement", () => {
   it("reconnaît le module d'une route et celui d'une adresse de l'API", () => {
     expect(moduleDuChemin("/")).toBe("tableau-de-bord");
     expect(moduleDuChemin("/stock/abc")).toBe("stock");
-    expect(moduleDuChemin("/ma-souche")).toBe("collectes");
+    expect(moduleDuChemin("/ma-souche")).toBe("souche-cheques");
     expect(moduleDuChemin("/login")).toBeNull();
     expect(moduleDeApi("/api/stock/mouvements")?.cle).toBe("stock");
     expect(moduleDeApi("/api/auth/login")).toBeNull();
@@ -19,9 +19,9 @@ describe("modules par environnement", () => {
 
   it("production : seuls les modules validés sont ouverts", () => {
     const actifs = lireModulesActifs(MODULES_PRODUCTION.join(","));
-    for (const ouvert of ["/", "/taches", "/messagerie", "/societes", "/collectes/12", "/structuration", "/journal", "/employes", "/conversions", "/parametres", "/ma-souche", "/etats-financiers/1", "/grille-affectat", "/login", "/profil"])
+    for (const ouvert of ["/", "/taches", "/messagerie", "/societes", "/collectes/12", "/structuration", "/journal", "/employes", "/conversions", "/parametres", "/etats-financiers/1", "/grille-affectat", "/login", "/profil"])
       expect(cheminOuvert(actifs, ouvert), ouvert).toBe(true);
-    for (const ferme of ["/stock", "/cours-change", "/suivi-devise/x", "/bordereaux", "/souche-cheques", "/fournisseurs", "/banque/x", "/facturation", "/honoraires", "/apurement/x", "/etat-swift"])
+    for (const ferme of ["/stock", "/cours-change", "/suivi-devise/x", "/bordereaux", "/souche-cheques", "/ma-souche", "/fournisseurs", "/banque/x", "/facturation", "/honoraires", "/apurement/x", "/etat-swift"])
       expect(cheminOuvert(actifs, ferme), ferme).toBe(false);
   });
 

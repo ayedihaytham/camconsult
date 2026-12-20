@@ -52,6 +52,14 @@
   Administrateurs, Données du cabinet, double authentification and Zone sensible stay admin-only.
 - **Simulation de paie** was removed for every role (page, route, menu and module key).
 
+### Souche de chèques for `societe_employe` (2026-12-20)
+
+- `/ma-souche` renders the admin carnets page fixed on the account's company: the responsable or délégué creates cheques
+  (number range + bank), fills, debits, edits, deletes, imports and exports them, despite `lectureSeule`.
+- Backend: `/api/souche-cheques` admits the admin and `societe_employe` for its own `societeIds` only (403 on another company,
+  including `PATCH`/`DELETE` by id); `GET /api/souche-cheques/synthese` stays `requireAdmin`. Collaborateurs and the responsable
+  des collaborateurs are refused. `/ma-souche` now belongs to the `souche-cheques` module key.
+
 ### `societe_employe`
 
 - Product scope: the sidebar offers Dashboard, Messagerie, Collecte de pièces, Structuration, Souche (`/ma-souche`), État SWIFT and, read-only on its own society, Honoraires (État client), Suivi fournisseur and Suivi bancaire

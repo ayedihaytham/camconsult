@@ -8,9 +8,9 @@ Choisi le 2026-12-14 (prototype `prototypes/zj-souche.html`, direction 1 et sa v
 | --- | --- | --- |
 | `/souche-cheques` | `src/pages/soucheCheques/carnets/SoucheSocietes.tsx` | Une ligne par société : chèques dans la souche, reste à débiter par devise, chèques en attente. « À débiter » avant « À jour » ; « Sans chèque » quand « Toutes » est choisi. Lu en une requête (`GET /souche-cheques/synthese`). |
 | `/souche-cheques/:societeId` | `SoucheCarnets.tsx` | Les carnets de la société. |
-| `/ma-souche` | `MaSouche.tsx` | La souche remplie par le responsable ou délégué de la société. |
+| `/ma-souche` | `MaSouche.tsx` | Les carnets de la société du compte, tenus par son responsable ou délégué. |
 
-Le registre du cabinet reste réservé aux administrateurs (`RequireAdmin`, `requireAdmin` sur `/api/souche-cheques`). AppLayout ne pose pas la barre du casier
+Le registre de toutes les sociétés reste réservé aux administrateurs (`RequireAdmin`) ; l'API admet aussi le compte société pour la sienne (voir Ma souche). AppLayout ne pose pas la barre du casier
 sur `/souche-cheques` : la page porte son coin. Le compte de société garde sa barre (`CoinTable` ne s'affiche pas pour lui).
 
 ## Les carnets (cabinet)
@@ -27,16 +27,19 @@ sur `/souche-cheques` : la page porte son coin. Le compte de société garde sa 
 - **Importer** : carte avec le fichier (`lireTamponClasseur`), l'aperçu, les n° déjà présents barrés « ignorés », puis `POST /souche-cheques/import`.
 - Supprimer passe par `Confirmer`. En lecture seule, le tampon est un simple libellé et les gestes disparaissent.
 
-## Ma souche (client)
+## Ma souche (responsable ou délégué de société, 2026-12-20)
 
-- Les périodes de la souche (une par collecte) en choix ; la première ouverte est choisie. « Ouvrir la souche de Décembre 2026 » appelle
-  `POST /collectes/souche` quand le mois n'existe pas encore.
-- **Le circuit** : statut, aide, motif du renvoi, « Transférer au cabinet ». Une souche incomplète (date, bénéficiaire ou montant manquant)
-  demande confirmation et part avec `incomplet: true`.
-- **Le carnet** : un talon par n°. Le premier talon à remplir s'ouvre ; « Chèque suivant » enregistre tout le carnet (`PUT /collectes/:id/lignes/souche_cheques`)
-  et ouvre le talon à remplir d'après. Les lignes déjà envoyées au cabinet (`envoyeeLe`) sont figées et repartent telles quelles.
-- **Ajouter des n° de chèque** : du n° au n° (`plageNumeros`, 500 au plus), une banque ; les n° déjà présents sur cette banque sont sautés.
-- Transférée, validée ou archivée : lecture seule. Pas de suppression côté client (le serveur la refuse).
+`MaSouche.tsx` rend la même page que l'admin (`SoucheCarnets`, `societeFixe` = la société du compte) : carnets par banque, tampon
+débité d'un geste, modifier, supprimer, importer, exporter. Pas de changement de société ; le coin ramène à l'accueil.
+
+- **Ajouter des n° de chèque** (`AjoutPlage.tsx`, aussi chez l'admin) : du chèque n° au chèque n° (`plageNumeros`, 500 au plus) et la banque.
+  Un talon vierge par n°, envoyé par `POST /souche-cheques/import` ; un n° déjà présent sur cette banque est ignoré.
+- **Talon vierge** (`vierge` : ni bénéficiaire ni montant, non débité) : bouton « Remplir » à la place du tampon ; compté « à remplir », jamais
+  « à débiter » (ni dans les compteurs ni dans la synthèse admin).
+- Serveur : `/api/souche-cheques` admet l'admin et le compte société, celui-ci pour sa société seulement (403 sinon, y compris en
+  modification et suppression) ; `/synthese` reste admin. Collaborateurs et responsable des collaborateurs refusés.
+- `/ma-souche` appartient désormais au module `souche-cheques` (`shared/modules.js`). L'ancienne souche par période des Collectes
+  (`/api/collectes/souche`, onglet du cabinet) n'est pas touchée.
 
 ## Code
 

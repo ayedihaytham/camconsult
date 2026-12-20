@@ -17,6 +17,11 @@ export function enAttente(c: Pick<SoucheCheque, "debite" | "dateEmission">): boo
 
 export type TonTampon = "vert" | "ambre" | "rouge";
 
+/** Un talon vierge : créé par « Ajouter des n° de chèque », pas encore rempli (ni bénéficiaire ni montant). Il n'est pas « à débiter ». */
+export function vierge(c: Pick<SoucheCheque, "debite" | "beneficiaire" | "montant">): boolean {
+  return !c.debite && !c.beneficiaire.trim() && !c.montant;
+}
+
 /** Le tampon d'un talon : « Débité le 03/11 », « À débiter » ou « À débiter, 39 j » au-delà du seuil. */
 export function tampon(c: Pick<SoucheCheque, "debite" | "dateEmission" | "dateDebit">): { ton: TonTampon; texte: string } {
   if (c.debite) {
@@ -60,7 +65,7 @@ export function carnets(list: SoucheCheque[]): Carnet[] {
     });
 }
 
-export type FiltreSouche = "adebiter" | "debites" | "attente" | null;
+export type FiltreSouche = "adebiter" | "debites" | "attente" | "aremplir" | null;
 export interface FiltresSouche {
   q: string;
   banque: string | null;
@@ -72,7 +77,8 @@ const sansAccents = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu,
 /** Ce chèque reste-t-il affiché avec ces filtres ? */
 export function garde(c: SoucheCheque, f: FiltresSouche): boolean {
   if (f.banque && (c.banque.trim() || SANS_BANQUE) !== f.banque) return false;
-  if (f.filtre === "adebiter" && c.debite) return false;
+  if (f.filtre === "adebiter" && (c.debite || vierge(c))) return false;
+  if (f.filtre === "aremplir" && !vierge(c)) return false;
   if (f.filtre === "debites" && !c.debite) return false;
   if (f.filtre === "attente" && !enAttente(c)) return false;
   const q = sansAccents(f.q.trim());
@@ -81,10 +87,11 @@ export function garde(c: SoucheCheque, f: FiltresSouche): boolean {
 
 /** Les totaux de l'en-tête : chèques à débiter, reste par devise, chèques en attente. */
 export function compteurs(list: SoucheCheque[]) {
-  const aDebiter = list.filter((c) => !c.debite);
+  const aDebiter = list.filter((c) => !c.debite && !vierge(c));
   return {
     aDebiter: aDebiter.length,
-    debites: list.length - aDebiter.length,
+    debites: list.filter((c) => c.debite).length,
+    aRemplir: list.filter(vierge).length,
     restes: totauxParDevise(aDebiter).filter((t) => t.restant > 0.0005),
     attente: list.filter(enAttente).length,
   };

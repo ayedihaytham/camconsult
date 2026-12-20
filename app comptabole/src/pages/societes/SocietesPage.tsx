@@ -170,6 +170,19 @@ export function SocietesPage() {
     </li>
   );
 
+  // La carte vierge « Nouvelle société » (admin, hors recherche) : en tête des fiches à compléter, où arrive toute nouvelle société, et des fiches complètes.
+  const nouvelleCarte = (onglet: string) =>
+    droits.creer && !recherche ? (
+      <li key={`nouvelle-${onglet}`}>
+        <button type="button" data-tour={onglet === "completer" ? "page-nouveau" : undefined} className="cv-carte is-vierge" onClick={() => setNouvelle(true)}>
+          <span className="cv-carte__fente" aria-hidden="true" />
+          <Plus aria-hidden="true" />
+          <b>Nouvelle société</b>
+          <small>Une carte vierge, à remplir sur place</small>
+        </button>
+      </li>
+    ) : null;
+
   return (
     <div className="tt cv">
       <div className="tt__large">
@@ -236,21 +249,20 @@ export function SocietesPage() {
 
         <div className="cv-zone" id="cv-rangee" role="tabpanel" aria-labelledby={`cv-onglet-${rangee}`} tabIndex={0}>
           {rangee === "completer" && (
-            aCompleter.length > 0 ? <ul className="cv-cartes">{aCompleter.map(carte)}</ul> : !chargement && <p className="cv-vide">{recherche ? `Aucune fiche à compléter ne répond à « ${recherche} ».` : "Toutes les fiches sont complètes."}</p>
+            <>
+              {(aCompleter.length > 0 || nouvelleCarte("completer")) && (
+                <ul className="cv-cartes" data-tour="page-primary-action">
+                  {nouvelleCarte("completer")}
+                  {aCompleter.map(carte)}
+                </ul>
+              )}
+              {aCompleter.length === 0 && !chargement && <p className="cv-vide">{recherche ? `Aucune fiche à compléter ne répond à « ${recherche} ».` : "Toutes les fiches sont complètes."}</p>}
+            </>
           )}
           {rangee === "completes" && (
             <>
-              <ul className="cv-cartes" data-tour="page-primary-action">
-                {droits.creer && !recherche && (
-                  <li>
-                    <button type="button" data-tour="page-nouveau" className="cv-carte is-vierge" onClick={() => setNouvelle(true)}>
-                      <span className="cv-carte__fente" aria-hidden="true" />
-                      <Plus aria-hidden="true" />
-                      <b>Nouvelle société</b>
-                      <small>Une carte vierge, à remplir sur place</small>
-                    </button>
-                  </li>
-                )}
+              <ul className="cv-cartes">
+                {nouvelleCarte("completes")}
                 {completes.map(carte)}
               </ul>
               {!chargement && actives === 0 && recherche && <p className="cv-vide">Aucun client ne répond à « {recherche} ».</p>}

@@ -71,3 +71,14 @@
 .rg-milieu .fo-principaux li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
 .rg-milieu .fo-principaux span { overflow: visible; color: var(--tt-doux, #959ca6); white-space: normal; overflow-wrap: anywhere; }
 .rg-milieu .fo-principaux b { color: var(--tt-texte, #dce0e6); font-variant-numeric: lining-nums tabular-nums; }
+
+/* Pages du registre (PagesRegistre) : barre de verre sous la liste. */
+.rg-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 10px; padding: 8px 10px 8px 18px; border: 1px solid color-mix(in srgb, var(--tt-fort, #dce0e6) 8%, transparent); border-radius: 18px; background: color-mix(in srgb, var(--tt-fort, #dce0e6) 4.5%, transparent); color: var(--tt-doux, #959ca6); font-size: 13.5px; font-variant-numeric: lining-nums tabular-nums; }
+.rg-pages__nums { display: flex; flex-wrap: wrap; gap: 4px; }
+.rg-pages__nums button { display: grid; min-width: 36px; height: 36px; place-items: center; padding: 0 10px; border: 1px solid transparent; border-radius: 99px; background: none; color: var(--tt-texte, #dce0e6); font: inherit; font-weight: 600; cursor: pointer; }
+.rg-pages__nums button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--tt-fort, #dce0e6) 18%, transparent); }
+.rg-pages__nums button[aria-current="page"] { background: #e9ecf1; color: #10141a; }
+.rg-pages__nums button:disabled { cursor: default; opacity: .35; }
+.rg-pages__nums button:focus-visible { outline: 2px solid var(--tt-vif, #7389f5); outline-offset: 2px; }
+.rg-pages__nums svg { width: 16px; height: 16px; }
+@media (max-width: 767px) { .rg-pages { justify-content: center; padding: 10px; text-align: center; } }

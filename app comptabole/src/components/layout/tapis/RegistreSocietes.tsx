@@ -1,6 +1,6 @@
-import type { CSSProperties, ReactNode } from "react";
+import { Children, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import "./registre.css";
 
@@ -31,11 +31,21 @@ export function teinte(cle: string): string {
   return TEINTES[h % TEINTES.length];
 }
 
-export function RegistreSocietes({ children, className, ...reste }: { children: ReactNode; className?: string; "aria-label"?: string; "data-tour"?: string }) {
+/** La liste, paginée cinq par cinq (2026-12-21) ; `parPage={0}` l'affiche d'un bloc. Une recherche qui change le nombre de sociétés ramène à la page 1. */
+export function RegistreSocietes({ children, className, parPage = SOCIETES_PAR_PAGE, ...reste }: { children: ReactNode; className?: string; parPage?: number; "aria-label"?: string; "data-tour"?: string }) {
+  const rangs = Children.toArray(children);
+  const total = rangs.length;
+  const [page, setPage] = useState(0);
+  useEffect(() => setPage(0), [total]);
+  const pages = parPage > 0 ? Math.max(1, Math.ceil(total / parPage)) : 1;
+  const p = Math.min(page, pages - 1);
   return (
-    <ul className={cn("rg-liste", className)} {...reste}>
-      {children}
-    </ul>
+    <>
+      <ul className={cn("rg-liste", className)} {...reste}>
+        {parPage > 0 ? rangs.slice(p * parPage, (p + 1) * parPage) : rangs}
+      </ul>
+      {parPage > 0 && <PagesRegistre page={p} total={total} parPage={parPage} onPage={setPage} />}
+    </>
   );
 }
 
@@ -103,5 +113,36 @@ export function RangSociete({
         <ChevronRight className="rg-fleche" aria-hidden="true" />
       </Link>
     </li>
+  );
+}
+
+/** Pages du registre : nombre de sociétés par page (Paie, 2026-12-21 : cinq par cinq). */
+export const SOCIETES_PAR_PAGE = 5;
+
+/** La barre de pages sous le registre : « 1 à 5 sur 12 sociétés » et les numéros ; rien quand tout tient sur une page. */
+export function PagesRegistre({ page, total, parPage = SOCIETES_PAR_PAGE, unite = "sociétés", onPage }: { page: number; total: number; parPage?: number; unite?: string; onPage: (i: number) => void }) {
+  const pages = Math.ceil(total / parPage);
+  if (pages <= 1) return null;
+  const debut = page * parPage + 1;
+  const fin = Math.min(total, (page + 1) * parPage);
+  return (
+    <nav className="rg-pages" aria-label={`Pages des ${unite}`}>
+      <span>
+        {debut} à {fin} sur {total} {unite}
+      </span>
+      <span className="rg-pages__nums">
+        <button type="button" onClick={() => onPage(page - 1)} disabled={page === 0} aria-label="Page précédente">
+          <ChevronLeft aria-hidden="true" />
+        </button>
+        {Array.from({ length: pages }, (_, i) => (
+          <button key={i} type="button" aria-current={i === page ? "page" : undefined} aria-label={`Page ${i + 1}`} onClick={() => onPage(i)}>
+            {i + 1}
+          </button>
+        ))}
+        <button type="button" onClick={() => onPage(page + 1)} disabled={page === pages - 1} aria-label="Page suivante">
+          <ChevronRight aria-hidden="true" />
+        </button>
+      </span>
+    </nav>
   );
 }

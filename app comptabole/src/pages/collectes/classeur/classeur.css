@@ -302,10 +302,13 @@
 }
 
 /* La page de garde du cabinet, version simple : une phrase, la liste des tableaux et son bouton, les pièces, le délai, « Plus d'options ». */
-.gd { width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; row-gap: 0; padding-bottom: 0; }
-.gd > * { grid-column: 1 / -1; }
-.gd > .gd-pieces { grid-column: 1; }
-.gd > .gd-bloc[aria-labelledby="gd-delai"] { grid-column: 2; align-content: start; }
+.gd { width: 100%; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); align-items: start; column-gap: 24px; row-gap: 16px; padding-bottom: 20px; }
+/* À droite le résumé, les tableaux et « Plus d'options » ; à gauche les pièces demandées et le délai, chacun dans sa carte. */
+.gd-principal { display: grid; grid-column: 2; grid-row: 1; min-width: 0; }
+.gd-cote { display: grid; grid-column: 1; grid-row: 1; align-content: start; gap: 14px; min-width: 0; }
+.gd-cote > .gd-bloc { padding: 18px; border: 1px solid var(--tt-filet); border-radius: 20px; background: var(--tt-pale); }
+.gd-cote .gd-delai { grid-template-columns: minmax(0, 1fr); }
+.gd-cote .gd-pieces .ev-demande { flex-wrap: wrap; }
 .gd section { justify-items: stretch; }
 .gd-resume { margin: 0; padding: 4px 0 16px; color: var(--tt-encre); font-size: 16px; }
 .gd-bloc { display: grid; gap: 12px; padding: 20px 0; border-top: 1px solid var(--tt-filet); }
@@ -358,7 +361,8 @@
 .gd .gd-papier td { height: 44px; }
 @media (max-width: 1100px) {
   .gd { grid-template-columns: minmax(0, 1fr); }
-  .gd > .gd-pieces, .gd > .gd-bloc[aria-labelledby="gd-delai"] { grid-column: 1; }
+  .gd-principal, .gd-cote { grid-column: 1; grid-row: auto; }
+  .gd-cote { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 }
 @media (max-width: 767px) {
   .gd-liste li { grid-template-columns: 22px minmax(0, 1fr); gap: 8px 12px; padding: 12px 0; }
@@ -372,3 +376,68 @@
 }
 .gd-pieces .ev-demande { flex-wrap: wrap; }
 .gd-pieces .ev-demande input { flex: 1 1 100%; min-width: 0; }
+
+/* Classeur « tout en verre » (2026-12-21) : la bande des étapes et la page quittent la feuille blanche de l'ancien design.
+   Les jetons de la feuille sont réaccordés sur l'encre (comme le tableau de bord et les pages d'une société) ; le contenu ne change pas. */
+.tt.cl :is(.cl-circuit, .cl-page, .cl-bandeau) {
+  --tt-carte: rgba(255, 255, 255, .045); --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .05);
+  --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.14; --border: 0 0% 100% / 0.08; --muted: 0 0% 100% / 0.05; --muted-foreground: 214 6% 62%;
+  --card: 0 0% 100% / 0.045; --card-foreground: 216 25% 95%; --foreground: 216 25% 95%; --background: 0 0% 0% / 0.3;
+  color: var(--tt-encre);
+}
+.tt.cl .cl-circuit { border: 1px solid rgba(255, 255, 255, .08); border-radius: 22px; background: rgba(255, 255, 255, .03); }
+.tt.cl .cl-circuit button { border-color: rgba(255, 255, 255, .08); border-radius: 16px; background: rgba(255, 255, 255, .04); }
+.tt.cl .cl-circuit button:hover { background: rgba(255, 255, 255, .07); }
+.tt.cl .cl-circuit [aria-current="step"] button { border: 1px solid #7389f5; background: rgba(115, 137, 245, .16); }
+.tt.cl .cl-circuit__n:not(.is-fait) { background: rgba(255, 255, 255, .08); }
+.tt.cl .cl-page { border: 1px solid rgba(255, 255, 255, .08); border-radius: 22px; background: rgba(255, 255, 255, .03); }
+.tt.cl .cl-page__pied { background: #1b2129; }
+.tt.cl .cl-page :is(h2, h3, .cl-garde__titre) { color: #fff; }
+.tt.cl .cl-page :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-color: rgba(255, 255, 255, .14); background-color: rgba(0, 0, 0, .3); color: var(--tt-encre); color-scheme: dark; }
+.tt.cl .cl-page select option { color: #161b22; }
+.tt.cl :is(.cl-page, .cl-circuit) .tt-lien { color: #9fb0ff; }
+/* Pastilles d'état lisibles sur le verre : texte clair, fond teinté (vert #8edcb9, ambre #edcd8c, rouge #f3a493 du nouveau design). */
+.tt.cl :is(.cl-page, .cl-circuit) .ev-ton { border-radius: 99px; padding: 2px 10px; }
+.tt.cl :is(.cl-page, .cl-circuit) .ev-ton.is-vert { background: rgba(142, 220, 185, .14); color: #8edcb9; }
+.tt.cl :is(.cl-page, .cl-circuit) .ev-ton.is-ambre { background: rgba(237, 205, 140, .15); color: #edcd8c; }
+.tt.cl :is(.cl-page, .cl-circuit) .ev-ton.is-rouge { background: rgba(243, 164, 147, .15); color: #f3a493; }
+.tt.cl :is(.cl-page, .cl-circuit) .ev-ton.is-bleu { background: rgba(115, 137, 245, .2); color: #c4cdff; }
+/* Le champ « Demander une pièce » garde son texte d'aide entier dans la carte. */
+.gd-cote .gd-pieces .ev-demande input { font-size: 14px; }
+
+/* Intercalaires rangés (2026-12-21) : une grille régulière, colonnes égales (deux sur mobile), le texte passe à la ligne sans être coupé. */
+.tt.cl .cl-intercalaires { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; overflow: visible; }
+.tt.cl .cl-intercalaires button { max-width: none; min-height: 50px; margin: 0; padding: 7px 12px; border: 1px solid rgba(255, 255, 255, .06); border-radius: 12px; }
+.tt.cl .cl-intercalaires button:hover { transform: none; }
+.tt.cl .cl-intercalaires b { overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .tt.cl .cl-intercalaires { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tt.cl .cl-intercalaires button { padding: 8px 10px; }
+}
+
+/* Page de garde en écran fixe (ordinateur, 2026-12-21) : la collecte tient dans la fenêtre ; « Les tableaux » se pagine à la hauteur
+   restante (useRangsGarde). Fenêtre basse, « Plus d'options » ou choix d'un tableau à ajouter ouverts : la page défile normalement. */
+@media screen and (min-width: 1024px) and (min-height: 820px) {
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 14px; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .tt__large { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .cl-circuit { margin-top: 10px; padding: 8px; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .cl-circuit button { padding: 6px 12px; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .cl-intercalaires button { min-height: 44px; padding: 5px 12px; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .cl-classeur { flex: 1; min-height: 0; grid-template-rows: auto minmax(0, 1fr); margin-top: 10px; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .cl-page { min-height: 0; grid-template-rows: minmax(0, 1fr); align-content: stretch; overflow: hidden; padding-top: 14px; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd { min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; padding-bottom: 12px; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-principal { position: relative; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
+  /* Le résumé se pose sur la ligne du titre « Les tableaux ». */
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-resume { position: absolute; top: 6px; right: 0; max-width: 60%; padding: 0; text-align: right; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-principal > .gd-bloc { grid-row: 2; min-height: 0; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; gap: 8px 12px; padding: 0 0 8px; border-top: 0; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-principal > .gd-bloc > header { grid-column: 1 / -1; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-zone { --pagine: 1; grid-column: 1 / -1; min-height: 0; overflow: hidden; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-liste li { height: 48px; min-height: 0; padding: 0; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-principal > .gd-bloc > .gd-envoi { grid-column: 1; grid-row: 3; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-principal > .gd-bloc > .rg-pages { grid-column: 2; grid-row: 3; justify-self: end; margin: 0; padding: 4px 6px 4px 14px; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-principal > .gd-plus { grid-row: 3; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-plus__bouton { min-height: 48px; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-cote { min-height: 0; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-cote > .gd-bloc { padding: 14px 16px; }
+  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-cote .gd-delai { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+}

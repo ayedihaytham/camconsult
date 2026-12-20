@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { Check, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import { etatSocieteSwift, tnd, type EtatSocieteSwift } from "@/lib/etatSwiftBalance";
-import { cn, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { useData, useSocietes } from "@/store/data";
 import type { Societe, SwiftResumeSociete } from "@/types";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
+import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
 import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
@@ -69,21 +70,27 @@ export function SwiftSocietes() {
   const chemise = (s: Societe) => {
     const r = par.get(s.id);
     const avec = Boolean(r && r.virements > 0);
+    const justifies = avec ? Math.max(0, r!.virements - r!.aJustifier - r!.enCours) : 0;
     return (
-      <li key={s.id}>
-        <Link className={cn("ef5-chemise bq-chemise", !avec && "is-vide")} to={`/etat-swift/${s.id}`}>
-          <span className="ef5-chemise__code">{s.code || "···"}</span>
-          <b>{s.raisonSociale}</b>
-          <small>
-            {avec ? `${r!.virements} virement${r!.virements > 1 ? "s" : ""}${r!.dernierVirement ? `, dernier le ${formatDate(r!.dernierVirement)}` : ""}` : "Aucun virement SWIFT"}
-          </small>
-          {avec && (
+      <RangSociete
+        key={s.id}
+        to={`/etat-swift/${s.id}`}
+        nom={s.raisonSociale}
+        code={s.code}
+        vide={!avec}
+        detail={avec ? `${r!.virements} virement${r!.virements > 1 ? "s" : ""}${r!.dernierVirement ? `, dernier le ${formatDate(r!.dernierVirement)}` : ""}` : "Aucun virement SWIFT"}
+        barre={avec ? [{ n: r!.aJustifier, ton: "ambre" }, { n: r!.enCours, ton: "bleu" }, { n: justifies, ton: "vert" }] : undefined}
+        barreTexte={avec ? `${r!.aJustifier} à justifier, ${r!.enCours} en cours, ${justifies} justifié${justifies > 1 ? "s" : ""}` : undefined}
+        montant={
+          avec ? (
             <span className="sw-chemise__mt">
               {tnd(r!.montant)} <small>TND</small>
             </span>
-          )}
-          {avec && (
-            <span className="bq-chemise__taches">
+          ) : undefined
+        }
+        puces={
+          avec ? (
+            <>
               {r!.aJustifier > 0 && <span className="efq-ton is-ambre">{r!.aJustifier} à justifier</span>}
               {r!.enCours > 0 && <span className="efq-ton is-bleu">{r!.enCours} en cours</span>}
               {r!.aJustifier + r!.enCours === 0 && (
@@ -92,10 +99,10 @@ export function SwiftSocietes() {
                   tout justifié
                 </span>
               )}
-            </span>
-          )}
-        </Link>
-      </li>
+            </>
+          ) : null
+        }
+      />
     );
   };
 
@@ -105,7 +112,7 @@ export function SwiftSocietes() {
         <h2 id={id}>
           {titre} <small>{g.length}</small>
         </h2>
-        <ul className="ef5-chemises bq-chemises">{g.map(chemise)}</ul>
+        <RegistreSocietes>{g.map(chemise)}</RegistreSocietes>
       </section>
     );
 

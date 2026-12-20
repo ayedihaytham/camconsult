@@ -1,27 +1,51 @@
-import { Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { useMemo } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { ArrowLeft, ChevronRight, House } from "lucide-react";
 import { OutilsCasier } from "@/components/layout/casier/OutilsCasier";
+import { NAV_GROUPS } from "@/components/layout/sidebar/navigation";
+import { moduleDuChemin } from "@/components/layout/shell/pioche";
 import "./tapis.css";
 
 /**
- * Coin des pages posées sur la table de l'accueil (tableau de bord, Mes tâches) : le retour à l'accueil à gauche, les outils du compte à
- * droite (le même coin que l'accueil). Ces pages n'ont pas la barre du casier ; Échap ramène aussi à l'accueil. Même coin pour un
- * compte de société, qui a désormais le même accueil que le cabinet.
+ * Le rail du haut (maquette S, section 19, choisie le 2026-12-19) : une barre de verre de bord à bord. À gauche le retour rond et le
+ * fil « Accueil › module » ; à droite les outils du compte (société active, aide, courrier, compte). Le même pour toutes les pages
+ * de modules : CoinTable (retour à l'accueil) et CoinEtats (retour à la liste des sociétés).
  */
-export function CoinTable({ accueil = true }: { accueil?: boolean }) {
+export function RailCoin({ retour }: { retour: { libelle: string; to: string } | null }) {
+  const { pathname } = useLocation();
+  const module = useMemo(() => moduleDuChemin(NAV_GROUPS, pathname), [pathname]);
+  const versListe = retour && retour.to !== "/";
   return (
     <div className="tt-coin">
-      {accueil && (
-        <Link className="tt-retour" to="/">
+      {retour && (
+        <Link className="tt-retour" to={retour.to} aria-label={`Retour : ${retour.libelle}`}>
           <ArrowLeft aria-hidden="true" />
-          Accueil
+          <span className="tt-retour__texte" aria-hidden="true">
+            {retour.libelle}
+          </span>
         </Link>
       )}
+      <nav className="tt-fil" aria-label="Fil d'Ariane">
+        <Link to="/">
+          <House aria-hidden="true" />
+          Accueil
+        </Link>
+        <ChevronRight className="tt-fil__sep" aria-hidden="true" />
+        {versListe ? <Link to={retour.to}>{retour.libelle}</Link> : <b aria-current="page">{module.libelle}</b>}
+      </nav>
       <div className="cs-coin">
         <OutilsCasier />
       </div>
     </div>
   );
+}
+
+/**
+ * Coin des pages posées sur la table de l'accueil : le retour à l'accueil, puis les outils du compte. Ces pages n'ont pas la barre
+ * du casier ; Échap ramène aussi à l'accueil.
+ */
+export function CoinTable({ accueil = true }: { accueil?: boolean }) {
+  return <RailCoin retour={accueil ? { libelle: "Accueil", to: "/" } : null} />;
 }
 
 /** Le petit calendrier du jour, comme sur l'accueil. */

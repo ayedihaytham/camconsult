@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertTriangle, ArrowRight, Check, ChevronDown, Download, Landmark, Merge, Search, Truck, Upload } from "lucide-react";
@@ -15,6 +15,7 @@ import { useSocieteById, useSocietes } from "@/store/data";
 import { useFournisseurs, type ReglementInput } from "@/store/fournisseurs";
 import type { EtatBanque, FusionFournisseur, ReglementFournisseur } from "@/types";
 import { PlateauATraiter } from "@/components/layout/tapis/Plateau";
+import { initialesSociete, teinte } from "@/components/layout/tapis/RegistreSocietes";
 import { EnteteModule, type TotalEntete } from "@/components/layout/tapis/EnteteModule";
 import { CarteSaisie, CoinEtats, Confirmer, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { GrandLivre, parDevise, type Forme, type GestesLivre } from "./Livre";
@@ -403,6 +404,9 @@ export function ComptesFournisseurs() {
                     return (
                       <li key={r.cle} id={`fo-${r.cle}`} className={cn("fo-compte", o && "is-ouvert")}>
                         <div className="fo-ligne">
+                          <span className="fo-ligne__ini" style={{ "--rg-teinte": teinte(r.nom) } as CSSProperties} aria-hidden="true">
+                            {initialesSociete(r.nom)}
+                          </span>
                           <h3>
                             <button type="button" aria-expanded={o} aria-controls={`fo-livre-${r.cle}`} onClick={() => ouvrir(o ? null : r.cle)}>
                               {r.nom}
@@ -412,6 +416,10 @@ export function ComptesFournisseurs() {
                             {r.nbFactures} facture{r.nbFactures > 1 ? "s" : ""}
                             {r.nbImpayees > 0 ? `, ${r.nbImpayees} à régler` : ""}
                           </small>
+                          <span className="fo-ligne__barre" aria-hidden="true">
+                            {r.nbImpayees > 0 && <span className="is-rouge" style={{ flexGrow: r.nbImpayees }} />}
+                            {r.nbFactures > r.nbImpayees && <span className="is-vert" style={{ flexGrow: r.nbFactures - r.nbImpayees }} />}
+                          </span>
                           <dl className="fo-ligne__mt">
                             <div>
                               <dt>Facturé</dt>

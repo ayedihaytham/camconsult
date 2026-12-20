@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, ClipboardPaste, Download, FileSpreadsheet, FileText, Plus, Trash2 } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, ClipboardPaste, Download, FileSpreadsheet, Plus, Trash2 } from "lucide-react";
 import { MOIS, lireCoursCollés, moyenneAnnee } from "@/lib/coursChange";
 import { apercuColle, bornesAnnees, casesDeLAnnee, changements, cleCase, devisesDuTableau, erreurCodeDevise, evolution, lireCours, moisAttendus, texteCours } from "@/lib/coursChangeGrille";
 import { exportRows, type ExportFormat } from "@/lib/export";
@@ -312,7 +312,6 @@ export function GrilleCours() {
                 icone={Download}
                 classe="em-b"
                 choix={[
-                  { libelle: `Fichier CSV (${annee})`, icone: FileText, onChoisir: () => exporter("csv"), desactive: lignes.length === 0 },
                   { libelle: `Classeur Excel (${annee})`, icone: FileSpreadsheet, onChoisir: () => exporter("xlsx"), desactive: lignes.length === 0 },
                 ]}
               />
@@ -417,7 +416,7 @@ export function GrilleCours() {
                           const v = saisie[k] ?? "";
                           const faux = lireCours(v) === "invalide";
                           return (
-                            <td key={nom} className={cn(courant(i) && "is-courant")}>
+                            <td key={nom} className={cn(courant(i) && "is-courant")} data-mois={nom.length > 4 ? `${nom.slice(0, 3)}.` : nom}>
                               {peutModifier ? (
                                 <input
                                   className={cn("cc-case", ch.modifiees.has(k) && "is-modifie", faux && "is-faux")}

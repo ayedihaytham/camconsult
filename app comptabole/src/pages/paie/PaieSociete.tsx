@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { TableEnAttente } from "@/components/layout/tapis/Attente";
@@ -273,20 +274,38 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
   return (
     <>
       <FilPaie ctx={ctx} />
-      <header className="pa-tete">
-        <div>
+      <header className="em is-fixe pa-capsule">
+        <span className="em__icone" aria-hidden="true">
+          <Wallet />
+        </span>
+        <div className="em__texte">
           <h1>Paie de {libelleMois(mois)}</h1>
-          <p>
+          <p className="em__surtitre">
             {societe.raisonSociale} · {lignes.length} salarié{lignes.length > 1 ? "s" : ""}
             {bareme ? ` · barème ${bareme.annee} appliqué` : " · aucun barème pour ce mois"}
             {fige ? ` · clôturé${dossier.mois.cloturePar ? ` par ${dossier.mois.cloturePar}` : ""}` : ""}
           </p>
         </div>
         <SelecteurMois mois={mois} onMois={onMois} />
+        <div className="em-actions">
+          <button type="button" className="em-b" onClick={() => setParametresOuverts(true)}>
+            Paramètres employeur
+          </button>
+          <Link className="em-b" to={ctx.lien("primes")}>
+            Primes de la société
+          </Link>
+          <button type="button" className="em-b" onClick={() => setFiche({ ouvert: true, salarie: null })}>
+            + Salarié
+          </button>
+          {!fige ? (
+            <Link className="em-b is-plein" to={ctx.lien("variables")}>
+              Saisir les variables
+            </Link>
+          ) : null}
+        </div>
       </header>
 
-      <ParcoursMois ctx={ctx} parcours={parcours}>
-        <div className="pa-parcours__suite" aria-live="polite">
+        <div className={cn("pa-parcours__suite pa-consigne", !courante && "is-termine")} aria-live="polite">
           {courante ? (
             <>
               <p>
@@ -312,28 +331,11 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
             </>
           )}
         </div>
-      </ParcoursMois>
 
       <div className="pa-corps">
-        <section className="pa-principal pa-carte pa-large" aria-label="Salariés du mois">
+        <section className="pa-principal pa-carte pa-large pa-verre" aria-label="Salariés du mois">
           <header className="pa-carte__tete">
             <h2>Salariés</h2>
-            <div className="pa-actions">
-              <button type="button" className="pa-cb" onClick={() => setParametresOuverts(true)}>
-                Paramètres employeur
-              </button>
-              <Link className="pa-cb" to={ctx.lien("primes")}>
-                Primes de la société
-              </Link>
-              <button type="button" className="pa-cb" onClick={() => setFiche({ ouvert: true, salarie: null })}>
-                + Salarié
-              </button>
-              {!fige ? (
-                <Link className="pa-cb is-plein" to={ctx.lien("variables")}>
-                  Saisir les variables
-                </Link>
-              ) : null}
-            </div>
           </header>
           {lignes.length === 0 ? (
             <p className="pa-note is-pied">{sansBareme ? "Aucun barème n'est disponible pour ce mois (les barèmes commencent en 2022)." : fige ? "Aucun bulletin pour ce mois." : "Aucun salarié pour ce mois. Ajoutez la fiche du premier salarié."}</p>
@@ -397,9 +399,13 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
           )}
         </section>
 
-        <aside className="pa-cote" aria-label="Synthèse du mois">
+        <aside className="pa-cote pa-volet" aria-label="Synthèse du mois">
           <section className="pa-sombre">
             <h2>Ce mois</h2>
+            <p className="pa-cout">
+              <b>{enDinars(t.coutEmployeur)}</b>
+              <small>DT, coût employeur</small>
+            </p>
             <dl className="pa-dl">
               <dt>Masse salariale brute</dt>
               <dd>{enDinars(t.brut)}</dd>
@@ -411,6 +417,8 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
               <dd className="is-fort">{enDinars(t.coutEmployeur)}</dd>
             </dl>
           </section>
+
+          <ParcoursMois ctx={ctx} parcours={parcours} />
 
           {!fige && lignes.length > 0 ? (
             <section id="pa-controle" className="pa-carte is-pad" aria-label="Contrôle">
@@ -478,20 +486,6 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
               );
             })}
           </ul>
-          <div className="pa-actions pa-mobile">
-            <button type="button" className="pa-b" onClick={() => setFiche({ ouvert: true, salarie: null })}>
-              + Salarié
-            </button>
-            {!fige ? (
-              <Link className="pa-b" to={ctx.lien("variables")}>
-                Saisir les variables
-              </Link>
-            ) : null}
-            <button type="button" className="pa-b" onClick={() => setParametresOuverts(true)}>
-              Paramètres employeur
-            </button>
-          </div>
-
           <section className="pa-liens" aria-label="Documents du mois">
             {lignes.length ? (
               <Link to={ctx.lien(`bulletins/${lignes[0].salarieId}`)}>

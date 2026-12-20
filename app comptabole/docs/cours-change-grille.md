@@ -36,7 +36,7 @@ règlements fournisseurs proposent le cours du mois de leur date (`coursDuMois`,
 
   Tant que des cases sont changées, l'année et le tableau sont retenus : on enregistre ou on annule d'abord.
 - Actions :
-  - « Exporter » : CSV ou Excel de l'année et du tableau affichés, avec la moyenne ;
+  - « Exporter » : Excel de l'année et du tableau affichés, avec la moyenne ;
   - « Coller un tableau » ;
   - « Ajouter une devise ».
 

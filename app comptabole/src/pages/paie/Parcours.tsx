@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
 import { libelleMois } from "@/lib/paie/mois";
 import { cn } from "@/lib/utils";
@@ -100,10 +101,13 @@ export function EnteteMois({ ctx, ici }: { ctx: ContextePaie; ici?: string }) {
   return (
     <>
       <FilPaie ctx={ctx} ici={ici} />
-      <header className="pa-tete">
-        <div>
+      <header className="em is-fixe pa-capsule">
+        <span className="em__icone" aria-hidden="true">
+          <Wallet />
+        </span>
+        <div className="em__texte">
           <h1>Paie de {libelleMois(mois)}</h1>
-          <p>
+          <p className="em__surtitre">
             {societe.raisonSociale} · {n} salarié{n > 1 ? "s" : ""}
             {calcul.bareme ? ` · barème ${calcul.bareme.annee} appliqué` : " · aucun barème pour ce mois"}
             {calcul.fige ? ` · clôturé${dossier.mois.cloturePar ? ` par ${dossier.mois.cloturePar}` : ""}` : ""}
@@ -177,7 +181,7 @@ export function PageEtape({
       <ParcoursMois ctx={ctx} parcours={parcours} ici={cle} />
       {avant}
       <div className="pa-corps">
-        <section className="pa-principal pa-carte pa-etape" aria-label={titre}>
+        <section className="pa-principal pa-carte pa-etape pa-verre" aria-label={titre}>
           <header className="pa-carte__tete">
             <div>
               <p className={cn("pa-etape__sur", etape.fait && "is-fait")}>
@@ -191,7 +195,7 @@ export function PageEtape({
           {children}
         </section>
         {aide ? (
-          <aside className="pa-cote" aria-label="Synthèse de l'étape">
+          <aside className="pa-cote pa-volet" aria-label="Synthèse de l'étape">
             {aide}
           </aside>
         ) : null}

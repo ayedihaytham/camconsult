@@ -192,7 +192,7 @@
 .cs-etiquette > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-etiquette i { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--cs-encre); box-shadow: inset 0 0 0 2px var(--cs-acier-4); }
 .cs-etiquette.is-active i { background: var(--cs-tampon); }
-.cs-etiquette__icone { display: none; }
+.cs-etiquette__icone, .cs-etiquette__chevron, .cs-plaque__icone { display: none; }
 .cs-plaque {
   display: flex;
   height: 32px;
@@ -325,7 +325,7 @@
 @media (max-width: 1023px) {
   .cs-barre { gap: 8px; padding: 0 10px; }
   .cs-porte__etiquette { display: none; }
-  .cs-etiquette > span, .cs-plaque > span:not(.cs-enveloppe) { display: none; }
+  .cs-etiquette > span, .cs-plaque > span:not(.cs-enveloppe, .cs-plaque__signe) { display: none; }
   .cs-etiquette, .cs-plaque, .cs-porte__lien { min-width: 36px; justify-content: center; }
   .cs-etiquette { padding-right: 8px; }
   .cs-ruban { max-width: none; }
@@ -354,14 +354,13 @@
 /* Coin des modules sur tablette et téléphone : une plaque compacte à droite du retour, et l'étiquette de société, sans son texte,
    devient un bouton cerclé à l'immeuble comme ses voisins (en carré blanc, elle se lisait comme un « D »), aussi sur l'accueil ; la plaque de l'accueil garde sa largeur. */
 @media (max-width: 1023px) {
-  .tt-coin .cs-coin { width: fit-content; gap: 8px; }
-  :is(.tt-coin, .tp-coin) .cs-etiquette { width: 36px; padding: 0; border: 1px solid #56626f; border-radius: 3px; background: none; }
-  :is(.tt-coin, .tp-coin) .cs-etiquette { position: relative; color: var(--cs-clair); }
-  :is(.tt-coin, .tp-coin) .cs-etiquette__icone { display: block; width: 17px; height: 17px; }
+  .tp-coin .cs-etiquette { width: 36px; padding: 0; border: 1px solid #56626f; border-radius: 3px; background: none; }
+  .tp-coin .cs-etiquette { position: relative; color: var(--cs-clair); }
+  .tp-coin .cs-etiquette__icone { display: block; width: 17px; height: 17px; }
   /* Une société active : un point rouge de tampon au coin de l'immeuble. */
-  :is(.tt-coin, .tp-coin) .cs-etiquette i { display: none; }
-  :is(.tt-coin, .tp-coin) .cs-etiquette.is-active i { position: absolute; top: 4px; right: 4px; display: block; width: 8px; height: 8px; background: var(--cs-tampon); box-shadow: none; }
-  :is(.tt-coin, .tp-coin) .cs-etiquette:hover, :is(.tt-coin, .tp-coin) .cs-etiquette[aria-expanded="true"] { background: var(--cs-encre-3); }
+  .tp-coin .cs-etiquette i { display: none; }
+  .tp-coin .cs-etiquette.is-active i { position: absolute; top: 4px; right: 4px; display: block; width: 8px; height: 8px; background: var(--cs-tampon); box-shadow: none; }
+  .tp-coin .cs-etiquette:hover, .tp-coin .cs-etiquette[aria-expanded="true"] { background: var(--cs-encre-3); }
 }
 
 /* ---------- « Aller à… » (Ctrl K) : un tiroir de fichier qu'on tire vers soi ---------- */

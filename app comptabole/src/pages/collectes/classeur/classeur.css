@@ -66,6 +66,7 @@
 .cl-mini.is-demandee { color: hsl(var(--warning)); }
 .cl-mini:disabled { opacity: .5; cursor: default; }
 .cl-mini svg { width: 15px; height: 15px; }
+.cl-mini.is-place { visibility: hidden; pointer-events: none; }
 .cl-piece { display: inline-flex; }
 .cl-sous { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cl-sous .tt-lien { display: inline-flex; align-items: center; gap: 5px; }
@@ -326,6 +327,18 @@
 .gd-action .gd-examiner:hover { background: color-mix(in srgb, var(--tt-vif) 85%, black); }
 .gd-envoi { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .gd-envoi .tt-b { min-height: 44px; }
+/* Ajouter un tableau : la liste des tableaux absents, au style de la page de garde ; un clic ajoute. */
+.gd-ajouts { display: grid; gap: 6px; padding: 12px 16px 6px; border: 1px solid var(--tt-filet); border-radius: 12px; background: color-mix(in srgb, var(--tt-encre) 3%, transparent); }
+.gd-ajouts > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gd-ajouts > header b { font-size: 15px; color: var(--tt-encre); }
+.gd-ajouts ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); column-gap: 24px; margin: 0; padding: 0; list-style: none; }
+.gd-ajout { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 4px; border: 0; border-top: 1px solid var(--tt-filet); background: none; color: var(--tt-encre); font: inherit; text-align: left; cursor: pointer; }
+.gd-ajout > span:first-child { display: grid; min-width: 0; gap: 1px; }
+.gd-ajout b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.gd-ajout small { color: var(--tt-gris); font-size: 12.5px; }
+.gd-ajout__geste { display: inline-flex; flex: none; align-items: center; gap: 4px; color: color-mix(in srgb, var(--tt-vif) 65%, var(--tt-encre)); font-weight: 700; white-space: nowrap; }
+.gd-ajout__geste svg { width: 15px; height: 15px; }
+.gd-ajout:hover { background: color-mix(in srgb, var(--tt-vif) 6%, transparent); }
 .gd-pieces .ev-bloc { width: 100%; gap: 12px; }
 .gd-delai { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .gd-delai .ev-champ input, .gd-delai .ev-champ select { width: 100%; min-height: 42px; }

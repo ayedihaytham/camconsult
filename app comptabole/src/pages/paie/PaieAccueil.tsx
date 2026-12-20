@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
+import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { paieApi } from "@/lib/paie/donnees";
@@ -78,23 +79,26 @@ export function PaieAccueil() {
         {visibles.length === 0 ? (
           <p className="pa-vide">{q ? "Aucune société ne correspond à cette recherche." : "Aucune société dans votre portefeuille."}</p>
         ) : (
-          <ul className="pa-societes" aria-label="Sociétés">
+          <RegistreSocietes aria-label="Sociétés">
             {visibles.map((s) => {
               const l = synthese[s.id];
               return (
-                <li key={s.id}>
-                  <Link to={`/paie/${s.id}`}>
-                    <small>{s.code || "···"}</small>
-                    <b>{s.raisonSociale}</b>
-                    <small>
+                <RangSociete
+                  key={s.id}
+                  to={`/paie/${s.id}`}
+                  nom={s.raisonSociale}
+                  code={s.code}
+                  vide={!l?.salaries}
+                  detail={
+                    <>
                       {l?.salaries ? `${l.salaries} salarié${l.salaries > 1 ? "s" : ""}` : "Aucun salarié"}
                       {l?.dernierCloture ? ` · ${libelleMois(l.dernierCloture)} clôturé` : ""}
-                    </small>
-                  </Link>
-                </li>
+                    </>
+                  }
+                />
               );
             })}
-          </ul>
+          </RegistreSocietes>
         )}
       </div>
     </div>

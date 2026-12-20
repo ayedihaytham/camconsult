@@ -403,3 +403,238 @@
 .pa-convenu > .pa-champ input { color: hsl(var(--card-foreground)); background: hsl(var(--card)); }
 .pa-convenu p { margin: 0; color: hsl(var(--card-foreground)); font-size: 13px; line-height: 1.45; }
 .pa-convenu .pa-convenu__note { padding: 10px 12px; border-radius: 9px; background: hsl(var(--card)); }
+
+/*
+ * AG « capsule et volet carnet » (validé le 2026-12-20) : l'en-tête devient la capsule du tapis (em), la consigne de l'étape un bandeau
+ * corail, les salariés et les règles des rangées de verre, et la synthèse un volet de verre collé à droite (Ce mois, étapes, documents).
+ */
+.pa .pa-capsule { margin-top: 0; }
+.pa-capsule .pa-mois { gap: 2px; height: 42px; padding: 0 4px; border-radius: 99px; background: rgba(0, 0, 0, .3); }
+.pa-capsule .pa-mois .pa-b.is-carre { width: 34px; min-height: 34px; border: 0; border-radius: 99px; background: none; color: var(--tt-doux); font-size: 18px; }
+.pa-capsule .pa-mois .pa-b.is-carre:hover { color: var(--tt-fort); }
+.pa-capsule .pa-mois__libelle { min-height: 0; padding: 0 4px; border: 0; background: none; color: var(--tt-fort); font: 800 19px/1 var(--cs-titre); }
+.pa-capsule .pa-mois__libelle input { height: 34px; }
+.pa-capsule .pa-annees { gap: 2px; padding: 3px; border-radius: 99px; background: rgba(0, 0, 0, .3); }
+.pa-capsule .pa-annees button { height: 36px; padding: 0 14px; border-radius: 99px; font-weight: 700; }
+.pa-capsule .pa-annees button[aria-pressed="true"] { background: #e9ecf1; color: #10141a; }
+
+/* Bandeau de l'étape. */
+.pa-consigne.pa-parcours__suite { position: relative; gap: 12px 16px; padding: 14px 18px 14px 70px; border: 1px solid color-mix(in srgb, #ef7d66 35%, transparent); border-radius: 22px; background: linear-gradient(120deg, color-mix(in srgb, #ef7d66 16%, transparent), rgba(255, 255, 255, .03)); color: var(--tt-fort); }
+.pa-consigne::before { content: "!"; position: absolute; top: 50%; left: 18px; display: grid; width: 40px; height: 40px; place-items: center; border-radius: 99px; background: color-mix(in srgb, #ef7d66 22%, transparent); color: #ef7d66; font: 800 19px/1 var(--cs-titre); transform: translateY(-50%); }
+.pa-consigne p { font-size: 14px; font-weight: 700; color: #fff; }
+.pa-consigne p small { color: #ef7d66; font-size: 12.5px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.pa-consigne .pa-cb.is-plein { min-height: 40px; padding: 0 18px; border: 0; border-radius: 99px; background: #ef7d66; color: #1b1210; font-size: 13.5px; font-weight: 800; }
+.pa-consigne .pa-cb.is-plein:hover:not(:disabled) { background: color-mix(in srgb, #ef7d66 88%, white); }
+.pa-consigne.is-termine { border-color: color-mix(in srgb, #5fc79a 35%, transparent); background: linear-gradient(120deg, color-mix(in srgb, #5fc79a 14%, transparent), rgba(255, 255, 255, .03)); }
+.pa-consigne.is-termine::before { content: "✓"; background: color-mix(in srgb, #5fc79a 22%, transparent); color: #5fc79a; }
+.pa-consigne.is-termine p small { color: #5fc79a; }
+.pa-consigne.is-termine .pa-cb.is-plein { background: #5fc79a; color: #0f1a14; }
+
+/* Rangées de verre : salariés du mois, règles des paramètres. */
+.pa-verre.pa-carte { border-radius: 0; background: none; color: var(--tt-texte); box-shadow: none; overflow: visible; }
+.pa-verre .pa-carte__tete { padding: 0 0 4px; }
+.pa-verre .pa-carte__tete h2 { color: var(--tt-fort); }
+.pa-verre .pa-note { color: var(--tt-doux); }
+.pa-verre .pa-note.is-pied { padding: 18px; border: 1px dashed rgba(255, 255, 255, .14); border-radius: 18px; }
+.pa-verre .pa-table { border-spacing: 0 6px; margin-top: -6px; }
+.pa-verre .pa-table th, .pa-verre .pa-table td { padding: 12px 14px; border-bottom: 0; }
+.pa-verre .pa-table thead th { padding-top: 0; padding-bottom: 2px; background: none; color: var(--tt-doux); font-size: 12px; letter-spacing: 0; text-transform: none; }
+.pa-verre .pa-table tbody th, .pa-verre .pa-table tbody td { border-block: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .045); color: var(--tt-fort); }
+.pa-verre .pa-table tbody tr > :first-child { border-left: 1px solid rgba(255, 255, 255, .08); border-radius: 18px 0 0 18px; }
+.pa-verre .pa-table tbody tr > :last-child { border-right: 1px solid rgba(255, 255, 255, .08); border-radius: 0 18px 18px 0; }
+.pa-verre .pa-table tbody tr:hover > * { background: rgba(255, 255, 255, .07); }
+.pa-verre .pa-table tbody th a { color: #fff; }
+.pa-verre .pa-table small { color: var(--tt-doux); }
+.pa-verre .pa-table .is-fort { color: #fff; font: 800 18px/1 var(--cs-titre); }
+.pa-verre .pa-table tfoot th, .pa-verre .pa-table tfoot td { border-top: 1px dashed rgba(255, 255, 255, .16); background: none; color: var(--tt-fort); }
+.pa-verre .pa-regles tbody th, .pa-verre .pa-regles tbody td { vertical-align: middle; }
+.pa-verre .pa-pastille.is-vert { background: rgba(95, 199, 154, .16); color: #8fe0bb; }
+.pa-verre .pa-pastille.is-ambre { background: rgba(227, 183, 94, .16); color: #f0cf8a; }
+.pa-verre .pa-regles tbody td:nth-child(2) { color: #fff; font: 800 21px/1.1 var(--cs-titre); }
+.pa-verre .pa-regles tbody td:nth-child(2) small { margin-top: 3px; font: 400 12.5px/1.3 var(--cs-texte); }
+.pa-verre .pa-regles tr.is-choisie > * { background: rgba(115, 137, 245, .14); }
+.pa-verre .pa-certitude.is-moyenne { color: color-mix(in srgb, #5fc79a 75%, white); }
+.pa-verre .pa-certitude.is-confirmer { color: color-mix(in srgb, #e3b75e 75%, white); }
+.pa-verre .pa-cb.is-petit { min-height: 36px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 99px; background: rgba(255, 255, 255, .06); color: var(--tt-fort); }
+.pa-verre .pa-cb.is-petit:hover { border-color: var(--tt-doux); }
+.pa-verre .pa-cb.is-petit.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; }
+
+/* Le volet : une seule feuille de verre, collée à droite pendant le défilement. */
+.pa-volet { position: sticky; top: 16px; flex: 0 1 340px; gap: 14px; padding: 18px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 24px; background: rgba(255, 255, 255, .04); }
+.pa-volet > section:not(:first-child), .pa-volet > form:not(:first-child) { padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.pa-volet > .pa-sombre, .pa-volet > .pa-carte { padding: 0; border-radius: 0; background: none; color: var(--tt-texte); box-shadow: none; overflow: visible; }
+.pa-volet > .pa-sombre:not(:first-child), .pa-volet > .pa-carte:not(:first-child) { padding-top: 14px; }
+.pa-volet h2 { margin: 0 0 10px; color: var(--tt-doux); font: 700 12.5px/1.2 var(--cs-texte); }
+.pa-volet .pa-cout { display: grid; gap: 4px; margin: 0 0 14px; }
+.pa-volet .pa-cout b { color: #fff; font: 800 40px/1 var(--cs-titre); font-variant-numeric: lining-nums tabular-nums; }
+.pa-volet .pa-cout small { color: var(--tt-doux); font-size: 12.5px; }
+.pa-volet .pa-dl { font-size: 13.5px; }
+.pa-volet .pa-controle { font-size: 13.5px; }
+.pa-volet .pa-lien { color: #9fb0ff; }
+/* Les étapes en frise verticale ; l'étape en cours en bleu. */
+.pa-volet .pa-parcours { gap: 12px; padding: 14px 0 0; border-radius: 0; background: none; }
+.pa-volet .pa-parcours__jauge { display: none; }
+.pa-volet .pa-parcours__rail { grid-template-columns: 1fr; gap: 0; }
+.pa-volet .pa-parcours__etape { padding: 0 0 12px; }
+.pa-volet .pa-parcours__etape:last-child { padding-bottom: 0; }
+.pa-volet .pa-parcours__etape:not(:last-child)::after { top: 32px; bottom: 2px; left: 13px; right: auto; width: 2px; height: auto; }
+.pa-volet .pa-parcours__puce { width: 28px; height: 28px; font-size: 13px; }
+.pa-volet .pa-parcours__texte { flex: 1; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; padding-top: 4px; background: none; font-size: 14px; }
+.pa-volet .pa-parcours__texte small { color: var(--tt-doux); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.pa-volet .pa-parcours__etape.is-courante .pa-parcours__puce { border-color: #7389f5; background: #7389f5; color: #0f1318; box-shadow: 0 0 0 4px rgba(115, 137, 245, .25), 0 0 18px rgba(115, 137, 245, .55); }
+.pa-volet .pa-parcours__etape.is-courante small { color: #9fb0ff; }
+/* Documents et clôture en pastilles. */
+.pa-volet .pa-liens > a, .pa-volet .pa-liens > button.pa-liens__lien { min-height: 44px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 99px; background: rgba(255, 255, 255, .06); }
+.pa-volet .pa-liens > a:hover, .pa-volet .pa-liens > button.pa-liens__lien:hover:not(:disabled) { border-color: var(--tt-doux); outline: 0; }
+.pa-volet .pa-gros { min-height: 46px; border-radius: 99px; background: #7389f5; color: #0f1318; font-weight: 800; box-shadow: 0 12px 28px -12px #7389f5; }
+.pa-volet .pa-gros:disabled { box-shadow: none; }
+/* Paramètres : la correction et l'historique dans le volet. */
+.pa-volet .pa-carte h2.mb-1 { color: var(--tt-fort); font: 800 20px/1.1 var(--cs-titre); }
+.pa-volet .pa-note { color: var(--tt-doux); }
+.pa-volet .pa-champ { color: var(--tt-doux); }
+.pa-volet .pa-champ input { border: 1px solid rgba(255, 255, 255, .12); border-radius: 99px; background: rgba(0, 0, 0, .3); color: var(--tt-fort); padding: 0 16px; color-scheme: dark; }
+.pa-volet .pa-encart { border: 1px solid color-mix(in srgb, #e3b75e 30%, transparent); border-radius: 14px; background: color-mix(in srgb, #e3b75e 10%, transparent); color: var(--tt-fort); }
+.pa-volet .pa-cb { border: 1px solid rgba(255, 255, 255, .12); border-radius: 99px; background: rgba(255, 255, 255, .06); color: var(--tt-fort); }
+.pa-volet .pa-cb.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; }
+.pa-volet .pa-b.is-nu { border-radius: 99px; }
+
+@media (max-width: 767px) {
+  .pa-capsule .pa-mois, .pa-capsule .pa-annees { width: 100%; justify-content: space-between; }
+  .pa-capsule .pa-annees button { flex: 1; }
+  .pa-consigne.pa-parcours__suite { padding: 14px 14px 14px 66px; }
+  .pa-consigne::before { top: 14px; left: 14px; transform: none; }
+  .pa-consigne .pa-cb.is-plein { margin-left: -52px; width: calc(100% + 52px); }
+  .pa-volet { position: static; flex-basis: 100%; padding: 16px; }
+  .pa-volet .pa-liste a { border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: rgba(255, 255, 255, .045); color: var(--tt-fort); }
+  .pa-volet .pa-liste__l2 { color: var(--tt-doux); }
+  .pa-verre .pa-table th, .pa-verre .pa-table td { padding: 10px 12px; }
+  /* Les règles en cartes : règle et certitude, valeur, source, Corriger. */
+  .pa-verre .pa-regles, .pa-verre .pa-regles tbody { display: block; margin: 0; }
+  .pa-verre .pa-regles thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pa-verre .pa-regles tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; margin-bottom: 6px; padding: 14px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: rgba(255, 255, 255, .045); }
+  .pa-verre .pa-regles tbody tr.is-choisie { background: rgba(115, 137, 245, .14); }
+  .pa-verre .pa-regles tbody tr > * { display: block; padding: 0; border: 0 !important; border-radius: 0 !important; background: none !important; }
+  .pa-verre .pa-regles tbody tr > :nth-child(n + 2):not(:nth-child(4)) { grid-column: 1 / -1; }
+  .pa-verre .pa-regles tbody tr > :nth-child(4) { grid-column: 2; grid-row: 1; }
+  .pa-verre .pa-regles tbody tr > :nth-child(5):empty { display: none; }
+}
+
+/*
+ * AH « verre continu » (validé le 2026-12-20) pour les pages d'étape : frise de verre, travail en rangées de verre, saisies en pastilles
+ * sombres, aide dans le volet, barre du bas en capsule. Les jetons de la feuille passent au verre dans la carte d'étape et la barre du bas.
+ */
+.pa-etape.pa-verre, .pa .pa-pied {
+  --tt-carte: rgba(255, 255, 255, .045); --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .04);
+  --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.12;
+}
+.pa-etape.pa-verre .pa-carte__tete { align-items: flex-end; padding: 0 0 10px; }
+.pa-etape.pa-verre .pa-carte__tete h2 { color: #fff; font-size: 30px; }
+.pa-etape .pa-etape__sur { color: #7389f5; font-size: 12.5px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.pa-etape .pa-etape__sur.is-fait { color: #5fc79a; }
+.pa-etape.pa-verre .pa-etape__corps { padding: 0; }
+.pa-etape.pa-verre .pa-note.is-pied { padding: 10px 2px 0; border: 0; border-radius: 0; }
+.pa-etape .pa-cb, .pa .pa-pied .pa-cb { border: 1px solid rgba(255, 255, 255, .12); border-radius: 99px; background: rgba(255, 255, 255, .06); color: var(--tt-fort); }
+.pa-etape .pa-cb:hover:not(:disabled), .pa .pa-pied .pa-cb:hover:not(:disabled) { border-color: var(--tt-doux); }
+.pa-etape .pa-cb.is-plein, .pa .pa-pied .pa-cb.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; font-weight: 700; box-shadow: 0 12px 28px -12px #7389f5; }
+.pa-etape .pa-cb.is-plein:hover:not(:disabled), .pa .pa-pied .pa-cb.is-plein:hover:not(:disabled) { background: color-mix(in srgb, #7389f5 88%, white); }
+.pa-etape .pa-cb.is-bloque, .pa .pa-pied .pa-cb.is-bloque { border-color: transparent; background: rgba(255, 255, 255, .06); color: var(--tt-doux); box-shadow: none; }
+.pa-etape .pa-cb:disabled { box-shadow: none; }
+/* Saisie des variables : des pastilles sombres. */
+.pa-verre .pa-table.is-saisie th, .pa-verre .pa-table.is-saisie td { padding: 10px 6px; }
+.pa-verre .pa-table.is-saisie tbody tr > :first-child { padding-left: 16px; }
+.pa-verre .pa-table.is-saisie input { height: 38px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 99px; background: rgba(0, 0, 0, .3); color: #fff; font-weight: 600; color-scheme: dark; }
+.pa-verre .pa-table.is-saisie input:focus { outline: 0; border-color: #7389f5; box-shadow: 0 0 0 3px rgba(115, 137, 245, .25); }
+.pa-verre .pa-table.is-saisie input.is-modifie { border-color: #7389f5; }
+.pa-verre .pa-table thead th { white-space: normal; line-height: 1.25; }
+/* Contrôle, clôture, déclaration : verre. */
+.pa-etape .pa-groupe { font-size: 12.5px; letter-spacing: 0; text-transform: none; }
+.pa-etape .pa-point { border-radius: 18px; }
+.pa-etape .pa-point.is-grave { border-color: rgba(239, 125, 102, .35); background: rgba(239, 125, 102, .10); }
+.pa-etape .pa-point.is-ecart { border-color: rgba(227, 183, 94, .35); background: rgba(227, 183, 94, .10); }
+.pa-etape .pa-point.is-ok { border-color: rgba(95, 199, 154, .3); background: rgba(95, 199, 154, .08); }
+.pa-etape .pa-point__texte b, .pa-etape .pa-point__texte strong { color: #fff; }
+.pa-etape .pa-chiffres { gap: 8px; }
+.pa-etape .pa-chiffres > div { gap: 6px; padding: 16px 18px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: rgba(255, 255, 255, .045); }
+.pa-etape .pa-chiffres span { font-size: 12.5px; font-weight: 700; }
+.pa-etape .pa-chiffres b { color: #fff; font-size: 38px; line-height: 1; }
+.pa-etape .pa-verifie li { color: var(--tt-texte); }
+.pa-etape .pa-bandeau { border-radius: 16px; color: #fff; font-size: 13.5px; line-height: 1.45; }
+.pa-etape .pa-bandeau.is-ok { border-color: rgba(95, 199, 154, .3); background: rgba(95, 199, 154, .10); }
+.pa-etape .pa-bandeau.is-attention { border-color: rgba(227, 183, 94, .3); background: rgba(227, 183, 94, .10); }
+.pa-etape .pa-encart { border: 1px solid rgba(227, 183, 94, .3); border-radius: 16px; background: rgba(227, 183, 94, .10); color: #fff; }
+.pa-etape .pa-documents > a, .pa-etape .pa-documents > button { border-color: rgba(255, 255, 255, .08); border-radius: 18px; }
+.pa-etape .pa-documents > a:hover, .pa-etape .pa-documents > button:hover { border-color: var(--tt-doux); }
+.pa-etape .pa-gestes li { border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: rgba(255, 255, 255, .045); }
+.pa-etape .pa-gestes span { font-size: 12.5px; letter-spacing: 0; text-transform: none; }
+.pa-etape .pa-fin { border-radius: 18px; }
+.pa-etape .pa-lignes, .pa-etape .pa-liste.is-dans-carte { padding: 0; }
+.pa-volet .pa-plustard > div { border: 1px solid rgba(255, 255, 255, .08); border-radius: 16px; background: rgba(255, 255, 255, .04); }
+.pa-volet .pa-plustard > a { color: #9fb0ff; }
+/* La frise des étapes. */
+.pa .pa-parcours.is-compact { gap: 8px; padding: 10px 20px 10px 12px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 99px; background: rgba(255, 255, 255, .045); }
+.pa .pa-parcours.is-compact .pa-parcours__jauge { display: none; }
+.pa .pa-parcours.is-compact .pa-parcours__rail { display: flex; align-items: center; gap: 0; }
+.pa .pa-parcours.is-compact .pa-parcours__etape { flex: 1 1 0; align-items: center; gap: 10px; padding: 0; }
+.pa .pa-parcours.is-compact .pa-parcours__etape:last-child { flex: none; }
+.pa .pa-parcours.is-compact .pa-parcours__etape:not(:last-child)::after { position: static; flex: 1; min-width: 16px; height: 2px; margin: 0 6px; border-radius: 2px; background: rgba(255, 255, 255, .1); }
+.pa .pa-parcours.is-compact .pa-parcours__etape.is-fait:not(:last-child)::after { background: #5fc79a; }
+.pa .pa-parcours.is-compact .pa-parcours__etape.is-ici:not(:last-child)::after { background: linear-gradient(90deg, #7389f5, rgba(255, 255, 255, .1)); }
+.pa .pa-parcours.is-compact .pa-parcours__puce { width: 30px; height: 30px; border: 1px solid rgba(255, 255, 255, .16); background: none; color: var(--tt-doux); font-size: 13px; }
+.pa .pa-parcours.is-compact .pa-parcours__etape.is-fait .pa-parcours__puce { border-color: #5fc79a; background: #5fc79a; color: #0f1a14; }
+.pa .pa-parcours.is-compact .pa-parcours__etape.is-courante:not(.is-ici) .pa-parcours__puce { border-color: #7389f5; color: #9fb0ff; box-shadow: none; }
+.pa .pa-parcours.is-compact .pa-parcours__etape.is-ici .pa-parcours__puce { border-color: #7389f5; background: #7389f5; color: #0f1318; box-shadow: 0 0 0 5px rgba(115, 137, 245, .18), 0 10px 24px -8px #7389f5; }
+.pa .pa-parcours.is-compact .pa-parcours__texte { flex: none; padding: 0; background: none; font-size: 13.5px; white-space: nowrap; }
+.pa .pa-parcours.is-compact .pa-parcours__texte small { color: var(--tt-doux); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.pa .pa-parcours.is-compact .pa-parcours__etape.is-fait small { color: #5fc79a; }
+.pa .pa-parcours.is-compact .pa-parcours__etape.is-ici small { color: #9fb0ff; }
+.pa .pa-parcours.is-compact .pa-parcours__etape.is-ici .pa-parcours__texte a { text-decoration: none; }
+.pa .pa-parcours.is-compact .pa-parcours__ici { color: #9fb0ff; letter-spacing: 0; text-transform: none; }
+/* La barre du bas en capsule de verre. */
+.pa .pa-pied { padding: 8px 8px 8px 22px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 99px; background: rgba(255, 255, 255, .04); color: var(--tt-texte); }
+.pa .pa-pied__retour { color: var(--tt-texte); font-weight: 700; }
+.pa .pa-pied__retour:hover { color: #fff; }
+.pa .pa-pied__statut { color: var(--tt-doux); font-size: 13px; }
+@media (max-width: 1100px) {
+  .pa .pa-parcours.is-compact .pa-parcours__texte small { display: none; }
+}
+@media (max-width: 767px) {
+  .pa .pa-parcours.is-compact { padding: 14px; border-radius: 20px; }
+  .pa .pa-parcours.is-compact .pa-parcours__etape { gap: 0; }
+  .pa .pa-parcours.is-compact .pa-parcours__texte { position: absolute; }
+  .pa .pa-pied { padding: 12px; border-radius: 22px; background: rgba(27, 33, 41, .92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .pa-etape.pa-verre .pa-carte__tete { align-items: flex-start; }
+  .pa .pa-pied__suite { flex: 1 1 100%; }
+  .pa .pa-pied .pa-cb { white-space: nowrap; }
+}
+
+/* Primes, déclarations, catalogue : les cartes passent au verre (même écriture qu'AG et AH). */
+.pa-verre-cartes, .pa-verre-cartes .pa-carte {
+  --tt-carte: rgba(255, 255, 255, .045); --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .04);
+  --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.12;
+}
+.pa-verre-cartes .pa-carte, .pa-carte.pa-verre-cartes { border: 1px solid rgba(255, 255, 255, .08); border-radius: 24px; }
+.pa-verre-cartes .pa-carte h2, .pa-carte.pa-verre-cartes h2, .pa-verre-cartes .pr-catalogue__titre { color: #fff; }
+.pa-verre-cartes .pa-sombre { border: 1px solid rgba(255, 255, 255, .08); border-radius: 24px; background: rgba(255, 255, 255, .03); }
+.pa-verre-cartes .pa-table thead th { background: none; letter-spacing: 0; text-transform: none; }
+.pa-verre-cartes .pa-table tfoot th, .pa-verre-cartes .pa-table tfoot td { background: none; }
+.pa-verre-cartes .pa-cb { border: 1px solid rgba(255, 255, 255, .12); border-radius: 99px; background: rgba(255, 255, 255, .06); color: var(--tt-fort); }
+.pa-verre-cartes .pa-cb:hover:not(:disabled) { border-color: var(--tt-doux); }
+.pa-verre-cartes .pa-cb.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; font-weight: 700; }
+.pa-verre-cartes .pa-cb.is-plein:hover:not(:disabled) { background: color-mix(in srgb, #7389f5 88%, white); }
+.pa-verre-cartes .pa-b { border-radius: 99px; }
+.pa-verre-cartes .pr-montant:not([readonly]), .pa-verre-cartes .pr-select, .pa-verre-cartes .pa-champ input, .pa-verre-cartes .pa-champ select {
+  border: 1px solid rgba(255, 255, 255, .12); border-radius: 99px; background: rgba(0, 0, 0, .3); color: #fff; color-scheme: dark;
+}
+.pa-verre-cartes .pr-montant { padding: 0 14px; }
+.pa-verre-cartes .pr-select { padding: 0 12px; }
+.pa-verre-cartes .pa-champ select { padding: 0 14px; }
+.pa-verre-cartes .pr-montant:focus, .pa-verre-cartes .pr-select:focus, .pa-verre-cartes .pa-champ input:focus, .pa-verre-cartes .pa-champ select:focus { outline: 0; border-color: #7389f5; box-shadow: 0 0 0 3px rgba(115, 137, 245, .25); }
+.pa-verre-cartes .pr-etiquettes li { border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .06); }
+.pa-verre-cartes .pr-rappel { border: 1px solid rgba(255, 255, 255, .08); border-radius: 16px; background: rgba(255, 255, 255, .03); color: var(--tt-texte); }
+.pa-verre-cartes .pr-retirer:hover:not(:disabled) { background: rgba(255, 255, 255, .08); }
+.pa-verre-cartes .pr-case { accent-color: #7389f5; }
+.pa-echeances.pa-verre-cartes li { border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: rgba(255, 255, 255, .045); }
+.pa-capsule .em__texte:last-child { padding-right: 0; box-shadow: none; }
+/* Listes mobiles des salariés : rangées de verre. */
+.pa .pa-liste:not(.is-dans-carte) a, .pa .pa-liste:not(.is-dans-carte) button { border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: rgba(255, 255, 255, .045); color: var(--tt-fort); }
+.pa .pa-liste:not(.is-dans-carte) .pa-liste__l2 { color: var(--tt-doux); }

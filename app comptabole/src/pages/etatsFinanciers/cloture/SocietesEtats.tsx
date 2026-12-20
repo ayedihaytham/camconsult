@@ -4,10 +4,10 @@ import { ArrowRight, Check, ChevronDown, FileSpreadsheet, Search } from "lucide-
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { filterFinancialSocietes } from "@/lib/etatsFinanciers/societeSearch";
-import { cn } from "@/lib/utils";
 import { useData, useSocietes } from "@/store/data";
 import type { Societe } from "@/types";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
+import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
 import { CoinEtats, MenuEtats } from "./pieces";
 
 const STATUTS: [Societe["statut"], string][] = [
@@ -105,19 +105,19 @@ export function SocietesEtats() {
               <h2 id={`ef5-g-${k}`}>
                 {t} <small>{g.length}</small>
               </h2>
-              <ul className="ef5-chemises" data-tour={k === "actif" ? "page-primary-action" : undefined}>
+              <RegistreSocietes data-tour={k === "actif" ? "page-primary-action" : undefined}>
                 {g.map((s) => (
-                  <li key={s.id}>
-                    <Link className={cn("ef5-chemise", `is-${s.statut}`)} to={`/etats-financiers/${s.id}`}>
-                      <span className="ef5-chemise__code">{s.code || "···"}</span>
-                      <b>{s.raisonSociale}</b>
-                      <small>
-                        {s.theme}, {s.rne ? `RNE ${s.rne}` : "RNE non renseigné"}
-                      </small>
-                    </Link>
-                  </li>
+                  <RangSociete
+                    key={s.id}
+                    to={`/etats-financiers/${s.id}`}
+                    nom={s.raisonSociale}
+                    code={s.code}
+                    className={`is-${s.statut}`}
+                    vide={s.statut === "inactif"}
+                    detail={`${s.theme}, ${s.rne ? `RNE ${s.rne}` : "RNE non renseigné"}`}
+                  />
                 ))}
-              </ul>
+              </RegistreSocietes>
             </section>
           );
         })}

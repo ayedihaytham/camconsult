@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -310,17 +311,20 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
   return (
     <>
       <FilPaie ctx={ctx} ici={`Variables de ${libelleMois(mois)}`} />
-      <header className="pa-tete">
-        <div>
+      <header className="em is-fixe pa-capsule">
+        <span className="em__icone" aria-hidden="true">
+          <Wallet />
+        </span>
+        <div className="em__texte">
           <h1>Variables du mois</h1>
-          <p>Ce qui change d'un mois à l'autre. Le salaire de base, le transport et les primes fixes viennent de la fiche du salarié.</p>
+          <p className="em__surtitre">Ce qui change d'un mois à l'autre. Le salaire de base, le transport et les primes fixes viennent de la fiche du salarié.</p>
         </div>
         {!fige && salaries.length ? (
-          <div className="pa-actions">
-            <button type="button" className="pa-b" onClick={() => void reprendre()}>
+          <div className="em-actions">
+            <button type="button" className="em-b" onClick={() => void reprendre()}>
               Reprendre {libelleMois(precedent, false)}
             </button>
-            <button type="button" className="pa-b is-clair" disabled={envoi} onClick={() => void enregistrer()}>
+            <button type="button" className="em-b is-plein" disabled={envoi} onClick={() => void enregistrer()}>
               Enregistrer et calculer
             </button>
           </div>
@@ -337,7 +341,7 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
         </p>
       ) : (
         <>
-          <section className="pa-carte pa-large" aria-label="Grille des variables">
+          <section className="pa-carte pa-large pa-verre pa-etape" aria-label="Grille des variables">
             {tableau(false)}
           </section>
           {listeMobile(false)}

@@ -4,7 +4,8 @@ export interface ExportColumn<T> {
   value: (row: T) => string | number | null | undefined;
 }
 
-export type ExportFormat = "csv" | "xlsx";
+/** Seul format d'export : Excel. */
+export type ExportFormat = "xlsx";
 
 /** Un texte qui commence par = + - @ (ou tabulation / retour chariot) serait exécuté comme formule à l'ouverture dans Excel : on le
  * préfixe d'une apostrophe. Les nombres (type number) et les textes qui ne sont qu'un montant (« -4 500,500 ») restent intacts. */
@@ -14,35 +15,6 @@ export function neutraliserFormule(valeur: string): string {
   if (!/^[=+\-@]/.test(debut) && !/^[\t\r]/.test(valeur)) return valeur;
   if (/^[+-]?[\d\s.,]+$/.test(debut) && /\d/.test(debut) && !/^[\t\r]/.test(valeur)) return valeur;
   return "'" + valeur;
-}
-
-function escapeCsv(value: string | number | null | undefined): string {
-  const s = typeof value === "string" ? neutraliserFormule(value) : value == null ? "" : String(value);
-  if (/[";\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
-}
-
-/** Construit la chaîne CSV (séparateur `;`, BOM UTF-8 pour Excel FR). Pur, testable. */
-export function buildCsv<T>(rows: T[], columns: ExportColumn<T>[]): string {
-  const head = columns.map((c) => escapeCsv(c.header)).join(";");
-  const body = rows
-    .map((row) => columns.map((c) => escapeCsv(c.value(row))).join(";"))
-    .join("\n");
-  return "﻿" + head + "\n" + body;
-}
-
-/** CSV (séparateur `;`, BOM UTF-8 pour Excel FR). */
-export function exportToCsv<T>(
-  filename: string,
-  rows: T[],
-  columns: ExportColumn<T>[],
-): void {
-  download(
-    new Blob([buildCsv(rows, columns)], {
-      type: "text/csv;charset=utf-8;",
-    }),
-    filename.endsWith(".csv") ? filename : `${filename}.csv`,
-  );
 }
 
 /** Excel (.xlsx) — la lib SheetJS est chargée à la demande. */
@@ -75,15 +47,14 @@ export async function exportToXlsx<T>(
   );
 }
 
-/** Point d'entrée commun : choisit le format. */
+/** Point d'entrée commun : export Excel. */
 export function exportRows<T>(
   filename: string,
   rows: T[],
   columns: ExportColumn<T>[],
-  format: ExportFormat = "csv",
+  _format: ExportFormat = "xlsx",
 ): void {
-  if (format === "xlsx") void exportToXlsx(filename, rows, columns);
-  else exportToCsv(filename, rows, columns);
+  void exportToXlsx(filename, rows, columns);
 }
 
 export function download(blob: Blob, filename: string) {

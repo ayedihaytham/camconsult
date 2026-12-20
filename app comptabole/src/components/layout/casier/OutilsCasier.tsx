@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Building2, Mail, MailOpen, Trash2, X } from "lucide-react";
+import { Bell, Building2, ChevronDown, CircleHelp, Mail, MailOpen, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { listerSessions, revoquerSession, type SessionAppareil } from "@/lib/appareils";
 import { usePageTour } from "@/components/tour/TourProvider";
@@ -128,6 +128,7 @@ export function OutilsCasier({ className }: { className?: string }) {
           <i aria-hidden="true" />
           <Building2 className="cs-etiquette__icone" aria-hidden="true" />
           <span>{active ? active.raisonSociale : "Toutes les sociétés"}</span>
+          <ChevronDown className="cs-etiquette__chevron" aria-hidden="true" />
         </button>
       )}
       {tour && (
@@ -140,7 +141,9 @@ export function OutilsCasier({ className }: { className?: string }) {
           aria-label={`Aide : ${tour.title}`}
           onClick={(e) => (invitation ? v.basculer("aide", e.currentTarget) : lancerVisite())}
         >
-          ?<span>Aide</span>
+          <CircleHelp className="cs-plaque__icone" aria-hidden="true" />
+          <span className="cs-plaque__signe" aria-hidden="true">?</span>
+          <span>Aide</span>
         </button>
       )}
       <button
@@ -155,6 +158,7 @@ export function OutilsCasier({ className }: { className?: string }) {
         }}
       >
         <span className="cs-enveloppe" aria-hidden="true" />
+        <Bell className="cs-plaque__icone" aria-hidden="true" />
         <span>Courrier</span>
         {notifications.nonLues > 0 && <b aria-hidden="true">{notifications.nonLues > 99 ? "99+" : notifications.nonLues}</b>}
       </button>

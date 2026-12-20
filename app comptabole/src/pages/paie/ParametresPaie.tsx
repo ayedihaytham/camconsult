@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
+import { SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -153,10 +154,13 @@ export function ParametresPaie() {
           <span aria-hidden="true">›</span>
           <span aria-current="page">Paie</span>
         </nav>
-        <header className="pa-tete">
-          <div>
+        <header className="em is-fixe pa-capsule">
+          <span className="em__icone" aria-hidden="true">
+            <SlidersHorizontal />
+          </span>
+          <div className="em__texte">
             <h1>Paramètres de paie</h1>
-            <p>Réservé à l'administrateur. Chaque correction est datée, sourcée et inscrite au Journal.</p>
+            <p className="em__surtitre">Réservé à l'administrateur. Chaque correction est datée, sourcée et inscrite au Journal.</p>
           </div>
           <div className="pa-annees" role="group" aria-label="Année">
             {annees.map((a) => (
@@ -176,7 +180,7 @@ export function ParametresPaie() {
         </header>
 
         <div className="pa-corps">
-          <section className="pa-principal pa-carte" aria-label={`Valeurs ${annee}`}>
+          <section className="pa-principal pa-carte pa-verre" aria-label={`Valeurs ${annee}`}>
             <div className="pa-defile">
               <table className="pa-table pa-regles">
                 <thead>
@@ -240,7 +244,7 @@ export function ParametresPaie() {
             </div>
           </section>
 
-          <aside className="pa-cote" aria-label={choisie ? `Corriger : ${choisie.libelle}` : "Historique"}>
+          <aside className="pa-cote pa-volet" aria-label={choisie ? `Corriger : ${choisie.libelle}` : "Historique"}>
             {choisie && bareme ? (
               <form className="pa-carte is-pad" onSubmit={enregistrer}>
                 <h2 className="mb-1">Corriger : {choisie.libelle}</h2>

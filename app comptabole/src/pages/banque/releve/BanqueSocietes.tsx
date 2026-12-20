@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
@@ -10,6 +10,7 @@ import { useBanque } from "@/store/banque";
 import { useData, useSocietes } from "@/store/data";
 import type { Societe } from "@/types";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
+import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
 import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
@@ -51,12 +52,15 @@ export function BanqueSocietes() {
     const taches = aFaire(l);
     const avecCompte = Boolean(l && l.comptes.length > 0);
     return (
-      <li key={s.id}>
-        <Link className={cn("ef5-chemise bq-chemise", !avecCompte && "is-vide")} to={`/banque/${s.id}`}>
-          <span className="ef5-chemise__code">{s.code || "···"}</span>
-          <b>{s.raisonSociale}</b>
-          <small>{avecCompte ? l!.comptes.map((c) => `${c.banque} ${c.devise} ${montant(c.solde)}`).join(", ") : "Aucun compte bancaire"}</small>
-          {avecCompte && l!.annee && (
+      <RangSociete
+        key={s.id}
+        to={`/banque/${s.id}`}
+        nom={s.raisonSociale}
+        code={s.code}
+        vide={!avecCompte}
+        detail={avecCompte ? l!.comptes.map((c) => `${c.banque} ${c.devise} ${montant(c.solde)}`).join(", ") : "Aucun compte bancaire"}
+        milieu={
+          avecCompte && l!.annee ? (
             <>
               <span className="bq-annee" aria-hidden="true">
                 {l!.mois.map((e, i) => (
@@ -73,22 +77,20 @@ export function BanqueSocietes() {
                   .join(", ")}
               </span>
             </>
-          )}
-          {taches.length > 0 ? (
-            <span className="bq-chemise__taches">
-              {taches.slice(0, 3).map((t) => (
-                <span key={t} className="efq-ton is-ambre">
-                  {t}
-                </span>
-              ))}
-            </span>
+          ) : undefined
+        }
+        puces={
+          taches.length > 0 ? (
+            taches.slice(0, 3).map((t) => (
+              <span key={t} className="efq-ton is-ambre">
+                {t}
+              </span>
+            ))
           ) : avecCompte ? (
-            <span className="bq-chemise__taches">
-              <span className="efq-ton is-vert">À jour</span>
-            </span>
-          ) : null}
-        </Link>
-      </li>
+            <span className="efq-ton is-vert">À jour</span>
+          ) : null
+        }
+      />
     );
   };
 
@@ -98,7 +100,7 @@ export function BanqueSocietes() {
         <h2 id={id}>
           {titre} <small>{g.length}</small>
         </h2>
-        <ul className="ef5-chemises bq-chemises">{g.map(chemise)}</ul>
+        <RegistreSocietes>{g.map(chemise)}</RegistreSocietes>
       </section>
     );
 

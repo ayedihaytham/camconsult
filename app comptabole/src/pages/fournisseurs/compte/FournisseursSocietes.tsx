@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { aFaire, etatSociete, listerSocietes, totauxCabinet } from "@/lib/fournisseursSocietes";
 import { fmtMontant } from "@/lib/stockRecap";
-import { cn } from "@/lib/utils";
 import { useFournisseurs } from "@/store/fournisseurs";
 import { useData, useSocietes } from "@/store/data";
 import type { Societe } from "@/types";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
+import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
 import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
@@ -47,19 +47,25 @@ export function FournisseursSocietes() {
     const l = synthese[s.id];
     const taches = aFaire(l);
     const avec = Boolean(l && l.factures > 0);
+    const reglees = avec ? l!.factures - l!.impayees : 0;
     return (
-      <li key={s.id}>
-        <Link className={cn("ef5-chemise bq-chemise", !avec && "is-vide")} to={`/fournisseurs/${s.id}`}>
-          <span className="ef5-chemise__code">{s.code || "···"}</span>
-          <b>{s.raisonSociale}</b>
-          <small>
-            {avec
-              ? `${l!.fournisseurs} fournisseur${l!.fournisseurs > 1 ? "s" : ""}, ${l!.factures} facture${l!.factures > 1 ? "s" : ""}`
-              : l && l.paiementsARapprocher > 0
-                ? "Aucune facture d'achat dans le stock"
-                : "Aucune facture d'achat"}
-          </small>
-          {avec && l!.principaux.length > 0 && (
+      <RangSociete
+        key={s.id}
+        to={`/fournisseurs/${s.id}`}
+        nom={s.raisonSociale}
+        code={s.code}
+        vide={!avec}
+        detail={
+          avec
+            ? `${l!.fournisseurs} fournisseur${l!.fournisseurs > 1 ? "s" : ""}, ${l!.factures} facture${l!.factures > 1 ? "s" : ""}`
+            : l && l.paiementsARapprocher > 0
+              ? "Aucune facture d'achat dans le stock"
+              : "Aucune facture d'achat"
+        }
+        barre={avec ? [{ n: l!.impayees, ton: "rouge" }, { n: reglees, ton: "vert" }] : undefined}
+        barreTexte={avec ? `${l!.impayees} à régler, ${reglees} réglée${reglees > 1 ? "s" : ""}` : undefined}
+        sous={
+          avec && l!.principaux.length > 0 ? (
             <ul className="fo-principaux" aria-label="Plus gros soldes dus">
               {l!.principaux.map((p) => (
                 <li key={p.nom}>
@@ -68,22 +74,32 @@ export function FournisseursSocietes() {
                 </li>
               ))}
             </ul>
-          )}
-          {taches.length > 0 ? (
-            <span className="bq-chemise__taches">
-              {taches.slice(0, 3).map((t) => (
-                <span key={t} className="efq-ton is-ambre">
-                  {t}
-                </span>
-              ))}
-            </span>
+          ) : undefined
+        }
+        montant={
+          avec &&
+          (l!.soldes.length ? (
+            l!.soldes.map((d) => (
+              <span key={d.devise}>
+                {fmtMontant(d.montant)} <small>{d.devise}</small>
+              </span>
+            ))
+          ) : (
+            <span className="is-doux">Soldé</span>
+          ))
+        }
+        puces={
+          taches.length > 0 ? (
+            taches.slice(0, 3).map((t) => (
+              <span key={t} className="efq-ton is-ambre">
+                {t}
+              </span>
+            ))
           ) : avec ? (
-            <span className="bq-chemise__taches">
-              <span className="efq-ton is-vert">À jour</span>
-            </span>
-          ) : null}
-        </Link>
-      </li>
+            <span className="efq-ton is-vert">À jour</span>
+          ) : null
+        }
+      />
     );
   };
 
@@ -93,7 +109,7 @@ export function FournisseursSocietes() {
         <h2 id={id}>
           {titre} <small>{g.length}</small>
         </h2>
-        <ul className="ef5-chemises bq-chemises">{g.map(chemise)}</ul>
+        <RegistreSocietes>{g.map(chemise)}</RegistreSocietes>
       </section>
     );
 

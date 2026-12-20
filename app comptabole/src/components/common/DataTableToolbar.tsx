@@ -1,13 +1,7 @@
 import type { ReactNode } from "react";
-import { ChevronDown, Download, Printer, Search, Trash2, X } from "lucide-react";
+import { Download, Printer, Search, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import type { ExportFormat } from "@/lib/export";
 
 interface DataTableToolbarProps {
@@ -63,23 +57,10 @@ export function DataTableToolbar({
 
         <div className="flex flex-wrap items-center gap-2">
           {onExport && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
-                  <Download className="h-4 w-4" />
-                  Exporter
-                  <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => onExport("csv")}>
-                  Format CSV (.csv)
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onExport("xlsx")}>
-                  Format Excel (.xlsx)
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button variant="outline" size="sm" onClick={() => onExport("xlsx")}>
+              <Download className="h-4 w-4" />
+              Exporter en Excel
+            </Button>
           )}
           {onPrint && (
             <Button variant="outline" size="sm" onClick={onPrint}>

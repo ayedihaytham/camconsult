@@ -1,0 +1,73 @@
+/* ---------- Registre des sociétés (RegistreSocietes.tsx, maquette W) : une rangée de verre par société ---------- */
+.rg-liste { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rg-rang {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(150px, auto) minmax(0, 1.2fr) 20px; align-items: center; gap: 24px;
+  padding: 14px 20px; border: 1px solid color-mix(in srgb, var(--tt-fort, #dce0e6) 8%, transparent); border-radius: 18px;
+  background: color-mix(in srgb, var(--tt-fort, #dce0e6) 4.5%, transparent); color: var(--tt-texte, #dce0e6); text-decoration: none;
+  transition: background var(--duree-rapide, .15s) ease, border-color var(--duree-rapide, .15s) ease;
+}
+.rg-rang:hover { border-color: color-mix(in srgb, var(--tt-fort, #dce0e6) 18%, transparent); background: color-mix(in srgb, var(--tt-fort, #dce0e6) 8%, transparent); }
+.rg-rang:focus-visible { outline: 2px solid var(--tt-vif, #7389f5); outline-offset: 3px; }
+.rg-rang.is-vide { opacity: .62; }
+.rg-nom { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; column-gap: 14px; row-gap: 2px; min-width: 0; }
+.rg-nom .rg-ini { display: grid; grid-row: 1 / span 2; }
+.rg-ini { width: 40px; height: 40px; place-items: center; border-radius: 12px; background: linear-gradient(140deg, color-mix(in srgb, var(--rg-teinte) 70%, white), var(--rg-teinte)); color: #fff; font: 800 16px/1 var(--cs-titre); }
+.rg-nom b { color: var(--tt-fort, #fff); font-size: 15px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.rg-nom small { color: var(--tt-doux, #959ca6); font-size: 12.5px; line-height: 1.35; }
+.rg-milieu { display: grid; min-width: 0; gap: 7px; }
+.rg-milieu > small { color: var(--tt-doux, #959ca6); font-size: 12px; }
+.rg-barre { display: flex; gap: 3px; }
+.rg-barre > span { height: 6px; flex-basis: 0; border-radius: 4px; }
+.rg-barre .is-rouge { background: #ef7d66; }
+.rg-barre .is-ambre { background: #e3b75e; }
+.rg-barre .is-bleu { background: #56c2d6; }
+.rg-barre .is-vert { background: #5fc79a; }
+.rg-montant { display: grid; justify-items: end; gap: 2px; color: var(--tt-fort, #fff); font: 800 24px/1.05 var(--cs-titre); font-variant-numeric: tabular-nums lining-nums; text-align: right; white-space: nowrap; }
+.rg-montant small { color: var(--tt-doux, #959ca6); font: 600 12px var(--cs-texte); }
+.rg-montant .is-doux { color: var(--tt-doux, #959ca6); font: 600 14px var(--cs-texte); }
+.rg-puces { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.rg-puces > small { color: var(--tt-doux, #959ca6); font-size: 12px; }
+.rg-fleche { width: 18px; height: 18px; color: var(--tt-doux, #959ca6); }
+.rg-rang:hover .rg-fleche { color: var(--tt-fort, #fff); }
+/* Les pastilles d'état des modules (efq-ton) deviennent des pastilles de verre teintées, avec leur point. */
+.rg-rang .rg-puces .efq-ton { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid color-mix(in srgb, var(--rg-ton) 35%, transparent); border-radius: 99px; background: color-mix(in srgb, var(--rg-ton) 15%, transparent); color: color-mix(in srgb, var(--rg-ton) 70%, white); font-size: 12.5px; font-weight: 700; line-height: 1.25; --rg-ton: #9aa3ae; }
+.rg-rang .rg-puces .efq-ton::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 99px; background: var(--rg-ton); }
+.rg-rang .rg-puces .efq-ton svg { display: none; }
+.rg-rang .rg-puces .efq-ton.is-rouge { --rg-ton: #ef7d66; }
+.rg-rang .rg-puces .efq-ton.is-ambre { --rg-ton: #e3b75e; }
+.rg-rang .rg-puces .efq-ton.is-bleu { --rg-ton: #56c2d6; }
+.rg-rang .rg-puces .efq-ton.is-vert { --rg-ton: #5fc79a; }
+@media (max-width: 1023px) {
+  .rg-rang { grid-template-columns: minmax(0, 1fr) auto 20px; gap: 10px 16px; }
+  .rg-nom { grid-column: 1; grid-row: 1; }
+  .rg-montant { grid-column: 2; grid-row: 1; }
+  .rg-fleche { grid-column: 3; grid-row: 1; }
+  .rg-milieu { grid-column: 1 / -1; grid-row: 2; }
+  .rg-puces { grid-column: 1 / -1; grid-row: 3; }
+  .rg-milieu:empty, .rg-puces:empty, .rg-montant:empty { display: none; }
+}
+@media (max-width: 767px) {
+  .rg-rang { grid-template-columns: minmax(0, 1fr) 20px; padding: 14px; }
+  .rg-nom { grid-template-columns: 38px minmax(0, 1fr); column-gap: 12px; }
+  .rg-ini { width: 38px; height: 38px; }
+  .rg-fleche { grid-column: 2; grid-row: 1; }
+  .rg-montant { grid-column: 1 / -1; grid-row: 2; justify-items: start; text-align: left; white-space: normal; }
+  .rg-milieu { grid-row: 3; }
+  .rg-puces { grid-row: 4; }
+}
+@media (prefers-reduced-motion: reduce) { .rg-rang { transition: none; } }
+/* Les éléments propres aux modules, posés dans la rangée sombre. */
+.rg-rang .rg-puces .efq-ton.sk-ton-vert { --rg-ton: #5fc79a; }
+.rg-montant :is(.sd-chemise__dus, .sw-chemise__mt) { display: grid; justify-items: inherit; gap: 2px; margin: 0; padding: 0; list-style: none; color: inherit; font: inherit; }
+.rg-montant :is(.sd-chemise__dus, .sw-chemise__mt) small { color: var(--tt-doux, #959ca6); font: 600 12px var(--cs-texte); }
+.rg-milieu .bq-annee { margin: 0; }
+.rg-milieu .bq-annee > span { height: 22px; border-radius: 5px; background: color-mix(in srgb, var(--tt-fort, #dce0e6) 7%, transparent); color: var(--tt-doux, #959ca6); font-size: 10.5px; }
+.rg-milieu .bq-annee > span.is-ok { background: color-mix(in srgb, #5fc79a 22%, transparent); color: #9fe0c0; }
+.rg-milieu .bq-annee > span.is-ecart { background: #ef7d66; color: #fff; }
+.rg-milieu .bq-annee > span.is-saisir { background: color-mix(in srgb, #e3b75e 24%, transparent); color: #f0d49a; }
+
+/* Fournisseurs : les plus gros soldes, sous la barre. */
+.rg-milieu .fo-principaux { display: grid; gap: 2px; margin: 2px 0 0; padding: 0; list-style: none; font: 600 12.5px var(--cs-texte); }
+.rg-milieu .fo-principaux li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.rg-milieu .fo-principaux span { overflow: visible; color: var(--tt-doux, #959ca6); white-space: normal; overflow-wrap: anywhere; }
+.rg-milieu .fo-principaux b { color: var(--tt-texte, #dce0e6); font-variant-numeric: lining-nums tabular-nums; }

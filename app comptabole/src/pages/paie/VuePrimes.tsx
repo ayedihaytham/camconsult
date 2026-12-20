@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Gift } from "lucide-react";
 import { toast } from "sonner";
 import { paieApi, type GroupePaie, type PrimeCatalogue } from "@/lib/paie/donnees";
 import { versMillimes } from "@/lib/paie/saisie";
@@ -77,17 +78,20 @@ export function VuePrimes({ ctx }: { ctx: ContextePaie }) {
   return (
     <>
       <FilPaie ctx={ctx} ici="Primes de la société" />
-      <header className="pa-tete">
-        <div>
+      <header className="em is-fixe pa-capsule">
+        <span className="em__icone" aria-hidden="true">
+          <Gift />
+        </span>
+        <div className="em__texte">
           <h1>Primes de la société</h1>
-          <p>
+          <p className="em__surtitre">
             Choisissez dans le catalogue du cabinet les primes que la société verse, puis fixez le montant de chaque prime de groupe pour chaque groupe de salariés. Le
             cabinet a réglé leur calcul, la CNSS et l'IRPP.
           </p>
         </div>
       </header>
 
-      <div className="pa-corps">
+      <div className="pa-corps pa-verre-cartes">
         <section className="pa-principal pa-carte" aria-label="Indemnités de groupe">
           <header className="pa-carte__tete">
             <span className="pr-titre">

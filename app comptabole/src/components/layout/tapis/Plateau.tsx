@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { TriangleAlert } from "lucide-react";
 import "./tapis.css";
 
 export interface PointATraiter {
@@ -19,10 +20,14 @@ export function PlateauATraiter({ points, libelle = "À traiter", dataTour }: { 
   if (points.length === 0) return null;
   return (
     <section className="pl-plateau" aria-label={libelle} data-tour={dataTour}>
-      <h2>
-        {libelle} · {points.length}
-      </h2>
-      <ul>
+      <span className="pl-plateau__signe" aria-hidden="true">
+        <TriangleAlert />
+      </span>
+      <div className="pl-plateau__corps">
+        <h2>
+          {libelle}, {points.length}
+        </h2>
+        <ul>
         {points.map((p) => (
           <li key={p.cle}>
             <p>
@@ -31,7 +36,8 @@ export function PlateauATraiter({ points, libelle = "À traiter", dataTour }: { 
             {p.actions && <div className="pl-plateau__actions">{p.actions}</div>}
           </li>
         ))}
-      </ul>
+        </ul>
+      </div>
     </section>
   );
 }

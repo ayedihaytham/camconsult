@@ -156,7 +156,7 @@ export function CarnetFactures() {
   function exporter(format: ExportFormat) {
     if (!affichees.length) return void toast.error("Rien à exporter");
     exportRows("Factures", affichees, COLONNES, format);
-    toast.success(`Export ${format === "xlsx" ? "Excel" : "CSV"} généré`);
+    toast.success("Export Excel généré");
   }
 
   function imprimerListe() {
@@ -279,7 +279,6 @@ export function CarnetFactures() {
                 icone={Download}
                 choix={[
                   { libelle: "En Excel", icone: FileSpreadsheet, onChoisir: () => exporter("xlsx") },
-                  { libelle: "En CSV", icone: FileText, onChoisir: () => exporter("csv") },
                   { libelle: "Imprimer la liste", icone: Printer, onChoisir: imprimerListe },
                 ]}
               />

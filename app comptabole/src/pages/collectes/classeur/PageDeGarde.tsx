@@ -138,6 +138,7 @@ function GardeCabinet({ c, cabinet, gere, onAller, onImporter }: { c: CollecteFu
               coche={coches.includes(r.onglet)}
               onCocher={(v) => setCoches((l) => (v ? [...l, r.onglet] : l.filter((x) => x !== r.onglet)))}
               retirable={gere && modifiable && etatTableau(c, r.onglet) === "pas_demande" && r.nbLignes === 0}
+              placeRetrait={gere && modifiable}
               onAller={onAller}
             />
           ))}
@@ -156,13 +157,30 @@ function GardeCabinet({ c, cabinet, gere, onAller, onImporter }: { c: CollecteFu
           </div>
         )}
         {ajout && gere && modifiable && (
-          <span className="ev-choix" role="group" aria-label="Tableaux à ajouter">
-            {absents.map((t) => (
-              <button key={t.key} type="button" onClick={() => void update(c.id, { onglets: ordonnerTableaux([...c.onglets, t.key]) }).then(() => (toast.success(`« ${t.label} » ajouté`), setAjout(false)), () => undefined)}>
-                {t.label}
-              </button>
-            ))}
-          </span>
+          <div className="gd-ajouts" role="group" aria-labelledby="gd-ajouts-titre">
+            <header>
+              <b id="gd-ajouts-titre">Choisissez le tableau à ajouter</b>
+              <button type="button" className="tt-lien" onClick={() => setAjout(false)}>Fermer</button>
+            </header>
+            <ul>
+              {absents.map((t) => (
+                <li key={t.key}>
+                  <button
+                    type="button"
+                    className="gd-ajout"
+                    aria-label={`Ajouter « ${t.label} »`}
+                    onClick={() => void update(c.id, { onglets: ordonnerTableaux([...c.onglets, t.key]) }).then(() => (toast.success(`« ${t.label} » ajouté`), setAjout(false)), () => undefined)}
+                  >
+                    <span>
+                      <b>{t.label}</b>
+                      <small>{familleTableau(t.key)}</small>
+                    </span>
+                    <span className="gd-ajout__geste" aria-hidden="true"><Plus />Ajouter</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </section>
 
@@ -281,13 +299,15 @@ function GardeCabinet({ c, cabinet, gere, onAller, onImporter }: { c: CollecteFu
 }
 
 /** Une ligne de la liste : la case d'envoi, le nom, l'état en un mot et une seule action. */
-function Rang({ c, r, envoyable, coche, onCocher, retirable, onAller }: {
+function Rang({ c, r, envoyable, coche, onCocher, retirable, placeRetrait, onAller }: {
   c: CollecteFull;
   r: ChecklistRow;
   envoyable: boolean;
   coche: boolean;
   onCocher: (v: boolean) => void;
   retirable: boolean;
+  /** Réserve la place du « × » sur les lignes qui n'en ont pas, pour que les actions restent alignées. */
+  placeRetrait?: boolean;
   onAller: (o: string) => void;
 }) {
   const update = useCollectes((s) => s.update);
@@ -322,6 +342,7 @@ function Rang({ c, r, envoyable, coche, onCocher, retirable, onAller }: {
             <X aria-hidden="true" />
           </button>
         )}
+        {!retirable && placeRetrait && <span className="cl-mini is-place" aria-hidden="true" />}
       </span>
     </li>
   );

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { Search } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { parSociete, type LigneSocieteSouche } from "@/lib/soucheCarnets";
@@ -8,6 +7,7 @@ import { useData, useSocietes } from "@/store/data";
 import { useSoucheCheques } from "@/store/soucheCheques";
 import type { Societe } from "@/types";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
+import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
 import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
@@ -46,34 +46,34 @@ export function SoucheSocietes() {
   const ligne = (s: Societe) => {
     const l: LigneSocieteSouche | undefined = lignes[s.id];
     return (
-      <li key={s.id}>
-        <Link to={`/souche-cheques/${s.id}`}>
-          <span className="sc-societes__nom">
-            <b>{s.raisonSociale}</b>
-            <small>{l ? `${l.nb} chèque${l.nb > 1 ? "s" : ""} dans la souche` : "Aucun chèque saisi"}</small>
-          </span>
-          <span className="sc-societes__reste">
-            {l?.restes.length ? (
-              l.restes.map((r) => (
-                <span key={r.devise}>
-                  {fmtMontant(r.reste)} <small>{r.devise}</small>
-                </span>
-              ))
-            ) : (
-              <span className="is-doux">{l ? "Tout est débité" : "–"}</span>
-            )}
-          </span>
-          <span className="sc-societes__etat">
-            {l && l.attente > 0 ? (
-              <span className="efq-ton is-rouge">{l.attente} en attente</span>
-            ) : l && l.aDebiter > 0 ? (
-              <span className="efq-ton is-ambre">{l.aDebiter} à débiter</span>
-            ) : l ? (
-              <span className="efq-ton is-vert">À jour</span>
-            ) : null}
-          </span>
-        </Link>
-      </li>
+      <RangSociete
+        key={s.id}
+        to={`/souche-cheques/${s.id}`}
+        nom={s.raisonSociale}
+        code={s.code}
+        vide={!l}
+        detail={l ? `${l.nb} chèque${l.nb > 1 ? "s" : ""} dans la souche` : "Aucun chèque saisi"}
+        montant={
+          l?.restes.length ? (
+            l.restes.map((r) => (
+              <span key={r.devise}>
+                {fmtMontant(r.reste)} <small>{r.devise}</small>
+              </span>
+            ))
+          ) : (
+            <span className="is-doux">{l ? "Tout est débité" : "–"}</span>
+          )
+        }
+        puces={
+          l && l.attente > 0 ? (
+            <span className="efq-ton is-rouge">{l.attente} en attente</span>
+          ) : l && l.aDebiter > 0 ? (
+            <span className="efq-ton is-ambre">{l.aDebiter} à débiter</span>
+          ) : l ? (
+            <span className="efq-ton is-vert">À jour</span>
+          ) : null
+        }
+      />
     );
   };
 
@@ -83,7 +83,7 @@ export function SoucheSocietes() {
         <h2 id={id}>
           {titre} <small>{g.length}</small>
         </h2>
-        <ul className="sc-societes">{g.map(ligne)}</ul>
+        <RegistreSocietes>{g.map(ligne)}</RegistreSocietes>
       </section>
     );
 

@@ -173,7 +173,6 @@ export function JournalMainCourante() {
               icone={Download}
               choix={[
                 { libelle: "Excel (ce qui est affiché)", icone: FileSpreadsheet, onChoisir: () => exporter("xlsx"), desactive: !affiches.length },
-                { libelle: "CSV", icone: FileText, onChoisir: () => exporter("csv"), desactive: !affiches.length },
                 {
                   libelle: "Imprimer",
                   icone: Printer,

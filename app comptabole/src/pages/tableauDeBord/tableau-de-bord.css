@@ -268,3 +268,125 @@
 .tdb-contact small { color: var(--tt-gris); font-size: 13px; }
 .tdb-contact .tdb-ini { position: relative; flex: none; }
 .tdb-contact .tdb-presence { position: absolute; right: -1px; bottom: -1px; }
+
+/* ---------- Maquette AN « File du jour » (Aujourd'hui) : une file d'actions par moment, le portefeuille dans un volet de verre,
+   puis le tableau des dossiers en verre. Les autres vues ne changent pas, sauf le sélecteur en pilule. ---------- */
+.tdb .tt-etiquette { height: 38px; padding: 0 16px 0 30px; border: 1px solid rgba(227, 183, 94, .35); border-radius: 99px; background: rgba(227, 183, 94, .14); color: #f0cf8a; font-weight: 700; }
+.tdb .tt-etiquette::before { left: 14px; width: 7px; height: 7px; background: #e3b75e; box-shadow: none; }
+.tdb .tdb-vues { border-radius: 99px; background: rgba(0, 0, 0, .3); }
+.tdb .tdb-vues button { height: 38px; padding: 0 18px; border-radius: 99px; color: var(--tt-texte); font-weight: 700; }
+.tdb .tdb-vues button[aria-pressed="true"] { background: #e9ecf1; color: #10141a; }
+.tdb .tdb-vues button:focus-visible { outline-color: #e9ecf1; }
+
+.tdb.is-file .tdb-plan {
+  --tt-carte: rgba(255, 255, 255, .045); --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .04); --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.12;
+  --an-corail: #ef7d66; --an-vif: #7389f5; --an-ambre: #e3b75e; --an-cyan: #56c2d6; --an-vert: #5fc79a;
+  font-variant-numeric: lining-nums;
+}
+.tdb-file { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 22px; }
+.tdb-file__liste { display: grid; min-width: 0; gap: 18px; }
+
+/* Un moment : point de couleur, titre, compte, filet, puis ses gestes d'ensemble. */
+.tdb-moment { --an-c: var(--an-vif); display: grid; min-width: 0; gap: 8px; animation: tt-donne 420ms var(--courbe) both; }
+.tdb-moment.is-maintenant { --an-c: var(--an-corail); }
+.tdb-moment.is-jour { animation-delay: 70ms; }
+.tdb-moment.is-semaine { --an-c: var(--an-ambre); animation-delay: 140ms; }
+.tdb-moment__tete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.tdb-moment__tete > i { width: 10px; height: 10px; flex: none; border-radius: 99px; background: var(--an-c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--an-c) 20%, transparent); }
+.tdb-moment__tete h3 { margin: 0; color: #fff; font: 800 22px/1.1 var(--cs-titre); }
+.tdb-moment__tete > small { color: var(--tt-gris); font-size: 12.5px; font-weight: 700; }
+.tdb-moment__filet { height: 1px; min-width: 24px; flex: 1; background: var(--tt-filet); }
+.tdb-moment__gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13.5px; }
+.tdb-moment__gestes .tt-b { height: 36px; border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font-size: 13.5px; font-weight: 700; }
+.tdb-moment__gestes .tt-b.tdb-corail { border-color: var(--an-corail); background: var(--an-corail); color: #1b1210; box-shadow: 0 12px 28px -14px var(--an-corail); }
+.tdb-moment__gestes .tt-b.tdb-corail:hover:not(:disabled) { background: #f3917e; }
+.tdb.is-file .tt-lien { color: #9fb0ff; }
+.tdb-moment__vide { margin: 0; padding: 14px 16px; border: 1px dashed rgba(255, 255, 255, .12); border-radius: 18px; color: var(--tt-gris); font-size: 14px; }
+.tdb-moment__liste { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+
+/* Une ligne de la file : rangée de verre, icône teintée, client et raison, jours de retard, geste en pilule. */
+.tdb-ligne { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 12px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: rgba(255, 255, 255, .045); color: var(--tt-encre); text-decoration: none; transition: background var(--duree-rapide) var(--courbe), border-color var(--duree-rapide) var(--courbe); }
+.tdb-ligne:hover { border-color: rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .07); }
+.tdb-ligne__ico { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--an-c) 18%, transparent); color: var(--an-c); }
+.tdb-ligne__ico svg { width: 17px; height: 17px; }
+.tdb-ligne__corps { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.tdb-ligne__l1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.tdb-ligne__l1 b { color: #fff; font-size: 14.5px; font-weight: 700; overflow-wrap: anywhere; }
+.tdb-ligne__l1 small { color: color-mix(in srgb, var(--an-c) 85%, white); font-size: 12px; font-weight: 800; }
+.tdb-ligne__corps > small { color: var(--tt-gris); font-size: 13px; overflow-wrap: anywhere; }
+.tdb-ligne__jours { flex: none; color: var(--an-corail); font: 800 24px/1 var(--cs-titre); font-style: normal; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.tdb-ligne__geste { display: inline-flex; height: 36px; flex: none; align-items: center; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+.tdb-ligne:hover .tdb-ligne__geste { border-color: var(--an-vif); background: var(--an-vif); color: #0f1318; }
+.tdb-moment.is-maintenant .tdb-ligne:hover .tdb-ligne__geste { border-color: var(--an-corail); background: var(--an-corail); color: #1b1210; }
+
+/* Le volet : le portefeuille par état (chaque nombre filtre le tableau), les tâches, le lien vers tous les dossiers. */
+.tdb-volet { display: grid; align-content: start; gap: 14px; padding: 18px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 24px; background: rgba(255, 255, 255, .045); backdrop-filter: blur(14px); }
+.tdb-volet h2, .tdb-volet h3 { margin: 0; color: var(--tt-gris); font-size: 12.5px; font-weight: 700; }
+.tdb-volet__etats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tdb-volet__etats button { --an-c: var(--an-vif); display: grid; width: 100%; justify-items: start; gap: 2px; padding: 12px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 16px; background: rgba(255, 255, 255, .045); color: inherit; text-align: left; cursor: pointer; transition: border-color var(--duree-rapide) var(--courbe), background var(--duree-rapide) var(--courbe); }
+.tdb-volet__etats button:hover { border-color: color-mix(in srgb, var(--an-c) 55%, transparent); background: color-mix(in srgb, var(--an-c) 10%, transparent); }
+.tdb-volet__etats .is-retard { --an-c: var(--an-corail); }
+.tdb-volet__etats .is-suivi { --an-c: var(--an-cyan); }
+.tdb-volet__etats .is-calme { --an-c: var(--an-vert); }
+.tdb-volet__etats b { color: color-mix(in srgb, var(--an-c) 80%, white); font: 800 30px/1 var(--cs-titre); font-variant-numeric: lining-nums tabular-nums; }
+.tdb-volet__etats small { color: var(--tt-gris); font-size: 12px; font-weight: 700; }
+.tdb-volet__taches { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--tt-filet); }
+.tdb-volet__taches > header { display: flex; align-items: center; gap: 10px; }
+.tdb-volet__nb { display: inline-grid; min-width: 26px; height: 22px; place-items: center; margin-left: auto; padding: 0 8px; border-radius: 99px; background: rgba(86, 194, 214, .16); color: #8fdbe8; font-size: 12.5px; font-weight: 800; font-variant-numeric: lining-nums tabular-nums; }
+.tdb-volet__chiffre { margin: 0; color: #fff; font: 800 22px/1.1 var(--cs-titre); font-variant-numeric: lining-nums; }
+.tdb-volet .tdb-charge a { grid-template-columns: 76px minmax(0, 1fr) 24px; }
+.tdb-volet .tdb-charge span { white-space: normal; overflow-wrap: anywhere; }
+.tdb-volet .tdb-charge i { height: 8px; background: linear-gradient(90deg, var(--an-cyan), #8fdbe8); }
+.tdb-volet .tdb-charge b { color: #fff; font-variant-numeric: lining-nums tabular-nums; }
+.tdb-volet__fiches { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tdb-volet__fiches a { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 14px; background: rgba(255, 255, 255, .04); color: inherit; text-decoration: none; }
+.tdb-volet__fiches b { color: #fff; font-size: 13.5px; overflow-wrap: anywhere; }
+.tdb-volet__fiches small { color: var(--tt-gris); font-size: 12.5px; overflow-wrap: anywhere; }
+.tdb-volet__tout { justify-self: start; font-size: 13.5px; }
+
+/* Le tableau des dossiers sous la file, en verre. */
+.tdb.is-file .tdb-table { border: 1px solid rgba(255, 255, 255, .08); border-radius: 22px; background: rgba(255, 255, 255, .03); box-shadow: none; }
+.tdb.is-file .tdb-table thead th { background: rgba(255, 255, 255, .04); }
+.tdb.is-file .tdb-table tbody th a { color: #fff; }
+.tdb.is-file .tdb-table tbody tr:not(.is-vide):hover { background: rgba(255, 255, 255, .05); }
+.tdb.is-file .tdb-zone__tete .tt-titre { color: #fff; }
+.tdb.is-file .tt-filtre { border-radius: 99px; }
+.tdb.is-file .tt-filtre[aria-pressed="true"] { border-color: #e9ecf1; background: #e9ecf1; color: #10141a; }
+.tdb.is-file .tt-filtre[aria-pressed="true"] b { color: #10141a; }
+.tdb.is-file .tt-etat { background: color-mix(in srgb, currentColor 16%, transparent); }
+.tdb.is-file .tt-etat.is-retard { color: #f3a493; }
+.tdb.is-file .tt-etat.is-action { color: #a9b6fb; }
+.tdb.is-file .tt-etat.is-suivi { color: #8fdbe8; }
+.tdb.is-file .tt-etat.is-calme { color: #8fdcb8; }
+.tdb.is-file .tdb-ini { background: rgba(115, 137, 245, .18); color: #c9d1ff; }
+.tdb.is-file .tdb-pagine__pages button[aria-current="page"] { background: #e9ecf1; color: #10141a; }
+.tdb.is-file .tdb-rouge { color: var(--an-corail); }
+
+/* Ordinateur : la page défile (la file d'abord) ; le volet reste en vue ; le tableau garde sa pagination dans une hauteur fixe. */
+@media (min-width: 1024px) and (min-height: 680px) {
+  .tdb.is-file { height: auto; min-height: 100dvh; overflow: visible; }
+  .tdb.is-file .tdb__cadre { flex: none; }
+  .tdb.is-file .tdb-plan { flex: none; grid-template-rows: none; gap: 28px; }
+  .tdb.is-file .tdb-volet { position: sticky; top: 16px; }
+  .tdb.is-file .tdb-zone { min-height: 0; }
+  .tdb.is-file .tdb-table { flex: none; height: clamp(440px, 64vh, 700px); }
+}
+@media (max-width: 1100px) { .tdb-file { grid-template-columns: minmax(0, 1fr) 300px; } }
+@media (max-width: 1023px) {
+  .tdb-file { grid-template-columns: minmax(0, 1fr); }
+  .tdb-volet { backdrop-filter: none; }
+  .tdb.is-file .tdb-fiches a { border-color: var(--tt-filet); }
+  .tdb.is-file .tdb-fiches b { overflow: visible; color: #fff; white-space: normal; overflow-wrap: anywhere; }
+  .tdb.is-file .tdb-fiches .tt-etat { align-self: start; }
+}
+/* Mobile : le geste passe sous la ligne, en pleine largeur. */
+@media (max-width: 767px) {
+  .tdb .tt-etiquette { align-self: flex-start; }
+  .tdb-moment__tete h3 { font-size: 20px; }
+  .tdb-ligne { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 10px 12px; padding: 14px; }
+  .tdb-ligne__geste { grid-column: 1 / -1; justify-content: center; }
+  .tdb-volet { padding: 16px; border-radius: 22px; }
+}
+.tdb-moment__plus { justify-self: start; height: 34px; padding: 0 14px; border: 1px dashed rgba(255, 255, 255, .16); border-radius: 99px; background: none; color: #9fb0ff; font-size: 13px; font-weight: 700; cursor: pointer; }
+.tdb-moment__plus:hover { border-style: solid; background: rgba(255, 255, 255, .05); }
+.tdb-volet .tt-lien { justify-self: start; font-size: 13.5px; }

@@ -90,7 +90,7 @@ export function EquipePage() {
   const rendus = visibles.filter((e) => etat(e) === "inactif");
   const choisi = employes.find((e) => e.id === ouvert) ?? null;
   const types = [...new Set(cabinet.map((e) => e.type).filter(Boolean))].sort((x, y) => x.localeCompare(y, "fr"));
-  // Export de l'équipe affichée (app comptabole) : Excel, CSV ou PDF à l'en-tête du cabinet.
+  // Export de l'équipe affichée (app comptabole) : Excel ou PDF à l'en-tête du cabinet.
   const libelleStatut = (e: Employe) => (e.statut === "inactif" ? "Inactif" : e.statut === "actif" ? "Actif" : "En attente");
   const exporter = (format: ExportFormat) => {
     exportRows(

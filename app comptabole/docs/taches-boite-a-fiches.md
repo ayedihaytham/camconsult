@@ -9,7 +9,7 @@ keeps its view model and every rule. Same table as the dashboard
 ## Layout
 
 - Header: title by role, the counts (« 3 tâches à faire, 1 en cours, 4
-  terminées »), Excel and CSV export of the filtered tasks.
+  terminées »), Excel export of the filtered tasks.
 - **Add line** (managers only: `canManageCollaborateurs` or responsable de
   société): a title, the société (locked for a responsable de société), Enter.
   « Détails » unfolds the same line in place with the rest of the task:

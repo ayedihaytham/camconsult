@@ -1,9 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { ArrowLeft, Download, FileSpreadsheet, FileText, MoreHorizontal, Plus, Printer, X, type LucideIcon } from "lucide-react";
-import { OutilsCasier } from "@/components/layout/casier/OutilsCasier";
+import { Download, FileSpreadsheet, FileText, MoreHorizontal, Plus, Printer, X, type LucideIcon } from "lucide-react";
+import { RailCoin } from "@/components/layout/tapis/CoinTable";
 import { GrandeCarte, GestesVisibles } from "@/components/layout/tapis/Cartes";
 import { lireMontant, montant } from "@/lib/etatsFinanciers/cloture";
 import { cn } from "@/lib/utils";
@@ -18,17 +17,7 @@ import "./cloture.css";
 export function CoinEtats({ retour }: { retour: { libelle: string; to: string } }) {
   const espaceSociete = useAuth((s) => s.session?.poste === "societe_employe");
   const cible = espaceSociete ? { libelle: "Accueil", to: "/" } : retour;
-  return (
-    <div className="tt-coin">
-      <Link className="tt-retour" to={cible.to}>
-        <ArrowLeft aria-hidden="true" />
-        {cible.libelle}
-      </Link>
-      <div className="cs-coin">
-        <OutilsCasier />
-      </div>
-    </div>
-  );
+  return <RailCoin retour={cible} />;
 }
 
 export interface ChoixMenu {

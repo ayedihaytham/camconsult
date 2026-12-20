@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useData, useSocietes } from "@/store/data";
 import { useStock } from "@/store/stock";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
+import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
 import { CoinEtats, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
@@ -52,28 +53,35 @@ export function SocietesStock() {
         <h2 id={id}>
           {titre} <small>{g.length}</small>
         </h2>
-        <ul className="ef5-chemises sk-boites">
+        <RegistreSocietes>
           {g.map((s) => {
             const l = synthese[s.id];
             const v = aVerifier(l);
             return (
-              <li key={s.id}>
-                <Link className={cn("ef5-chemise sk-boite", v.ton === "vide" && "is-vide")} to={`/stock/${s.id}`}>
-                  <span className="ef5-chemise__code">{s.code || "···"}</span>
-                  <b>{s.raisonSociale}</b>
-                  <span className="sk-boite__lots">
+              <RangSociete
+                key={s.id}
+                to={`/stock/${s.id}`}
+                nom={s.raisonSociale}
+                code={s.code}
+                vide={v.ton === "vide"}
+                detail={
+                  <>
                     {l?.mouvements ? `${l.mouvements} lot${l.mouvements > 1 ? "s" : ""}` : "Aucun lot"}
-                    {l?.reste !== undefined && l.mouvements > 0 && <small>reste {resteTexte(l)}</small>}
-                  </span>
-                  <span className="sk-boite__pied">
-                    <span className={cn("efq-ton", TON[v.ton])}>{v.texte}</span>
-                    {l?.dernierLe && <small>dernier lot {ilYA(l.dernierLe)}</small>}
-                  </span>
-                </Link>
-              </li>
+                    {l?.dernierLe && `, dernier lot ${ilYA(l.dernierLe)}`}
+                  </>
+                }
+                montant={
+                  l?.reste !== undefined && l.mouvements > 0 ? (
+                    <span>
+                      <small>reste</small> {resteTexte(l)}
+                    </span>
+                  ) : undefined
+                }
+                puces={<span className={cn("efq-ton", TON[v.ton])}>{v.texte}</span>}
+              />
             );
           })}
-        </ul>
+        </RegistreSocietes>
       </section>
     );
 

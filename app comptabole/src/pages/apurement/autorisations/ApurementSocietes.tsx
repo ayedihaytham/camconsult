@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useSocietes } from "@/store/data";
 import { etatDeclaration, groupesSocietes, montant, MOIS_TRIMESTRE, TRIMESTRES } from "@/lib/apurementAutorisations";
 import type { ApurementSummary, Quarter } from "@/types/apurement";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
+import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
 import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { annee0, messageErreur, trimestre0 } from "./donnees";
 import "@/components/layout/tapis/tapis.css";
@@ -18,6 +20,8 @@ const sansAccents = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu,
 /** Apurement TVA, l'entrée : les sociétés du trimestre, en une seule synthèse ; une société s'ouvre sur ses autorisations (docs/apurement-autorisations.md). */
 export function ApurementSocietes() {
   const { canSeeSociete } = usePermissions();
+  const societes = useSocietes();
+  const codes = useMemo(() => new Map(societes.map((s) => [s.id, s.code])), [societes]);
   const [params, setParams] = useSearchParams();
   const annee = Number(params.get("annee")) || annee0();
   const trimestre = (TRIMESTRES.includes(params.get("trimestre") as Quarter) ? params.get("trimestre") : trimestre0()) as Quarter;
@@ -112,39 +116,39 @@ export function ApurementSocietes() {
                   <h2 id={`ap-g-${g.cle}`}>
                     {g.titre} <small>{g.lignes.length}</small>
                   </h2>
-                  <ul className="ap-societes">
+                  <RegistreSocietes>
                     {g.lignes.map((l) => {
                       const e = etatDeclaration(l.declaration, l.depot);
                       return (
-                        <li key={l.id}>
-                          <Link to={`/apurement/${l.id}?annee=${annee}&trimestre=${trimestre}`}>
-                            <span className="ap-societes__nom">
-                              <b>{l.raisonSociale}</b>
-                              <small>
-                                {l.factures ? `${l.factures} facture${l.factures > 1 ? "s" : ""}, ${l.bcs} BC` : "Aucune facture ce trimestre"}
-                                {(l.sansBc ?? 0) > 0 && `, ${l.sansBc} sans BC`}
-                              </small>
-                            </span>
-                            <span className="ap-societes__mt">
-                              {l.factures ? (
-                                <>
-                                  {montant(l.tva)} <small>TVA suspendue</small>
-                                </>
-                              ) : (
-                                <span className="is-doux">–</span>
-                              )}
-                            </span>
-                            <span className="ap-societes__etat">
-                              <span className={`efq-ton ${e.ton}`}>
-                                {e.libelle}
-                                {l.declarationVersion && l.declarationVersion > 1 ? ` (v${l.declarationVersion})` : ""}
+                        <RangSociete
+                          key={l.id}
+                          to={`/apurement/${l.id}?annee=${annee}&trimestre=${trimestre}`}
+                          nom={l.raisonSociale}
+                          code={codes.get(l.id)}
+                          vide={!l.factures}
+                          detail={
+                            <>
+                              {l.factures ? `${l.factures} facture${l.factures > 1 ? "s" : ""}, ${l.bcs} BC` : "Aucune facture ce trimestre"}
+                              {(l.sansBc ?? 0) > 0 && `, ${l.sansBc} sans BC`}
+                            </>
+                          }
+                          montant={
+                            l.factures ? (
+                              <span>
+                                {montant(l.tva)} <small>TVA suspendue</small>
                               </span>
+                            ) : undefined
+                          }
+                          puces={
+                            <span className={`efq-ton ${e.ton}`}>
+                              {e.libelle}
+                              {l.declarationVersion && l.declarationVersion > 1 ? ` (v${l.declarationVersion})` : ""}
                             </span>
-                          </Link>
-                        </li>
+                          }
+                        />
                       );
                     })}
-                  </ul>
+                  </RegistreSocietes>
                 </section>
               ),
           )}

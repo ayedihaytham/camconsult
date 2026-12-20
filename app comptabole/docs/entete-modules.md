@@ -13,7 +13,7 @@ Composant : `src/components/layout/tapis/EnteteModule.tsx`, styles `.em*` dans `
   - une simple information.
   Un total à surveiller porte `alerte` : chiffre en rouge, et son libellé dit pourquoi.
 - Dessous, une seule rangée : outils (recherche, filtres) à gauche, actions à droite. Boutons `em-b` (sombres),
-  l'action principale `em-b is-plein`. Les exports Excel et CSV passent par `ExportDouble`.
+  l'action principale `em-b is-plein`. Les exports Excel passent par `ExportDouble` (Excel seulement).
 
 ## Le repli
 

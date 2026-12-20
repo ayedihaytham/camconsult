@@ -346,7 +346,7 @@ const TOURS = {
       { target: "page-identity", title: "La main courante", body: "Les gestes du jour et les gestes sensibles (accès, suppressions, réinitialisations) sont des filtres." },
       { target: "journal-filters", title: "Chercher", body: "Une personne, une société, un n° ; les connexions sont masquées tant qu'on ne les demande pas." },
       { target: "journal-register", title: "Un geste par ligne", body: "Les jours du plus récent au plus ancien, à l'heure près ; un bouclier marque ce qu'il faut relire." },
-      { target: "journal-actions", title: "Exporter", body: "Excel, CSV ou impression de ce qui est affiché." },
+      { target: "journal-actions", title: "Exporter", body: "Excel ou impression de ce qui est affiché." },
     ],
   },
 

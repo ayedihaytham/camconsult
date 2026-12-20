@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { aFaireDevise, etatSocieteDevise, montantDevise } from "@/lib/suiviDeviseReleve";
-import { cn } from "@/lib/utils";
 import { useData, useSocietes } from "@/store/data";
 import { useSuiviDevise } from "@/store/suiviDevise";
 import type { Societe, SyntheseDevise } from "@/types";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
+import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
 import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
@@ -66,36 +66,40 @@ export function DeviseSocietes() {
     const l: SyntheseDevise | undefined = par.get(s.id);
     const taches = aFaireDevise(l);
     const avec = Boolean(l && l.fiches > 0);
+    const ouvertes = avec ? l!.fiches - l!.soldees : 0;
     return (
-      <li key={s.id}>
-        <Link className={cn("ef5-chemise bq-chemise", !avec && "is-vide")} to={`/suivi-devise/${s.id}`}>
-          <span className="ef5-chemise__code">{s.code || "···"}</span>
-          <b>{s.raisonSociale}</b>
-          <small>{avec ? `${l!.fiches} fiche${l!.fiches > 1 ? "s" : ""} client${l!.soldees ? `, ${l!.soldees} soldée${l!.soldees > 1 ? "s" : ""}` : ""}` : "Aucune fiche client en devise"}</small>
-          {l && l.dus.length > 0 && (
+      <RangSociete
+        key={s.id}
+        to={`/suivi-devise/${s.id}`}
+        nom={s.raisonSociale}
+        code={s.code}
+        vide={!avec}
+        detail={avec ? `${l!.fiches} fiche${l!.fiches > 1 ? "s" : ""} client${l!.soldees ? `, ${l!.soldees} soldée${l!.soldees > 1 ? "s" : ""}` : ""}` : "Aucune fiche client en devise"}
+        barre={avec ? [{ n: ouvertes, ton: "ambre" }, { n: l!.soldees, ton: "vert" }] : undefined}
+        barreTexte={avec ? `${ouvertes} en cours, ${l!.soldees} soldée${l!.soldees > 1 ? "s" : ""}` : undefined}
+        montant={
+          l && l.dus.length > 0 ? (
             <ul className="sd-chemise__dus" aria-label="Restant dû par devise">
               {l.dus.map((d) => (
                 <li key={d.devise}>
-                  <b>{montantDevise(d.montant, d.devise)}</b> {d.devise}
+                  {montantDevise(d.montant, d.devise)} <small>{d.devise}</small>
                 </li>
               ))}
             </ul>
-          )}
-          {taches.length > 0 ? (
-            <span className="bq-chemise__taches">
-              {taches.map((t) => (
-                <span key={t} className="efq-ton is-ambre">
-                  {t}
-                </span>
-              ))}
-            </span>
+          ) : undefined
+        }
+        puces={
+          taches.length > 0 ? (
+            taches.map((t) => (
+              <span key={t} className="efq-ton is-ambre">
+                {t}
+              </span>
+            ))
           ) : avec ? (
-            <span className="bq-chemise__taches">
-              <span className="efq-ton is-vert">{l!.dus.length ? "À jour" : "Tout est réglé"}</span>
-            </span>
-          ) : null}
-        </Link>
-      </li>
+            <span className="efq-ton is-vert">{l!.dus.length ? "À jour" : "Tout est réglé"}</span>
+          ) : null
+        }
+      />
     );
   };
 
@@ -105,7 +109,7 @@ export function DeviseSocietes() {
         <h2 id={id}>
           {titre} <small>{g.length}</small>
         </h2>
-        <ul className="ef5-chemises bq-chemises">{g.map(chemise)}</ul>
+        <RegistreSocietes>{g.map(chemise)}</RegistreSocietes>
       </section>
     );
 

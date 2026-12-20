@@ -14,7 +14,7 @@ Choisi le 2026-12-14 (prototype `prototypes/zi-journal.html`, direction 1), pos�
 - **Gestes sensibles** (accès, suppressions, réinitialisations, double authentification retirée, compte désactivé) : liseré rouge et bouclier, annoncés aux lecteurs d'écran.
 - **En-tête** : « gestes aujourd'hui » et « accès, suppressions et réinitialisations » sont des filtres ; les personnes actives du jour suivent.
 - Les connexions et déconnexions sont masquées tant qu'on ne choisit pas « Avec ». Recherche sans accents sur la personne, le libellé, l'action et le sujet.
-- Export Excel, CSV ou impression de ce qui est affiché. Lecture impossible : « Relire le journal ».
+- Export Excel ou impression de ce qui est affiché. Lecture impossible : « Relire le journal ».
 
 ## Code
 

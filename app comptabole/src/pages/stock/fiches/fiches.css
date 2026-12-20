@@ -338,3 +338,16 @@ a.sk-ton-vert:hover { text-decoration:underline; }
 }
 @media (prefers-reduced-motion: reduce) { .sk-colonnes__panneau { animation: none; } }
 .sk-fiches > .sk-fiche.is-nouveau { outline-offset:-3px; }
+
+/* Rangée d'outils en deux lignes : 1) chercher et filtrer ; 2) la présentation et la monnaie à gauche, les gestes à droite. */
+.sk .em-outils .tt-recherche input { width: 340px; }
+.sk .em-actions { flex-basis: 100%; margin-left: 0; }
+.sk-vues { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-right: auto; }
+@media (max-width: 767px) {
+  .sk .em-outils .tt-recherche input { width: 100%; }
+  .sk-vues { flex-basis: 100%; margin-right: 0; }
+  .sk-vues > * { flex: 1 1 100%; }
+  .sk-vues > [role="group"] { display: flex; }
+  .sk-vues .sk-colonnes__bouton { width: 100%; justify-content: center; }
+  .sk-vues > [role="group"] > button { flex: 1; }
+}

@@ -194,11 +194,6 @@
   .tt.sc .sc-lignes { overflow: auto; }
   .tt.sc .sc-lignes > li:last-child > * { border-radius: 0; }
 }
-/* L'en-tête de la messagerie, encadré : le titre et les non-lus dans un bandeau, aligné sur la boîte en dessous. */
-.tt.sc .em.is-leger { margin-top: 6px; padding: 12px 18px; border: 1px solid var(--tt-trait); border-radius: 16px; background: color-mix(in srgb, var(--tt-texte) 5%, transparent); }
-.tt.sc .em.is-leger h1 { font-size: clamp(28px, 2.6vw, 34px); }
-@media (max-width: 767px) {
-  .tt.sc .em.is-leger { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 14px; }
-  .tt.sc .em.is-leger h1 { font-size: 26px; }
-  .tt.sc .em.is-leger .em-compte { flex: none; width: auto; }
-}
+/* L'en-tête de la messagerie : la capsule et un ruban resserré, la boîte juste dessous. */
+.tt.sc .em.is-leger { margin-top: 6px; }
+.tt.sc .em-ruban.is-leger { margin-top: 10px; }

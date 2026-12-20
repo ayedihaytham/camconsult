@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, ChevronDown, Download, Receipt, Search } from "lucide-react";
-import { exportToCsv, type ExportColumn } from "@/lib/export";
+import { exportToXlsx, type ExportColumn } from "@/lib/export";
 import { formatTnd } from "@/lib/facturation";
 import { clientsAffiches, compteursHonoraires, ligneOuverte, sansReglementRecent, totauxCompte, type FiltreHonoraires } from "@/lib/honoraires/compte";
 import { trierParSolde } from "@/lib/honoraires/recap";
@@ -18,17 +18,17 @@ import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "@/pages/banque/releve/releve.css";
 import "./honoraires.css";
 
-/** Montant pour le CSV : virgule décimale, 3 décimales, sans séparateur de milliers (lu comme un nombre par Excel en français). */
-const montantCsv = (n: number) => n.toFixed(3).replace(".", ",");
-const COLONNES_CSV: ExportColumn<HonoraireRecapClient>[] = [
+/** Montant pour Excel : un nombre arrondi au millime. */
+const montantXlsx = (n: number) => Math.round(n * 1000) / 1000;
+const COLONNES_RECAP: ExportColumn<HonoraireRecapClient>[] = [
   { header: "Client", value: (r) => r.raisonSociale },
   { header: "Code", value: (r) => r.code },
   { header: "Lignes", value: (r) => r.nbLignes },
-  { header: "Déclaré", value: (r) => montantCsv(r.declare) },
-  { header: "Honoraires", value: (r) => montantCsv(r.honoraires) },
-  { header: "Total dû", value: (r) => montantCsv(r.total) },
-  { header: "Règlements", value: (r) => montantCsv(r.reglements) },
-  { header: "Solde", value: (r) => montantCsv(r.solde) },
+  { header: "Déclaré", value: (r) => montantXlsx(r.declare) },
+  { header: "Honoraires", value: (r) => montantXlsx(r.honoraires) },
+  { header: "Total dû", value: (r) => montantXlsx(r.total) },
+  { header: "Règlements", value: (r) => montantXlsx(r.reglements) },
+  { header: "Solde", value: (r) => montantXlsx(r.solde) },
   { header: "Dernier règlement", value: (r) => (r.dernierReglement ? formatDate(r.dernierReglement) : "") },
 ];
 
@@ -178,10 +178,10 @@ function ComptesClients({ ouvert }: { ouvert: string | null }) {
               type="button"
               className="em-b"
               disabled={!affiches.length}
-              onClick={() => exportToCsv(`honoraires-recapitulatif-${new Date().toISOString().slice(0, 10)}.csv`, affiches, COLONNES_CSV)}
+              onClick={() => void exportToXlsx(`honoraires-recapitulatif-${new Date().toISOString().slice(0, 10)}`, affiches, COLONNES_RECAP, "Récapitulatif")}
             >
               <Download aria-hidden="true" />
-              Récapitulatif CSV
+              Récapitulatif Excel
             </button>
           }
         />

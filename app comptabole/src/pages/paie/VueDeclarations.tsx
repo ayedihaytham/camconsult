@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { FileText } from "lucide-react";
 import { toast } from "sonner";
 import { baremeApplicable } from "@/lib/paie/baremes";
 import { totaliser } from "@/lib/paie/bulletin";
@@ -141,17 +142,20 @@ export function VueDeclarations({ ctx }: { ctx: ContextePaie }) {
   return (
     <>
       <FilPaie ctx={ctx} ici="Déclarations" />
-      <header className="pa-tete">
-        <div>
+      <header className="em is-fixe pa-capsule">
+        <span className="em__icone" aria-hidden="true">
+          <FileText />
+        </span>
+        <div className="em__texte">
           <h1>Déclarations de la paie</h1>
-          <p>
+          <p className="em__surtitre">
             {societe.raisonSociale} · mensuelle de {libelleMois(mois)} · CNSS du {ordinal(trimestre)} trimestre {annee}
           </p>
         </div>
         <SelecteurMois mois={mois} onMois={ctx.allerMois} />
       </header>
 
-      <ol className="pa-echeances" aria-label="Prochaines échéances">
+      <ol className="pa-echeances pa-verre-cartes" aria-label="Prochaines échéances">
         {echeances.map((e) => (
           <li key={e.cle}>
             <span className={cn(prochaine === e.cle && jours(e.date) <= 31 && "is-proche")}>
@@ -163,7 +167,7 @@ export function VueDeclarations({ ctx }: { ctx: ContextePaie }) {
         ))}
       </ol>
 
-      <div className="pa-decl">
+      <div className="pa-decl pa-verre-cartes">
         <section id="pa-cnss-trimestre" className="pa-carte" aria-label={`CNSS du ${ordinal(trimestre)} trimestre`}>
           <header className="pa-decl__tete">
             <h2>
@@ -356,7 +360,7 @@ export function VueDeclarations({ ctx }: { ctx: ContextePaie }) {
         </div>
       </div>
 
-      <section className="pa-carte" aria-label={`CNSS de l'année ${annee}`}>
+      <section className="pa-carte pa-verre-cartes" aria-label={`CNSS de l'année ${annee}`}>
         <header className="pa-carte__tete">
           <h2>CNSS de l'année {annee}</h2>
           <span className="pa-note">Quatre déclarations trimestrielles ; seuls les mois clôturés sont comptés. Cliquez sur un trimestre pour ouvrir son détail.</span>

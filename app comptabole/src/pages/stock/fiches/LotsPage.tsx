@@ -322,10 +322,10 @@ export function LotsPage() {
     navigate(`/apurement/${societeId}?stockId=${m.id}${periode}`);
   }
 
-  const exporter = (format: "csv" | "xlsx" | "recap-xlsx" | "recap-pdf") => {
+  const exporter = (format: "xlsx" | "recap-xlsx" | "recap-pdf") => {
     const nom = societe?.raisonSociale ?? "Société";
     const code = societe?.code || "societe";
-    const tache = format === "csv" || format === "xlsx" ? exporterLots(lots, nom, format) : exporterRecap(affiches, lots.length, { nom, code, logo, cabinet }, format === "recap-xlsx" ? "xlsx" : "pdf", vue === "recap" ? { recap: recapAffiche, douane } : undefined);
+    const tache = format === "xlsx" ? exporterLots(lots, nom) : exporterRecap(affiches, lots.length, { nom, code, logo, cabinet }, format === "recap-xlsx" ? "xlsx" : "pdf", vue === "recap" ? { recap: recapAffiche, douane } : undefined);
     void tache.catch(() => toast.error("Export impossible"));
   };
 
@@ -362,6 +362,31 @@ export function LotsPage() {
   const phrase = "Une fiche par lot : achat, douane, vente. Ce qui manque se voit sur la fiche ; les fiches à compléter passent devant.";
   const actions = (
     <>
+      {/* Présentation (fiches ou récapitulatif, colonnes) et monnaie : à gauche de la 2e rangée, les gestes à droite. */}
+      <div className="sk-vues">
+        <div className="ef2-choix is-sombre" role="group" aria-label="Présentation des lots">
+          <button type="button" aria-pressed={vue === "fiches"} onClick={() => setVue("fiches")}>Fiches</button>
+          <button type="button" aria-pressed={vue === "recap"} onClick={() => setVue("recap")}>Récapitulatif</button>
+        </div>
+        {vue === "recap" && (
+          <ChoixColonnesRecap
+            colonnes={colonnesRecap}
+            onColonnes={changerColonnesRecap}
+            douane={douane}
+            onDouane={(v) => v !== douane && basculerDouane()}
+            densite={densite}
+            onDensite={changerDensite}
+            onRetablir={retablirAffichage}
+          />
+        )}
+        <div className="ef2-choix is-sombre" role="group" aria-label="Monnaie des montants">
+          {(["TND", "USD"] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={base === m} onClick={() => setBase(m)}>
+              En {m}
+            </button>
+          ))}
+        </div>
+      </div>
       <button type="button" data-tour="page-primary-action" className="em-b is-plein" onClick={() => (setNouveau(true), setOuvert(null))}>
         <Plus aria-hidden="true" />
         Nouveau lot
@@ -379,7 +404,6 @@ export function LotsPage() {
         icone={Download}
         choix={[
           { libelle: "Lots en Excel", icone: FileSpreadsheet, onChoisir: () => exporter("xlsx") },
-          { libelle: "Lots en CSV", icone: Download, onChoisir: () => exporter("csv") },
           { libelle: "Récapitulatif en Excel", icone: FileSpreadsheet, onChoisir: () => exporter("recap-xlsx") },
           { libelle: "Récapitulatif en PDF", icone: FileText, onChoisir: () => exporter("recap-pdf") },
         ]}
@@ -427,28 +451,6 @@ export function LotsPage() {
           ]}
         />
       )}
-      <div className="ef2-choix is-sombre" role="group" aria-label="Présentation des lots">
-        <button type="button" aria-pressed={vue === "fiches"} onClick={() => setVue("fiches")}>Fiches</button>
-        <button type="button" aria-pressed={vue === "recap"} onClick={() => setVue("recap")}>Récapitulatif</button>
-      </div>
-      {vue === "recap" && (
-        <ChoixColonnesRecap
-          colonnes={colonnesRecap}
-          onColonnes={changerColonnesRecap}
-          douane={douane}
-          onDouane={(v) => v !== douane && basculerDouane()}
-          densite={densite}
-          onDensite={changerDensite}
-          onRetablir={retablirAffichage}
-        />
-      )}
-      <div className="ef2-choix is-sombre" role="group" aria-label="Monnaie des montants">
-        {(["TND", "USD"] as const).map((m) => (
-          <button key={m} type="button" aria-pressed={base === m} onClick={() => setBase(m)}>
-            En {m}
-          </button>
-        ))}
-      </div>
       {filtre && (
         <button type="button" className="efq-lien-sombre" onClick={() => setCriteres(CRITERES_VIDES)}>
           Tout afficher

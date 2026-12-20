@@ -28,7 +28,7 @@ AppLayout ne pose pas la barre du casier sur `/stock` et `/stock/…` (`estStock
 - **Après chaque saisie**, les ventes facturées rejoignent d'elles-mêmes la fiche du client dans le suivi client devise (`rattacherVentesStock`). Une vente sans n° de facture de vente reste un manque du lot.
 - **Venir du suivi client devise** : `state.ouvrirLot` ouvre le lot demandé, puis l'état de navigation est effacé.
 - **Nouveau lot** s'ouvre au-dessus des piles. **Depuis des pièces** (`ImportPieces`) lit jusqu'à 40 fichiers, regroupe les pages en lots et ne crée que les groupes cochés.
-- **Exporter** : lots en Excel ou CSV, récapitulatif en Excel du cabinet ou en PDF (`fiches/exports.ts`).
+- **Exporter** : lots en Excel, récapitulatif en Excel du cabinet ou en PDF (`fiches/exports.ts`).
 
 ## Code
 

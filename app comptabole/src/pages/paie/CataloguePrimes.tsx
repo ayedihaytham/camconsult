@@ -52,7 +52,7 @@ export function CataloguePrimes() {
   }
 
   return (
-    <section className="pr-catalogue" aria-label="Catalogue des primes et indemnités">
+    <section className="pr-catalogue pa-verre-cartes" aria-label="Catalogue des primes et indemnités">
       <header className="pa-tete">
         <div>
           <h2 className="pr-catalogue__titre">Catalogue des primes et indemnités</h2>

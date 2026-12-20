@@ -434,7 +434,7 @@ export function ReleveDevise() {
                 return {
                   cle: `c-${cleStock(c)}`,
                   quoi: c.client,
-                  detail: `· ${c.nbFactures} vente${c.nbFactures > 1 ? "s" : ""} du stock, ${montantDevise(c.montantTotal, c.devise)} ${c.devise} ${c.exercice} : ${propose ? `est-ce ${propose.client} ?` : "pas encore de fiche."}`,
+                  detail: `${c.nbFactures} vente${c.nbFactures > 1 ? "s" : ""} du stock, ${montantDevise(c.montantTotal, c.devise)} ${c.devise} ${c.exercice} : ${propose ? `est-ce ${propose.client} ?` : "pas encore de fiche."}`,
                   actions: lectureSeule ? undefined : (
                     <>
                       {propose && (
@@ -462,7 +462,7 @@ export function ReleveDevise() {
               ...sansFacture.map((v) => ({
                 cle: `v-${v.mouvementId}`,
                 quoi: v.client,
-                detail: `· ${[v.designationProduit, v.dateVente ? `vente du ${formatDate(v.dateVente)}` : "", v.montantTotal > 0 ? `${montantDevise(v.montantTotal, v.devise)} ${v.devise}` : ""].filter(Boolean).join(", ")} : sans n° de facture de vente, elle n'entre pas encore dans la fiche du client.`,
+                detail: `${[v.designationProduit, v.dateVente ? `vente du ${formatDate(v.dateVente)}` : "", v.montantTotal > 0 ? `${montantDevise(v.montantTotal, v.devise)} ${v.devise}` : ""].filter(Boolean).join(", ")} : sans n° de facture de vente, elle n'entre pas encore dans la fiche du client.`,
                 actions: (
                   <>
                     {!lectureSeule && <NumeroVente mouvementId={v.mouvementId} client={v.client} onEnregistre={numeroEnregistre} />}

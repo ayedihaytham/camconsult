@@ -13,7 +13,6 @@ import {
   FacesCarte,
   GrandeCarte,
   MenuCarte,
-  RangTable,
   ReposerCarte,
   TexteModifiable,
   type ActionCarte,
@@ -40,7 +39,6 @@ import { useComptesSociete } from "./useComptesSociete";
 import "./cartes-de-visite.css";
 import { lienSociete } from "@/lib/societeContext";
 
-const pluriel = (n: number, mot: string, pl = `${mot}s`) => `${n} ${n > 1 ? pl : mot}`;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Monogramme d'une société, comme le visage d'un badge : initiales des deux premiers mots (lettres seulement, sans « (démo) »). */
@@ -77,7 +75,8 @@ export function SocietesPage() {
   const [typeFiltre, setTypeFiltre] = useState("tous");
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [nouvelle, setNouvelle] = useState(false);
-  const [pileEtalee, setPileEtalee] = useState(false);
+  // Une rangée à la fois (onglets) : la page tient dans l'écran, seules les cartes défilent.
+  const [rangeeChoisie, setRangeeChoisie] = useState<Rangee | null>(null);
 
   const aujourdhui = useMemo(() => new Date(), []);
   const { aCompleter, completes, sommeil } = useMemo(
@@ -95,6 +94,13 @@ export function SocietesPage() {
   const choisie = [...aCompleter, ...completes, ...sommeil].find((c) => c.societe.id === ouverte) ?? null;
   const titre = isAdmin || canManageCollaborateurs ? "Les clients du cabinet" : "Mes clients";
   const actives = aCompleter.length + completes.length;
+  const rangee: Rangee = rangeeChoisie ?? (aCompleter.length > 0 ? "completer" : "completes");
+  const onglets: { cle: Rangee; libelle: string; nombre: number; aide: string }[] = [
+    { cle: "completer", libelle: "À compléter", nombre: aCompleter.length, aide: "Un clic sur la carte, un clic sur ce qui manque." },
+    { cle: "completes", libelle: "Fiches complètes", nombre: completes.length, aide: "Les fiches à jour, coordonnées comprises." },
+    { cle: "sommeil", libelle: "En sommeil", nombre: sommeil.length, aide: "Plus suivies, gardées pour l'historique." },
+  ];
+  const ongletActif = onglets.find((o) => o.cle === rangee)!;
   // Export et impression du registre (app comptabole) : les sociétés affichées, recherche et filtre compris.
   const affichees = [...aCompleter, ...completes, ...sommeil].map((c) => c.societe);
   const colonnes = [
@@ -110,7 +116,7 @@ export function SocietesPage() {
   ];
   const exporter = (format: ExportFormat) => {
     exportRows("societes", affichees, colonnes, format);
-    toast.success(`Export ${format.toUpperCase()} généré`);
+    toast.success("Export Excel généré");
   };
   const imprimer = () =>
     printTable({
@@ -175,9 +181,9 @@ export function SocietesPage() {
           libelleTotaux="Les clients, par rangée"
           chargement={chargement}
           totaux={[
-                  { cle: "completer", valeur: aCompleter.length, libelle: "à compléter", alerte: aCompleter.length > 0, vers: aCompleter.length ? "cv-completer" : undefined },
-                  { cle: "completes", valeur: completes.length, libelle: "fiches complètes", vers: "cv-completes" },
-                  { cle: "sommeil", valeur: sommeil.length, libelle: "en sommeil", ...(sommeil.length ? { vers: "cv-sommeil", onChoisir: () => setPileEtalee(true) } : {}) },
+                  { cle: "completer", valeur: aCompleter.length, libelle: "à compléter", alerte: aCompleter.length > 0, onChoisir: () => setRangeeChoisie("completer") },
+                  { cle: "completes", valeur: completes.length, libelle: "fiches complètes", onChoisir: () => setRangeeChoisie("completes") },
+                  { cle: "sommeil", valeur: sommeil.length, libelle: "en sommeil", onChoisir: () => setRangeeChoisie("sommeil") },
                 ]
           }
           outils={
@@ -209,47 +215,51 @@ export function SocietesPage() {
           }
         />
 
-        {aCompleter.length > 0 && (
-          <RangTable id="cv-completer" titre="À compléter" aide="Un clic sur la carte, un clic sur ce qui manque.">
-            <ul className="cv-cartes">{aCompleter.map(carte)}</ul>
-          </RangTable>
-        )}
-        <RangTable id="cv-completes" titre="Fiches complètes" aide={pluriel(completes.length, "client")}>
-          <ul className="cv-cartes" data-tour="page-primary-action">
-            {droits.creer && !recherche && (
-              <li>
-                <button type="button" data-tour="page-nouveau" className="cv-carte is-vierge" onClick={() => setNouvelle(true)}>
-                  <span className="cv-carte__fente" aria-hidden="true" />
-                  <Plus aria-hidden="true" />
-                  <b>Nouvelle société</b>
-                  <small>Une carte vierge, à remplir sur place</small>
-                </button>
-              </li>
-            )}
-            {completes.map(carte)}
-          </ul>
-          {!chargement && actives === 0 && recherche && <p className="cv-vide">Aucun client ne répond à « {recherche} ».</p>}
-        </RangTable>
-        {sommeil.length > 0 && (
-          <RangTable id="cv-sommeil" titre="En sommeil" aide="Plus suivies, gardées pour l'historique.">
-            {pileEtalee || recherche ? (
-              <ul className="cv-cartes">{sommeil.map(carte)}</ul>
-            ) : (
-              <button
-                type="button"
-                className="cv-pile"
-                onClick={() => setPileEtalee(true)}
-                aria-label={`Étaler les ${pluriel(sommeil.length, "société", "sociétés")} en sommeil`}
-              >
-                {sommeil.slice(0, 3).map((c, i) => (
-                  <span key={c.societe.id} style={{ "--i": i } as CSSProperties} aria-hidden="true" />
-                ))}
-                <b>{pluriel(sommeil.length, "société")}</b>
-                <small>Étaler la pile</small>
-              </button>
-            )}
-          </RangTable>
-        )}
+        <div className="cv-onglets" role="tablist" aria-label="Les clients, par rangée">
+          {onglets.map((o) => (
+            <button
+              key={o.cle}
+              type="button"
+              role="tab"
+              id={`cv-onglet-${o.cle}`}
+              aria-selected={rangee === o.cle}
+              aria-controls="cv-rangee"
+              className={cn("cv-onglet", rangee === o.cle && "is-actif", o.cle === "completer" && o.nombre > 0 && "is-alerte")}
+              onClick={() => setRangeeChoisie(o.cle)}
+            >
+              {o.libelle}
+              <b>{o.nombre}</b>
+            </button>
+          ))}
+          <span className="cv-onglets__aide">{ongletActif.aide}</span>
+        </div>
+
+        <div className="cv-zone" id="cv-rangee" role="tabpanel" aria-labelledby={`cv-onglet-${rangee}`} tabIndex={0}>
+          {rangee === "completer" && (
+            aCompleter.length > 0 ? <ul className="cv-cartes">{aCompleter.map(carte)}</ul> : !chargement && <p className="cv-vide">{recherche ? `Aucune fiche à compléter ne répond à « ${recherche} ».` : "Toutes les fiches sont complètes."}</p>
+          )}
+          {rangee === "completes" && (
+            <>
+              <ul className="cv-cartes" data-tour="page-primary-action">
+                {droits.creer && !recherche && (
+                  <li>
+                    <button type="button" data-tour="page-nouveau" className="cv-carte is-vierge" onClick={() => setNouvelle(true)}>
+                      <span className="cv-carte__fente" aria-hidden="true" />
+                      <Plus aria-hidden="true" />
+                      <b>Nouvelle société</b>
+                      <small>Une carte vierge, à remplir sur place</small>
+                    </button>
+                  </li>
+                )}
+                {completes.map(carte)}
+              </ul>
+              {!chargement && actives === 0 && recherche && <p className="cv-vide">Aucun client ne répond à « {recherche} ».</p>}
+            </>
+          )}
+          {rangee === "sommeil" && (
+            sommeil.length > 0 ? <ul className="cv-cartes">{sommeil.map(carte)}</ul> : !chargement && <p className="cv-vide">{recherche ? `Aucune société en sommeil ne répond à « ${recherche} ».` : "Aucune société en sommeil."}</p>
+          )}
+        </div>
       </div>
 
       <GrandeCarte
@@ -274,6 +284,8 @@ export function SocietesPage() {
     </div>
   );
 }
+
+type Rangee = "completer" | "completes" | "sommeil";
 
 type Droits = { modifier: boolean; creer: boolean; supprimer: boolean; comptes: boolean };
 

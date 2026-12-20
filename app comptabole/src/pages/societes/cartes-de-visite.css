@@ -45,14 +45,6 @@
 .cv-ton.is-validee { background: hsl(var(--success) / 0.12); color: hsl(var(--success)); }
 .cv-ton.is-client { background: var(--tt-pale); color: var(--tt-gris); }
 
-/* Pile des sociétés en sommeil */
-.cv-pile { position: relative; display: flex; width: 270px; max-width: 100%; aspect-ratio: 1.75; flex-direction: column; justify-content: flex-end; padding: 18px; border: 0; background: none; color: var(--tt-fort); text-align: left; cursor: pointer; }
-.cv-pile span { position: absolute; inset: 0; border: 1px solid var(--tt-trait); border-radius: 12px; background: var(--tt-dos); transform: rotate(calc(var(--i) * 3deg - 3deg)) translateY(calc(var(--i) * -5px)); transition: transform 0.25s var(--cs-courbe, ease); }
-.cv-pile:hover span { transform: rotate(calc(var(--i) * 6deg - 6deg)) translateY(calc(var(--i) * -8px)); }
-.cv-pile b, .cv-pile small { position: relative; }
-.cv-pile b { font: 800 24px var(--cs-titre); }
-.cv-pile small { color: var(--tt-doux); }
-
 /* Carte ouverte */
 .cv-grande__code { font: 800 44px/1 var(--cs-titre); letter-spacing: 0.08em; }
 .cv-grande__nom { font: 800 clamp(32px, 4vw, 50px)/1 var(--cs-titre); }
@@ -94,4 +86,28 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .cv-carte { animation: none; transition: none; }
+}
+
+/* Page fixe : en-tête, onglets des rangées, puis seules les cartes défilent. */
+.tt.cv { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 16px; }
+.tt.cv > .tt__large { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+.cv-onglets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px 0 12px; }
+.cv-onglet {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 16px; border: 1px solid var(--tt-trait); border-radius: 99px;
+  background: none; color: var(--tt-texte); font: 700 15px var(--cs-corps, inherit); cursor: pointer; white-space: nowrap;
+}
+.cv-onglet b { display: inline-grid; min-width: 26px; height: 22px; padding: 0 7px; place-items: center; border-radius: 99px; background: color-mix(in srgb, var(--tt-texte) 12%, transparent); font-size: 13px; font-variant-numeric: lining-nums tabular-nums; }
+.cv-onglet:hover { border-color: var(--tt-doux); }
+.cv-onglet.is-actif { border-color: var(--tt-carte); background: var(--tt-carte); color: var(--tt-encre); }
+.cv-onglet.is-actif b { background: var(--tt-pale); }
+.cv-onglet.is-alerte b { background: hsl(var(--warning) / 0.18); color: hsl(var(--warning)); }
+.cv-onglets__aide { margin-left: 6px; color: var(--tt-doux); font-size: 14px; }
+.cv-zone { min-height: 0; flex: 1; overflow: auto; margin: 0 -8px; padding: 8px 8px 12px; overscroll-behavior: contain; }
+.cv-zone:focus-visible { outline-offset: -2px; }
+@media (max-width: 767px) {
+  .cv-onglets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0 10px; }
+  .cv-onglet { min-height: 44px; justify-content: center; gap: 6px; padding: 4px 8px; border-radius: 12px; font-size: 13px; line-height: 1.15; text-align: center; white-space: normal; }
+  .cv-onglet b { min-width: 22px; height: 20px; padding: 0 5px; font-size: 12px; }
+  .cv-onglets__aide { display: none; }
+  .cv-cartes { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 }

@@ -5,7 +5,7 @@ import { feuilleRecapSociete, recapSociete, type RecapSociete } from "@/lib/stoc
 import type { StockLigne, StockMouvement } from "@/types";
 import type { useIdentiteCabinet } from "@/pages/conversions/useIdentiteCabinet";
 
-/* Les exports du stock (docs/stock-fiches.md) : les lots en Excel ou CSV, une ligne par lot ; le récapitulatif en Excel du cabinet ou en PDF. */
+/* Les exports du stock (docs/stock-fiches.md) : les lots en Excel, une ligne par lot ; le récapitulatif en Excel du cabinet ou en PDF. */
 
 const somme = (lignes: StockLigne[]) => {
   const unite = uniteCommune(lignes);
@@ -14,8 +14,8 @@ const somme = (lignes: StockLigne[]) => {
 const devise = (lignes: StockLigne[]) => lignes.reduce((s, l) => s + l.montantDevise, 0);
 const produits = (lignes: StockLigne[]) => lignes.map((l) => l.designation).filter(Boolean).join(", ");
 
-/** Les lots en Excel ou CSV : achat, vente, douane côte à côte ; les produits d'une facture agrégés en une ligne. */
-export async function exporterLots(lots: StockMouvement[], societe: string, format: "xlsx" | "csv") {
+/** Les lots en Excel : achat, vente, douane côte à côte ; les produits d'une facture agrégés en une ligne. */
+export async function exporterLots(lots: StockMouvement[], societe: string) {
   const XLSX = await import("xlsx");
   const entete = [
     "Nature", "N° mouvement", "Écart", "Unité de l'écart",
@@ -34,7 +34,7 @@ export async function exporterLots(lots: StockMouvement[], societe: string, form
   const ws = XLSX.utils.aoa_to_sheet([entete, ...lignes]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Stock");
-  XLSX.writeFile(wb, `Stock_${societe}.${format}`, { bookType: format });
+  XLSX.writeFile(wb, `Stock_${societe}.xlsx`, { bookType: "xlsx" });
 }
 
 /** Le récapitulatif des lots affichés, au modèle du cabinet (Excel) ou en PDF A3 paysage. */

@@ -440,13 +440,28 @@ function FeuilleVariation({ c }: { c: Cloture }) {
 }
 
 /* ---------- Registre des immobilisations ---------- */
+/** Colonnes du registre, comme dans app comptobole : valeurs brutes, amortissements, puis valeur nette comptable. */
+const COLS_REGISTRE = [
+  ["brutOuverture", "Ouverture"],
+  ["acquisitions", "Acquisitions"],
+  ["cessionsBrut", "Cessions"],
+  ["brutCloture", "Clôture"],
+  ["amortOuverture", "Ouverture"],
+  ["dotations", "Dotations"],
+  ["cessionsAmort", "Cessions"],
+  ["amortCloture", "Clôture"],
+  ["vcn", "VNC"],
+] as const;
+type CleRegistre = (typeof COLS_REGISTRE)[number][0];
+
 function FeuilleRegistre({ c, onBien }: { c: Cloture; onBien: (a: ActionBien, b?: ImmoBien) => void }) {
   const lignes = c.biensExercice;
   const parCategorie = c.categories
     .map((k) => ({ k, ls: lignes.filter((x) => x.categorie.id === k.id) }))
     .filter((g) => g.ls.length > 0);
-  const somme = (ls: typeof lignes, k: "coutAcquisition" | "dotations" | "amortCloture" | "vcn") =>
-    ls.reduce((t, x) => t + (k === "coutAcquisition" ? x.bien.coutAcquisition : x[k]), 0);
+  const somme = (ls: typeof lignes, k: CleRegistre) => ls.reduce((t, x) => t + x[k], 0);
+  const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR");
+  const nbCols = COLS_REGISTRE.length + 1 + (c.lecture ? 0 : 1);
   return (
     <div className="ef5-registre">
       {!c.lecture && (
@@ -461,61 +476,128 @@ function FeuilleRegistre({ c, onBien }: { c: Cloture; onBien: (a: ActionBien, b?
           </button>
         </div>
       )}
-      {!lignes.length && (
+      {!lignes.length ? (
         <Vide>
           Aucun bien en {c.exercice}. {c.biens.length ? "Les biens du registre sont acquis après ou cédés avant cet exercice." : "Ajoutez les biens un à un, ou importez le fichier Excel des immobilisations."}
         </Vide>
-      )}
-      {parCategorie.map(({ k, ls }) => (
-        <section key={k.id} className="ef5-cat" aria-label={k.nom}>
-          <h4>
-            {k.nom} <small>{k.masse}, {String(k.taux).replace(".", ",")} %</small>
-          </h4>
-          <div className="ef-defile">
-            <table className="ef-etat">
-              <caption className="sr-only">
-                {k.nom}, exercice {c.exercice}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Bien</th>
-                  <th scope="col">Acquis le</th>
-                  <th scope="col">Coût</th>
-                  <th scope="col">Taux</th>
-                  <th scope="col">Dotation {c.exercice}</th>
-                  <th scope="col">Amort. cumulés</th>
-                  <th scope="col">Valeur nette</th>
-                  {!c.lecture && (
-                    <th scope="col">
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  )}
+      ) : (
+        <>
+        {/* Mobile : une fiche par bien et le détail des mouvements à déplier, comme app comptobole (jamais de tableau coupé). */}
+        <div className="ef5-registre__fiches">
+          {parCategorie.map(({ k, ls }) => (
+            <section key={k.id} aria-label={k.nom}>
+              <h4>
+                {k.nom} <small>{k.masse}, {String(k.taux).replace(".", ",")} %</small>
+              </h4>
+              {ls.map((x) => {
+                const b = x.bien;
+                return (
+                  <article key={b.id} className="ef5-fiche-bien">
+                    <header>
+                      <div>
+                        <b>{b.libelle || k.nom}</b>
+                        <small>
+                          Acquis le {date(b.dateAcquisition)}
+                          {b.dateCession ? `, cédé le ${date(b.dateCession)}${b.valeurCession ? ` pour ${montant(b.valeurCession)}` : ""}` : ""}
+                        </small>
+                      </div>
+                      {!c.lecture && (
+                        <MenuEtats
+                          libelle={`Actions pour ${b.libelle || k.nom}`}
+                          classe="efq-menu__bouton"
+                          choix={[
+                            { libelle: "Modifier", icone: Pencil, onChoisir: () => onBien("modifier", b) },
+                            b.dateCession
+                              ? { libelle: "Annuler la cession", icone: RotateCcw, onChoisir: () => onBien("annuler-cession", b) }
+                              : { libelle: "Céder le bien", icone: Ban, onChoisir: () => onBien("ceder", b) },
+                            { libelle: "Supprimer", icone: Trash2, rouge: true, onChoisir: () => onBien("supprimer", b) },
+                          ]}
+                        />
+                      )}
+                    </header>
+                    <dl className="ef5-fiche-bien__chiffres">
+                      <div><dt>Coût d'acquisition</dt><dd>{montant(b.coutAcquisition)}</dd></div>
+                      <div><dt>VNC</dt><dd><b>{montant(x.vcn)}</b></dd></div>
+                      <div><dt>Dotations</dt><dd>{montant(x.dotations)}</dd></div>
+                      <div><dt>Amort. clôture</dt><dd>{montant(x.amortCloture)}</dd></div>
+                    </dl>
+                    <details>
+                      <summary>Détail des mouvements</summary>
+                      <dl>
+                        {COLS_REGISTRE.slice(0, 8).map(([col], i) => (
+                          <div key={col}>
+                            <dt>{i < 4 ? "Brut" : "Amort."} {COLS_REGISTRE[i][1].toLowerCase()}</dt>
+                            <dd>{montant(x[col])}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </details>
+                  </article>
+                );
+              })}
+              <p className="ef5-fiche-bien__sous">
+                <span>Sous-total VNC</span>
+                <b>{montant(somme(ls, "vcn"))}</b>
+              </p>
+            </section>
+          ))}
+          <p className="ef5-fiche-bien__total">
+            <span>Total VNC</span>
+            <b>{montant(somme(lignes, "vcn"))}</b>
+          </p>
+        </div>
+        <div className="ef-defile ef5-registre__large">
+          <table className="ef-etat ef5-registre__table">
+            <caption className="sr-only">Registre des immobilisations, exercice {c.exercice}</caption>
+            <thead>
+              <tr>
+                <th scope="col" rowSpan={2}>Bien</th>
+                <th scope="colgroup" colSpan={4} className="ef5-registre__groupe">Valeurs brutes</th>
+                <th scope="colgroup" colSpan={4} className="ef5-registre__groupe">Amortissements</th>
+                <th scope="col" rowSpan={2}>VNC</th>
+                {!c.lecture && (
+                  <th scope="col" rowSpan={2}>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                )}
+              </tr>
+              <tr>
+                {COLS_REGISTRE.slice(0, 8).map(([k, l]) => (
+                  <th key={k} scope="col">{l}</th>
+                ))}
+              </tr>
+            </thead>
+            {parCategorie.map(({ k, ls }) => (
+              <tbody key={k.id}>
+                <tr className="ef5-registre__cat">
+                  <th scope="colgroup" colSpan={nbCols}>
+                    {k.nom} <small>{k.masse}, {String(k.taux).replace(".", ",")} %</small>
+                  </th>
                 </tr>
-              </thead>
-              <tbody>
                 {ls.map((x) => {
                   const b = x.bien;
                   return (
                     <tr key={b.id}>
                       <th scope="row">
                         {b.libelle || k.nom}
+                        <span className="ef5-cede">
+                          Acquis le {date(b.dateAcquisition)}, {montant(b.coutAcquisition)} à {String(b.taux).replace(".", ",")} %
+                        </span>
                         {b.dateCession && (
                           <span className="ef5-cede">
-                            Cédé le {new Date(`${b.dateCession}T00:00:00`).toLocaleDateString("fr-FR")}
+                            Cédé le {date(b.dateCession)}
                             {b.valeurCession ? ` pour ${montant(b.valeurCession)}` : ", sans prix de cession"}
                           </span>
                         )}
                       </th>
-                      <td>{new Date(`${b.dateAcquisition}T00:00:00`).toLocaleDateString("fr-FR")}</td>
-                      <td>{montant(b.coutAcquisition)}</td>
-                      <td>{String(b.taux).replace(".", ",")} %</td>
-                      <td>{montant(x.dotations)}</td>
-                      <td>{montant(x.amortCloture)}</td>
-                      <td>{montant(x.vcn)}</td>
+                      {COLS_REGISTRE.map(([col]) => (
+                        <td key={col}>{montant(x[col])}</td>
+                      ))}
                       {!c.lecture && (
                         <td className="ef5-actions">
                           <MenuEtats
                             libelle={`Actions pour ${b.libelle || k.nom}`}
+                            classe="efq-menu__bouton"
                             choix={[
                               { libelle: "Modifier", icone: Pencil, onChoisir: () => onBien("modifier", b) },
                               b.dateCession
@@ -529,24 +611,28 @@ function FeuilleRegistre({ c, onBien }: { c: Cloture; onBien: (a: ActionBien, b?
                     </tr>
                   );
                 })}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row" colSpan={2}>
-                    Total {k.nom}
-                  </th>
-                  <td>{montant(somme(ls, "coutAcquisition"))}</td>
-                  <td />
-                  <td>{montant(somme(ls, "dotations"))}</td>
-                  <td>{montant(somme(ls, "amortCloture"))}</td>
-                  <td>{montant(somme(ls, "vcn"))}</td>
+                <tr className="ef5-registre__sous">
+                  <th scope="row">Sous-total {k.nom}</th>
+                  {COLS_REGISTRE.map(([col]) => (
+                    <td key={col}>{montant(somme(ls, col))}</td>
+                  ))}
                   {!c.lecture && <td />}
                 </tr>
-              </tfoot>
-            </table>
-          </div>
-        </section>
-      ))}
+              </tbody>
+            ))}
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+                {COLS_REGISTRE.map(([col]) => (
+                  <td key={col}>{montant(somme(lignes, col))}</td>
+                ))}
+                {!c.lecture && <td />}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        </>
+      )}
     </div>
   );
 }

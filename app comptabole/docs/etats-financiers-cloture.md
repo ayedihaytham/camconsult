@@ -51,3 +51,9 @@ Annexes) passent devant les étapes ; la feuille choisie s'ouvre juste sous sa r
 
 `cloture/cloture.css`, préfixes `ef-`, `efq-`, `efu-`, `ef2-` à `ef6-`. Les jetons sont ceux de la table (`--tt-*`, `--cs-*`)
 et les couleurs d'état sémantiques (`--destructive`, `--success`, `--info`, `--warning`) : les quatre palettes restent lisibles.
+
+## Registre des immobilisations (2026-12-20)
+
+Repris à l'identique d'app comptobole (`ImmobilisationsRegistrePage`) : par bien, valeurs brutes (ouverture, acquisitions, cessions,
+clôture), amortissements (ouverture, dotations, cessions, clôture) et VNC ; une ligne par catégorie, un sous-total par catégorie et un
+total général. Les gestes d'un bien (modifier, céder ou annuler la cession, supprimer) sont dans un menu « ⋯ ».

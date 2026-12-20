@@ -6,6 +6,17 @@ délégués » depending on the role). Chosen 2026-12-09 from
 keeps its view model and every rule. Same table as the dashboard
 (`src/components/layout/tapis/`). UI copy in French; this document in English.
 
+**Cabinet only (2026-12-20).** Tasks are internal to the cabinet. The admin
+assigns them to the responsable des collaborateurs or to a collaborateur; the
+responsable des collaborateurs assigns them to collaborateurs. No société
+account (responsable or délégué) creates, sees or receives a task: the server
+returns none to them, refuses `POST`/`PATCH` (403) and only accepts cabinet
+assignees (`peutRecevoir` in `server/routes/taches.js`). Former société tasks
+(`origine = 'societe'`) stay untouched in the database but are no longer served
+(404 on `PATCH`/`DELETE`). Mentions of the société circuit below are historical.
+The page uses the AT « verre continu » look (glass composer, preview, cards and
+dialog), like Messagerie and the Collectes rows.
+
 ## Layout
 
 - Header: title by role, the counts (« 3 tâches à faire, 1 en cours, 4

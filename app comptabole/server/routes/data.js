@@ -58,7 +58,7 @@ dataRouter.get("/bootstrap", async (req, res) => {
   if (s.role === "admin") {
     employes = (await query("select * from employes order by nom, prenom")).rows.map(employeDto);
     messages = (await lireMessages({ adminId: s.adminId })).map(messageDtoLeger);
-    taches = (await query("select * from taches order by cree_le desc")).rows.map(tacheDto);
+    taches = (await tachesVisibles(s)).map(tacheDto);
   } else {
     // Collaborateur : sa fiche + les employés des sociétés de son périmètre (pour la messagerie).
     // Employé de société : seulement sa fiche.

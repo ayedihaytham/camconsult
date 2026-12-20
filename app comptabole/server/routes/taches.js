@@ -1,9 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
 import { query } from "../db.js";
-import { requireAuth, canSeeSociete } from "../auth.js";
+import { requireAuth } from "../auth.js";
 import { logAction } from "../journal.js";
-import { notify, notifyMany } from "../notifications.js";
+import { notify } from "../notifications.js";
 import { tacheDto } from "../mappers.js";
 import { isPlanningDate, taskPlanningError } from "../../shared/taskPlanning.js";
 import { safeRouter } from "../asyncRoutes.js";
@@ -46,66 +46,42 @@ const patchSchema = z.object({
   finPrevue: planningDateSchema,
 });
 
-// Deux circuits de tâches :
-// - "cabinet" : données par l'admin ou le responsable des collaborateurs
-//   aux collaborateurs ;
-// - "societe" : données par un responsable de société à ses délégués. Le
-//   cabinet les voit (sur les sociétés de son périmètre) mais en lecture seule.
+// Les tâches sont internes au cabinet : l'administrateur les confie au responsable des collaborateurs ou à un
+// collaborateur, le responsable des collaborateurs les confie aux collaborateurs. Aucun compte de société
+// (responsable ou délégué) ne crée, ne voit ni ne reçoit de tâche. Les anciennes tâches créées par une société
+// (origine « societe ») restent en base, intactes, mais ne sont plus servies.
 const isSocieteSide = (s) => s.poste === "societe_employe";
-// Le délégué a les mêmes accès que le responsable de société.
-const isResponsableSociete = (s) => isSocieteSide(s);
-const ownSociete = (s, societeId) => (s.societeIds || []).includes(societeId);
-// Le responsable des collaborateurs gère le circuit cabinet au même titre
-// que l'admin (création, visibilité de toute l'équipe, statuts) — seule la
-// suppression admin d'une tâche société déjà Terminée (nettoyage) reste
-// strictement réservée à l'admin.
+// Le responsable des collaborateurs gère les tâches au même titre que l'admin (création, visibilité de toute
+// l'équipe, statuts).
 const isCabinetManager = (s) => s.role === "admin" || s.poste === "responsable_collaborateurs";
 
 /** Tâches visibles par la session (lignes brutes). */
 export async function tachesVisibles(s) {
+  if (isSocieteSide(s)) return [];
   if (isCabinetManager(s))
-    return (await query("select * from taches order by cree_le desc")).rows;
-  if (isSocieteSide(s)) {
-    return (
-      await query(
-        "select * from taches where origine = 'societe' and societe_id = any($1::uuid[]) order by cree_le desc",
-        [s.societeIds ?? []],
-      )
-    ).rows;
-  }
-  // Cabinet (collaborateur, responsable des collaborateurs) : ses tâches +
-  // celles des sociétés qu'il suit, données en interne par leur responsable.
-  const rows = (
+    return (await query("select * from taches where origine = 'cabinet' order by cree_le desc")).rows;
+  // Collaborateur : les tâches qui lui sont confiées.
+  return (
     await query(
-      "select * from taches where assigne_id = $1 or origine = 'societe' order by cree_le desc",
+      "select * from taches where origine = 'cabinet' and assigne_id = $1 order by cree_le desc",
       [s.employeId],
     )
   ).rows;
-  return rows.filter(
-    (r) => r.assigne_id === s.employeId || canSeeSociete(s, r.societe_id),
-  );
 }
 
-/** Responsables (pas délégués) actifs d'une société — pour les notifier. */
-async function responsablesDe(societeId) {
-  return (
-    await query(
-      "select id from employes where role = 'societe_employe' and not delegue and statut = 'actif' and societe_id = $1",
-      [societeId],
-    )
-  ).rows.map((r) => r.id);
-}
-
-async function isDelegueDe(employeId, societeId) {
+/** Qui peut recevoir une tâche de cette session : l'admin confie au responsable des collaborateurs ou à un
+ * collaborateur ; le responsable des collaborateurs, aux collaborateurs. */
+async function peutRecevoir(s, employeId) {
+  const roles = s.role === "admin" ? ["collaborateur", "responsable_collaborateurs"] : ["collaborateur"];
   return Boolean(
-    (
-      await query(
-        "select 1 from employes where id = $1 and role = 'societe_employe' and delegue and statut = 'actif' and societe_id = $2",
-        [employeId, societeId],
-      )
-    ).rows[0],
+    (await query("select 1 from employes where id = $1 and role = any($2::text[])", [employeId, roles])).rows[0],
   );
 }
+
+const ERREUR_ASSIGNE = (s) =>
+  s.role === "admin"
+    ? "Une tâche se confie au responsable des collaborateurs ou à un collaborateur"
+    : "Le responsable des collaborateurs confie une tâche à un collaborateur";
 
 tachesRouter.get("/", async (req, res) => {
   const s = req.session;
@@ -129,52 +105,25 @@ tachesRouter.post("/", async (req, res) => {
   const planningError = taskPlanningError(v.debutPrevu, v.finPrevue);
   if (planningError) return res.status(400).json({ error: planningError });
 
-  let origine;
-  if (isCabinetManager(s)) origine = "cabinet";
-  else if (isResponsableSociete(s)) origine = "societe";
-  else
+  if (!isCabinetManager(s))
     return res
       .status(403)
-      .json({ error: "Seul le cabinet (admin/responsable des collaborateurs) ou le responsable de société peut créer une tâche" });
-
-  if (origine === "societe" && !ownSociete(s, v.societeId))
-    return res.status(403).json({ error: "Société hors de votre périmètre" });
+      .json({ error: "Seul l'administrateur ou le responsable des collaborateurs peut créer une tâche" });
 
   const soc = (
     await query("select raison_sociale from societes where id = $1", [v.societeId])
   ).rows[0];
   if (!soc) return res.status(400).json({ error: "Société introuvable" });
 
-  if (v.assigneId) {
-    const ok =
-      origine === "societe"
-        ? await isDelegueDe(v.assigneId, v.societeId)
-        : // Assignable à toute l'équipe interne du cabinet (collaborateur ou
-          // responsable des collaborateurs) — jamais à un employé de société
-          // cliente. Même périmètre que useCollaborateurs() côté client.
-          Boolean(
-            (
-              await query(
-                "select id from employes where id = $1 and role != 'societe_employe'",
-                [v.assigneId],
-              )
-            ).rows[0],
-          );
-    if (!ok)
-      return res.status(400).json({
-        error:
-          origine === "societe"
-            ? "Délégué introuvable dans votre société"
-            : "Collaborateur assigné introuvable",
-      });
-  }
+  if (v.assigneId && !(await peutRecevoir(s, v.assigneId)))
+    return res.status(400).json({ error: ERREUR_ASSIGNE(s) });
 
   const { rows } = await query(
     `insert into taches (titre, description, societe_id, assigne_id, statut, cree_par, origine, module, debut_prevu, fin_prevue)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
     [
       v.titre, v.description, v.societeId, v.assigneId ?? null, v.statut, s.nom,
-      origine, v.module ?? null,
+      "cabinet", v.module ?? null,
       v.debutPrevu ?? null, v.finPrevue ?? null,
     ],
   );
@@ -201,20 +150,12 @@ tachesRouter.patch("/:id", async (req, res) => {
   if (!parsed.success)
     return res.status(400).json({ error: parsed.error.issues[0].message });
   const v = parsed.data;
-  const tacheSociete = existing.origine === "societe";
-  // Gestionnaire de la tâche : l'admin/responsable des collaborateurs pour
-  // le circuit cabinet, le responsable de la société pour le circuit société.
-  const isManager = tacheSociete
-    ? isResponsableSociete(s) && ownSociete(s, existing.societe_id)
-    : isCabinetManager(s);
+  // Tâche d'une société (ancien circuit) ou compte de société : hors des tâches du cabinet.
+  if (existing.origine !== "cabinet") return res.status(404).json({ error: "Tâche introuvable" });
+  if (isSocieteSide(s)) return res.status(403).json({ error: "Accès aux tâches non autorisé" });
+  const isManager = isCabinetManager(s);
 
   if (!isManager) {
-    if (tacheSociete && !isSocieteSide(s))
-      return res
-        .status(403)
-        .json({ error: "Tâche interne à la société — lecture seule pour le cabinet" });
-    if (!tacheSociete && isSocieteSide(s))
-      return res.status(403).json({ error: "Accès aux tâches non autorisé" });
     // L'assigné ne peut changer que le statut, et seulement vers l'avant :
     // revenir en arrière reste la décision de celui qui a donné la tâche.
     if (existing.assigne_id !== s.employeId)
@@ -226,45 +167,26 @@ tachesRouter.patch("/:id", async (req, res) => {
         .json({ error: "Vous pouvez seulement changer le statut" });
     if (STATUTS.indexOf(v.statut) < STATUTS.indexOf(existing.statut))
       return res.status(403).json({
-        error: tacheSociete
-          ? "Seul le responsable de la société peut faire reculer une tâche"
-          : "Seul l'administrateur ou le responsable des collaborateurs peut faire reculer une tâche",
+        error: "Seul l'administrateur ou le responsable des collaborateurs peut faire reculer une tâche",
       });
   }
 
   if (isManager && v.societeId && v.societeId !== existing.societe_id) {
-    if (tacheSociete)
-      return res.status(400).json({ error: "La société d'une tâche interne ne change pas" });
     const soc = (
       await query("select 1 from societes where id = $1", [v.societeId])
     ).rows[0];
     if (!soc) return res.status(400).json({ error: "Société introuvable" });
   }
-  if (isManager && v.assigneId) {
-    const ok = tacheSociete
-      ? await isDelegueDe(v.assigneId, existing.societe_id)
-      : Boolean(
-          (
-            await query(
-              "select 1 from employes where id = $1 and role != 'societe_employe'",
-              [v.assigneId],
-            )
-          ).rows[0],
-        );
-    if (!ok)
-      return res.status(400).json({
-        error: tacheSociete
-          ? "Délégué introuvable dans votre société"
-          : "Collaborateur assigné introuvable",
-      });
-  }
+  // Une nouvelle personne seulement : garder l'assigné actuel reste permis.
+  if (isManager && v.assigneId && v.assigneId !== existing.assigne_id && !(await peutRecevoir(s, v.assigneId)))
+    return res.status(400).json({ error: ERREUR_ASSIGNE(s) });
 
   // node-postgres peut renvoyer les colonnes date comme des Date locales.
   const existingDto = tacheDto(existing);
   const next = {
     titre: v.titre ?? existing.titre,
     description: v.description ?? existing.description,
-    societe_id: tacheSociete ? existing.societe_id : v.societeId ?? existing.societe_id,
+    societe_id: v.societeId ?? existing.societe_id,
     assigne_id: v.assigneId === undefined ? existing.assigne_id : v.assigneId,
     statut: v.statut ?? existing.statut,
     module: v.module === undefined ? existing.module : v.module,
@@ -301,9 +223,7 @@ tachesRouter.patch("/:id", async (req, res) => {
   if (!isManager && statutChange) {
     // L'assigné a fait avancer la tâche → prévenir qui l'a donnée.
     const titre = `${s.nom} : « ${next.titre} » → ${STATUT_LABEL[next.statut]}`;
-    if (tacheSociete)
-      notifyMany(await responsablesDe(existing.societe_id), "tache_statut", titre, "", "/taches");
-    else notifT("admin", "tache_statut", titre, "");
+    notifT("admin", "tache_statut", titre, "");
   }
   if (isManager) {
     const oldAssignee = existing.assigne_id;
@@ -343,17 +263,9 @@ tachesRouter.delete("/:id", async (req, res) => {
     await query("select origine, societe_id, statut from taches where id = $1", [req.params.id])
   ).rows[0];
   if (!existing) return res.status(404).json({ error: "Tâche introuvable" });
-  // Une tâche créée par une société : seul l'administrateur peut la supprimer (quel que soit son statut).
-  // Le responsable de la société ne supprime pas : il peut la modifier et la faire avancer, mais l'effacer
-  // revient au cabinet.
-  const allowed = existing.origine === "societe" ? s.role === "admin" : isCabinetManager(s);
-  if (!allowed)
-    return res.status(403).json({
-      error:
-        existing.origine === "societe"
-          ? "Seul l'administrateur peut supprimer une tâche créée par une société"
-          : "Accès réservé à l'administrateur ou au responsable des collaborateurs",
-    });
+  if (existing.origine !== "cabinet") return res.status(404).json({ error: "Tâche introuvable" });
+  if (!isCabinetManager(s))
+    return res.status(403).json({ error: "Accès réservé à l'administrateur ou au responsable des collaborateurs" });
   const { rows } = await query(
     "delete from taches where id = $1 returning titre, assigne_id",
     [req.params.id],

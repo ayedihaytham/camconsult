@@ -135,6 +135,12 @@ export function TachesPage() {
   );
   const societes = useSocietes();
   const collaborateurs = useCollaborateurs();
+  // Tâches internes au cabinet : l'administrateur confie au responsable des collaborateurs ou à un collaborateur,
+  // le responsable des collaborateurs aux collaborateurs (même règle que le serveur).
+  const equipe = useMemo(
+    () => (isAdmin ? collaborateurs : collaborateurs.filter((e) => e.role === "collaborateur")),
+    [isAdmin, collaborateurs],
+  );
   const employes = useEmployes();
   // Cabinet (admin ou responsable des collaborateurs) : tâches du cabinet. Responsable de société : tâches de ses délégués.
   const isManager = canManageCollaborateurs || isResponsableSociete;
@@ -504,7 +510,7 @@ export function TachesPage() {
               (societeFiltre !== TOUS ? societeFiltre : null)
             }
             verrouillee={Boolean(ownSocieteId)}
-            personnes={isResponsableSociete ? delegues : collaborateurs}
+            personnes={isResponsableSociete ? delegues : equipe}
             deplie={ajoutDeplie}
             onDeplie={setAjoutDeplie}
             champ={champAjout}
@@ -590,7 +596,7 @@ export function TachesPage() {
           open={Boolean(editing)}
           onOpenChange={(open) => !open && setEditing(null)}
           tache={editing}
-          assignees={isResponsableSociete ? delegues : undefined}
+          assignees={isResponsableSociete ? delegues : equipe}
           lockedSocieteId={ownSocieteId}
           onSubmit={handleSubmit}
         />

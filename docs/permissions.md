@@ -30,6 +30,17 @@
 - Capabilities come from role defaults plus stored permission overrides.
 - Dashboard/bootstrap task data is scoped to assigned tasks.
 
+### Tâches (cabinet only, 2026-12-20)
+
+- Tasks are internal to the cabinet. The admin creates them and assigns them to a
+  responsable des collaborateurs or a collaborateur; the responsable des
+  collaborateurs assigns them to collaborateurs only. A collaborateur sees and
+  advances only the tasks assigned to him.
+- A `societe_employe` (responsable or délégué) neither creates, sees nor receives a
+  task: `tachesVisibles` returns nothing, `POST`/`PATCH /api/taches` answer 403, and
+  société accounts are never valid assignees. Former société tasks stay in the
+  database but are not served.
+
 ### `societe_employe`
 
 - Product scope: the sidebar offers Dashboard, Messagerie, Collecte de pièces, Structuration, Souche (`/ma-souche`), État SWIFT and, read-only on its own society, Honoraires (État client), Suivi fournisseur and Suivi bancaire

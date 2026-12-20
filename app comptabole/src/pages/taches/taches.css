@@ -171,3 +171,68 @@ p.kt-ajout__champ { margin: 0; }
 .kt-temps__duree svg { width: 14px; height: 14px; stroke-width: 3; }
 .kt-temps__point { width: 7px; height: 7px; border-radius: 99px; background: currentColor; box-shadow: 0 0 0 3px rgba(48, 70, 184, .18); }
 .kt-temps small { color: var(--tt-gris); font-size: 12px; font-variant-numeric: lining-nums tabular-nums; }
+
+/* ---------- Maquette AT « verre continu » : la carte Nouvelle tâche, l'aperçu et les cartes deviennent du verre ---------- */
+.tt.kt :is(.kt-nt, .kt-cartes, .kt-plus) {
+  --tt-carte: rgba(255, 255, 255, .045); --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .06); --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.14;
+  font-variant-numeric: lining-nums;
+}
+.tt.kt .kt-nt__carte { border: 1px solid rgba(255, 255, 255, .08); border-radius: 24px; background: rgba(255, 255, 255, .045); }
+.tt.kt .kt-nt__carte:focus-within { box-shadow: 0 0 0 2px rgba(115, 137, 245, .55); }
+.tt.kt .kt-nt__tete { padding: 18px 20px 6px; }
+.tt.kt .kt-nt__tete h2 { color: #fff; font-size: 26px; }
+.tt.kt .kt-ajout__details { border: 1px solid rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; }
+.tt.kt .kt-ajout__details:hover, .tt.kt .kt-ajout__details[aria-expanded="true"] { background: rgba(255, 255, 255, .1); }
+.tt.kt .kt-ajout__nb { background: #7389f5; color: #0f1318; }
+.tt.kt .kt-nt__etape { margin: 0 20px; padding: 16px 0; }
+.tt.kt .kt-nt__etape:first-of-type { border-top: 0; }
+.tt.kt .kt-nt__num { width: 30px; height: 30px; background: rgba(255, 255, 255, .08); color: #c9cfd8; }
+.tt.kt .kt-nt__etape.is-requis .kt-nt__num { background: #7389f5; color: #0f1318; box-shadow: 0 0 0 5px rgba(115, 137, 245, .22); }
+.tt.kt .kt-nt__etape.is-fait .kt-nt__num { background: #5fc79a; color: #0f1318; box-shadow: none; }
+.tt.kt .kt-nt__etape-tete > b { color: #fff; }
+.tt.kt .kt-nt__etape-tete > small { padding-left: 40px; }
+.tt.kt .kt-nt__etape-corps { padding-left: 40px; }
+.tt.kt .kt-nt__etiquette { background: rgba(255, 255, 255, .08); color: #c9cfd8; }
+.tt.kt .kt-nt__etape.is-requis .kt-nt__etiquette { background: rgba(227, 183, 94, .16); color: #edcd8c; }
+.tt.kt .kt-ajout__champ > :is(span, label, legend) { color: #dce0e6; font-weight: 700; }
+.tt.kt :is(.kt-nt__champ, .tt-choix, .kt-ajout__dates input) { border-color: rgba(255, 255, 255, .12); border-radius: 99px; background: rgba(0, 0, 0, .3); color: #fff; }
+.tt.kt .kt-nt__champ { padding: 0 16px; }
+.tt.kt .tt-choix { padding: 0 14px 0 16px; }
+.tt.kt .kt-ajout__champ textarea { border-color: rgba(255, 255, 255, .12); border-radius: 18px; background: rgba(0, 0, 0, .3); color: #fff; }
+.tt.kt .kt-ajout__dates input { color-scheme: dark; }
+.tt.kt .kt-pastille span, .tt.kt .kt-pastille.is-bouton { border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .06); color: #fff; }
+.tt.kt .kt-pastille input:checked + span { border-color: #7389f5; background: #7389f5; color: #0f1318; }
+.tt.kt .kt-ajout__aide { color: #9fb0ff; }
+.tt.kt .kt-nt__pied { margin: 0; padding: 14px 20px 18px; }
+.tt.kt .kt-nt__etat { color: #e3b75e; }
+.tt.kt .kt-nt__etat.is-pret { color: #5fc79a; }
+.tt.kt :is(.kt-nt, .kt-cartes, .kt-plus) .tt-b { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; }
+.tt.kt :is(.kt-nt, .kt-cartes) .tt-b.is-plein:not(:disabled), .tt.kt .tt-b.is-plein.kt-nt__creer:not(:disabled) { border-color: #7389f5; background: #7389f5; color: #0f1318; box-shadow: 0 12px 26px -14px #7389f5; }
+.tt.kt .tt-b.kt-nt__creer:disabled { border-color: rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .07); color: #8a919b; opacity: 1; }
+.tt.kt .kt-nt__apercu { border: 1px dashed rgba(255, 255, 255, .16); border-radius: 24px; background: rgba(255, 255, 255, .03); }
+.tt.kt .kt-nt__apercu > small { letter-spacing: 0; text-transform: none; font-size: 12px; }
+.tt.kt .kt-nt__apercu-haut b { color: #fff; }
+.tt.kt .kt-nt__apercu-haut span { background: rgba(115, 137, 245, .18); color: #c3cdfb; }
+
+.tt.kt .kt-carte { border: 1px solid rgba(255, 255, 255, .08); border-radius: 22px; background: rgba(255, 255, 255, .045); }
+.tt.kt .kt-carte.is-en_cours { border-color: rgba(86, 194, 214, .35); box-shadow: inset 0 3px 0 #56c2d6; }
+.tt.kt .kt-carte.is-termine { background: rgba(255, 255, 255, .025); }
+.tt.kt .kt-carte.is-termine .kt-carte__titre { text-decoration-color: rgba(255, 255, 255, .3); }
+.tt.kt .kt-carte__titre { color: #fff; }
+.tt.kt .kt-carte__societe:hover { color: #fff; }
+.tt.kt .kt-carte__desc { color: #dce0e6; }
+.tt.kt .kt-module { background: rgba(177, 140, 242, .16); color: #d3bff8; }
+.tt.kt .kt-origine { background: rgba(227, 183, 94, .16); color: #edcd8c; }
+.tt.kt .kt-carte__gestes .ct-geste { color: #c9cfd8; text-decoration-color: rgba(255, 255, 255, .18); }
+.tt.kt .kt-carte__gestes .ct-geste.is-rouge, .tt.kt .kt-carte__gestes .ct-geste[data-rouge] { color: #f3a493; }
+.tt.kt .kt-ini { background: rgba(115, 137, 245, .22); color: #c3cdfb; }
+.tt.kt .kt-ini.is-en-ligne::after { border-color: #1b2129; }
+.tt.kt .kt-temps__duree.is-en-cours { background: rgba(115, 137, 245, .16); color: #c3cdfb; }
+.tt.kt .kt-temps__duree.is-fait { background: rgba(95, 199, 154, .16); color: #8edcb9; }
+.tt.kt .kt-temps__point { box-shadow: 0 0 0 3px rgba(115, 137, 245, .25); }
+@media (max-width: 767px) {
+  .tt.kt .kt-nt__tete { padding: 16px 16px 4px; }
+  .tt.kt .kt-nt__etape { margin: 0 16px; padding: 14px 0; }
+  .tt.kt .kt-nt__etape-tete > small, .tt.kt .kt-nt__etape-corps { padding-left: 0; }
+  .tt.kt .kt-nt__pied { padding: 14px 16px 16px; }
+}

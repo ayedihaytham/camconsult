@@ -90,3 +90,23 @@
 @media (prefers-reduced-motion: reduce) {
   .tf[data-state="open"], .tf-voile[data-state="open"] { animation: none; }
 }
+
+/* Maquette AT « verre continu » : la fenêtre de création ou de modification et la confirmation de suppression passent à l'encre. */
+.tf, .kt-confirmer {
+  --card: 214 20% 12%; --card-foreground: 210 25% 95%; --input: 0 0% 100% / 0.14; --border: 0 0% 100% / 0.08;
+  --muted: 214 16% 18%; --muted-foreground: 214 8% 62%; --primary: 230 86% 71%; --primary-foreground: 214 23% 8%; --ring: 230 86% 71%;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: linear-gradient(180deg, #232a33, #171c22);
+  color-scheme: dark;
+  font-variant-numeric: lining-nums;
+}
+.tf-champ :is(input, select, textarea) { border-radius: 14px; background: rgba(0, 0, 0, .3); }
+.tf-champ :is(input, select) { border-radius: 99px; padding: 0 16px; }
+.tf-bouton, .tf-raccourcis button, .kt-confirmer .tt-b { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; }
+.kt-confirmer .tt-b.is-rouge { border-color: #ef7d66; background: #ef7d66; color: #1b1210; }
+.tf-bouton.is-encre { box-shadow: 0 12px 26px -14px #7389f5; }
+.tf-raccourcis .tf-effacer { background: none; }
+.tf-dates { border-color: rgba(255, 255, 255, .08) !important; background: rgba(255, 255, 255, .04); }
+.tf-erreur { color: #f3a493; }
+.tf-champ :is(input, select, textarea)[aria-invalid="true"] { border-color: #ef7d66; }
+.tf-echec { background: rgba(239, 125, 102, .14); color: #f3a493; }

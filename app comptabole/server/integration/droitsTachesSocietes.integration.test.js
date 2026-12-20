@@ -5,7 +5,8 @@ import { api, connecterAdmin, creerBaseJetable, demarrerServeur } from "./helper
  * Deux règles de droits :
  *  - créer ou dupliquer une société est réservé à l'administrateur (un collaborateur, même comptable, et le responsable
  *    des collaborateurs ne le peuvent pas ; modifier une fiche reste permis par le droit « modifier les sociétés ») ;
- *  - une tâche créée par une société ne se supprime que par l'administrateur : le responsable de la société ne le peut pas.
+ *  - les tâches sont internes au cabinet : un compte de société ne crée, ne voit ni ne reçoit de tâche ; l'administrateur
+ *    confie au responsable des collaborateurs ou à un collaborateur, le responsable des collaborateurs aux collaborateurs.
  * Contre un vrai PostgreSQL jetable (TEST_DATABASE_URL) ; ignoré sans cette variable.
  */
 const actif = Boolean(process.env.TEST_DATABASE_URL);
@@ -24,7 +25,9 @@ describe.skipIf(!actif)("intégration PostgreSQL : droits de création de socié
     await api(serveur.base)("POST", "/api/auth/activate", { token: jetonDe(cree.json.lienAcces), motDePasse: MDP });
     const connexion = await api(serveur.base)("POST", "/api/auth/login", { identifiant, motDePasse: MDP });
     expect(connexion.status, connexion.texte).toBe(200);
-    return api(serveur.base, connexion.json.token);
+    const appel = api(serveur.base, connexion.json.token);
+    appel.id = cree.json.id;
+    return appel;
   }
 
   beforeAll(async () => {
@@ -75,35 +78,36 @@ describe.skipIf(!actif)("intégration PostgreSQL : droits de création de socié
     });
   });
 
-  describe("suppression d'une tâche créée par une société", () => {
-    const tacheSociete = async (statut = "a_faire") => {
-      const r = await responsable("POST", "/api/taches", { titre: `Tâche société ${Math.random()}`, societeId, statut });
-      expect(r.status, r.texte).toBe(201);
-      return r.json.id;
-    };
+  describe("tâches internes au cabinet", () => {
+    const tache = (qui, corps = {}) => qui("POST", "/api/taches", { titre: `Tâche ${Math.random()}`, societeId, statut: "a_faire", ...corps });
+    const liste = (r) => (Array.isArray(r.json) ? r.json : r.json.taches);
 
-    it("le responsable de la société ne peut pas la supprimer, ni le responsable des collaborateurs", async () => {
-      const id = await tacheSociete();
-      const refus = await responsable("DELETE", `/api/taches/${id}`);
+    it("un compte de société ne crée pas de tâche et n'en voit aucune", async () => {
+      const refus = await tache(responsable);
       expect(refus.status).toBe(403);
-      expect(refus.json.error).toMatch(/administrateur/i);
-      expect((await rc("DELETE", `/api/taches/${id}`)).status).toBe(403);
-      expect((await collab("DELETE", `/api/taches/${id}`)).status).toBe(403);
-      const encore = (await admin("GET", "/api/taches")).json;
-      expect((Array.isArray(encore) ? encore : encore.taches).some((t) => t.id === id)).toBe(true);
+      expect((await tache(admin)).status).toBe(201);
+      expect(liste(await responsable("GET", "/api/taches"))).toEqual([]);
     });
 
-    it("l'administrateur la supprime, quel que soit son statut", async () => {
-      const active = await tacheSociete("a_faire");
-      expect((await admin("DELETE", `/api/taches/${active}`)).status).toBe(200);
-      const enCours = await tacheSociete("en_cours");
-      expect((await admin("DELETE", `/api/taches/${enCours}`)).status).toBe(200);
+    it("l'administrateur confie au responsable des collaborateurs ou à un collaborateur, jamais à un compte de société", async () => {
+      expect((await tache(admin, { assigneId: rc.id })).status).toBe(201);
+      expect((await tache(admin, { assigneId: collab.id })).status).toBe(201);
+      expect((await tache(admin, { assigneId: responsable.id })).status).toBe(400);
     });
 
-    it("une tâche du cabinet reste supprimable par l'administrateur et le responsable des collaborateurs", async () => {
-      const a = await admin("POST", "/api/taches", { titre: "Tâche cabinet A", societeId, statut: "a_faire" });
-      const b = await admin("POST", "/api/taches", { titre: "Tâche cabinet B", societeId, statut: "a_faire" });
-      expect(a.status, a.texte).toBe(201);
+    it("le responsable des collaborateurs confie aux collaborateurs seulement", async () => {
+      expect((await tache(rc, { assigneId: collab.id })).status).toBe(201);
+      expect((await tache(rc, { assigneId: rc.id })).status).toBe(400);
+      expect((await tache(rc, { assigneId: responsable.id })).status).toBe(400);
+    });
+
+    it("le collaborateur ne voit que ses tâches et ne supprime pas ; l'administrateur et le responsable des collaborateurs suppriment", async () => {
+      const a = await tache(admin, { assigneId: collab.id });
+      const b = await tache(admin);
+      expect(liste(await collab("GET", "/api/taches")).map((t) => t.id)).toContain(a.json.id);
+      expect(liste(await collab("GET", "/api/taches")).map((t) => t.id)).not.toContain(b.json.id);
+      expect((await collab("DELETE", `/api/taches/${a.json.id}`)).status).toBe(403);
+      expect((await responsable("DELETE", `/api/taches/${a.json.id}`)).status).toBe(403);
       expect((await admin("DELETE", `/api/taches/${a.json.id}`)).status).toBe(200);
       expect((await rc("DELETE", `/api/taches/${b.json.id}`)).status).toBe(200);
     });

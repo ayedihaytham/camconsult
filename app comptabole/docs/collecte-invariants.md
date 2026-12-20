@@ -54,7 +54,7 @@ L’interface utilise `usePermissions()` et `src/store/collectes.ts`; les routes
 
 ## Modèle commun des PDF de tableaux
 
-`src/lib/pdfModele.ts` (modèle « Classique ») : première page avec logo, nom du cabinet, mention éventuelle, filet doré, titre et sous-titre ; pages suivantes avec en-tête courant (petit logo, titre, filet) ; pied de page avec coordonnées du cabinet, date d'édition et « Page x / y ». Utilisé par `buildTablesPdf` (`src/lib/pdfTables.ts` : conversions, souche, états, état client) et par l'export des tableaux de collecte (`src/lib/collecte/exportPdf.ts`). L'identité (logo, coordonnées) vient de `identiteCabinetPdf` (`src/lib/pdfIdentite.ts`) ; les coordonnées ne sont lues que pour l'administrateur. La facture a son propre modèle (`facturePdf.ts`).
+`src/lib/pdfModele.ts` (maquette AR « Capsule claire ») : première page avec la capsule (pastille encre, titre, mention et sous-titre) et le logo ou le nom du cabinet à droite ; pages suivantes avec une capsule réduite ; pied de page avec coordonnées du cabinet, date d'édition et « Page x / y » dans une pastille encre. Polices de l'application (`src/lib/pdfPolices.ts`, fichiers `public/fonts/pdf`), Helvetica à défaut. Utilisé par `buildTablesPdf` (`src/lib/pdfTables.ts` : conversions, souche, états, état client) et par l'export des tableaux de collecte (`src/lib/collecte/exportPdf.ts`). L'identité (logo, coordonnées) vient de `identiteCabinetPdf` (`src/lib/pdfIdentite.ts`) ; les coordonnées ne sont lues que pour l'administrateur. La facture (`facturePdf.ts`), les documents de la paie (`src/lib/paie/pdf.ts`) et le rapport d'apurement du serveur (`server/pdfCharte.js`) suivent la même charte.
 
 ## Conversions : seulement les tableaux
 

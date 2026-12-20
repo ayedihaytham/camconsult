@@ -3,6 +3,7 @@ import ExcelJS from "exceljs";
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import { formatTnd } from "./amounts.js";
+import { GRIS, cadrer, capsule, chargerPolices, paginer, police, stylesTableau } from "../pdfCharte.js";
 const columns = [
   "Autorisation",
   "BC",
@@ -80,39 +81,35 @@ export async function exportExcel(s) {
   return Buffer.from(await w.xlsx.writeBuffer());
 }
 export function exportPdf(s) {
+  // Charte AR (server/pdfCharte.js) : capsule en tête, tableaux en cadre arrondi, page en pastille.
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-  doc.setFontSize(13);
-  doc.text("Apurement des achats en suspension de TVA", 14, 15);
-  doc.setFontSize(9);
-  doc.text(
-    `${s.profil.raisonSociale} - ${s.annee} ${s.trimestre} - Version ${s.version} - ${s.approvedAt ? "Validee en interne" : "BROUILLON NON VALIDE"}`,
-    14,
-    22,
-  );
-  doc.text(
-    "Rapport interne. Aucune certification du format BCD officiel.",
-    14,
-    28,
-  );
+  const app = chargerPolices(doc);
+  const L = doc.internal.pageSize.getWidth();
+  const cadres = new Map();
+  const ligne = `${s.profil.raisonSociale} - ${s.annee} ${s.trimestre} - Version ${s.version} - ${s.approvedAt ? "Validee en interne" : "BROUILLON NON VALIDE"}`;
+  let y = capsule(doc, app, 14, 12, (L - 28) * 0.7, "Apurement des achats en suspension de TVA", ligne);
+  police(doc, app, "texte");
+  doc.setFontSize(8).setTextColor(...GRIS);
+  doc.text("Rapport interne. Aucune certification du format BCD officiel.", L - 14, 12 + (y - 12) / 2 + 1, { align: "right", maxWidth: (L - 28) * 0.27 });
   autoTable(doc, {
-    startY: 34,
+    startY: y + 7,
     head: [columns],
     body: s.lignes.map(values),
-    styles: { fontSize: 7, cellPadding: 1.5 },
-    theme: "striped",
+    margin: { left: 14, right: 14, bottom: 16 },
+    ...stylesTableau(app, cadres),
+    styles: { ...stylesTableau(app, cadres).styles, fontSize: 7 },
   });
+  cadrer(doc, cadres, 14);
   doc.addPage();
-  doc.text(`Total HT : ${formatTnd(s.totals.ht)} TND`, 14, 18);
-  doc.text(
-    `TVA details : ${formatTnd(s.totals.tvaLignes)} - TVA globale : ${formatTnd(s.totals.tvaGlobale)} - Ecart : ${formatTnd(s.totals.ecart)}`,
-    14,
-    25,
-  );
+  y = capsule(doc, app, 14, 12, (L - 28) * 0.7, `Total HT : ${formatTnd(s.totals.ht)} TND`, `TVA details : ${formatTnd(s.totals.tvaLignes)} - TVA globale : ${formatTnd(s.totals.tvaGlobale)} - Ecart : ${formatTnd(s.totals.ecart)}`);
   autoTable(doc, {
-    startY: 34,
+    startY: y + 7,
     head: [["Facture", "Contrôle", "Revue"]],
     body: s.controls.map((c) => [c.factureId, c.message, c.ack?.motif || ""]),
-    styles: { fontSize: 8 },
+    margin: { left: 14, right: 14, bottom: 16 },
+    ...stylesTableau(app, cadres),
   });
+  cadrer(doc, cadres, 14);
+  paginer(doc, app, 14);
   return Buffer.from(doc.output("arraybuffer"));
 }

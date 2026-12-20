@@ -1,13 +1,11 @@
-// Vrai fichier PDF (téléchargé, sans passer par l'impression), même charte
-// que les exports Excel : titre bleu, bandeau d'en-têtes bleu foncé, ligne
-// de total en gras. Module chargé à la demande (jsPDF est lourd).
+// Vrai fichier PDF (téléchargé, sans passer par l'impression), maquette AR « Capsule claire » (26) comme les autres PDF : capsule en tête,
+// tableau dans un cadre arrondi, en-têtes pâles, ligne de total en bande encre. Module chargé à la demande (jsPDF est lourd).
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import { identiteCabinetPdf } from "../pdfIdentite";
-import { ENTETE_COURANT, MARGE, dessinerEntete, dessinerPages } from "../pdfModele";
+import { ENCRE, ENTETE_COURANT, FILET, GRIS, MARGE, PALE, dessinerEntete, dessinerPages } from "../pdfModele";
+import { chargerPolicesPdf, familleTexte } from "../pdfPolices";
 import type { SectionReport } from "./exportXlsx";
-
-const BLEU: [number, number, number] = [31, 78, 121];
 
 async function construirePdf(rep: SectionReport) {
   // Tableaux larges (7 colonnes et plus) : paysage, sinon portrait.
@@ -16,28 +14,42 @@ async function construirePdf(rep: SectionReport) {
     unit: "pt",
     format: "a4",
   });
+  await chargerPolicesPdf(doc);
   // Modèle du cabinet : logo, coordonnées, en-tête courant et pied de page.
   const { logo, cabinet } = await identiteCabinetPdf();
   const modele = { titre: rep.title, sousTitre: rep.subtitle, logo, cabinet, mention: "Collecte de pièces" };
   const debut = dessinerEntete(doc, modele);
 
   const dernier = rep.rows.length - 1;
+  const cadres = new Map<number, { haut: number; bas: number }>();
   autoTable(doc, {
     startY: debut,
     margin: { top: ENTETE_COURANT, left: MARGE, right: MARGE, bottom: MARGE + 24 },
     head: [rep.header],
     body: rep.rows.length ? rep.rows : [[{ content: "Aucune ligne saisie.", colSpan: rep.header.length }]],
-    styles: { font: "helvetica", fontSize: 8, cellPadding: 4, lineColor: [200, 200, 200], lineWidth: 0.4, textColor: 30 },
-    headStyles: { fillColor: BLEU, textColor: 255, fontStyle: "bold", halign: "center", valign: "middle" },
-    alternateRowStyles: { fillColor: [247, 248, 250] },
+    theme: "plain",
+    styles: { font: familleTexte(doc), fontSize: 8, cellPadding: 4, lineColor: FILET, lineWidth: { bottom: 0.5 }, textColor: ENCRE },
+    headStyles: { fillColor: PALE, textColor: GRIS, fontStyle: "bold", fontSize: 7.5, valign: "bottom", lineWidth: 0 },
     columnStyles: Object.fromEntries(rep.align.map((a, i) => [i, { halign: a }])),
     didParseCell: (d) => {
+      if (d.section === "head") d.cell.styles.halign = rep.align[d.column.index] ?? "left";
       if (rep.totalRow && d.section === "body" && d.row.index === dernier) {
         d.cell.styles.fontStyle = "bold";
-        d.cell.styles.fillColor = [232, 238, 245];
+        d.cell.styles.fillColor = ENCRE;
+        d.cell.styles.textColor = 255;
+        d.cell.styles.lineColor = ENCRE;
       }
     },
+    didDrawCell: (d) => {
+      const c = cadres.get(d.pageNumber);
+      cadres.set(d.pageNumber, c ? { haut: Math.min(c.haut, d.cell.y), bas: Math.max(c.bas, d.cell.y + d.cell.height) } : { haut: d.cell.y, bas: d.cell.y + d.cell.height });
+    },
   });
+  doc.setDrawColor(...FILET).setLineWidth(0.75);
+  for (const [page, c] of cadres) {
+    doc.setPage(page);
+    doc.roundedRect(MARGE - 6, c.haut - 6, doc.internal.pageSize.getWidth() - 2 * MARGE + 12, c.bas - c.haut + 12, 10, 10, "S");
+  }
 
   dessinerPages(doc, modele);
   return doc;

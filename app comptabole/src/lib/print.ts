@@ -49,32 +49,45 @@ export function printTable<T>(opts: {
     )
     .join("");
 
+  const origine = esc(window.location.origin);
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <title>${esc(title)}</title>
 <style>
+  /* Maquette AR « Capsule claire » (26) : même charte que les PDF téléchargés. */
+  @font-face { font-family: "Familjen Grotesk"; src: url("${origine}/fonts/pdf/familjen-grotesk-400.ttf"); font-weight: 400; }
+  @font-face { font-family: "Familjen Grotesk"; src: url("${origine}/fonts/pdf/familjen-grotesk-700.ttf"); font-weight: 700; }
+  @font-face { font-family: "Big Shoulders Display"; src: url("${origine}/fonts/pdf/big-shoulders-display-800.ttf"); font-weight: 800; }
   * { box-sizing: border-box; }
-  body { font: 12px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #0f2c4c; margin: 32px; }
-  header { border-bottom: 2px solid #0f2c4c; padding-bottom: 12px; margin-bottom: 20px; }
-  .brand { font-size: 13px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #0e9f6e; }
-  h1 { font-size: 20px; margin: 6px 0 2px; }
-  .meta { color: #64748b; font-size: 11px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-  th, td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
-  th { text-transform: uppercase; font-size: 10px; letter-spacing: .04em; color: #64748b; border-bottom: 1px solid #cbd5e1; }
-  tr:nth-child(even) td { background: #f8fafc; }
-  footer { margin-top: 24px; color: #94a3b8; font-size: 10px; text-align: right; }
+  body { font: 12px/1.5 "Familjen Grotesk", -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-variant-numeric: lining-nums tabular-nums; color: #1b2129; margin: 32px; }
+  header { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
+  .capsule { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; padding: 7px 18px 7px 7px; border: 1px solid #e4e7ec; border-radius: 99px; background: #f4f6f9; }
+  .pastille { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 99px; background: #1b2129; color: #7389f5; }
+  .brand { font: 800 19px/1 "Big Shoulders Display", sans-serif; color: #1b2129; white-space: nowrap; }
+  h1 { margin: 0; font: 800 25px/1 "Big Shoulders Display", sans-serif; overflow-wrap: anywhere; }
+  .meta { color: #5f6672; font-size: 11px; }
+  .cadre { padding: 8px 8px 0; border: 1px solid #e4e7ec; border-radius: 16px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid #e4e7ec; vertical-align: top; }
+  th { background: #f4f6f9; color: #5f6672; font-size: 10.5px; font-weight: 700; border-bottom: 0; }
+  footer { margin-top: 18px; color: #5f6672; font-size: 10px; text-align: right; }
   @page { margin: 16mm; }
-  @media print { body { margin: 0; } }
+  @media print { body { margin: 0; } th, .pastille, .capsule { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 </style></head><body>
 <header>
+  <div class="capsule">
+    <span class="pastille"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
+    <div>
+      <h1>${esc(title)}</h1>
+      ${subtitle ? `<div class="meta">${esc(subtitle)}</div>` : ""}
+      <div class="meta">Édité le ${esc(now)} — ${rows.length} ligne${
+        rows.length > 1 ? "s" : ""
+      }</div>
+    </div>
+  </div>
   <div class="brand">Cabinet Comptable</div>
-  <h1>${esc(title)}</h1>
-  ${subtitle ? `<div class="meta">${esc(subtitle)}</div>` : ""}
-  <div class="meta">Édité le ${esc(now)} — ${rows.length} ligne${
-    rows.length > 1 ? "s" : ""
-  }</div>
 </header>
-<table><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>
+<div class="cadre"><table><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>
+</div>
 <footer>Document généré automatiquement.</footer>
 <script>window.onload = function(){ window.print(); }</script>
 </body></html>`;

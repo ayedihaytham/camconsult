@@ -1,9 +1,10 @@
 // Vrai fichier PDF à partir de tableaux « lignes × colonnes » (les mêmes que
 // ceux des exports Excel) — téléchargé directement, sans la fenêtre
-// d'impression. Charte : CAMCONSULT, titre bleu, bandeaux bleus, montants
-// « 1 200,50 ». jsPDF est chargé à la demande.
+// d'impression. Charte : maquette AR (26), capsule en tête, tableau dans un cadre arrondi, en-têtes pâles, total en bande encre, montants
+// « 1 200,500 » jamais coupés. jsPDF est chargé à la demande.
 import type { jsPDF as JsPDF } from "jspdf";
-import { BLEU, DORE, ENTETE_COURANT, GRIS, MARGE, dessinerEntete, dessinerPages, type CabinetPdf } from "./pdfModele";
+import { CORAIL, COULEURS_GROUPES, ENCRE, ENTETE_COURANT, FILET, GRIS, MARGE, PALE, VIF_T, dessinerEntete, dessinerPages, type CabinetPdf } from "./pdfModele";
+import { chargerPolicesPdf, familleTexte, police } from "./pdfPolices";
 
 export type PdfCell = string | number;
 
@@ -28,14 +29,19 @@ export interface PdfSheet {
 
 /** Espaces normales : les polices PDF standard n'ont pas l'espace fine insécable. */
 const clean = (s: string) => s.replace(/[  ]/g, " ");
+// Séparateur des milliers : espace insécable, pour qu'un montant ne passe jamais sur deux lignes.
 const fmt = (n: number) =>
-  clean(
+  insecable(
     // jamais « -0,00 » (zéro négatif issu des calculs de signe)
     (Math.abs(n) < 0.005 ? 0 : n).toLocaleString("fr-FR", {
       minimumFractionDigits: 3,
       maximumFractionDigits: 3,
     }),
   );
+
+const insecable = (s: string) => s.replace(/[ \u202f]/g, "\u00a0");
+/** Colonnes de numéros (N°, numéro de facture, référence, code) : le nombre s'écrit tel quel, sans décimales ni séparateur. */
+const estColonneNumero = (entete: unknown) => /^\s*(n\s*°|no\b|num(é|e)ro|r(é|e)f(\.|(é|e)rence)?\b|code\b|matricule)/i.test(String(entete ?? ""));
 
 const isUpper = (s: string) => /\p{L}/u.test(s) && s === s.toLocaleUpperCase("fr");
 
@@ -95,35 +101,19 @@ export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
     unit: "pt",
     format: opts.format ?? "a4",
   });
-  const largeur = doc.internal.pageSize.getWidth();
+  await chargerPolicesPdf(doc);
   const hauteur = doc.internal.pageSize.getHeight();
-  const utile = largeur - 2 * MARGE;
   const entete = opts.entete !== false;
 
   // Modèle du cabinet (logo, coordonnées, en-tête courant, pied de page) dès que l'identité est connue ; sinon la mise en page historique.
-  const complet = entete && (opts.logo !== undefined || opts.cabinet !== undefined);
+  // Le modèle du cabinet dès qu'il y a un en-tête : sans identité connue, le nom par défaut et la date suffisent.
+  const complet = entete;
   const hautPages = complet ? ENTETE_COURANT : MARGE;
   const modele = { titre: opts.title, sousTitre: opts.subtitle, logo: opts.logo, cabinet: opts.cabinet, mention: opts.mention };
 
   let y = MARGE;
   if (complet) {
     y = dessinerEntete(doc, modele);
-  } else if (entete) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    doc.setTextColor(...DORE);
-    doc.text("CAMCONSULT", MARGE, MARGE + 4);
-    doc.setFontSize(15);
-    doc.setTextColor(...BLEU);
-    doc.text(clean(opts.title), MARGE, MARGE + 26, { maxWidth: utile });
-    y = MARGE + 34;
-    if (opts.subtitle) {
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(9);
-      doc.setTextColor(...GRIS);
-      doc.text(clean(opts.subtitle), MARGE, MARGE + 42, { maxWidth: utile });
-      y = MARGE + 50;
-    }
   }
 
   const multi = opts.sheets.length > 1;
@@ -134,19 +124,22 @@ export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
         doc.addPage();
         y = hautPages;
       }
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(12);
-      doc.setTextColor(...BLEU);
-      doc.text(clean(sheet.name), MARGE, y + 12);
-      y += 20;
+      police(doc, "titre");
+      doc.setFontSize(14);
+      doc.setTextColor(...ENCRE);
+      doc.text(clean(sheet.name), MARGE, y + 12, { maxWidth: doc.internal.pageSize.getWidth() - 2 * MARGE });
+      y += 22;
     }
     const cols = Math.max(1, ...sheet.rows.map((r) => r.length));
+    const numeros = Array.from({ length: cols }, (_, i) => Boolean(sheet.headerRow) && estColonneNumero(sheet.rows[0]?.[i]));
     const pad = (r: PdfCell[]) => {
       const textes = sheet.textes?.[sheet.rows.indexOf(r)];
       return Array.from({ length: cols }, (_, i) => {
         const v = r[i];
+        if (typeof v !== "number") return clean(String(v ?? ""));
         // espaces insécables : un montant ne doit pas se couper entre les milliers ni avant sa devise
-        return typeof v === "number" ? (textes?.[i] ? textes[i].replace(/[ \u202f]/g, "\u00a0") : fmt(v)) : clean(String(v ?? ""));
+        if (textes?.[i]) return insecable(textes[i]);
+        return numeros[i] && Number.isInteger(v) ? String(v) : fmt(v);
       });
     };
     const src = sheet.headerRow ? sheet.rows.slice(1) : sheet.rows;
@@ -187,61 +180,105 @@ export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
       body.push(pad(r));
     });
     const numericCol = Array.from({ length: cols }, (_, i) => src.some((r) => typeof r[i] === "number"));
+    const negatifs = src.filter((r) => r.some((v) => v !== "" && v != null)).map((r) => r.map((v) => typeof v === "number" && v < -0.0005));
+    // Le cadre arrondi autour du tableau, page par page : bornes relevées pendant le dessin des cases.
+    const cadres = new Map<number, { haut: number; bas: number }>();
+    const releve = (page: number, haut: number, bas: number) => {
+      const c = cadres.get(page);
+      cadres.set(page, c ? { haut: Math.min(c.haut, haut), bas: Math.max(c.bas, bas) } : { haut, bas });
+    };
 
     autoTable(doc, {
       startY: y,
       margin: { ...(complet ? { top: hautPages } : {}), left: MARGE, right: MARGE, bottom: complet ? MARGE + 24 : MARGE + 14 },
       head: sheet.headerRow ? [...(sheet.groupes?.length ? [ligneGroupes(sheet.groupes, cols)] : []), pad(sheet.rows[0] ?? [])] : undefined,
       body: body.length ? (body as never) : [[{ content: "Aucune donnée.", colSpan: cols }]],
-      styles: { font: "helvetica", fontSize: 8, cellPadding: 3.5, lineColor: [210, 210, 210], lineWidth: 0.4, textColor: 30 },
-      headStyles: { fillColor: BLEU, textColor: 255, fontStyle: "bold", halign: "center", valign: "middle" },
-      columnStyles: Object.fromEntries(numericCol.map((n, i) => [i, { halign: n ? "right" : "left" }])),
+      styles: { font: familleTexte(doc), fontSize: 8, cellPadding: { top: 4, bottom: 4, left: 4, right: 4 }, lineColor: FILET, lineWidth: { top: 0, right: 0, bottom: 0.5, left: 0 }, textColor: ENCRE, valign: "top" },
+      headStyles: { fillColor: PALE, textColor: GRIS, fontStyle: "bold", fontSize: 7.5, valign: "bottom" },
+      alternateRowStyles: { fillColor: [255, 255, 255] },
+      columnStyles: Object.fromEntries(numericCol.map((n, i) => [i, { halign: n && !numeros[i] ? "right" : "left" }])),
       didParseCell: (d) => {
         if (d.section === "head" && sheet.groupes?.length && d.row.index === 0) {
+          // Bandeau de groupe : point de couleur, libellé, filet (dessinés dans didDrawCell) sur fond blanc.
           const g = sheet.groupes.findIndex((x) => x.de === d.column.index);
-          d.cell.styles.fillColor = g < 0 ? [255, 255, 255] : g % 2 === 0 ? BLEU : [46, 117, 182];
-          d.cell.styles.lineWidth = g < 0 ? 0 : 0.4;
+          d.cell.styles.fillColor = [255, 255, 255];
+          d.cell.styles.textColor = ENCRE;
+          d.cell.styles.halign = "left";
+          d.cell.styles.lineWidth = 0;
+          d.cell.styles.cellPadding = { top: 2, bottom: 5, left: g < 0 ? 4 : 14, right: 4 };
+          d.cell.styles.fontSize = 8;
+          return;
+        }
+        if (d.section === "head") {
+          d.cell.styles.halign = numericCol[d.column.index] && !numeros[d.column.index] ? "right" : "left";
           return;
         }
         if (d.section !== "body") return;
         const k = kinds[d.row.index];
         if (k === "band") {
           d.cell.styles.fontStyle = "bold";
-          d.cell.styles.fillColor = [232, 238, 245];
-          d.cell.styles.textColor = BLEU;
+          d.cell.styles.fillColor = PALE;
+          d.cell.styles.textColor = ENCRE;
         } else if (k === "exercice") {
           d.cell.styles.fontStyle = "bold";
-          d.cell.styles.fillColor = BLEU;
+          d.cell.styles.fillColor = ENCRE;
           d.cell.styles.textColor = 255;
         } else if (k === "line") {
           d.cell.styles.fontStyle = String(d.cell.raw ?? "").length <= 80 ? "bold" : "normal";
           d.cell.styles.halign = "left";
         } else if (k === "total") {
           d.cell.styles.fontStyle = "bold";
-          d.cell.styles.fillColor = [244, 246, 249];
+          d.cell.styles.fillColor = ENCRE;
+          d.cell.styles.textColor = 255;
+          d.cell.styles.lineColor = ENCRE;
+          d.cell.styles.lineWidth = 0.5;
         } else if (k === "subhead") {
           d.cell.styles.fontStyle = "bold";
-          d.cell.styles.textColor = BLEU;
-          d.cell.styles.fillColor = [238, 242, 247];
+          d.cell.styles.textColor = VIF_T;
+          d.cell.styles.fillColor = [238, 241, 252];
+        } else if (negatifs[d.row.index]?.[d.column.index]) {
+          d.cell.styles.textColor = CORAIL;
+          d.cell.styles.fontStyle = "bold";
+        }
+      },
+      didDrawCell: (d) => {
+        releve(d.pageNumber, d.cell.y, d.cell.y + d.cell.height);
+        if (d.section === "head" && sheet.groupes?.length && d.row.index === 0) {
+          const g = sheet.groupes.findIndex((x) => x.de === d.column.index);
+          if (g < 0) return;
+          const c = COULEURS_GROUPES[g % COULEURS_GROUPES.length];
+          const milieu = d.cell.y + d.cell.height / 2 - 1.5;
+          doc.setFillColor(...c);
+          doc.circle(d.cell.x + 7, milieu, 2.6, "F");
+          police(doc, "fort");
+          doc.setFontSize(8);
+          const fin = d.cell.x + 14 + doc.getTextWidth(clean(sheet.groupes[g].titre)) + 6;
+          doc.setDrawColor(...FILET);
+          doc.setLineWidth(0.6);
+          if (fin < d.cell.x + d.cell.width - 6) doc.line(fin, milieu, d.cell.x + d.cell.width - 6, milieu);
         }
       },
     });
-    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 16;
+    doc.setDrawColor(...FILET);
+    doc.setLineWidth(0.75);
+    for (const [page, c] of cadres) {
+      doc.setPage(page);
+      doc.roundedRect(MARGE - 6, c.haut - 6, doc.internal.pageSize.getWidth() - 2 * MARGE + 12, c.bas - c.haut + 12, 10, 10, "S");
+    }
+    doc.setPage(doc.getNumberOfPages());
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 22;
   });
 
-  if (complet) {
-    dessinerPages(doc, modele);
-    return doc;
-  }
-  const edite = clean(new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" }).format(new Date()));
-  const pages = doc.getNumberOfPages();
-  for (let p = 1; p <= pages; p++) {
-    doc.setPage(p);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(...GRIS);
-    doc.text(`Édité le ${edite}`, MARGE, hauteur - MARGE / 2);
-    doc.text(`Page ${p} / ${pages}`, largeur - MARGE, hauteur - MARGE / 2, { align: "right" });
+  if (complet) dessinerPages(doc, modele);
+  else {
+    const pages = doc.getNumberOfPages();
+    for (let p = 1; p <= pages; p++) {
+      doc.setPage(p);
+      police(doc, "texte");
+      doc.setFontSize(7);
+      doc.setTextColor(...GRIS);
+      doc.text(`Page ${p} / ${pages}`, doc.internal.pageSize.getWidth() - MARGE, hauteur - MARGE / 2, { align: "right" });
+    }
   }
   return doc;
 }

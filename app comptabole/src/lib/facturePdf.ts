@@ -1,18 +1,12 @@
-// Vrai fichier PDF de la facture (modèle « Registre », même contenu que l'impression), téléchargé directement : texte vectoriel
+// Vrai fichier PDF de la facture (maquette AR « Capsule claire », même contenu que l'impression), téléchargé directement : texte vectoriel
 // sélectionnable, sans fenêtre d'impression. jsPDF est chargé à la demande. Le QR de contrôle est dessiné en carrés vectoriels ;
 // le QR officiel de TTN (PNG renvoyé par TTN) est inséré tel quel, jamais fabriqué ici.
 import type { jsPDF as JsPDF } from "jspdf";
 import qrcode from "qrcode-generator";
 import type { Facture, FactureCabinet } from "@/types";
 import { contenuQrControle, formatTnd, montantEnLettres } from "./facturation";
-
-const MARINE: [number, number, number] = [23, 50, 92];
-const OR: [number, number, number] = [200, 169, 106];
-const TEXTE: [number, number, number] = [27, 42, 61];
-const GRIS: [number, number, number] = [90, 102, 118];
-const FILET: [number, number, number] = [223, 227, 232];
-const CREME: [number, number, number] = [250, 247, 240];
-const VERT: [number, number, number] = [31, 77, 46];
+import { CORAIL, ENCRE, FILET, GRIS, PALE, VERT, VIF, capsule, piedDePage } from "./pdfModele";
+import { chargerPolicesPdf, familleTexte, police } from "./pdfPolices";
 
 const MARGE = 38;
 
@@ -60,10 +54,11 @@ interface Options {
   filigrane?: string;
 }
 
-/** Construit le PDF de la facture (sans le télécharger). */
+/** Construit le PDF de la facture (sans le télécharger). Maquette AR « Capsule claire » (26). */
 export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet | null, options: Options = {}): Promise<JsPDF> {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const doc = new jsPDF({ unit: "pt", format: "a4" });
+  await chargerPolicesPdf(doc);
   const L = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
   const utile = L - 2 * MARGE;
@@ -73,99 +68,112 @@ export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet |
   const adresseCabinet = propre(c.adresse?.trim() || [c.rue, villeCabinet].filter(Boolean).join(", "));
   const taux = `${f.tvaTaux.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 
-  const ecrire = (texte: string, x: number, y: number, o: { taille?: number; gras?: boolean; couleur?: [number, number, number]; align?: "left" | "right" | "center"; maxLargeur?: number; police?: "helvetica" | "times" } = {}) => {
-    doc.setFont(o.police ?? "helvetica", o.gras ? "bold" : "normal");
+  const ecrire = (texte: string, x: number, y: number, o: { taille?: number; gras?: boolean; couleur?: [number, number, number]; align?: "left" | "right" | "center"; maxLargeur?: number; titre?: boolean } = {}) => {
+    police(doc, o.titre ? "titre" : o.gras ? "fort" : "texte");
     doc.setFontSize(o.taille ?? 9);
-    doc.setTextColor(...(o.couleur ?? TEXTE));
+    doc.setTextColor(...(o.couleur ?? ENCRE));
     const lignes = o.maxLargeur ? (doc.splitTextToSize(propre(texte), o.maxLargeur) as string[]) : [propre(texte)];
     doc.text(lignes, x, y, { align: o.align ?? "left", lineHeightFactor: 1.25 });
     return lignes.length * (o.taille ?? 9) * 1.25;
   };
-  const etiquette = (texte: string, x: number, y: number, aDroite = false) => {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(6.5);
-    doc.setTextColor(...GRIS);
-    const t = propre(texte).toUpperCase();
-    doc.setCharSpace(0);
-    const largeur = doc.getTextWidth(t) + 0.9 * t.length; // largeur avec l'espacement des lettres
-    doc.setCharSpace(0.9);
-    doc.text(t, aDroite ? x - largeur : x, y);
-    doc.setCharSpace(0);
+  /** Petite étiquette en gras gris, précédée d'un point de couleur s'il est donné. */
+  const etiquette = (texte: string, x: number, y: number, o: { point?: [number, number, number]; aDroite?: boolean } = {}) => {
+    let xx = x;
+    if (o.point) {
+      doc.setFillColor(...o.point);
+      doc.circle(x + 2.5, y - 2.4, 2.5, "F");
+      xx += 9;
+    }
+    ecrire(texte, xx, y, { taille: 7.5, gras: true, couleur: GRIS, align: o.aDroite ? "right" : "left" });
   };
 
-  // ── En-tête : logo et coordonnées du cabinet à gauche, titre et références à droite ──
-  let yGauche = MARGE;
+  // ── En-tête : la capsule (numéro, dates, devise) à gauche, le logo du cabinet à droite ──
+  const dates = [`émise le ${jjmmaaaa(f.dateEmission)}`, f.echeance && `échéance le ${jjmmaaaa(f.echeance)}`, "devise TND"].filter(Boolean).join(", ");
+  const basCapsule = capsule(doc, MARGE, MARGE, utile - 170, `Facture ${f.numero}`, `Facture d'honoraires · ${dates}`, false);
+  let logoPose = false;
   if (options.logo) {
     try {
       const p = doc.getImageProperties(options.logo);
-      const h = 36;
-      doc.addImage(options.logo, "PNG", MARGE, yGauche, (p.width / p.height) * h, h);
-      yGauche += h + 6;
+      const h = 34;
+      const l = Math.min(150, (p.width / p.height) * h);
+      const hh = (l / p.width) * p.height;
+      doc.addImage(options.logo, "PNG", L - MARGE - l, MARGE + (basCapsule - MARGE - hh) / 2, l, hh);
+      logoPose = true;
     } catch {
-      // logo illisible : on continue sans
+      // logo illisible : le nom du cabinet le remplace
     }
   }
-  if (nomCabinet) yGauche += ecrire(nomCabinet, MARGE, yGauche + 9, { taille: 11, gras: true, couleur: MARINE, police: "times" }) + 2;
-  for (const ligne of [adresseCabinet, c.telephone && `Tél. : ${c.telephone}`, c.email].filter(Boolean) as string[])
-    yGauche += ecrire(ligne, MARGE, yGauche + 8, { taille: 8.5, couleur: GRIS, maxLargeur: utile * 0.55 });
+  if (!logoPose && nomCabinet) ecrire(nomCabinet, L - MARGE, MARGE + (basCapsule - MARGE) / 2 + 5, { taille: 15, titre: true, align: "right", maxLargeur: 160 });
+  let y = basCapsule + 18;
 
-  ecrire("FACTURE", L - MARGE, MARGE + 20, { taille: 22, gras: true, couleur: MARINE, align: "right", police: "times" });
-  let yDroite = MARGE + 38;
-  const meta: [string, string][] = [["N°", f.numero], ["Date d'émission", jjmmaaaa(f.dateEmission)], ...(f.echeance ? [["Échéance", jjmmaaaa(f.echeance)] as [string, string]] : []), ["Devise", "TND"]];
-  for (const [k, v] of meta) {
-    ecrire(k, L - MARGE - 118, yDroite, { taille: 8.5, couleur: GRIS });
-    ecrire(v, L - MARGE, yDroite, { taille: 8.5, gras: true, align: "right" });
-    yDroite += 12;
-  }
-  let y = Math.max(yGauche, yDroite) + 6;
-  doc.setDrawColor(...OR);
-  doc.setLineWidth(1.5);
-  doc.line(MARGE, y, L - MARGE, y);
-  y += 14;
-
-  // ── Émetteur et client côte à côte, avec leurs identifiants fiscaux ──
-  const largeurBoite = (utile - 12) / 2;
+  // ── Émetteur et client côte à côte, dans des cartes arrondies, avec leurs identifiants fiscaux ──
+  const largeurBoite = (utile - 14) / 2;
   const champs = (liste: [string, string | undefined | null][]) => liste.filter(([, v]) => v && String(v).trim()) as [string, string][];
-  const boite = (x: number, titre: string, nom: string, lignes: [string, string][], fond: boolean) => {
-    const interieur = largeurBoite - 20;
-    const valeurs = lignes.map(([, v]) => doc.setFontSize(8.5).splitTextToSize(propre(v), interieur - 48) as string[]);
-    const hauteur = 12 + 10 + 16 + valeurs.reduce((s, v) => s + v.length * 10.6 + 1.5, 0) + 6;
-    if (fond) {
-      doc.setFillColor(...CREME);
-      doc.setDrawColor(230, 220, 195);
-    } else doc.setDrawColor(...FILET);
-    doc.setLineWidth(0.8);
-    doc.roundedRect(x, y, largeurBoite, hauteur, 3, 3, fond ? "FD" : "S");
-    etiquette(titre, x + 10, y + 14);
-    ecrire(nom, x + 10, y + 28, { taille: 10, gras: true, maxLargeur: interieur });
-    let yy = y + 42;
-    lignes.forEach(([k], i) => {
-      ecrire(k, x + 10, yy, { taille: 8.5, couleur: GRIS });
-      doc.setFont("helvetica", "normal").setFontSize(8.5).setTextColor(...TEXTE);
-      doc.text(valeurs[i], x + 58, yy, { lineHeightFactor: 1.25 });
-      yy += valeurs[i].length * 10.6 + 1.5;
-    });
-    return hauteur;
+  const mesurer = (nom: string, lignes: [string, string][]) => {
+    const interieur = largeurBoite - 28;
+    police(doc, "fort");
+    doc.setFontSize(11);
+    const nomL = doc.splitTextToSize(propre(nom), interieur) as string[];
+    police(doc, "texte");
+    doc.setFontSize(8.5);
+    const valeurs = lignes.map(([, v]) => doc.splitTextToSize(propre(v), interieur - 52) as string[]);
+    return { nomL, valeurs, hauteur: 30 + nomL.length * 13.5 + valeurs.reduce((s, v) => s + v.length * 10.6 + 2, 0) + 10 };
   };
-  const h1 = boite(MARGE, "Émetteur", nomCabinet || "Cabinet", champs([["MF", c.matriculeFiscal], ["RC", c.rc]]), false);
-  const h2 = boite(MARGE + largeurBoite + 12, "Facturé à", f.societeNom, champs([["MF", f.clientTva], ["RNE / RC", f.clientRne], ["Adresse", f.clientAdresse]]), true);
-  y += Math.max(h1, h2) + 14;
+  const emetteur = champs([["Adresse", adresseCabinet], ["Tél.", c.telephone], ["E-mail", c.email], ["MF", c.matriculeFiscal], ["RC", c.rc]]);
+  const client = champs([["MF", f.clientTva], ["RNE / RC", f.clientRne], ["Adresse", f.clientAdresse]]);
+  const m1 = mesurer(nomCabinet || "Cabinet", emetteur);
+  const m2 = mesurer(f.societeNom, client);
+  const hBoites = Math.max(m1.hauteur, m2.hauteur);
+  const boite = (x: number, titre: string, point: [number, number, number], m: ReturnType<typeof mesurer>, lignes: [string, string][]) => {
+    doc.setDrawColor(...FILET);
+    doc.setLineWidth(0.75);
+    doc.roundedRect(x, y, largeurBoite, hBoites, 12, 12, "S");
+    etiquette(titre, x + 14, y + 18, { point });
+    police(doc, "fort");
+    doc.setFontSize(11);
+    doc.setTextColor(...ENCRE);
+    doc.text(m.nomL, x + 14, y + 34, { lineHeightFactor: 1.2 });
+    let yy = y + 34 + m.nomL.length * 13.5 + 2;
+    lignes.forEach(([k], i) => {
+      ecrire(k, x + 14, yy, { taille: 8.5, couleur: GRIS });
+      police(doc, "texte");
+      doc.setFontSize(8.5);
+      doc.setTextColor(...ENCRE);
+      doc.text(m.valeurs[i], x + 66, yy, { lineHeightFactor: 1.25 });
+      yy += m.valeurs[i].length * 10.6 + 2;
+    });
+  };
+  boite(MARGE, "Émetteur", VIF, m1, emetteur);
+  boite(MARGE + largeurBoite + 14, "Facturé à", CORAIL, m2, client);
+  y += hBoites + 16;
 
-  // ── Lignes de la facture ──
+  // ── Lignes de la facture, dans un cadre arrondi ──
+  const cadres = new Map<number, { haut: number; bas: number }>();
   autoTable(doc, {
     startY: y,
     margin: { left: MARGE, right: MARGE, bottom: 120 },
     head: [["#", "Désignation", "Qté", "P.U. HT", "TVA", "Total HT"]],
     body: f.lignes.map((l, i) => [String(i + 1), propre(l.description), quantite(l.quantite), nombre(l.montantHt), propre(taux), nombre(l.quantite * l.montantHt)]),
     theme: "plain",
-    styles: { font: "helvetica", fontSize: 9, textColor: TEXTE, cellPadding: { top: 6, bottom: 6, left: 6, right: 6 }, lineColor: FILET, lineWidth: { bottom: 0.6 } },
-    headStyles: { fillColor: MARINE, textColor: [255, 255, 255], fontSize: 7.5, fontStyle: "bold", lineWidth: 0 },
-    columnStyles: { 0: { cellWidth: 22, textColor: [138, 122, 82] }, 2: { halign: "right", cellWidth: 44 }, 3: { halign: "right", cellWidth: 70 }, 4: { halign: "right", cellWidth: 44 }, 5: { halign: "right", cellWidth: 76 } },
+    styles: { font: familleTexte(doc), fontSize: 9, textColor: ENCRE, cellPadding: { top: 7, bottom: 7, left: 10, right: 10 }, lineColor: FILET, lineWidth: { bottom: 0.6 } },
+    headStyles: { fillColor: PALE, textColor: GRIS, fontSize: 8, fontStyle: "bold", lineWidth: 0 },
+    columnStyles: { 0: { cellWidth: 34, textColor: GRIS, cellPadding: { top: 7, bottom: 7, left: 10, right: 4 } }, 2: { halign: "right", cellWidth: 46 }, 3: { halign: "right", cellWidth: 74 }, 4: { halign: "right", cellWidth: 46 }, 5: { halign: "right", cellWidth: 82, fontStyle: "bold" } },
     didParseCell: (d) => {
       if (d.section === "head" && [2, 3, 4, 5].includes(d.column.index)) d.cell.styles.halign = "right";
     },
+    didDrawCell: (d) => {
+      const b = cadres.get(d.pageNumber);
+      cadres.set(d.pageNumber, b ? { haut: Math.min(b.haut, d.cell.y), bas: Math.max(b.bas, d.cell.y + d.cell.height) } : { haut: d.cell.y, bas: d.cell.y + d.cell.height });
+    },
   });
-  y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y) + 14;
+  doc.setDrawColor(...FILET);
+  doc.setLineWidth(0.75);
+  for (const [page, b] of cadres) {
+    doc.setPage(page);
+    doc.roundedRect(MARGE, b.haut, utile, b.bas - b.haut, 12, 12, "S");
+  }
+  doc.setPage(doc.getNumberOfPages());
+  y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y) + 18;
 
   // ── Règlement et montant en lettres (gauche), totaux et récapitulatif de TVA (droite) ──
   const hBas = 190;
@@ -173,62 +181,68 @@ export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet |
     doc.addPage();
     y = MARGE;
   }
-  const largeurDroite = 200;
-  const largeurGauche = utile - largeurDroite - 18;
+  const largeurDroite = 210;
+  const largeurGauche = utile - largeurDroite - 22;
   let yg = y;
   if (c.rib || f.echeance) {
     const lignes: string[] = [];
     if (f.echeance) lignes.push(`Règlement avant le ${jjmmaaaa(f.echeance)}${c.rib ? " par virement :" : "."}`);
     if (c.rib) lignes.push(`RIB / IBAN ${c.rib}`);
-    const hauteur = lignes.length * 12 + 10;
-    doc.setFillColor(...CREME);
-    doc.rect(MARGE, yg, largeurGauche, hauteur, "F");
-    doc.setFillColor(...OR);
-    doc.rect(MARGE, yg, 2.5, hauteur, "F");
-    lignes.forEach((l, i) => ecrire(l, MARGE + 10, yg + 14 + i * 12, { taille: 9, gras: i === 0 }));
-    yg += hauteur + 10;
+    const hauteur = lignes.length * 12 + 14;
+    doc.setFillColor(...PALE);
+    doc.roundedRect(MARGE, yg, largeurGauche, hauteur, 10, 10, "F");
+    lignes.forEach((l, i) => ecrire(l, MARGE + 12, yg + 16 + i * 12, { taille: 9, gras: i === 0, maxLargeur: largeurGauche - 24 }));
+    yg += hauteur + 12;
   }
   etiquette("Arrêtée la présente facture à la somme de", MARGE, yg + 8);
   yg += 12 + ecrire(montantEnLettres(f.netAPayer), MARGE, yg + 22, { taille: 10, gras: true, maxLargeur: largeurGauche });
   if (f.note) yg += 8 + ecrire(f.note, MARGE, yg + 22, { taille: 8.5, couleur: GRIS, maxLargeur: largeurGauche });
 
   const xd = L - MARGE - largeurDroite;
-  let yd = y;
+  const hTotaux = 3 * 15 + 34 + 46;
+  doc.setFillColor(...PALE);
+  doc.roundedRect(xd, y, largeurDroite, hTotaux + 14, 14, 14, "F");
+  const xi = xd + 12;
+  const xf = L - MARGE - 12;
+  let yd = y + 8;
   for (const [k, v] of [["Total HT", `${nombre(f.totalHt)} TND`], [`TVA (${taux})`, `${nombre(f.tva)} TND`], ["Droit de timbre", `${nombre(f.timbre)} TND`]] as [string, string][]) {
-    ecrire(k, xd, yd + 10, { taille: 9, couleur: GRIS });
-    ecrire(v, L - MARGE, yd + 10, { taille: 9, couleur: GRIS, align: "right" });
+    ecrire(k, xi, yd + 10, { taille: 9, couleur: GRIS });
+    ecrire(v, xf, yd + 10, { taille: 9, gras: true, align: "right" });
     yd += 15;
   }
-  doc.setFillColor(...MARINE);
-  doc.roundedRect(xd - 4, yd + 2, largeurDroite + 8, 26, 2, 2, "F");
-  ecrire("Net à payer", xd + 6, yd + 19, { taille: 10.5, gras: true, couleur: [255, 255, 255] });
-  ecrire(`${nombre(f.netAPayer)} TND`, L - MARGE - 6, yd + 19, { taille: 10.5, gras: true, couleur: [255, 255, 255], align: "right" });
-  yd += 40;
-  etiquette("Taux TVA", xd, yd);
-  etiquette("Base HT", xd + 100, yd);
-  etiquette("Montant TVA", L - MARGE, yd, true);
-  doc.setDrawColor(...FILET).setLineWidth(0.6).line(xd, yd + 4, L - MARGE, yd + 4);
-  ecrire(taux, xd, yd + 16, { taille: 8.5 });
-  ecrire(nombre(f.totalHt), xd + 130, yd + 16, { taille: 8.5, align: "right" });
-  ecrire(nombre(f.tva), L - MARGE, yd + 16, { taille: 8.5, align: "right" });
-  y = Math.max(yg, yd + 24) + 12;
+  doc.setFillColor(...ENCRE);
+  doc.roundedRect(xd + 6, yd + 4, largeurDroite - 12, 30, 15, 15, "F");
+  ecrire("Net à payer", xd + 18, yd + 23, { taille: 9.5, gras: true, couleur: [255, 255, 255] });
+  police(doc, "fort");
+  doc.setFontSize(9);
+  const largeurDevise = doc.getTextWidth("TND");
+  ecrire("TND", xf - 6, yd + 23, { taille: 9, gras: true, couleur: VIF, align: "right" });
+  ecrire(nombre(f.netAPayer), xf - 10 - largeurDevise, yd + 24.5, { taille: 17, titre: true, couleur: [255, 255, 255], align: "right" });
+  yd += 50;
+  etiquette("Taux TVA", xi, yd);
+  etiquette("Base HT", xi + 112, yd, { aDroite: true });
+  etiquette("Montant TVA", xf, yd, { aDroite: true });
+  doc.setDrawColor(...FILET).setLineWidth(0.6).line(xi, yd + 4, xf, yd + 4);
+  ecrire(taux, xi, yd + 16, { taille: 8.5 });
+  ecrire(nombre(f.totalHt), xi + 112, yd + 16, { taille: 8.5, align: "right" });
+  ecrire(nombre(f.tva), xf, yd + 16, { taille: 8.5, align: "right" });
+  y = Math.max(yg, y + hTotaux + 14) + 14;
 
   // ── Facture électronique : QR officiel TTN (validée) ou QR de contrôle (signée), en bas de page ──
   const ei = f.einvoice;
-  const piedY = H - MARGE - 52;
+  const piedY = H - MARGE - 60;
   const validee = ei?.statut === "validee" && Boolean(ei.refTtn);
   const signee = Boolean(ei && STADES_SIGNES.includes(ei.statut) && ei.shaSigne);
   if (ei && (validee || signee)) {
     const hBloc = 84;
-    let yb = Math.max(y, piedY - hBloc - 10);
-    if (yb + hBloc > H - MARGE - 60) {
+    let yb = Math.max(y, piedY - hBloc - 12);
+    if (yb + hBloc > H - MARGE - 68) {
       doc.addPage();
       yb = MARGE;
     }
-    doc.setFillColor(244, 250, 245);
-    doc.setDrawColor(207, 227, 212);
-    doc.setLineWidth(0.8);
-    doc.roundedRect(MARGE, yb, utile, hBloc, 3, 3, "FD");
+    doc.setDrawColor(...FILET);
+    doc.setLineWidth(0.75);
+    doc.roundedRect(MARGE, yb, utile, hBloc, 16, 16, "S");
     const tQr = 64;
     const xQr = MARGE + 10;
     const yQr = yb + 10;
@@ -271,12 +285,17 @@ export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet |
     }
   }
 
-  // ── Pied de page : mentions légales et cadre de cachet ──
+  // ── Pied de page : mentions légales et cadre de cachet (dernière page), page dans sa pastille encre (chaque page) ──
   const pied = c.mentions?.trim() || [nomCabinet, c.rc && `RC ${c.rc}`, c.matriculeFiscal && `MF ${c.matriculeFiscal}`].filter(Boolean).join(" · ") || `Facture ${f.numero}`;
-  doc.setDrawColor(...FILET).setLineWidth(0.6).line(MARGE, piedY + 4, MARGE + utile - 150, piedY + 4);
-  ecrire(pied, MARGE, piedY + 16, { taille: 7.5, couleur: GRIS, maxLargeur: utile - 170 });
-  doc.setDrawColor(196, 204, 214).setLineDashPattern([2, 2], 0).roundedRect(L - MARGE - 140, piedY - 6, 140, 52, 3, 3, "S").setLineDashPattern([], 0);
-  etiquette("Cachet et signature", L - MARGE - 132, piedY + 6);
+  ecrire(pied, MARGE, piedY + 18, { taille: 7.5, couleur: GRIS, maxLargeur: utile - 170 });
+  doc.setDrawColor(196, 204, 214).setLineWidth(0.75).setLineDashPattern([2, 2], 0).roundedRect(L - MARGE - 150, piedY - 4, 150, 46, 12, 12, "S").setLineDashPattern([], 0);
+  etiquette("Cachet et signature", L - MARGE - 138, piedY + 10);
+  const pages = doc.getNumberOfPages();
+  if (pages > 1)
+    for (let page = 1; page <= pages; page++) {
+      doc.setPage(page);
+      piedDePage(doc, "", `Page ${page} / ${pages}`);
+    }
 
   if (options.filigrane) {
     const GState = (doc as unknown as { GState: new (o: { opacity: number }) => unknown }).GState;
@@ -284,7 +303,8 @@ export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet |
     for (let page = 1; page <= doc.getNumberOfPages(); page++) {
       doc.setPage(page);
       setGState(new GState({ opacity: 0.08 }));
-      doc.setFont("helvetica", "bold").setFontSize(92).setTextColor(...MARINE);
+      police(doc, "titre");
+      doc.setFontSize(110).setTextColor(...ENCRE);
       doc.text(propre(options.filigrane).toUpperCase(), L / 2, H / 2, { align: "center", angle: 35 });
       setGState(new GState({ opacity: 1 }));
     }

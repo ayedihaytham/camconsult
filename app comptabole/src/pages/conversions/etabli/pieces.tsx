@@ -8,7 +8,6 @@ import { pluriel } from "./useConversions";
 /** Un réglage = une question et ses deux ou trois réponses, la réponse choisie expliquée dessous. Pas d'interrupteur. */
 export function Reglage<T extends string | boolean>({ titre, valeur, reponses, onChange }: { titre: string; valeur: T; reponses: { v: T; texte: string; aide: string }[]; onChange: (v: T) => void }) {
   const id = useId();
-  const choisie = reponses.find((r) => r.v === valeur);
   return (
     <div className="cv-reglage">
       <span id={id}>{titre}</span>
@@ -19,7 +18,6 @@ export function Reglage<T extends string | boolean>({ titre, valeur, reponses, o
           </button>
         ))}
       </div>
-      {choisie && <small>{choisie.aide}</small>}
     </div>
   );
 }

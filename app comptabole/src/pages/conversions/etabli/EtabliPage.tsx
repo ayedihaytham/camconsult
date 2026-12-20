@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Download, FileSpreadsheet, FileText, RotateCcw, Upload } from "lucide-react";
+import { ArrowRight, Download, FileSpreadsheet, FileText, RotateCcw, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
@@ -11,6 +11,13 @@ import "./etabli.css";
 
 /** Un seul dépôt pour les deux sens : un PDF devient un classeur Excel, un classeur devient un PDF. */
 const DEPOT = { titre: "Déposez des PDF ou des classeurs Excel", types: ".pdf, .xlsx, .xls", accept: ".pdf,application/pdf,.xlsx,.xls" };
+
+/** L'établi vide montre ce qu'il sait faire ; chaque carte ouvre le même sélecteur de fichiers. */
+const SAIT = [
+  { cle: "releve", de: "PDF", vers: "Excel", titre: "Relevé bancaire", texte: "Un classeur contrôlé sur les totaux du relevé, et les écritures du compte de banque si vous les voulez." },
+  { cle: "balance", de: "PDF", vers: "Excel", titre: "Balance", texte: "Comptes et soldes en nombres, comparés aux totaux imprimés." },
+  { cle: "classeur", de: "Excel", vers: "PDF", titre: "Classeur Excel", texte: "Un PDF aux couleurs du cabinet, avec seulement les tableaux que vous gardez." },
+] as const;
 
 /** Conversions, « l'établi » (docs/conversions-etabli.md) : chaque fichier déposé devient une fiche, qui s'ouvre sur place. */
 export function EtabliPage() {
@@ -71,7 +78,7 @@ export function EtabliPage() {
         />
 
         <label
-          className={cn("cv-depot", survol && "is-survol", e.fichiers.length > 0 && "is-compact")}
+          className={cn("cv-depot", survol && "is-survol", e.fichiers.length > 0 ? "is-compact" : "is-vide")}
           data-tour="conversions-upload"
           onDragOver={(ev) => (ev.preventDefault(), setSurvol(true))}
           onDragLeave={() => setSurvol(false)}
@@ -86,6 +93,7 @@ export function EtabliPage() {
             <b>{fichiers.length ? "Déposer d'autres fichiers" : DEPOT.titre}</b>
             <small>ou cliquez pour les choisir, jusqu'à {MAX_FICHIERS} à la fois ({DEPOT.types}).</small>
           </span>
+          {fichiers.length === 0 && <span className="cv-depot__bouton" aria-hidden="true">Choisir des fichiers</span>}
           <input
             ref={entree}
             type="file"
@@ -113,10 +121,25 @@ export function EtabliPage() {
           </section>
         )}
         {e.fichiers.length === 0 && (
-          <p className="cv-rien">
-            Un relevé bancaire en PDF devient un classeur que l'on peut trier et additionner, avec ses totaux contrôlés et, si vous le voulez, le fichier d'écritures du compte de banque.
-            Un classeur devient un PDF aux couleurs du cabinet, avec seulement les tableaux que vous gardez.
-          </p>
+          <ul className="cv-sait" aria-label="Ce que l'établi convertit">
+            {SAIT.map((c) => {
+              const De = c.de === "PDF" ? FileText : FileSpreadsheet;
+              const Vers = c.vers === "PDF" ? FileText : FileSpreadsheet;
+              return (
+                <li key={c.cle}>
+                  <button type="button" className="cv-sait__carte" onClick={() => entree.current?.click()}>
+                    <span className="cv-sait__sens" aria-hidden="true">
+                      <span className={cn("cv-sait__format", c.de === "PDF" ? "is-pdf" : "is-xls")}><De />{c.de}</span>
+                      <ArrowRight />
+                      <span className={cn("cv-sait__format", c.vers === "PDF" ? "is-pdf" : "is-xls")}><Vers />{c.vers}</span>
+                    </span>
+                    <b>{c.titre}</b>
+                    <small>{c.texte}</small>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
     </div>

@@ -110,8 +110,7 @@ function CorpsPdf({ f, e }: { f: FichierPdf; e: Etabli }) {
         ]} />
         <label className="ef5-champ cv-compte">
           <span>Compte des écritures</span>
-          <input value={r.compte} inputMode="numeric" onChange={(ev) => set({ compte: ev.target.value })} />
-          <small>Le fichier d'écritures (.txt) passe chaque mouvement du relevé sur ce compte de banque.</small>
+          <input value={r.compte} inputMode="numeric" placeholder="Facultatif" onChange={(ev) => set({ compte: ev.target.value })} />
         </label>
       </div>
 

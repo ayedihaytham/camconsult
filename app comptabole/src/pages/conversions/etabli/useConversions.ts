@@ -3,7 +3,10 @@ import { toast } from "sonner";
 import { feuillesDeClasseur } from "@/lib/classeurFeuilles";
 import { fichierConverti, type FormatSortie } from "@/lib/conversionSortie";
 import { detailPourCopie, diagnostic, diagnostiquerErreurPdf, type DiagnosticConversion } from "@/lib/diagnosticConversion";
-import { COMPTE_BANQUE, ecrituresDepuisReleve, texteEcritures } from "@/lib/ecrituresReleve";
+import { ecrituresDepuisReleve, texteEcritures } from "@/lib/ecrituresReleve";
+
+/** Sans compte saisi, le compte de banque reste à renseigner (0), comme le compte de contrepartie : aucun compte n'est supposé par défaut. */
+const COMPTE_A_RENSEIGNER = "0";
 import { download } from "@/lib/export";
 import { lireTamponClasseur, messageImport } from "@/lib/fichierImport";
 import { lirePdfParOcr, relireMontantsParColonnes } from "@/lib/ocrPdf";
@@ -114,7 +117,7 @@ const prochain = () => ++compteur;
 /** L'établi : les fichiers déposés, leurs réglages et leurs téléchargements. */
 export function useConversions() {
   const [fichiers, setFichiers] = useState<Fichier[]>([]);
-  const [reglagesPdf, setReglagesPdf] = useState<ReglagesPdf>({ tableauSeul: true, nombres: true, uneSeuleFeuille: false, modele: true, compte: COMPTE_BANQUE });
+  const [reglagesPdf, setReglagesPdf] = useState<ReglagesPdf>({ tableauSeul: true, nombres: true, uneSeuleFeuille: false, modele: true, compte: "" });
   // Tout le classeur est converti ; « les tableaux » reste un choix (sans les titres, adresses ni mentions autour).
   const [reglagesClasseur, setReglagesClasseur] = useState<ReglagesClasseur>({ seulementTableaux: false, modele: true });
   /** Colonnes indiquées à la main, par PDF (relevé dont l'en-tête n'est pas reconnu). */
@@ -234,7 +237,7 @@ export function useConversions() {
   const feuillesPdf = (f: FichierPdf) => feuillesDePdf(f.pages, optionsPdf(f));
   const ecrituresPdf = (f: FichierPdf) => {
     const feuille = feuillesDePdf(f.pages, optionsPdf(f, true))[0];
-    return feuille ? ecrituresDepuisReleve(feuille.rows, reglagesPdf.compte.trim() || COMPTE_BANQUE) : null;
+    return feuille ? ecrituresDepuisReleve(feuille.rows, reglagesPdf.compte.trim() || COMPTE_A_RENSEIGNER) : null;
   };
 
   async function telechargerPdf(f: FichierPdf, format: FormatSortie | "ecritures") {

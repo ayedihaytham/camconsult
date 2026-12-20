@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode, type RefObject } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronRight, Search } from "lucide-react";
 import type { AttentionGroup, DashboardAttentionItem, DashboardViewModel, DeadlineBucket } from "@/lib/dashboard/dashboardData";
@@ -6,6 +6,7 @@ import { ACTION_LABELS, DAY_LABELS, buildActivityItems, dayLabel, groupConsecuti
 import { jourCourt } from "@/lib/taches/boiteAFiches";
 import { cn } from "@/lib/utils";
 import { CalendrierEcheances } from "./CalendrierEcheances";
+import { PagineVue, paginer, useLignesVue } from "./paginationVue";
 
 /**
  * Les vues du tableau de bord du cabinet, reprises d'app comptobole (onglets À traiter, Échéances, Activité, Équipe) dans le dessin de
@@ -58,6 +59,8 @@ function ZoneVue<F extends string>({
   libelleRecherche,
   outils,
   carte = "tt-carte tdb-table tdb-table--vue",
+  refCarte,
+  pied,
   children,
 }: {
   id: string;
@@ -72,6 +75,9 @@ function ZoneVue<F extends string>({
   outils?: ReactNode;
   /** Classes du conteneur du contenu : la carte du tableau par défaut (le calendrier a la sienne). */
   carte?: string;
+  /** La carte mesurée pour la pagination (écran fixe) et sa barre de pages. */
+  refCarte?: RefObject<HTMLDivElement>;
+  pied?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -100,9 +106,24 @@ function ZoneVue<F extends string>({
           </label>
         )}
       </header>
-      <div className={carte}>{children}</div>
+      <div ref={refCarte} className={carte}>
+        {children}
+        {pied}
+      </div>
     </section>
   );
+}
+
+/** Pagination d'une vue : la page revient à 1 quand les filtres changent. */
+function usePageVue<T>(liste: T[], ...cles: unknown[]) {
+  const { ref, parPage } = useLignesVue();
+  const [page, setPage] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setPage(0), cles);
+  const { p, pages, vues } = paginer(liste, parPage, page);
+  const pied = (unite: string) =>
+    parPage > 0 ? <PagineVue debut={p * parPage + 1} fin={Math.min((p + 1) * parPage, liste.length)} total={liste.length} unite={unite} p={p} pages={pages} onPage={setPage} /> : null;
+  return { ref, vues, pied };
 }
 
 function LigneVide({ colonnes, children }: { colonnes: number; children: ReactNode }) {
@@ -131,8 +152,9 @@ export function VueATraiter({ data, chargement }: { data: DashboardViewModel; ch
   const items = data.attentionItems.filter((i) => (!filtre || i.group === filtre) && (!q || sansAccents(`${i.title} ${i.description}`).includes(q)));
   const filtres = GROUPES.map((g) => ({ ...g, n: data.attentionItems.filter((i) => i.group === g.cle).length })).filter((g) => g.n > 0);
   const vide = chargement && data.attentionItems.length === 0 ? "Lecture des collectes…" : data.attentionItems.length === 0 ? "Tout est à jour : rien n'attend votre action." : "Rien ne correspond.";
+  const pg = usePageVue(items, filtre, recherche);
   return (
-    <ZoneVue id="tdb-traiter" titre="À traiter" total={data.attentionItems.length} filtres={filtres} filtre={filtre} onFiltre={setFiltre} recherche={recherche} onRecherche={setRecherche} libelleRecherche="Chercher un client, une collecte">
+    <ZoneVue id="tdb-traiter" titre="À traiter" total={data.attentionItems.length} filtres={filtres} filtre={filtre} onFiltre={setFiltre} recherche={recherche} onRecherche={setRecherche} libelleRecherche="Chercher un client, une collecte" refCarte={pg.ref} pied={pg.pied("à traiter")}>
       <table>
         <thead>
           <tr>
@@ -143,7 +165,7 @@ export function VueATraiter({ data, chargement }: { data: DashboardViewModel; ch
           </tr>
         </thead>
         <tbody>
-          {items.map((i) => (
+          {pg.vues.map((i) => (
             <tr key={i.id} onClick={() => navigate(i.route)}>
               <th scope="row">
                 <Link to={i.route} onClick={(e) => e.stopPropagation()}>{i.title}</Link>
@@ -212,6 +234,7 @@ export function VueEcheances({ data, chargement, now = new Date() }: { data: Das
   const items = data.deadlines.filter((d) => (!filtre || d.bucket === filtre) && (!q || sansAccents(`${d.societeName} ${d.periode}`).includes(q)));
   const filtres = PANIERS.map((p) => ({ cle: p.cle, libelle: p.libelle, n: data.deadlines.filter((d) => d.bucket === p.cle).length }));
   const vide = chargement && data.deadlines.length === 0 ? "Lecture des collectes…" : data.deadlines.length === 0 ? "Aucune collecte ouverte n'a d'échéance." : "Rien ne correspond.";
+  const pg = usePageVue(items, filtre, recherche, presentation);
   return (
     <ZoneVue
       id="tdb-echeances"
@@ -224,6 +247,8 @@ export function VueEcheances({ data, chargement, now = new Date() }: { data: Das
       onRecherche={setRecherche}
       libelleRecherche="Chercher un client"
       carte={presentation === "calendrier" ? "tt-carte tdb-cal-carte" : undefined}
+      refCarte={pg.ref}
+      pied={presentation === "liste" ? pg.pied(items.length > 1 ? "échéances" : "échéance") : null}
       outils={
         <div className="tdb-presentation" role="group" aria-label="Présentation des échéances">
           <button type="button" aria-pressed={presentation === "liste"} onClick={() => presenter("liste")}>Liste</button>
@@ -250,7 +275,7 @@ export function VueEcheances({ data, chargement, now = new Date() }: { data: Das
           </tr>
         </thead>
         <tbody>
-          {items.map((d) => (
+          {pg.vues.map((d) => (
             <tr key={d.id} onClick={() => navigate(d.route)}>
               <th scope="row">
                 <Link to={d.route} onClick={(e) => e.stopPropagation()}>{d.societeName}</Link>
@@ -282,6 +307,30 @@ export function VueEcheances({ data, chargement, now = new Date() }: { data: Das
   );
 }
 
+/** Pages de l'activité : chaque page tient `parPage` lignes, l'en-tête d'un jour compris (répété en haut de page). 0 : une seule page. */
+function decouperJours<G>(jours: Array<{ j: string; groupes: G[] }>, parPage: number): Array<Array<{ j: string; groupes: G[] }>> {
+  if (!parPage) return [jours];
+  const pages: Array<Array<{ j: string; groupes: G[] }>> = [];
+  let page: Array<{ j: string; groupes: G[] }> = [];
+  let place = parPage;
+  for (const { j, groupes } of jours) {
+    let reste = groupes;
+    while (reste.length > 0) {
+      if (place < 2) {
+        pages.push(page);
+        page = [];
+        place = parPage;
+      }
+      const n = Math.min(reste.length, Math.max(1, place - 1));
+      page.push({ j, groupes: reste.slice(0, n) });
+      place -= n + 1;
+      reste = reste.slice(n);
+    }
+  }
+  if (page.length > 0 || pages.length === 0) pages.push(page);
+  return pages;
+}
+
 const SOURCES: ActivitySource[] = ["Fichier", "Message", "Journal"];
 const LIBELLE_SOURCE: Record<ActivitySource, string> = { Fichier: "Fichiers", Message: "Messages", Journal: "Journal" };
 const ETAT_ACTION = { crea: "is-calme", modi: "is-action", supp: "is-retard", neutre: "" } as const;
@@ -304,9 +353,21 @@ export function VueActivite({ data, canUseMessaging, now, admin }: { data: Dashb
       return n;
     });
   const vide = items.length === 0 ? "Aucune activité récente." : "Rien ne correspond.";
+  const { ref: refCarte, parPage } = useLignesVue();
+  const [page, setPage] = useState(0);
+  useEffect(() => setPage(0), [source, recherche]);
+  const pagesJours = useMemo(() => decouperJours(jours, parPage), [jours, parPage]);
+  const p = Math.min(page, pagesJours.length - 1);
+  const joursVus = pagesJours[p] ?? [];
+  const nbGroupes = (js: Array<{ groupes: unknown[] }>) => js.reduce((t, x) => t + x.groupes.length, 0);
+  const total = nbGroupes(jours);
+  const avant = nbGroupes(pagesJours.slice(0, p).flat());
+  const pied = parPage > 0 ? <PagineVue debut={avant + 1} fin={avant + nbGroupes(joursVus)} total={total} unite={total > 1 ? "lignes" : "ligne"} p={p} pages={pagesJours.length} onPage={setPage} /> : null;
   return (
     <ZoneVue
       id="tdb-activite"
+      refCarte={refCarte}
+      pied={pied}
       titre="Activité"
       total={items.length}
       filtres={filtres}
@@ -331,7 +392,7 @@ export function VueActivite({ data, canUseMessaging, now, admin }: { data: Dashb
             <LigneVide colonnes={4}>{vide}</LigneVide>
           </tbody>
         ) : (
-          jours.map(({ j, groupes }) => (
+          joursVus.map(({ j, groupes }) => (
             <tbody key={j}>
               <tr className="tdb-table__jour">
                 <th scope="colgroup" colSpan={4}>{j}</th>
@@ -400,8 +461,9 @@ export function VueEquipe({ data }: { data: DashboardViewModel }) {
   const max = Math.max(1, ...data.team.map((m) => m.open));
   const lien = (id: string) => `/taches?personne=${encodeURIComponent(id)}`;
   const vide = data.team.length === 0 ? "Aucun collaborateur dans le cabinet." : "Personne ne correspond.";
+  const pg = usePageVue(equipe, recherche);
   return (
-    <ZoneVue id="tdb-equipe" titre="Équipe" total={data.team.length} recherche={recherche} onRecherche={setRecherche} libelleRecherche="Chercher un collaborateur">
+    <ZoneVue id="tdb-equipe" titre="Équipe" total={data.team.length} recherche={recherche} onRecherche={setRecherche} libelleRecherche="Chercher un collaborateur" refCarte={pg.ref} pied={pg.pied("collaborateurs")}>
       <table>
         <thead>
           <tr>
@@ -414,7 +476,7 @@ export function VueEquipe({ data }: { data: DashboardViewModel }) {
           </tr>
         </thead>
         <tbody>
-          {equipe.map((m) => (
+          {pg.vues.map((m) => (
             <tr key={m.id} className={cn(!m.active && "is-inactif")} onClick={() => navigate(lien(m.id))}>
               <th scope="row">
                 <span className="tdb-collab">

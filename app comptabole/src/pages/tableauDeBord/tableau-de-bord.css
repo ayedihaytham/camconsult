@@ -174,14 +174,20 @@
 .tdb-barre .is-faire { background: hsl(var(--primary) / .35); }
 .tdb-fiches__ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 13px 16px; border-bottom: 1px solid var(--tt-filet); }
 .tdb-fiches__vide { padding: 24px 16px; color: var(--tt-gris); text-align: center; }
-/* Écran fixe : la vue prend la hauteur restante et son tableau défile dans sa carte (pas de pagination ici). */
+/* Écran fixe (20/12/2026) : la vue prend la hauteur restante, sans défilement ; ses lignes sont mises en pages à la hauteur de la carte
+   (paginationVue.tsx, LIGNE_VUE = 48 px, en-tête de jour compris). Seul le détail déplié d'une ligne d'activité peut encore dépasser. */
 @media (min-width: 1024px) and (min-height: 680px) {
   .tdb-vue { min-height: 0; flex: 1; }
   .tdb-vue .tdb-zone { min-height: 0; flex: 1; }
-  .tdb-table--vue { display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .tdb-table--vue { --pagine: 1; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+  .tdb-table--vue table { flex: none; }
   .tdb-table--vue thead th { position: sticky; top: 0; z-index: 1; }
-  .tdb-table--vue tbody tr:not(.tdb-table__jour) { height: 48px; }
+  .tdb-table--vue tbody tr { height: 48px; }
   .tdb-table--vue .is-coupe { width: 40%; }
+  /* Jamais de texte coupé : le nom et son détail ont la place dont ils ont besoin. */
+  .tdb-table--vue tbody th { width: auto; max-width: none; overflow: visible; }
+  /* Rien à montrer : la carte s'arrête sous son message au lieu de remplir l'écran de blanc. */
+  .tdb-table--vue:has(tr.is-vide) { flex: none; }
 }
 @media (max-width: 767px) {
   .tdb-vues { display: flex; align-self: stretch; overflow-x: auto; scrollbar-width: none; }
@@ -237,7 +243,20 @@
 .tdb-cal__raccourcis button.is-retard { border-color: color-mix(in srgb, var(--tt-rouge) 35%, transparent); background: color-mix(in srgb, var(--tt-rouge) 8%, var(--tt-carte)); color: var(--tt-rouge); }
 .tdb-cal__raccourcis svg { width: 16px; height: 16px; flex: none; }
 @media (min-width: 1024px) and (min-height: 680px) {
-  .tdb-cal-carte { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  /* Le mois entier tient dans la carte (20/12/2026) : les semaines se partagent la hauteur, sans défilement. */
+  .tdb-cal-carte { display: flex; min-height: 0; flex: 1; overflow: hidden; }
+  .tdb-cal { min-height: 0; flex: 1; }
+  .tdb-cal__mois { display: flex; min-height: 0; flex-direction: column; padding: 14px 18px 16px; }
+  .tdb-cal__tete { margin-bottom: 10px; }
+  .tdb-cal__grille { min-height: 0; flex: 1; grid-auto-rows: minmax(0, 1fr); }
+  .tdb-cal__jour { min-height: 0; overflow: hidden; flex-flow: row wrap; align-content: flex-start; align-items: center; gap: 3px 6px; padding: 6px 8px; container-type: size; }
+  .tdb-cal__societe { flex-basis: 100%; }
+  .tdb-cal__aide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tdb-cal__jourchoisi { min-height: 0; overflow-y: auto; scrollbar-width: none; }
+}
+/* Case trop basse pour le nom du client (petit écran) : le nombre reste sur la ligne du jour, le détail est dans le panneau du jour. */
+@container (max-height: 58px) {
+  .tdb-cal__societe { display: none; }
 }
 @media (max-width: 1023px) {
   .tdb-cal { grid-template-columns: minmax(0, 1fr); }
@@ -390,3 +409,57 @@
 .tdb-moment__plus { justify-self: start; height: 34px; padding: 0 14px; border: 1px dashed rgba(255, 255, 255, .16); border-radius: 99px; background: none; color: #9fb0ff; font-size: 13px; font-weight: 700; cursor: pointer; }
 .tdb-moment__plus:hover { border-style: solid; background: rgba(255, 255, 255, .05); }
 .tdb-volet .tt-lien { justify-self: start; font-size: 13.5px; }
+
+/* Les autres vues (À traiter, Échéances, Activité, Équipe) dans le même verre sombre que « Aujourd'hui » (20/12/2026). */
+.tdb .tdb-vue {
+  --tt-carte: rgba(255, 255, 255, .045); --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .04); --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.12;
+  font-variant-numeric: lining-nums;
+}
+.tdb .tdb-vue :is(.tdb-table, .tdb-cal-carte) { border: 1px solid rgba(255, 255, 255, .08); border-radius: 22px; background: rgba(255, 255, 255, .03); box-shadow: none; }
+.tdb .tdb-vue .tdb-table thead th { background: rgba(255, 255, 255, .04); }
+.tdb .tdb-vue .tdb-table tbody th :is(a, b) { color: #fff; }
+.tdb .tdb-vue .tdb-table tbody tr:not(.is-vide):not(.tdb-table__jour):hover { background: rgba(255, 255, 255, .05); }
+.tdb .tdb-vue .tdb-table__jour th { background: rgba(255, 255, 255, .025); color: var(--tt-gris); }
+.tdb .tdb-vue tr.tdb-table__jour:hover { background: none; }
+.tdb .tdb-vue .tdb-zone__tete .tt-titre { color: #fff; }
+.tdb .tdb-vue .tt-filtre { border-radius: 99px; }
+.tdb .tdb-vue .tt-filtre[aria-pressed="true"] { border-color: #e9ecf1; background: #e9ecf1; color: #10141a; }
+.tdb .tdb-vue .tt-filtre[aria-pressed="true"] b { color: #10141a; }
+.tdb .tdb-vue .tt-etat { background: color-mix(in srgb, currentColor 16%, transparent); }
+.tdb .tdb-vue .tt-etat.is-retard { color: #f3a493; }
+.tdb .tdb-vue .tt-etat.is-action { color: #a9b6fb; }
+.tdb .tdb-vue .tt-etat.is-suivi { color: #8fdbe8; }
+.tdb .tdb-vue .tt-etat.is-calme { color: #8fdcb8; }
+.tdb .tdb-vue .tt-lien { color: #9fb0ff; }
+.tdb .tdb-vue .tdb-ini { background: rgba(115, 137, 245, .18); color: #c9d1ff; }
+.tdb .tdb-vue .tdb-barre { background: rgba(255, 255, 255, .08); }
+.tdb .tdb-vue .tdb-pagine__pages button[aria-current="page"] { background: #e9ecf1; color: #10141a; }
+.tdb .tdb-vue .tdb-presentation { border-radius: 99px; background: rgba(0, 0, 0, .3); }
+.tdb .tdb-vue .tdb-presentation button { border-radius: 99px; color: #c3c8d0; }
+.tdb .tdb-vue .tdb-presentation button[aria-pressed="true"] { background: #e9ecf1; color: #10141a; }
+.tdb .tdb-vue .tdb-fiches a { border-color: var(--tt-filet); }
+.tdb .tdb-vue .tdb-fiches b { color: #fff; }
+/* Calendrier : cases de verre, jour choisi en pilule claire, compte en bleu VIF. */
+.tdb .tdb-vue .tdb-cal { color: #eef1f5; }
+.tdb .tdb-vue .tdb-cal__mois { border-color: rgba(255, 255, 255, .08); }
+.tdb .tdb-vue .tdb-cal__tete h3, .tdb .tdb-vue .tdb-cal__jourchoisi h3 { color: #fff; }
+.tdb .tdb-vue .tdb-cal__nav button, .tdb .tdb-vue .tdb-cal__raccourcis button, .tdb .tdb-vue .tdb-cal__collectes a { border-color: rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .05); color: #eef1f5; }
+.tdb .tdb-vue .tdb-cal__nav button:hover, .tdb .tdb-vue .tdb-cal__raccourcis button:hover { background: rgba(255, 255, 255, .09); }
+.tdb .tdb-vue .tdb-cal__nav button { border-radius: 99px; }
+.tdb .tdb-vue .tdb-cal__raccourcis button, .tdb .tdb-vue .tdb-cal__collectes a { border-radius: 16px; }
+.tdb .tdb-vue .tdb-cal__raccourcis button.is-retard { border-color: rgba(243, 164, 147, .35); background: rgba(243, 164, 147, .1); color: #f3a493; }
+.tdb .tdb-vue .tdb-cal__jour { border-color: rgba(255, 255, 255, .08); border-radius: 12px; background: rgba(255, 255, 255, .045); color: #eef1f5; }
+.tdb .tdb-vue .tdb-cal__jour:hover { border-color: rgba(255, 255, 255, .24); }
+.tdb .tdb-vue .tdb-cal__jour.is-dehors { background: rgba(255, 255, 255, .015); color: #6f7680; }
+.tdb .tdb-vue .tdb-cal__jour.is-aujourdhui { box-shadow: inset 0 0 0 2px #7389f5; }
+.tdb .tdb-vue .tdb-cal__jour.is-choisi { border-color: #e9ecf1; background: #e9ecf1; color: #10141a; box-shadow: none; }
+.tdb .tdb-vue .tdb-cal__compte { background: rgba(115, 137, 245, .2); color: #c9d1ff; }
+.tdb .tdb-vue .tdb-cal__jour.is-retard .tdb-cal__compte { background: rgba(243, 164, 147, .16); color: #f3a493; }
+.tdb .tdb-vue .tdb-cal__jour.is-choisi .tdb-cal__compte { background: #10141a; color: #e9ecf1; }
+.tdb .tdb-vue .tdb-cal__jour.is-choisi .tdb-cal__societe { color: #3b424c; }
+.tdb .tdb-vue .tdb-cal__point { background: #7389f5; }
+.tdb .tdb-vue .tdb-cal__jour.is-retard .tdb-cal__point { background: #f3a493; }
+.tdb .tdb-vue .tdb-cal__jour.is-choisi .tdb-cal__point { background: #10141a; }
+.tdb .tdb-vue .tdb-cal__jourchoisi { background: rgba(255, 255, 255, .025); }
+.tdb .tdb-vue .tdb-barre .is-cours { background: #7389f5; }
+.tdb .tdb-vue .tdb-barre .is-faire { background: #edcd8c; }

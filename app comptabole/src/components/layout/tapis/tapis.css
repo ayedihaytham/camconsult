@@ -505,3 +505,46 @@ button.em-total.is-actif > small { color: var(--tt-fort); font-weight: 700; }
   .tt .ef5-codes > li > :is(.ef5-libelle, .ef5-poste, .ct-gestes) { grid-column: 1 / -1; }
   .tt .ef5-codes .ct-gestes { justify-content: flex-start; }
 }
+
+/*
+ * Volets du rail (compte, courrier, appareils, pages) en verre sombre (20/12/2026), comme Tâches et Messagerie.
+ * Les jetons du casier sont retournés dans le volet ; l'enveloppe des lettres, masquée sur le rail, ne garde plus sa colonne.
+ */
+.tt-coin .cs-volet {
+  --cs-papier: #1d232b; --cs-papier-2: rgba(255,255,255,.06); --cs-papier-trait: rgba(255,255,255,.09);
+  --cs-encre: #eef1f5; --cs-acier-3: #a3a9b2; --cs-tampon: #f3a493; --cs-bleu: #9fb0ff; --cs-kraft: #7389f5;
+  width: 380px; padding: 18px; border: 1px solid rgba(255,255,255,.1); border-radius: 22px;
+  background: linear-gradient(180deg, #232a33, #191e25); color: var(--cs-encre);
+  box-shadow: 0 28px 60px -24px rgba(0,0,0,.75); color-scheme: dark; scrollbar-color: rgba(255,255,255,.18) transparent;
+}
+.tt-coin .cs-volet h2 { color: #fff; }
+.tt-coin .cs-volet :focus-visible { outline-color: #7389f5; }
+.tt-coin .cs-lettre { grid-template-columns: minmax(0, 1fr); padding: 12px 10px; border-radius: 14px; border-top-color: transparent; }
+.tt-coin .cs-lettre-ligne + .cs-lettre-ligne { border-top: 1px solid rgba(255,255,255,.07); }
+.tt-coin .cs-lettre-ligne .cs-lettre { padding-right: 84px; }
+.tt-coin .cs-lettre:hover, .tt-coin .cs-ligne:hover, .tt-coin .cs-menu > a:hover, .tt-coin .cs-menu > button:hover { background: rgba(255,255,255,.06); }
+.tt-coin .cs-lettre b { color: #fff; overflow-wrap: anywhere; }
+.tt-coin .cs-lettre:not(.is-lue) b::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 8px 2px 0; border-radius: 50%; background: #7389f5; vertical-align: middle; }
+.tt-coin .cs-lettre.is-lue b { color: #c9ced6; }
+.tt-coin .cs-lettre span, .tt-coin .cs-lettre small { overflow-wrap: anywhere; }
+.tt-coin .cs-lettre-actions { top: 10px; right: 4px; }
+.tt-coin .cs-mini { border-radius: 99px; color: #c9ced6; }
+.tt-coin .cs-mini:hover { background: rgba(255,255,255,.08); color: #fff; }
+.tt-coin .cs-filtre { padding: 3px; border: 1px solid rgba(255,255,255,.08); border-radius: 21px; background: rgba(0,0,0,.3); }
+.tt-coin .cs-filtre button { border-radius: 99px; color: #c9ced6; }
+.tt-coin .cs-filtre button[aria-pressed="true"] { background: #e9ecf1; color: #10141a; box-shadow: none; }
+.tt-coin .cs-lien-texte { color: #9fb0ff; }
+.tt-coin .cs-lien-texte.is-rouge { color: #f3a493; }
+.tt-coin .cs-identite .cs-cachet-compte { border-color: #7389f5; color: #c3cdfb; }
+.tt-coin .cs-identite b { color: #fff; }
+.tt-coin .cs-menu > a, .tt-coin .cs-menu > button { padding: 10px 10px; border-radius: 12px; }
+.tt-coin .cs-menu .is-sortie { border-top-color: rgba(255,255,255,.09); border-radius: 0 0 12px 12px; color: #f3a493; }
+.tt-coin .cs-bouton { border-color: rgba(255,255,255,.18); border-radius: 99px; color: #fff; }
+.tt-coin .cs-bouton.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; }
+.tt-coin .cs-palette { border-color: rgba(255,255,255,.16); border-radius: 99px; }
+.tt-coin .cs-palette[aria-pressed="true"] { border-color: #e9ecf1; background: #e9ecf1; color: #10141a; }
+.tt-coin .cs-appareils em { border-radius: 99px; }
+.tt-coin .cs-volet input { border-color: rgba(255,255,255,.14); background: rgba(0,0,0,.3); color: #fff; }
+@media (max-width: 767px) {
+  .tt-coin .cs-volet { width: auto; }
+}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Building2, ChevronDown, CircleHelp, Mail, MailOpen, Trash2, X } from "lucide-react";
+import { Bell, Building2, ChevronDown, Mail, MailOpen, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { listerSessions, revoquerSession, type SessionAppareil } from "@/lib/appareils";
 import { usePageTour } from "@/components/tour/TourProvider";
@@ -12,7 +12,7 @@ import { useAuth } from "@/store/auth";
 import { useData, useNotifications, useSocietes } from "@/store/data";
 import { useDossiersOuverts } from "@/store/dossiersOuverts";
 import { CATEGORIES_NOTIFICATION, typeNotificationActif, useNotificationPrefs } from "@/store/notificationPrefs";
-import { useReprise } from "@/store/reprise";
+import { sectionDe, useReprise } from "@/store/reprise";
 import { useUi } from "@/store/ui";
 import { fluxEnDirectVivant } from "@/lib/liveEvents";
 import type { AppNotification } from "@/types";
@@ -90,6 +90,12 @@ export function OutilsCasier({ className }: { className?: string }) {
 
   const { tour, contextTour, invitation, dismissInvitation, start, startContext } = usePageTour();
   const boutonAide = useRef<HTMLButtonElement>(null);
+  const boutonCompte = useRef<HTMLButtonElement>(null);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // « Module précédent » à la place de l'Aide (20/12/2026) ; la visite guidée passe dans le menu du compte.
+  const modulePrecedent = useReprise((s) => s.module);
+  const retourModule = modulePrecedent && sectionDe(modulePrecedent) !== sectionDe(pathname) ? modulePrecedent : null;
   const sommaireOpen = useUi((s) => s.sommaireOpen);
   // Première visite d'une page qui a une visite guidée : le volet d'aide s'ouvre de lui-même, une fois.
   useEffect(() => {
@@ -98,8 +104,9 @@ export function OutilsCasier({ className }: { className?: string }) {
   }, [invitation, sommaireOpen]);
   const lancerVisite = () => {
     v.fermer();
-    if (contextTour) startContext(boutonAide.current);
-    else start(boutonAide.current);
+    const declencheur = boutonAide.current ?? boutonCompte.current;
+    if (contextTour) startContext(declencheur);
+    else start(declencheur);
   };
 
   const notifications = useCourrier();
@@ -115,7 +122,7 @@ export function OutilsCasier({ className }: { className?: string }) {
       .toUpperCase() || "?";
 
   return (
-    <div ref={zone} className={cn("cs-outils", className)} role="group" aria-label="Société active, aide, courrier et compte">
+    <div ref={zone} className={cn("cs-outils", className)} role="group" aria-label="Société active, module précédent, courrier et compte">
       {!lectureSeule && (
         <button
           type="button"
@@ -131,19 +138,20 @@ export function OutilsCasier({ className }: { className?: string }) {
           <ChevronDown className="cs-etiquette__chevron" aria-hidden="true" />
         </button>
       )}
-      {tour && (
+      {retourModule && (
         <button
           ref={boutonAide}
           type="button"
-          className={cn("cs-plaque", invitation && "is-invitation")}
-          aria-expanded={v.ouvert === "aide"}
-          aria-controls={v.ouvert === "aide" ? idAide : undefined}
-          aria-label={`Aide : ${tour.title}`}
-          onClick={(e) => (invitation ? v.basculer("aide", e.currentTarget) : lancerVisite())}
+          className="cs-plaque cs-precedent"
+          aria-label={`Revenir au module précédent : ${labelDeChemin(retourModule)}`}
+          title={`Revenir à ${labelDeChemin(retourModule)}`}
+          onClick={() => {
+            v.fermer();
+            navigate(retourModule);
+          }}
         >
-          <CircleHelp className="cs-plaque__icone" aria-hidden="true" />
-          <span className="cs-plaque__signe" aria-hidden="true">?</span>
-          <span>Aide</span>
+          <Undo2 className="cs-plaque__icone" aria-hidden="true" />
+          <span>{labelDeChemin(retourModule)}</span>
         </button>
       )}
       <button
@@ -164,6 +172,7 @@ export function OutilsCasier({ className }: { className?: string }) {
       </button>
       <button
         type="button"
+        ref={boutonCompte}
         className="cs-cachet-compte"
         aria-expanded={v.ouvert === "compte"}
         aria-controls={v.ouvert === "compte" ? idCompte : undefined}
@@ -206,7 +215,7 @@ export function OutilsCasier({ className }: { className?: string }) {
       )}
       {v.ouvert === "compte" && (
         <Volet id={idCompte} titre="Compte">
-          <VoletCompte nom={nom} initiales={initiales} onFini={v.fermer} />
+          <VoletCompte nom={nom} initiales={initiales} onFini={v.fermer} onVisite={tour ? lancerVisite : undefined} />
         </Volet>
       )}
     </div>
@@ -472,7 +481,7 @@ function VoletCourrier({ courrier, onFini }: { courrier: ReturnType<typeof useCo
 
 /* ---------------------------------------------------------------- Compte */
 
-function VoletCompte({ nom, initiales, onFini }: { nom: string; initiales: string; onFini: () => void }) {
+function VoletCompte({ nom, initiales, onFini, onVisite }: { nom: string; initiales: string; onFini: () => void; onVisite?: () => void }) {
   const [vue, setVue] = useState<"menu" | "appareils" | "autres">("menu");
   const { session, logout } = useAuth();
   const navigate = useNavigate();
@@ -532,6 +541,11 @@ function VoletCompte({ nom, initiales, onFini }: { nom: string; initiales: strin
         >
           Aller à une page <kbd>Ctrl K</kbd>
         </button>
+        {onVisite && (
+          <button type="button" onClick={onVisite}>
+            Découvrir cette page
+          </button>
+        )}
         <button type="button" onClick={() => setVue("appareils")}>
           Sécurité et appareils
         </button>

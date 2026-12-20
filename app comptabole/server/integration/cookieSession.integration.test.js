@@ -218,7 +218,7 @@ describe.skipIf(!actif)("intégration PostgreSQL : session par cookie HttpOnly",
       await tel.appel("POST", "/api/auth/login", { identifiant: c.identifiant, motDePasse: MDP });
       await sql.query("update employes set doit_changer_mdp = false where id = $1", [c.id]);
       const ancienPc = pc.cookie();
-      const r = await pc.appel("POST", "/api/auth/change-password", { motDePasse: "Nouveau-Mdp-Cookie-81" });
+      const r = await pc.appel("POST", "/api/auth/change-password", { motDePasse: "Nouveau-Mdp-Cookie-81", actuel: MDP });
       expect(r.status).toBe(200);
       expect(r.json.token).toBeUndefined();
       expect(pc.cookie()).not.toBe(ancienPc);

@@ -87,7 +87,10 @@ describe.skipIf(!actif)("intégration PostgreSQL : sessions et rôles", () => {
       const e = await compte({ role: "collaborateur", societesAssignees: [propre] });
       const autreAppareil = (await api(serveur.base)("POST", "/api/auth/login", { identifiant: e.identifiant, motDePasse: MDP })).json.token;
       await sql.query("update employes set doit_changer_mdp = false where id = $1", [e.id]);
-      const r = await e.appel("POST", "/api/auth/change-password", { motDePasse: "Nouveau-Mdp-Session-77" });
+      // Hors mot de passe provisoire, le mot de passe actuel est exigé (Paramètres › Connexion, 20/12/2026).
+      expect((await e.appel("POST", "/api/auth/change-password", { motDePasse: "Nouveau-Mdp-Session-77" })).status).toBe(400);
+      expect((await e.appel("POST", "/api/auth/change-password", { motDePasse: "Nouveau-Mdp-Session-77", actuel: "Pas-Le-Bon-Mdp-1" })).status).toBe(400);
+      const r = await e.appel("POST", "/api/auth/change-password", { motDePasse: "Nouveau-Mdp-Session-77", actuel: MDP });
       expect(r.status).toBe(200);
       expect(r.json.token).toBeTruthy();
       expect((await api(serveur.base, e.jeton)("GET", "/api/auth/me")).status).toBe(401);

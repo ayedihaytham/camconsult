@@ -638,3 +638,34 @@
 /* Listes mobiles des salariés : rangées de verre. */
 .pa .pa-liste:not(.is-dans-carte) a, .pa .pa-liste:not(.is-dans-carte) button { border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: rgba(255, 255, 255, .045); color: var(--tt-fort); }
 .pa .pa-liste:not(.is-dans-carte) .pa-liste__l2 { color: var(--tt-doux); }
+
+/* Bulletin à l'écran, ordinateur : la page tient dans la fenêtre, sans défilement (2026-12-20).
+   La feuille passe en deux colonnes : identité et net à gauche ; lignes, signatures et pied à droite. La feuille finit après son contenu. Le PDF et le mobile sont inchangés. */
+.pa-bulletin-cadre { display: contents; }
+@media screen and (min-width: 1024px) and (min-height: 680px) {
+  .tt.pa:has(.pa-corps.is-bulletin) { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 18px; }
+  .pa:has(.pa-corps.is-bulletin) .tt__large { flex: 1; min-height: 0; gap: 12px; }
+  .pa:has(.pa-corps.is-bulletin) .pa-fil { margin-top: 4px; }
+  .pa:has(.pa-corps.is-bulletin) .pa-tete h1 { font-size: 30px; }
+  .pa-corps.is-bulletin { flex: 1; flex-wrap: nowrap; align-items: stretch; min-height: 0; gap: 16px; }
+  .pa-corps.is-bulletin .pa-cote { flex: 0 0 270px; }
+  .pa-corps.is-bulletin .pa-liens > button.pa-liens__lien { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 44px; padding: 8px 14px; }
+  .pa-corps.is-bulletin .pa-bulletin-cadre { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; max-width: 1080px; }
+  .pa-corps.is-bulletin .pa-feuille { display: grid; flex: 0 1 auto; grid-template-columns: minmax(240px, 0.75fr) minmax(0, 1.6fr); grid-template-rows: auto minmax(0, max-content) auto auto; column-gap: 24px; min-height: 0; overflow: hidden; padding: 18px 22px; }
+  .pa-corps.is-bulletin .pa-feuille__tete { grid-column: 1 / -1; grid-row: 1; padding-bottom: 10px; }
+  .pa-corps.is-bulletin .pa-feuille__societe { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+  .pa-corps.is-bulletin .pa-feuille__societe b { flex-basis: 100%; }
+  .pa-corps.is-bulletin .pa-feuille__titre b { font-size: 24px; }
+  .pa-corps.is-bulletin .pa-feuille__id { grid-column: 1; grid-row: 2; align-self: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; margin-top: 12px; padding: 10px 12px; }
+  .pa-corps.is-bulletin .pa-feuille__id dt { font-size: 10px; }
+  .pa-corps.is-bulletin .pa-feuille__id dd { font-size: 12.5px; }
+  .pa-corps.is-bulletin .pa-feuille__net { grid-column: 1; grid-row: 3; align-self: end; margin-top: 10px; padding: 10px 14px; }
+  .pa-corps.is-bulletin .pa-feuille__net strong { font-size: 24px; }
+  .pa-corps.is-bulletin .pa-large { grid-column: 2; grid-row: 2; min-height: 0; margin-top: 12px; overflow-y: auto; scrollbar-width: thin; }
+  .pa-corps.is-bulletin .pa-feuille__table { margin-top: 0; font-size: 12.5px; }
+  .pa-corps.is-bulletin .pa-feuille__table thead th { position: sticky; top: 0; padding: 6px 10px; }
+  .pa-corps.is-bulletin .pa-feuille__table tbody th, .pa-corps.is-bulletin .pa-feuille__table tbody td { padding: 3px 10px; line-height: 1.35; }
+  .pa-corps.is-bulletin .pa-feuille__signatures { grid-column: 2; grid-row: 3; gap: 10px; margin-top: 10px; }
+  .pa-corps.is-bulletin .pa-feuille__signatures div { min-height: 52px; padding: 8px 12px; }
+  .pa-corps.is-bulletin .pa-feuille__pied { grid-column: 2; grid-row: 4; margin-top: 8px; }
+}

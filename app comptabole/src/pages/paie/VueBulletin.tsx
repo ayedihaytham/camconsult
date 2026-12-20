@@ -149,8 +149,10 @@ export function VueBulletin({ ctx, salarieId, onSalarie }: { ctx: ContextePaie; 
         </div>
       </header>
 
-      <div className="pa-corps">
-        <FeuilleBulletin entete={ctx.entete} mois={mois} d={d} />
+      <div className="pa-corps is-bulletin">
+        <div className="pa-bulletin-cadre">
+          <FeuilleBulletin entete={ctx.entete} mois={mois} d={d} />
+        </div>
         <aside className="pa-cote" aria-label="Documents du bulletin">
           <section className="pa-liens">
             <button type="button" className="pa-liens__lien" onClick={() => void telechargerBulletins(ctx.entete, mois, lignes.map((l) => l.donnees))}>

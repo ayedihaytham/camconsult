@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ETATS_CIVILS, joursDuRegime, netConvenuDuMois, totaliser, type EtatCivil } from "@/lib/paie/bulletin";
+import { baremeApplicable } from "@/lib/paie/baremes";
+import { ETATS_CIVILS, joursDuRegime, netConvenuDepasse, netConvenuDuMois, totaliser, type EtatCivil } from "@/lib/paie/bulletin";
 import { ecriturePaie } from "@/lib/paie/declarations";
-import { paieApi, type Declaration, type DonneesBulletin, type DossierPaie, type ParametresSociete, type Salarie, type SaisieSalarie } from "@/lib/paie/donnees";
+import { PARAMETRES_DEFAUT, paieApi, primesDuSalarie, type Declaration, type DonneesBulletin, type DossierPaie, type ParametresSociete, type Salarie, type SaisieSalarie } from "@/lib/paie/donnees";
 import { enDinars, versMillimes } from "@/lib/paie/saisie";
 import { exportToXlsx } from "@/lib/export";
 
@@ -47,7 +48,7 @@ const FICHE_VIDE: SaisieSalarie = {
   primes: [],
 };
 
-type PrimesDossier = Partial<Pick<DossierPaie, "catalogue" | "primesChoisies" | "groupes">>;
+type PrimesDossier = Partial<Pick<DossierPaie, "catalogue" | "primesChoisies" | "groupes" | "parametres">>;
 
 /** Fiche d'un salarié : création, modification, sortie ; suppression tant qu'il n'a aucun bulletin. */
 export function DialogueSalarie({
@@ -79,6 +80,16 @@ export function DialogueSalarie({
     setIndiv((v.primes ?? []).map((p) => ({ primeId: p.primeId, saisie: versSaisie(p.montant) })));
     setMontants({ base: v.base ? versSaisie(v.base) : "", transport: v.transport ? versSaisie(v.transport) : "", primeFixe: v.primeFixe ? versSaisie(v.primeFixe) : "", netConvenu: v.netConvenu ? versSaisie(v.netConvenu) : "" });
   }, [ouvert, salarie]);
+
+  // Net convenu déjà dépassé par la fiche (mois complet, sans complément) : avertissement et base proposée, calculés comme le bulletin.
+  const depasse = useMemo(() => {
+    const netConvenu = versMillimes(montants.netConvenu);
+    const bareme = baremeApplicable(new Date().toISOString().slice(0, 7));
+    if (netConvenu <= 0 || !bareme) return null;
+    const lesPrimes = primesDuSalarie({ groupeId: f.groupeId ?? null, primes: indiv.map((p) => ({ primeId: p.primeId, montant: versMillimes(p.saisie) })).filter((p) => p.montant > 0) }, primes ?? {});
+    const fiche = { base: versMillimes(montants.base), transport: versMillimes(montants.transport), primeFixe: versMillimes(montants.primeFixe), enfants: f.enfants, chefFamille: f.chefFamille, regime: f.regime, primes: lesPrimes, netConvenu };
+    return netConvenuDepasse(fiche, bareme, primes?.parametres ?? PARAMETRES_DEFAUT);
+  }, [montants, f.groupeId, f.enfants, f.chefFamille, f.regime, indiv, primes]);
 
   const maj = <K extends keyof SaisieSalarie>(k: K, v: SaisieSalarie[K]) => setF((p) => ({ ...p, [k]: v }));
 
@@ -177,9 +188,18 @@ export function DialogueSalarie({
                 <input inputMode="decimal" value={montants.netConvenu} onChange={(e) => setMontants((m) => ({ ...m, netConvenu: e.target.value }))} />
               </label>
               <p>
-                Rempli, un <b>complément de salaire</b> est calculé chaque mois pour que le net atteigne ce montant. Vide, le net découle de la base comme
-                aujourd'hui.
+                Rempli, un <b>complément de salaire</b> est calculé chaque mois pour que le net atteigne ce montant. Le complément ne fait qu'ajouter : si la
+                base donne déjà plus, le net reste au-dessus. Vide, le net découle de la base comme aujourd'hui.
               </p>
+              {depasse && (
+                <p className="pa-convenu__alerte" role="status">
+                  Avec cette fiche, le net d'un mois complet est déjà de <b className="whitespace-nowrap">{enDinars(depasse.netMoisComplet)}</b> : aucun
+                  complément ne sera versé et le net restera au-dessus de <b className="whitespace-nowrap">{enDinars(versMillimes(montants.netConvenu))}</b>. Pour
+                  l'atteindre, le salaire de base mensuel serait d'environ <b className="whitespace-nowrap">{enDinars(depasse.baseProposee)}</b> (
+                  <span className="whitespace-nowrap">{enDinars(Math.floor(depasse.baseProposee / joursDuRegime(f.regime)))} par jour</span> sur {joursDuRegime(f.regime)}{" "}
+                  jours), sans descendre sous le SMIG. À modifier vous-même si c'est le salaire convenu.
+                </p>
+              )}
               <p className="pa-convenu__note">
                 {versMillimes(montants.netConvenu) > 0 ? (
                   <>

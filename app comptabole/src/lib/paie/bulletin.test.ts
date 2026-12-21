@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { appliquerCorrections, baremeApplicable, BAREMES } from "./baremes";
-import { calculerBulletin, controleSmig, joursPayes, situationFamiliale, totaliser, VARIABLES_VIDES, variationNet, type FicheSalarie } from "./bulletin";
+import { calculerBulletin, controleSmig, netConvenuDepasse, joursPayes, situationFamiliale, totaliser, VARIABLES_VIDES, variationNet, type FicheSalarie } from "./bulletin";
 import { calculerSimulation } from "./calcul";
 import {
   cotisationsCnss,
@@ -274,5 +274,25 @@ describe("régime de 40 heures : mois de 22 jours", () => {
     expect(r.salaireBase).toBe(1_000_000);
     expect(r.lignes.find((l) => l.cle === "transport")?.gain).toBe(40_000);
     expect(calculerBulletin({ ...fiche, netConvenu: 1_100_000 }, { ...VARIABLES_VIDES, jours: 22, absences: 2 }, b, T).netConvenuMois).toBe(1_000_000);
+  });
+});
+
+describe("net convenu déjà dépassé par la fiche", () => {
+  const b = baremeApplicable("2026-06")!;
+  const T = { tauxAtBp: 50, tauxTfpBp: 200, tauxFoprolosBp: 100 };
+  const fiche = { base: 1_313_785, transport: 50_092, primeFixe: 0, enfants: 0, chefFamille: false, regime: 40 as const, netConvenu: 1_000_000 };
+
+  it("signale le net d'un mois complet et propose la base la plus haute qui ne dépasse pas le net convenu", () => {
+    const r = netConvenuDepasse(fiche, b, T)!;
+    expect(r.netMoisComplet).toBeGreaterThan(1_000_000);
+    expect(r.baseProposee).toBeLessThan(fiche.base);
+    const net = (base: number) => calculerBulletin({ ...fiche, base, netConvenu: null }, VARIABLES_VIDES, b, T).net;
+    expect(net(r.baseProposee)).toBeLessThanOrEqual(1_000_000);
+    expect(net(r.baseProposee + 1)).toBeGreaterThan(1_000_000);
+  });
+
+  it("rien quand le complément atteint le net convenu, ou sans net convenu", () => {
+    expect(netConvenuDepasse({ ...fiche, netConvenu: 1_500_000 }, b, T)).toBeNull();
+    expect(netConvenuDepasse({ ...fiche, netConvenu: null }, b, T)).toBeNull();
   });
 });

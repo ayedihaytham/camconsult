@@ -162,6 +162,26 @@ export function joursPayes(v: Pick<VariablesMois, "jours" | "absences">, mois: n
   return Math.max(0, Math.min(jours, mois - absences));
 }
 
+/**
+ * Le complément ne fait qu'ajouter : quand la fiche donne déjà, sur un mois complet, un net au-dessus du net convenu, aucun complément n'est versé
+ * et le net reste au-dessus. Renvoie alors ce net et le salaire de base mensuel (millimes) le plus haut qui ne le dépasse pas, à proposer, jamais
+ * appliqué ; null quand le net convenu est atteint par le complément.
+ */
+export function netConvenuDepasse(fiche: FicheSalarie, bareme: Bareme, taux: TauxSociete): { netMoisComplet: number; baseProposee: number } | null {
+  if (!fiche.netConvenu || fiche.netConvenu <= 0) return null;
+  const net = (base: number) => calculerBulletin({ ...fiche, base, netConvenu: null }, VARIABLES_VIDES, bareme, taux).net;
+  const netMoisComplet = net(fiche.base);
+  if (netMoisComplet <= fiche.netConvenu) return null;
+  let bas = 0;
+  let haut = fiche.base;
+  while (bas < haut) {
+    const milieu = Math.ceil((bas + haut) / 2);
+    if (net(milieu) <= fiche.netConvenu) bas = milieu;
+    else haut = milieu - 1;
+  }
+  return { netMoisComplet, baseProposee: bas };
+}
+
 /** Net convenu du mois : entier pour un mois complet, sinon au prorata des jours payés sur les jours du régime (26 ou 22). */
 export function netConvenuDuMois(netConvenu: number, jours: number, mois: number = JOURS_MOIS): number {
   const j = borne(jours, 0, 31);

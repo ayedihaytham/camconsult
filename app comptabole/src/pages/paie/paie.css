@@ -402,6 +402,7 @@
 .pa-convenu > .pa-champ { color: hsl(var(--info)); }
 .pa-convenu > .pa-champ input { color: hsl(var(--card-foreground)); background: hsl(var(--card)); }
 .pa-convenu p { margin: 0; color: hsl(var(--card-foreground)); font-size: 13px; line-height: 1.45; }
+.pa-convenu .pa-convenu__alerte { padding: 10px 12px; border-radius: 9px; border: 1px solid hsl(var(--warning, 38 92% 50%)); background: hsl(var(--warning, 38 92% 50%) / 0.08); }
 .pa-convenu .pa-convenu__note { padding: 10px 12px; border-radius: 9px; background: hsl(var(--card)); }
 
 /*

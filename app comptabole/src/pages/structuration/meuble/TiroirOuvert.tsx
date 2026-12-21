@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { ChevronRight, Copy, FileImage, FileSpreadsheet, FileText, FolderInput, FolderOpen, Pencil, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CheckSquare, ChevronRight, Copy, FileImage, FileSpreadsheet, FileText, FolderInput, FolderOpen, Pencil, Trash2 } from "lucide-react";
 import { ConfirmationCarte, MenuCarte, ReposerCarte, type ActionCarte } from "@/components/layout/tapis/Cartes";
 import { cheminDe, descendance, majuscule, moisEcoules, moisSansPiece, rangementDuMois } from "@/lib/structuration/meuble";
 import { comptesParMois, MOIS_COMPLETS, MOIS_COURTS } from "@/lib/structurationMois";
@@ -49,6 +49,13 @@ export function TiroirOuvert({ t, depart, nodes, annee, droits, initiaux, onInit
   const [mois, setMois] = useState<number | null>(null);
   const [geste, setGeste] = useState<Geste>(null);
   const [occupe, setOccupe] = useState(false);
+  // Sélection de plusieurs pièces pour les supprimer d'un coup ; vidée quand on change de dossier ou de mois.
+  const [selection, setSelection] = useState<Set<string> | null>(null);
+  const [confirmerLot, setConfirmerLot] = useState(false);
+  useEffect(() => {
+    setSelection(null);
+    setConfirmerLot(false);
+  }, [courantId, mois]);
 
   const fil = cheminDe(courant.id, parId);
   const dansTiroir = fil.slice(fil.findIndex((n) => n.id === t.id));
@@ -58,10 +65,20 @@ export function TiroirOuvert({ t, depart, nodes, annee, droits, initiaux, onInit
   const trous = annee !== null ? moisSansPiece(t.libelle, comptes, moisEcoules(annee)) : [];
   // Un mois passé choisi : ce qui est déposé y est rangé (pas de verrou sur les mois précédents).
   const rangement = rangementDuMois(annee, mois);
-  const montres = mois === null ? tous : tous.filter(({ fichier }) => {
+  // Les pièces en ordre croissant de nom (« FAC 2 » avant « FAC 10 »).
+  const montres = (mois === null ? tous : tous.filter(({ fichier }) => {
     const d = new Date(fichier.creeLe);
     return d.getMonth() === mois && d.getFullYear() === annee;
-  });
+  })).slice().sort((a, b) => a.fichier.libelle.localeCompare(b.fichier.libelle, "fr", { numeric: true, sensitivity: "base" }));
+  const choisis = montres.filter(({ fichier }) => selection?.has(fichier.id)).map(({ fichier }) => fichier);
+  const toutChoisi = montres.length > 0 && choisis.length === montres.length;
+  const basculer = (id: string) =>
+    setSelection((s) => {
+      const n = new Set(s ?? []);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
 
   async function faire(f: () => Promise<unknown>) {
     if (occupe) return;
@@ -177,10 +194,53 @@ export function TiroirOuvert({ t, depart, nodes, annee, droits, initiaux, onInit
           </div>
         )}
 
+        {droits.supprimer && montres.length > 0 && (
+          <div className="mb-lot" role="group" aria-label="Sélection des pièces">
+            {selection === null ? (
+              <button type="button" className="tt-b is-petit" onClick={() => setSelection(new Set())}>
+                <CheckSquare aria-hidden="true" />
+                Sélectionner
+              </button>
+            ) : (
+              <>
+                <label className="mb-lot__tout">
+                  <input type="checkbox" checked={toutChoisi} onChange={() => setSelection(toutChoisi ? new Set() : new Set(montres.map(({ fichier }) => fichier.id)))} />
+                  Tout sélectionner ({montres.length})
+                </label>
+                <button type="button" className="tt-b is-petit is-rouge" disabled={choisis.length === 0} onClick={() => setConfirmerLot(true)}>
+                  <Trash2 aria-hidden="true" />
+                  Supprimer la sélection{choisis.length > 0 ? ` (${choisis.length})` : ""}
+                </button>
+                <button type="button" className="tt-lien" onClick={() => (setSelection(null), setConfirmerLot(false))}>
+                  Annuler
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        {confirmerLot && choisis.length > 0 && (
+          <ConfirmationCarte
+            titre={choisis.length > 1 ? `Supprimer ces ${choisis.length} pièces ?` : `Supprimer « ${choisis[0].libelle} » ?`}
+            confirmer="Supprimer définitivement"
+            occupe={occupe}
+            onAnnuler={() => setConfirmerLot(false)}
+            onConfirmer={() => void faire(async () => {
+              await actions.supprimerPlusieurs(choisis);
+              setSelection(null);
+              setConfirmerLot(false);
+            })}
+          >
+            <p>Rien ne se récupère ensuite.</p>
+          </ConfirmationCarte>
+        )}
+
         <ul className="mb-fichiers" aria-label={mois === null ? "Pièces" : `Pièces déposées en ${MOIS_COMPLETS[mois].toLowerCase()}`}>
           {montres.map(({ fichier: f, sous: s }) => (
-            <li key={f.id}>
-              <button type="button" className="mb-fichier" onClick={() => onApercu(f)}>
+            <li key={f.id} className={selection?.has(f.id) ? "is-choisi" : undefined}>
+              {selection !== null && (
+                <input type="checkbox" className="mb-fichiers__case" checked={selection.has(f.id)} onChange={() => basculer(f.id)} aria-label={`Sélectionner ${f.libelle}`} />
+              )}
+              <button type="button" className="mb-fichier" onClick={() => (selection !== null ? basculer(f.id) : onApercu(f))}>
                 <IconeFichier f={f} />
                 <span>
                   <b>{f.libelle}</b>
@@ -189,7 +249,7 @@ export function TiroirOuvert({ t, depart, nodes, annee, droits, initiaux, onInit
                   </small>
                 </span>
               </button>
-              <MenuCarte libelle={`Actions sur ${f.libelle}`} actions={gestes(f)} />
+              {selection === null && <MenuCarte libelle={`Actions sur ${f.libelle}`} actions={gestes(f)} />}
             </li>
           ))}
           {montres.length === 0 && (

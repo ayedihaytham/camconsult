@@ -34,6 +34,13 @@ export function useActionsNoeud() {
       logJournal("duplication", "dossier", x.libelle);
       toast.success(`« ${x.libelle} » dupliqué avec son contenu`);
     },
+    /** Plusieurs pièces d'un coup (la sélection du tiroir) : une seule requête, une ligne de journal par pièce. */
+    async supprimerPlusieurs(xs: Noeud[]) {
+      if (xs.length === 0) return;
+      await deleteNoeudsCascade(xs.map((x) => x.id));
+      for (const x of xs) logJournal("suppression", genre(x), x.libelle);
+      toast.success(xs.length > 1 ? `${xs.length} éléments supprimés` : `« ${xs[0].libelle} » supprimé`);
+    },
     async supprimer(x: Noeud) {
       await deleteNoeudsCascade([x.id]);
       logJournal("suppression", genre(x), x.libelle);

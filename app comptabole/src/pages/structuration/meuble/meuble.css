@@ -87,7 +87,7 @@
 .mb-mois button { display: grid; flex: none; justify-items: center; min-width: 50px; padding: 5px 8px; border: 1px solid var(--tt-filet); border-radius: 9px; background: var(--tt-carte); color: var(--tt-encre); font-size: 13px; font-weight: 600; cursor: pointer; }
 .mb-mois button small { color: var(--tt-gris); font-size: 12px; font-variant-numeric: tabular-nums; }
 .mb-mois button.is-trou { border-color: var(--cs-kraft-2); background: color-mix(in srgb, var(--cs-kraft) 22%, var(--tt-carte)); }
-.mb-mois button[aria-pressed="true"] { border-color: var(--tt-encre); background: var(--tt-encre); color: var(--tt-carte); }
+.mb-mois button[aria-pressed="true"] { border-color: var(--tt-encre); background: var(--tt-encre); color: var(--tt-sur-encre, var(--tt-carte)); }
 .mb-mois button[aria-pressed="true"] small { color: inherit; opacity: 0.75; }
 .mb-depot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border: 2px dashed var(--tt-filet); border-radius: 12px; color: var(--tt-gris); font-size: 14px; transition: border-color 0.15s, background 0.15s; }
 .mb-depot.is-survol { border-color: hsl(var(--primary)); background: hsl(var(--primary) / 0.08); color: var(--tt-encre); }
@@ -145,3 +145,12 @@
 @media (prefers-reduced-motion: reduce) {
   .mb-tiroir, .mb-chemise, .mb-tourne, .mb-arbre__plier svg { animation: none; transition: none; }
 }
+
+/* Sélection de plusieurs pièces (21/12/2026) : la barre au-dessus de la liste, une case par pièce. Les noms passent à la ligne. */
+.mb-lot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 4px 0 6px; }
+.mb-lot__tout { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.mb-lot .tt-b svg { width: 15px; height: 15px; }
+.mb-lot input, .mb-fichiers__case { width: 18px; height: 18px; flex: none; accent-color: #7389f5; cursor: pointer; }
+.mb-fichiers > li.is-choisi { background: color-mix(in srgb, #7389f5 10%, transparent); }
+.mb-fichiers > li > .mb-fichiers__case { margin-left: 4px; }
+.mb-fichier b { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }

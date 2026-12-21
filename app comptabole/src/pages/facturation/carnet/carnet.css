@@ -11,7 +11,7 @@
 .fa-ok svg { flex:none; width:16px; height:16px; margin-top:2px; }
 .fa-choix { display:flex; flex-wrap:wrap; gap:4px; justify-self:start; padding:3px; border-radius:10px; background:var(--pale); }
 .fa-choix > button { height:32px; padding:0 12px; border:0; border-radius:7px; background:none; color:var(--gris); font-weight:600; font-size:13.5px; }
-.fa-choix > button[aria-pressed="true"] { background:var(--encre); color:var(--carte); }
+.fa-choix > button[aria-pressed="true"] { background:var(--encre); color:var(--sur-encre, var(--carte)); }
 
 /* La mise en route : une ligne, ses quatre étapes, le réglage ouvert dessous. */
 .fa-route { margin-top:22px; border-radius:14px; background:var(--carte); color:var(--encre); box-shadow:inset 5px 0 0 var(--vert), var(--ombre); scroll-margin-top:90px; }
@@ -140,7 +140,7 @@
 .fa-chaine { display:inline-grid; grid-template-columns:repeat(4, auto); gap:3px; justify-self:start; }
 .fa-chaine > span { padding:2px 8px; border-radius:4px; background:var(--pale); color:var(--gris); font-size:12px; font-weight:600; }
 .fa-chaine > span.is-fait { background:var(--bleu-pale); color:var(--bleu); }
-.fa-chaine > span.is-rejet { background:var(--rouge); color:var(--carte); }
+.fa-chaine > span.is-rejet { background:var(--rouge); color:var(--sur-encre, var(--carte)); }
 .fa-chaine.is-compacte > span { width:14px; height:14px; padding:0; border-radius:3px; background:var(--filet); }
 .fa-chaine.is-compacte > span.is-fait { background:var(--bleu); }
 .fa-chaine.is-compacte > span.is-rejet { background:var(--rouge); }
@@ -247,4 +247,49 @@
   .fa-fleche { transition:none; }
   .fa-tourne { animation:none; }
   .fa-route__corps, .fa-volet, .fa-saisie, .fa-souche__corps { animation:none; }
+}
+
+/* ---------- Facturation « tout en verre » (2026-12-21), comme les autres modules : bandeau, barre de lot, carnet et saisie passent
+   en verre sombre ; la facture ouverte (« telle qu'elle sort ») reste une feuille blanche, comme le bulletin de paie. ---------- */
+.tt.fa :is(.fa-route, .fa-lot, .fa-mois > ol, .fa-saisie) {
+  --encre: #eef1f5; --encre-2: #c9ced6; --gris: #959ca6; --filet: rgba(255, 255, 255, .08); --ligne: rgba(255, 255, 255, .16);
+  --pale: rgba(255, 255, 255, .05); --carte: rgba(255, 255, 255, .04); --sur-encre: #10141a; --sur-clair: #10141a; --clair: #fff; --kraft-2: #edcd8c;
+  --rouge: #f3a493; --rouge-pale: rgba(243, 164, 147, .15); --vert: #8edcb9; --vert-pale: rgba(142, 220, 185, .14);
+  --bleu: #9fb0ff; --bleu-pale: rgba(115, 137, 245, .16); --bleu-voile: rgba(115, 137, 245, .22); --ambre: #edcd8c; --ambre-pale: rgba(237, 205, 140, .15);
+  --ombre: 0 0 #0000;
+  color: var(--encre);
+}
+.tt.fa .fa-route, .tt.fa .fa-lot { border: 1px solid rgba(255, 255, 255, .08); border-radius: 22px; background: rgba(255, 255, 255, .03); }
+.tt.fa .fa-mois > ol { border: 1px solid rgba(255, 255, 255, .08); border-radius: 22px; background: rgba(255, 255, 255, .03); overflow: hidden; }
+.tt.fa .fa-souche { border-bottom-color: rgba(255, 255, 255, .08); }
+.tt.fa .fa-souche__ligne:hover { background: rgba(255, 255, 255, .03); }
+.tt.fa .fa-souche.is-ouvert { background: rgba(255, 255, 255, .04); }
+.tt.fa .fa-souche h3 button { color: #fff; }
+.tt.fa .fa-saisie { border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .03); }
+.tt.fa :is(.fa-route, .fa-lot, .fa-mois > ol, .fa-saisie) .efq-b { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font-weight: 700; }
+.tt.fa :is(.fa-route, .fa-lot, .fa-mois > ol, .fa-saisie) .efq-b.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; }
+.tt.fa :is(.fa-route, .fa-lot, .fa-mois > ol, .fa-saisie) .efq-lien { color: #9fb0ff; }
+.tt.fa :is(.fa-route, .fa-lot, .fa-mois > ol, .fa-saisie) :is(input, select, textarea) { border-color: rgba(255, 255, 255, .14); background: rgba(0, 0, 0, .3); color: var(--encre); color-scheme: dark; }
+.tt.fa :is(.fa-route, .fa-lot, .fa-mois > ol, .fa-saisie) select option { color: #161b22; }
+/* La feuille de la facture garde l'encre claire du papier. */
+.tt.fa .fa-papier {
+  --encre: var(--tt-encre); --encre-2: hsl(var(--foreground-soft)); --gris: var(--tt-gris); --filet: var(--tt-filet); --ligne: hsl(var(--input));
+  --pale: var(--tt-pale); --carte: var(--tt-carte); --clair: var(--tt-fort); --kraft-2: var(--cs-kraft-2);
+  --rouge: hsl(var(--destructive)); --rouge-pale: hsl(var(--destructive) / .1); --vert: hsl(var(--success)); --vert-pale: hsl(var(--success) / .12);
+  --bleu: hsl(var(--info)); --bleu-pale: hsl(var(--info) / .1); --ambre: hsl(var(--warning)); --ambre-pale: hsl(var(--warning) / .12);
+  color: var(--encre);
+}
+/* L'objet d'une facture s'affiche entier (passe à la ligne au lieu d'être coupé). */
+.tt.fa .fa-souche__objet { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+
+/* ---------- Écran fixe (ordinateur) : le carnet tient dans la fenêtre, paginé (pagination.ts). Facture ouverte, saisie ou
+   mise en route dépliée : la page défile normalement. ---------- */
+@media screen and (min-width: 1024px) and (min-height: 520px) {
+  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 16px; }
+  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .tt__large { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-route { margin-top: 14px; }
+  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-carnet { --pagine: 1; display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; margin-top: 14px; overflow: hidden; }
+  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-mois h2 { margin-bottom: 6px; font-size: 24px; }
+  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-souche__ligne { min-height: 56px; padding-top: 8px; padding-bottom: 8px; }
+  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-carnet > .rg-pages { flex: none; margin-top: auto; }
 }

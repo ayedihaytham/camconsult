@@ -9,6 +9,7 @@ import { useSocietes } from "@/store/data";
 import type { FactureInput } from "@/store/facturation";
 import type { Facture } from "@/types";
 import { Champ, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 export type ModeSaisie = "nouvelle" | "modification" | "copie";
 
@@ -61,7 +62,7 @@ export function Saisie({
   const [lignes, setLignes] = useState<LigneDraft[]>(source?.lignes.length ? source.lignes.map((l) => ({ description: l.description, quantite: nombre(l.quantite), prix: nombre(l.montantHt) })) : [vide()]);
   const [envoi, setEnvoi] = useState(false);
 
-  const triees = useMemo(() => [...societes].sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr")), [societes]);
+  const triees = useMemo(() => [...societes].sort((a, b) => parCodeClient(a, b)), [societes]);
   const societe = societes.find((s) => s.id === societeId) ?? null;
   const lues = lignes.map((l) => ({ description: l.description.trim(), quantite: lireMontant(l.quantite) ?? 0, montantHt: lireMontant(l.prix) ?? 0 }));
   const valides = lues.filter((l) => l.description && l.montantHt > 0 && l.quantite > 0);

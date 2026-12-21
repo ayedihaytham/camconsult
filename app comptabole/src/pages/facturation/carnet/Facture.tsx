@@ -29,6 +29,7 @@ import { Confirmer, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import type { Reglage } from "./MiseEnRoute";
 import { Deverrouillage } from "./Reglages";
 import { Saisie } from "./Saisie";
+import { reglageMasque } from "../reglagesVisibles";
 
 const quantite = (q: number) => q.toLocaleString("fr-FR", { maximumFractionDigits: 3 });
 const jjmm = (iso: string) => formatDate(iso).slice(0, 5);
@@ -339,9 +340,11 @@ export function FactureOuverte({ f, g }: { f: Facture; g: GestesFacture }) {
               ) : !certificat || certificat.expire ? (
                 <p className="fa-alerte">
                   {certificat ? "Le certificat de signature est expiré." : "Aucun certificat de signature n'est chargé."}{" "}
-                  <button type="button" className="efq-lien" onClick={() => g.onReglage("signature")}>
-                    {certificat ? "Remplacer le certificat" : "Charger le certificat"}
-                  </button>
+                  {!reglageMasque("signature") && (
+                    <button type="button" className="efq-lien" onClick={() => g.onReglage("signature")}>
+                      {certificat ? "Remplacer le certificat" : "Charger le certificat"}
+                    </button>
+                  )}
                 </p>
               ) : (
                 <Deverrouillage />
@@ -363,7 +366,7 @@ export function FactureOuverte({ f, g }: { f: Facture; g: GestesFacture }) {
                 ) : (
                   <p className="fa-alerte">
                     {ttn && !ttn.configuree ? "L'accès à TTN n'est pas activé sur ce serveur." : "Les accès TTN ne sont pas encore enregistrés."}{" "}
-                    {(!ttn || ttn.configuree) && (
+                    {(!ttn || ttn.configuree) && !reglageMasque("ttn") && (
                       <button type="button" className="efq-lien" onClick={() => g.onReglage("ttn")}>
                         Enregistrer les accès TTN
                       </button>

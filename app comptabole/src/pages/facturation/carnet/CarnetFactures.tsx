@@ -13,8 +13,11 @@ import { FACTURE_STATUT_LABELS, type Facture } from "@/types";
 import { EnteteModule, type TotalEntete } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats, Confirmer, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { etapesMiseEnRoute } from "../miseEnRoute";
+import { REGLAGES_EI_VISIBLES, reglageMasque } from "../reglagesVisibles";
 import { Chaine, FactureOuverte, Tampon, type GestesFacture } from "./Facture";
 import { MiseEnRoute, type Reglage } from "./MiseEnRoute";
+import { moisDeLaPage, useCarnetPagine } from "./pagination";
+import { PagesRegistre } from "@/components/layout/tapis/RegistreSocietes";
 import { Saisie, type ModeSaisie } from "./Saisie";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
@@ -92,12 +95,24 @@ export function CarnetFactures() {
   const c = useMemo(() => compteurs(portee), [portee]);
   const affichees = useMemo(() => portee.filter((f) => garde(f, filtre) && cherche(f, q)), [portee, filtre, q]);
   const mois = useMemo(() => parMois(affichees), [affichees]);
-  const etapes = useMemo(() => etapesMiseEnRoute({ cabinet, signature, ttn }), [cabinet, signature, ttn]);
+  // Écran fixe : le carnet se pagine à la hauteur de la fenêtre (pagination.ts) ; sinon tout le carnet s'affiche.
+  const { ref: refCarnet, parPage, page: pageCarnet, setPage: setPageCarnet } = useCarnetPagine(`${filtre ?? ""}|${q}|${societeActive?.id ?? ""}|${affichees.length}`);
+  const pagine = useMemo(() => moisDeLaPage(mois, parPage, pageCarnet), [mois, parPage, pageCarnet]);
+  const toutesEtapes = useMemo(() => etapesMiseEnRoute({ cabinet, signature, ttn }), [cabinet, signature, ttn]);
+  // Certificat, accès TTN et essai de connexion masqués (reglagesVisibles.ts) : seule l'identité du cabinet reste, et le bandeau
+  // ne s'affiche que si elle est à compléter.
+  const etapes = REGLAGES_EI_VISIBLES ? toutesEtapes : toutesEtapes.filter((e) => e.id === "identite");
+  // Bandeau de mise en route masqué tant que la signature et TTN sont cachés (l'identité reste dans Réglages).
+  const bandeauVisible = REGLAGES_EI_VISIBLES;
   const numeros = useMemo(() => list.map((f) => f.numero), [list]);
   const ciblesLot = (type: Lot) => affichees.filter((f) => f.statut !== "annulee" && f.einvoice?.statut === (type === "signer" ? "prete" : "signee"));
 
   /** Ouvre un réglage dans la mise en route et y mène. */
   function ouvrirReglage(r: Reglage | null) {
+    if (reglageMasque(r)) {
+      toast.info("La signature électronique et le dépôt chez TTN seront bientôt disponibles.");
+      return;
+    }
     setReglage(r);
     if (r) {
       setRoute(true);
@@ -268,8 +283,12 @@ export function CarnetFactures() {
                 icone={Settings2}
                 choix={[
                   { libelle: "Identité du cabinet", icone: Settings2, onChoisir: () => ouvrirReglage("cabinet") },
-                  { libelle: "Certificat de signature", icone: FileKey2, onChoisir: () => ouvrirReglage("signature") },
-                  { libelle: "Accès TTN (El Fatoora)", icone: Network, onChoisir: () => ouvrirReglage("ttn") },
+                  ...(REGLAGES_EI_VISIBLES
+                    ? [
+                        { libelle: "Certificat de signature", icone: FileKey2, onChoisir: () => ouvrirReglage("signature") },
+                        { libelle: "Accès TTN (El Fatoora)", icone: Network, onChoisir: () => ouvrirReglage("ttn") },
+                      ]
+                    : []),
                 ]}
               />
               <MenuEtats
@@ -290,7 +309,7 @@ export function CarnetFactures() {
           }
         />
 
-        <MiseEnRoute etapes={etapes} ouverte={route} onOuvrir={setRoute} reglage={reglage} onReglage={ouvrirReglage} essai={essai} onTester={() => void tester()} />
+        {bandeauVisible && <MiseEnRoute etapes={etapes} ouverte={route} onOuvrir={setRoute} reglage={reglage} onReglage={ouvrirReglage} essai={essai} onTester={() => void tester()} />}
 
         {nbLot > 0 && (
           <p className="fa-lot">
@@ -304,7 +323,7 @@ export function CarnetFactures() {
           </p>
         )}
 
-        <section id="fa-carnet" className="fa-carnet" aria-label="Carnet des factures">
+        <section id="fa-carnet" ref={refCarnet} className="fa-carnet" aria-label="Carnet des factures">
           {saisie && (
             <Saisie
               key={`${saisie.mode}-${saisie.source?.id ?? ""}`}
@@ -333,7 +352,7 @@ export function CarnetFactures() {
           ) : mois.length === 0 ? (
             <p className="bq-attente is-sombre">Aucune facture ne correspond.</p>
           ) : (
-            mois.map((m) => (
+            pagine.vues.map((m) => (
               <div key={m.mois} className="fa-mois">
                 <h2>
                   {nomMois(m.mois)}{" "}
@@ -378,6 +397,7 @@ export function CarnetFactures() {
               </div>
             ))
           )}
+          {parPage > 0 && mois.length > 0 && <PagesRegistre page={pagine.page} total={pagine.total} parPage={parPage} unite="factures" onPage={setPageCarnet} />}
         </section>
       </div>
 

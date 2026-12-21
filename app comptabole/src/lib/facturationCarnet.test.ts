@@ -52,14 +52,14 @@ describe("facturation, le carnet à souches", () => {
     expect(cherche(f, "paie")).toBe(false);
   });
 
-  it("range les souches par mois, le plus récent d'abord, sans compter les annulées", () => {
+  it("range les souches par mois, le plus récent d'abord, n° croissants, sans compter les annulées", () => {
     const mois = parMois([
       facture({ numero: "2026-0009", dateEmission: "2026-02-10" }),
       facture({ numero: "2026-0010", dateEmission: "2026-03-01" }),
       facture({ numero: "2026-0012", dateEmission: "2026-03-20", statut: "annulee" }),
     ]);
     expect(mois.map((m) => m.mois)).toEqual(["2026-03", "2026-02"]);
-    expect(mois[0].factures.map((f) => f.numero)).toEqual(["2026-0012", "2026-0010"]);
+    expect(mois[0].factures.map((f) => f.numero)).toEqual(["2026-0010", "2026-0012"]);
     expect(mois[0].total).toBe(120);
     expect(nomMois("2026-03")).toBe("mars 2026");
     expect(numeroCourt("2026-0045")).toBe("0045");

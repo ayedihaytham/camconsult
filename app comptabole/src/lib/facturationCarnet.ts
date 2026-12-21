@@ -93,7 +93,7 @@ export interface MoisCarnet {
   total: number;
 }
 
-/** Les souches par mois d'émission, le plus récent d'abord, et dans un mois les n° du plus grand au plus petit. */
+/** Les souches par mois d'émission, le plus récent d'abord, et dans un mois les n° en ordre croissant (21/12/2026). */
 export function parMois(factures: Facture[]): MoisCarnet[] {
   const par = new Map<string, Facture[]>();
   for (const f of factures) {
@@ -104,7 +104,7 @@ export function parMois(factures: Facture[]): MoisCarnet[] {
     .sort((a, b) => b[0].localeCompare(a[0]))
     .map(([mois, fs]) => ({
       mois,
-      factures: fs.sort((a, b) => b.numero.localeCompare(a.numero, "fr", { numeric: true })),
+      factures: fs.sort((a, b) => a.numero.localeCompare(b.numero, "fr", { numeric: true })),
       total: Math.round(fs.filter((f) => f.statut !== "annulee").reduce((t, f) => t + f.netAPayer, 0) * 1000) / 1000,
     }));
 }

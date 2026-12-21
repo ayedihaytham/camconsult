@@ -34,7 +34,9 @@ export function MiseEnRoute({
     : !premiere
       ? "Facture électronique prête"
       : premiere.etat === "a_faire"
-        ? `Facture électronique : ${faites} étape${faites > 1 ? "s" : ""} sur 4, ${premiere.titre.toLowerCase()} à faire`
+        ? etapes.length === 1
+          ? `Facture électronique : ${premiere.titre.toLowerCase()} à compléter`
+          : `Facture électronique : ${faites} étape${faites > 1 ? "s" : ""} sur ${etapes.length}, ${premiere.titre.toLowerCase()} à faire`
         : `Facture électronique : ${premiere.titre.toLowerCase()} à surveiller`;
   const detail = !premiere ? "Cabinet, certificat, accès TTN et essai de connexion sont en ordre." : premiere.detail;
   const agir = (cible: CibleEtape) => (cible === "tester" ? onTester() : onReglage(reglage === cible ? null : cible));

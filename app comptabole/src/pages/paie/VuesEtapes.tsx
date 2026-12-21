@@ -413,7 +413,7 @@ export function VueCloture({ ctx }: { ctx: ContextePaie }) {
               ))}
             </ul>
             <p className="pa-bandeau is-attention">
-              La clôture fige les {pluriel(lignes.length, "bulletin")} tels qu'affichés : ils ne sont plus recalculés, même si un paramètre change. Seul un administrateur peut
+              La clôture fige les {pluriel(lignes.length, "bulletin")} tels qu'affichés : ils ne sont plus recalculés tant que le mois reste clôturé. La clôture est réversible : un administrateur peut
               rouvrir le mois.
             </p>
             <button type="button" className="pa-cb is-plein is-grand self-start" disabled={!peutCloturer} onClick={() => setConfirmation("cloture")}>
@@ -435,7 +435,9 @@ export function VueCloture({ ctx }: { ctx: ContextePaie }) {
         open={confirmation === "cloture"}
         onOpenChange={(o) => !o && setConfirmation(null)}
         title={`Clôturer la paie de ${libelleMois(mois)} ?`}
-        description={`Les ${lignes.length} bulletins sont figés tels qu'affichés (net à virer ${enDinars(t.netAPayer)} DT). Ils ne seront plus recalculés, même si un paramètre change.`}
+        description={`Les ${lignes.length} bulletins sont figés tels qu'affichés (net à virer ${enDinars(t.netAPayer)} DT). Ils ne sont plus recalculés tant que le mois reste clôturé, même si un paramètre change.`}
+        sousTitre="Réversible : un administrateur peut rouvrir le mois"
+        destructive={false}
         confirmLabel="Clôturer"
         onConfirm={async () => {
           await paieApi.cloturer(
@@ -453,7 +455,8 @@ export function VueCloture({ ctx }: { ctx: ContextePaie }) {
         title={`Rouvrir la paie de ${libelleMois(mois)} ?`}
         description="Les bulletins figés sont retirés et le mois est recalculé avec les paramètres actuels. La société ne le voit plus jusqu'à la prochaine mise à disposition."
         confirmLabel="Rouvrir"
-        destructive
+        sousTitre="Réversible : le mois pourra être clôturé à nouveau"
+        destructive={false}
         onConfirm={async () => {
           await paieApi.rouvrir(societe.id, mois);
           toast.success(`Paie de ${libelleMois(mois)} rouverte`);

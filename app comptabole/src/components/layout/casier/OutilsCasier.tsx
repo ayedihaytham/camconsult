@@ -18,6 +18,7 @@ import { fluxEnDirectVivant } from "@/lib/liveEvents";
 import type { AppNotification } from "@/types";
 import { labelDeChemin } from "../breadcrumbs";
 import "./casier.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 type IdVolet = "societe" | "aide" | "courrier" | "compte";
 
@@ -230,7 +231,7 @@ function VoletSociete({ onFini }: { onFini: () => void }) {
   const [recherche, setRecherche] = useState("");
 
   const visibles = useMemo(
-    () => societes.filter((s) => canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr", { numeric: true })),
+    () => societes.filter((s) => canSeeSociete(s.id)).sort((a, b) => parCodeClient(a, b)),
     // canSeeSociete change à chaque rendu : la liste ne dépend que des sociétés.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [societes],

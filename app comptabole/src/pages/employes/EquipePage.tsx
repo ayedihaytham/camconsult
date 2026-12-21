@@ -28,6 +28,7 @@ import { logJournal } from "@/store/journal";
 import type { EmailEnvoi, Employe, EmployeType, PermissionKey } from "@/types";
 import { openTasksByCollaborator } from "./teamLedger";
 import "./badges.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 const pluriel = (n: number, mot: string, pl = `${mot}s`) => `${n} ${n > 1 ? pl : mot}`;
 const FONCTIONS: EmployeType[] = ["Comptable", "Gestionnaire de paie", "Assistant", "Stagiaire"];
@@ -313,7 +314,7 @@ function GrandBadge({ e, admin, taches, onFermer }: { e: Employe; admin: boolean
   ];
   const trouvees = societes
     .filter((s) => !chercher || sansAccent(`${s.raisonSociale} ${s.code}`).includes(sansAccent(chercher)))
-    .sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr"));
+    .sort((a, b) => parCodeClient(a, b));
 
   return (
     <>
@@ -534,7 +535,7 @@ function ChezLesClients({ clients }: { clients: Employe[] }) {
     return [...m.entries()]
       .map(([id, cs]) => ({ societe: societes.find((s) => s.id === id), comptes: cs.sort((a, b) => Number(Boolean(a.delegue)) - Number(Boolean(b.delegue))) }))
       .filter((x) => x.societe)
-      .sort((a, b) => a.societe!.raisonSociale.localeCompare(b.societe!.raisonSociale, "fr"));
+      .sort((a, b) => parCodeClient(a.societe!, b.societe!));
   }, [clients, societes]);
   return (
     <section className="ct-rang" aria-label="Comptes des sociétés">

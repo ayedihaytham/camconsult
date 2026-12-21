@@ -24,6 +24,7 @@ import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "@/pages/banque/releve/releve.css";
 import "./fournisseurs.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 type Filtre = "regler" | "banque";
 type Carte = { t: "import" } | { t: "fusion"; source: string | null } | { t: "suppr"; r: ReglementFournisseur };
@@ -142,7 +143,7 @@ export function ComptesFournisseurs() {
   const societe = useSocieteById(societeId);
   const toutes = useSocietes();
   const { lectureSeule, canSeeSociete } = usePermissions();
-  const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr")), [toutes, canSeeSociete]);
+  const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => parCodeClient(a, b)), [toutes, canSeeSociete]);
 
   const factures = useFournisseurs((s) => s.factures);
   const reglements = useFournisseurs((s) => s.reglements);

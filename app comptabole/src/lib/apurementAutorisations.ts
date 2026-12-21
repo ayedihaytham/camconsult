@@ -13,6 +13,7 @@ import type {
   DepotStatut,
   Quarter,
 } from "@/types/apurement";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 export const TRIMESTRES: Quarter[] = ["T1", "T2", "T3", "T4"];
 export const MOIS_TRIMESTRE: Record<Quarter, string> = {
@@ -232,7 +233,7 @@ export function groupesSocietes(lignes: ApurementSummary[]): GroupeSocietes[] {
     else if ((l.sansBc ?? 0) > 0 || l.declaration !== "valide" || l.depot === "rejete") agir.push(l);
     else suivre.push(l);
   }
-  agir.sort((a, b) => (b.sansBc ?? 0) - (a.sansBc ?? 0) || a.raisonSociale.localeCompare(b.raisonSociale, "fr"));
+  agir.sort((a, b) => (b.sansBc ?? 0) - (a.sansBc ?? 0) || parCodeClient(a, b));
   return [
     { cle: "agir", titre: "À reprendre", lignes: agir },
     { cle: "suivre", titre: "Déclaration validée", lignes: suivre },

@@ -9,6 +9,7 @@ import { useSocietes } from "@/store/data";
 import { useUi } from "@/store/ui";
 import { useNavigationGroups } from "./sidebar/useNavigationGroups";
 import "./casier/casier.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 interface Resultat {
   id: string;
@@ -81,7 +82,7 @@ export function CommandPalette() {
       ? []
       : societes
           .filter((s) => canSeeSociete(s.id))
-          .sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr", { numeric: true }))
+          .sort((a, b) => parCodeClient(a, b))
           .map((s) => ({
             id: `s-${s.id}`,
             groupe: "Sociétés" as const,

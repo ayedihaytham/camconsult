@@ -8,6 +8,7 @@ import {
   isOpenTask,
   isOverdueCollection,
 } from "@/lib/dashboard/dashboardData";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 /**
  * Vue « portefeuille » du cabinet : une ligne par dossier client, calculée à partir des données déjà chargées (sociétés et tâches du
@@ -80,7 +81,7 @@ export function construirePortefeuille(societes: Societe[], collectes: Collecte[
         ORDRE_NIVEAU[a.niveau] - ORDRE_NIVEAU[b.niveau] ||
         b.enRetard - a.enRetard ||
         b.aValider + b.aCorriger - (a.aValider + a.aCorriger) ||
-        a.societe.raisonSociale.localeCompare(b.societe.raisonSociale, "fr"),
+        parCodeClient(a.societe, b.societe),
     );
 }
 

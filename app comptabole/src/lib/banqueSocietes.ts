@@ -1,5 +1,6 @@
 import { formatMontant } from "@/lib/utils";
 import type { Societe, SyntheseBanque } from "@/types";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 /**
  * Page de choix de la société du Suivi bancaire : quelles sociétés ont du travail bancaire (paiements à rapprocher, mois en écart, soldes réels à saisir,
@@ -24,7 +25,7 @@ export function listerSocietes(societes: Societe[], synthese: Record<string, Syn
   return societes
     .filter((s) => options.filtre === "toutes" || etatSociete(synthese[s.id]) === options.filtre)
     .filter((s) => !q || [s.raisonSociale, s.theme, s.rne, s.code].some((v) => norme(v || "").includes(q)))
-    .sort((a, b) => RANG[etatSociete(synthese[a.id])] - RANG[etatSociete(synthese[b.id])] || a.raisonSociale.localeCompare(b.raisonSociale, "fr", { numeric: true }));
+    .sort((a, b) => RANG[etatSociete(synthese[a.id])] - RANG[etatSociete(synthese[b.id])] || parCodeClient(a, b));
 }
 
 /** Effectif de chaque filtre (les chiffres du haut). */

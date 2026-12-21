@@ -15,6 +15,7 @@ import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "@/pages/banque/releve/releve.css";
 import "./swift.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 const sansAccents = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -48,7 +49,7 @@ export function SwiftSocietes() {
     return toutes
       .filter((s) => canSeeSociete(s.id))
       .filter((s) => !t || sansAccents(`${s.raisonSociale} ${s.code ?? ""} ${s.rne ?? ""}`).includes(t))
-      .sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr", { numeric: true }));
+      .sort((a, b) => parCodeClient(a, b));
   }, [toutes, canSeeSociete, q]);
   const groupe = (e: EtatSocieteSwift) => visibles.filter((s) => etatSocieteSwift(par.get(s.id)) === e);
   const aJustifier = groupe("a_justifier");

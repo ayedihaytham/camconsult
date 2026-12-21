@@ -16,6 +16,7 @@ import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "@/pages/banque/releve/releve.css";
 import "./swift.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 /**
  * L'État SWIFT d'une société, « la balance » (docs/etat-swift-balance.md) : le cabinet pose les virements en dinars, la société les justifie
@@ -27,7 +28,7 @@ export function BalanceSwift() {
   const societe = useSocieteById(societeId);
   const toutes = useSocietes();
   const { isResponsableSociete: vueSociete, lectureSeule, canSeeSociete } = usePermissions();
-  const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr")), [toutes, canSeeSociete]);
+  const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => parCodeClient(a, b)), [toutes, canSeeSociete]);
   const nom = societe?.raisonSociale ?? "Société";
   const gerer = !vueSociete && !lectureSeule;
   // Un compte de société est en lecture seule partout, sauf ici : il saisit ses factures et l'équivalent (le serveur le lui permet).

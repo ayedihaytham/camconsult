@@ -5,6 +5,7 @@ import { labelDeChemin } from "../breadcrumbs";
 import { correspond } from "../CommandPalette";
 import { CHEMIN_TABLEAU_DE_BORD } from "@/lib/accueil/piles";
 import { lienSociete } from "@/lib/societeContext";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 /**
  * Règles de la barre Pioche, sans React : quel module est ouvert (pour le fil d'Ariane en cartes) et quelles cartes une saisie pioche.
@@ -65,7 +66,7 @@ export function piocher(groupes: NavGroup[], societes: Societe[], saisie: string
     }
   }
   const dossiers: CartePiochee[] = [...societes]
-    .sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr", { numeric: true }))
+    .sort((a, b) => parCodeClient(a, b))
     .map((s) => ({ id: `d-${s.id}`, type: "dossier", libelle: s.raisonSociale, detail: "Société", to: lienSociete(s.id), icone: null }));
   const filtre = (cartes: CartePiochee[], max: number) =>
     cartes

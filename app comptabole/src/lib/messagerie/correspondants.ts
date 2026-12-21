@@ -1,4 +1,5 @@
 import type { Conversation, Employe, Message, Societe } from "@/types";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 /*
  * Messagerie (docs/messagerie-correspondants.md) : la boîte de réception range ces correspondants en une liste de conversations ;
@@ -91,7 +92,7 @@ export function rangerClients({
   }
   return cartes.sort(
     (a, b) =>
-      Number(b.nonLus > 0) - Number(a.nonLus > 0) || parRecence(a, b) || a.societe.raisonSociale.localeCompare(b.societe.raisonSociale, "fr"),
+      Number(b.nonLus > 0) - Number(a.nonLus > 0) || parRecence(a, b) || parCodeClient(a.societe, b.societe),
   );
 }
 

@@ -27,6 +27,7 @@ import { MoisReleve, NouvelleLigne, type Gestes } from "./Mois";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "./releve.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 type Carte =
   | { t: "compte"; compte: CompteBancaire | null }
@@ -64,7 +65,7 @@ export function ReleveBanque() {
   const societe = useSocieteById(societeId);
   const toutes = useSocietes();
   const { lectureSeule, canSeeSociete } = usePermissions();
-  const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr")), [toutes, canSeeSociete]);
+  const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => parCodeClient(a, b)), [toutes, canSeeSociete]);
 
   const comptes = useBanque((s) => s.comptes);
   const tous = useBanque((s) => s.mouvements);

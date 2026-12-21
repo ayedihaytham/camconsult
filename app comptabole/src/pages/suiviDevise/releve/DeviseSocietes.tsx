@@ -14,6 +14,7 @@ import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "@/pages/banque/releve/releve.css";
 import "./devise.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 const sansAccents = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -39,7 +40,7 @@ export function DeviseSocietes() {
     return toutes
       .filter((s) => canSeeSociete(s.id))
       .filter((s) => !t || sansAccents(`${s.raisonSociale} ${s.code ?? ""} ${s.rne ?? ""}`).includes(t))
-      .sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr"));
+      .sort((a, b) => parCodeClient(a, b));
   }, [toutes, canSeeSociete, q]);
   const groupe = (e: string) => visibles.filter((s) => etatSocieteDevise(par.get(s.id)) === e);
   const aTraiter = groupe("traiter");

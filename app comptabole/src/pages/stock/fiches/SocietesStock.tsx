@@ -13,6 +13,7 @@ import { CoinEtats, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "./fiches.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 const TON: Record<ReturnType<typeof aVerifier>["ton"], string> = { warn: "is-ambre", info: "is-gris", ok: "sk-ton-vert", vide: "is-gris" };
 
@@ -33,7 +34,7 @@ export function SocietesStock() {
   }, [fetchSynthese]);
 
   const visibles = useMemo(
-    () => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr", { numeric: true })),
+    () => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => parCodeClient(a, b)),
     [toutes, canSeeSociete],
   );
   const liste = useMemo(() => listerSocietes(visibles, synthese, { recherche: q, filtre: toutesAffichees ? "toutes" : "avec", tri: "societe", sens: 1 }), [visibles, synthese, q, toutesAffichees]);

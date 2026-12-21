@@ -11,6 +11,7 @@ import { useData, useSocietes } from "@/store/data";
 import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
 import "./paie.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 type Synthese = Record<string, { salaries: number; dernierCloture: string | null }>;
 
@@ -39,7 +40,7 @@ export function PaieAccueil() {
     return toutes
       .filter((s) => canSeeSociete(s.id))
       .filter((s) => !t || `${s.raisonSociale} ${s.code}`.toLocaleLowerCase("fr").includes(t))
-      .sort((a, b) => (synthese[b.id]?.salaries ?? 0) - (synthese[a.id]?.salaries ?? 0) || a.raisonSociale.localeCompare(b.raisonSociale, "fr", { numeric: true }));
+      .sort(parCodeClient);
   }, [toutes, canSeeSociete, q, synthese]);
 
   if (societeActive) return <Navigate to={`/paie/${societeActive.id}`} replace />;

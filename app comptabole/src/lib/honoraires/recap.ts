@@ -1,5 +1,6 @@
 import { round3 } from "@/lib/amount";
 import { HONORAIRE_TYPE_LABELS, type HonoraireLigne, type HonoraireRecapClient, type HonoraireType } from "@/types";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 /** Totaux d'un groupe de lignes (un type de déclaration, une année). Le règlement compte sur
  * la ligne où il est saisi : le solde d'un groupe est son total moins ses règlements. */
@@ -114,5 +115,5 @@ export function totauxClients(rows: HonoraireRecapClient[]): TotauxClients {
 
 /** Tri du récapitulatif : plus gros solde dû d'abord, puis ordre alphabétique. */
 export function trierParSolde(rows: HonoraireRecapClient[]): HonoraireRecapClient[] {
-  return [...rows].sort((a, b) => b.solde - a.solde || a.raisonSociale.localeCompare(b.raisonSociale, "fr", { numeric: true }));
+  return [...rows].sort((a, b) => b.solde - a.solde || parCodeClient(a, b));
 }

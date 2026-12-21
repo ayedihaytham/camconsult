@@ -13,6 +13,7 @@ import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "@/pages/banque/releve/releve.css";
 import "./carnets.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 const sansAccents = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -32,7 +33,7 @@ export function SoucheSocietes() {
   }, [fetchSynthese]);
 
   const lignes = useMemo(() => parSociete(synthese), [synthese]);
-  const visibles = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr")), [toutes, canSeeSociete]);
+  const visibles = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => parCodeClient(a, b)), [toutes, canSeeSociete]);
   const cherchees = useMemo(() => {
     const t = sansAccents(q.trim());
     return t ? visibles.filter((s) => sansAccents(`${s.raisonSociale} ${s.code ?? ""} ${s.rne ?? ""}`).includes(t)) : visibles;

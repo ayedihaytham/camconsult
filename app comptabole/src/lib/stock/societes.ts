@@ -1,5 +1,6 @@
 import type { SyntheseStock } from "@/store/stock";
 import type { Societe } from "@/types";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 /* L'entrée du stock (docs/stock-fiches.md) : ce que la synthèse dit de chaque société. Règles pures, testées dans societes.test.ts. */
 
@@ -46,7 +47,7 @@ export function listerSocietes<T extends Pick<Societe, "id" | "raisonSociale" | 
     const x = valeur(a);
     const y = valeur(b);
     const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "fr", { numeric: true });
-    return c * options.sens || a.raisonSociale.localeCompare(b.raisonSociale, "fr", { numeric: true });
+    return c * options.sens || parCodeClient(a, b);
   });
 }
 

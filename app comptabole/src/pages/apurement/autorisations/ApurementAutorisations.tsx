@@ -34,6 +34,7 @@ import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "@/pages/banque/releve/releve.css";
 import "./autorisations.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 const REGISTRES: Record<string, Onglet> = { autorisations: "autorisations", bcs: "bcs", fournisseurs: "fournisseurs" };
 
@@ -51,7 +52,7 @@ export function ApurementAutorisations() {
   const societe = useSocieteById(societeId);
   const toutes = useSocietes();
   const { canSeeSociete, canManageCollaborateurs, lectureSeule } = usePermissions();
-  const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr")), [toutes, canSeeSociete]);
+  const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => parCodeClient(a, b)), [toutes, canSeeSociete]);
   const nom = societe?.raisonSociale ?? "Société";
 
   const annee = Number(params.get("annee")) || annee0();

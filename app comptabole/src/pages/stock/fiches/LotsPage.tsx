@@ -32,6 +32,7 @@ import { ChoixColonnesRecap, COLONNES_RECAP_PAR_DEFAUT, colonnesMasquees, ecrire
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "./fiches.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 const SITUATIONS: [FiltreSituation, string][] = [
   ["tous", "Tous"],
@@ -61,7 +62,7 @@ export function LotsPage() {
   const societe = useSocieteById(societeId);
   const toutes = useSocietes();
   const { canSeeSociete, lectureSeule } = usePermissions();
-  const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr")), [toutes, canSeeSociete]);
+  const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => parCodeClient(a, b)), [toutes, canSeeSociete]);
 
   const liste = useStock((s) => s.list);
   const lots = useMemo(() => trierParNumero(liste), [liste]);

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Building2, Copy, FolderOpen, Mail, MapPin, Moon, Phone, Plus, Printer, Search, Send, Sun, Trash2, UserPlus } from "lucide-react";
+import { Building2, Copy, FolderOpen, Mail, MapPin, Phone, Plus, Power, PowerOff, Printer, Search, Send, Trash2, UserPlus } from "lucide-react";
 import { EnteteModule, ExportDouble } from "@/components/layout/tapis/EnteteModule";
 import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
 import { exportRows, type ExportFormat } from "@/lib/export";
@@ -98,7 +98,7 @@ export function SocietesPage() {
   const onglets: { cle: Rangee; libelle: string; nombre: number; aide: string }[] = [
     { cle: "completer", libelle: "À compléter", nombre: aCompleter.length, aide: "Un clic sur la carte, un clic sur ce qui manque." },
     { cle: "completes", libelle: "Fiches complètes", nombre: completes.length, aide: "Les fiches à jour, coordonnées comprises." },
-    { cle: "sommeil", libelle: "En sommeil", nombre: sommeil.length, aide: "Plus suivies, gardées pour l'historique." },
+    { cle: "sommeil", libelle: "Désactivées", nombre: sommeil.length, aide: "Plus suivies, gardées pour l'historique." },
   ];
   const ongletActif = onglets.find((o) => o.cle === rangee)!;
   // Export et impression du registre (app comptabole) : les sociétés affichées, recherche et filtre compris.
@@ -109,7 +109,7 @@ export function SocietesPage() {
     { header: "TVA", value: (s: Societe) => s.tva },
     { header: "Type de structure", value: (s: Societe) => s.theme },
     { header: "Code", value: (s: Societe) => s.code },
-    { header: "Statut", value: (s: Societe) => (s.statut === "inactif" ? "En sommeil" : s.statut === "actif" ? "Active" : "En attente") },
+    { header: "Statut", value: (s: Societe) => (s.statut === "inactif" ? "Désactivée" : s.statut === "actif" ? "Active" : "En attente") },
     { header: "Téléphone", value: (s: Societe) => s.telephone },
     { header: "Email", value: (s: Societe) => s.email },
     { header: "Adresse", value: (s: Societe) => s.adresse },
@@ -196,7 +196,7 @@ export function SocietesPage() {
           totaux={[
                   { cle: "completer", valeur: aCompleter.length, libelle: "à compléter", alerte: aCompleter.length > 0, onChoisir: () => setRangeeChoisie("completer") },
                   { cle: "completes", valeur: completes.length, libelle: "fiches complètes", onChoisir: () => setRangeeChoisie("completes") },
-                  { cle: "sommeil", valeur: sommeil.length, libelle: "en sommeil", onChoisir: () => setRangeeChoisie("sommeil") },
+                  { cle: "sommeil", valeur: sommeil.length, libelle: "désactivées", onChoisir: () => setRangeeChoisie("sommeil") },
                 ]
           }
           outils={
@@ -269,7 +269,7 @@ export function SocietesPage() {
             </>
           )}
           {rangee === "sommeil" && (
-            sommeil.length > 0 ? <ul className="cv-cartes">{sommeil.map(carte)}</ul> : !chargement && <p className="cv-vide">{recherche ? `Aucune société en sommeil ne répond à « ${recherche} ».` : "Aucune société en sommeil."}</p>
+            sommeil.length > 0 ? <ul className="cv-cartes">{sommeil.map(carte)}</ul> : !chargement && <p className="cv-vide">{recherche ? `Aucune société désactivée ne répond à « ${recherche} ».` : "Aucune société désactivée."}</p>
           )}
         </div>
       </div>
@@ -357,8 +357,8 @@ function CarteOuverte({
     ...(m
       ? [
           s.statut === "inactif"
-            ? { libelle: "Réveiller la société", icone: Sun, onChoisir: () => void enregistrer({ statut: "actif" }) }
-            : { libelle: "Mettre en sommeil", icone: Moon, onChoisir: () => void enregistrer({ statut: "inactif" }) },
+            ? { libelle: "Réactiver la société", icone: Power, onChoisir: () => void enregistrer({ statut: "actif" }) }
+            : { libelle: "Désactiver la société", icone: PowerOff, onChoisir: () => void enregistrer({ statut: "inactif" }) },
         ]
       : []),
     ...(droits.supprimer ? [{ libelle: "Supprimer définitivement", icone: Trash2, rouge: true, onChoisir: () => setSupprimer(true) }] : []),
@@ -403,7 +403,7 @@ function CarteOuverte({
         >
           <p>Son dossier, ses documents et ses collectes disparaissent, sans retour possible.</p>
           {impact && <p>Seront aussi supprimés : {impact}. Les factures supprimées laissent un trou dans la numérotation.</p>}
-          {m && s.statut !== "inactif" && <p>Pour la garder sans la suivre, mettez-la plutôt en sommeil.</p>}
+          {m && s.statut !== "inactif" && <p>Pour la garder sans la suivre, désactivez-la plutôt.</p>}
         </ConfirmationCarte>
       )}
       <FaceCarte face={face}>
@@ -428,7 +428,7 @@ function CarteOuverte({
             />
             <p className="cv-grande__depuis">
               {s.theme}, cliente depuis {depuis}
-              {s.statut === "inactif" && ", en sommeil"}
+              {s.statut === "inactif" && ", désactivée"}
             </p>
             <div className="cv-grande__coord">
               <span>

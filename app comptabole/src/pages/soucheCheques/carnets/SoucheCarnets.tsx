@@ -18,6 +18,7 @@ import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "@/pages/banque/releve/releve.css";
 import "./carnets.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 const aujourdhui = () => {
   const d = new Date();
@@ -59,7 +60,7 @@ export function SoucheCarnets({ societeFixe }: { societeFixe?: string } = {}) {
   // Le compte société est en lecture seule ailleurs ; sa souche, il la tient lui-même.
   const lectureSeule = espaceSociete ? false : perms.lectureSeule;
   const autres = useMemo(
-    () => (espaceSociete ? [] : toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr"))),
+    () => (espaceSociete ? [] : toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => parCodeClient(a, b))),
     [toutes, canSeeSociete, espaceSociete],
   );
   const nom = societe?.raisonSociale ?? "Société";

@@ -19,6 +19,7 @@ import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "@/pages/banque/releve/releve.css";
 import "./devise.css";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 const GRAVITE = { erreur: { libelle: "Incohérence", ton: "is-rouge" }, attention: { libelle: "À traiter", ton: "is-ambre" }, info: { libelle: "À savoir", ton: "is-gris" } } as const;
 
@@ -120,7 +121,7 @@ export function ReleveDevise() {
   const societe = useSocieteById(societeId);
   const toutes = useSocietes();
   const { lectureSeule, canSeeSociete } = usePermissions();
-  const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr")), [toutes, canSeeSociete]);
+  const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => parCodeClient(a, b)), [toutes, canSeeSociete]);
   const nom = societe?.raisonSociale ?? "Société";
   const base = `/suivi-devise/${societeId}`;
 

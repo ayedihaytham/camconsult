@@ -1,4 +1,5 @@
 import type { Collecte, Employe, Societe, SocieteTheme } from "@/types";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 /*
  * Modèle des « cartes de visite » (/societes, docs/cartes-table.md) : chaque société est une carte ; une fiche à laquelle il manque
@@ -113,7 +114,7 @@ export function rangerCartes({
         collecte: collecteDuMois(parSociete.get(societe.id), mois, aujourdhui),
       };
     })
-    .sort((a, b) => a.societe.raisonSociale.localeCompare(b.societe.raisonSociale, "fr"));
+    .sort((a, b) => parCodeClient(a.societe, b.societe));
   const actives = cartes.filter((c) => c.societe.statut !== "inactif");
   return {
     aCompleter: actives.filter((c) => c.manques.length > 0),

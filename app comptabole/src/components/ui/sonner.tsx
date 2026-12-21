@@ -1,15 +1,17 @@
 import { isValidElement, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { AlertTriangle, Check, Info, X } from "lucide-react";
 import { toast, useSonner, type ToastT } from "sonner";
 import { cn } from "@/lib/utils";
 import "@/components/layout/casier/casier.css";
 import "./notification-modale.css";
 
 /**
- * Notifications du cabinet, en fiche du casier de tri (docs/casier-de-tri.md) : chaque `toast.*()` du projet s'affiche dans une fiche
- * bristol centrée, avec un cachet qui dit l'issue (Fait, Note, Attention, Refusé), un titre, le message, « Compris » et un ruban kraft
- * qui se consume jusqu'à la fermeture automatique. Les notifications arrivées pendant qu'une autre est affichée passent ensuite, dans l'ordre.
+ * Notifications du cabinet, en verre sombre (21/12/2026, proposition B) : une réussite (`toast.success`) s'affiche en pilule en bas de
+ * l'écran, sans voile ni blocage, et part seule ; les autres issues (refus, attention, information, chargement) restent une fenêtre
+ * centrée avec une pastille qui dit l'issue, un titre, le message et « Compris ». Un fin trait de la couleur de l'issue se vide jusqu'à la
+ * fermeture automatique. Les notifications arrivées pendant qu'une autre est affichée passent ensuite, dans l'ordre.
  */
 const TITRES: Record<string, string> = {
   success: "C'est fait",
@@ -19,8 +21,8 @@ const TITRES: Record<string, string> = {
   loading: "Traitement en cours",
 };
 
-/** Le mot du cachet, selon l'issue. */
-const CACHETS: Record<string, string> = { ok: "Fait", info: "Note", attention: "Attention", erreur: "Refusé" };
+/** La pastille, selon l'issue. */
+const PASTILLES: Record<string, typeof Check> = { ok: Check, info: Info, attention: AlertTriangle, erreur: X };
 
 const DUREE_PAR_DEFAUT = 4500;
 
@@ -51,6 +53,52 @@ const Toaster = () => {
   };
 
   const description = courante ? texte(courante.description) : null;
+  const Pastille = PASTILLES[issue] ?? Info;
+  const action = courante && estAction(courante.action) ? (courante.action as { label: ReactNode; onClick: (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void }) : null;
+  const temps = (classe: string) =>
+    courante && duree !== null && !chargement ? (
+      <span
+        className={classe}
+        style={{ animationDuration: `${duree}ms` }}
+        onAnimationEnd={() => {
+          courante.onAutoClose?.(courante);
+          toast.dismiss(courante.id);
+        }}
+        aria-hidden="true"
+      />
+    ) : null;
+
+  // Une réussite : la pilule en bas, qui ne bloque pas la page (on continue à travailler, elle part seule).
+  if (courante && type === "success" && typeof document !== "undefined")
+    return createPortal(
+      <div key={courante.id} className="notif-pilule is-ok" role="status" aria-live="polite">
+        <span className="notif-pilule__pastille" aria-hidden="true">
+          <Check />
+        </span>
+        <div className="notif-pilule__texte">
+          <p className="notif-pilule__titre">{TITRES.success}</p>
+          <p className="notif-pilule__message">{texte(courante.title)}</p>
+          {description && <p className="notif-pilule__detail">{description}</p>}
+        </div>
+        {action && (
+          <button
+            type="button"
+            className="notif-pilule__action"
+            onClick={(e) => {
+              action.onClick(e);
+              if (!e.defaultPrevented) fermer();
+            }}
+          >
+            {action.label}
+          </button>
+        )}
+        <button type="button" className="notif-pilule__fermer" aria-label="Fermer" onClick={fermer}>
+          <X aria-hidden="true" />
+        </button>
+        {temps("notif-pilule__temps")}
+      </div>,
+      document.body,
+    );
 
   return (
     <DialogPrimitive.Root open={Boolean(courante)} onOpenChange={(open) => !open && fermer()}>
@@ -67,7 +115,7 @@ const Toaster = () => {
               <X aria-hidden="true" />
             </DialogPrimitive.Close>
             <div className="notif-modale__badge" aria-hidden="true">
-              {chargement ? <span className="notif-modale__roue" /> : <span className="notif-modale__cachet">{CACHETS[issue]}</span>}
+              {chargement ? <span className="notif-modale__roue" /> : <span className="notif-modale__pastille"><Pastille /></span>}
             </div>
             <DialogPrimitive.Title className="notif-modale__titre">
               {TITRES[type] ?? "Nouvelle notification"}
@@ -80,32 +128,22 @@ const Toaster = () => {
             </DialogPrimitive.Description>
             {!chargement && (
               <div className="notif-modale__actions">
-                {estAction(courante.action) && (
+                {action && (
                   <button
                     type="button"
                     className="notif-modale__secondaire"
                     onClick={(e) => {
-                      (courante.action as { onClick: (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void }).onClick(e);
+                      action.onClick(e);
                       if (!e.defaultPrevented) fermer();
                     }}
                   >
-                    {(courante.action as { label: ReactNode }).label}
+                    {action.label}
                   </button>
                 )}
                 <DialogPrimitive.Close className="notif-modale__bouton">Compris</DialogPrimitive.Close>
               </div>
             )}
-            {duree !== null && !chargement && (
-              <span
-                className="notif-modale__temps"
-                style={{ animationDuration: `${duree}ms` }}
-                onAnimationEnd={() => {
-                  courante.onAutoClose?.(courante);
-                  toast.dismiss(courante.id);
-                }}
-                aria-hidden="true"
-              />
-            )}
+            {temps("notif-modale__temps")}
           </DialogPrimitive.Content>
         )}
       </DialogPrimitive.Portal>

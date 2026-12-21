@@ -1,123 +1,121 @@
-/* Notifications du cabinet en fiche du casier de tri : une fiche bristol, un cachet pour l'issue, un ruban kraft qui se consume.
-   Jetons --cs-* : src/components/layout/casier/casier.css. */
+/* Notifications du cabinet en verre sombre (21/12/2026, proposition B validée) : une réussite en pilule en bas de l'écran, les autres
+   issues en fenêtre centrée. Couleurs des états des modules : vert réussite, corail refus, ambre attention, bleu information. */
+.notif-modale,
+.notif-pilule {
+  --nm-encre: #eef1f5; --nm-doux: #c9ced6; --nm-gris: #959ca6; --nm-filet: rgba(255, 255, 255, .1);
+  --nm-ton: #9fb0ff; --nm-ton-pale: rgba(115, 137, 245, .18); --nm-trait: #7389f5;
+  color: var(--nm-encre);
+  font-family: "Familjen Grotesk", var(--cs-texte, system-ui), sans-serif;
+  font-variant-numeric: lining-nums;
+  text-align: left;
+}
+.notif-modale.is-ok, .notif-pilule.is-ok { --nm-ton: #8edcb9; --nm-ton-pale: rgba(142, 220, 185, .16); --nm-trait: #8edcb9; }
+.notif-modale.is-erreur { --nm-ton: #f3a493; --nm-ton-pale: rgba(243, 164, 147, .16); --nm-trait: #f3a493; }
+.notif-modale.is-attention { --nm-ton: #edcd8c; --nm-ton-pale: rgba(237, 205, 140, .16); --nm-trait: #edcd8c; }
+.notif-modale.is-chargement { --nm-ton: #c9ced6; --nm-ton-pale: rgba(255, 255, 255, .08); }
+
+/* ---------- La fenêtre centrée (refus, attention, information, chargement) ---------- */
 .notif-modale__fond {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  background: rgb(33 41 50 / 0.45);
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(8, 10, 14, .55);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
   animation: notif-modale-fondu 180ms ease-out;
 }
-
 .notif-modale {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  z-index: 201;
-  width: min(400px, calc(100vw - 32px));
-  overflow: hidden;
-  padding: 26px 26px 30px 30px;
-  border-top: 4px solid var(--cs-bleu-pale);
-  background: var(--cs-bristol);
-  color: var(--cs-encre);
-  font-family: var(--cs-texte);
-  text-align: left;
-  box-shadow: 0 1px 0 #11161b, 0 30px 50px -22px rgb(0 0 0 / 0.6);
+  position: fixed; left: 50%; top: 50%; z-index: 201;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px;
+  width: min(440px, calc(100vw - 28px)); overflow: hidden;
+  padding: 24px 24px 22px;
+  border: 1px solid var(--nm-filet); border-radius: 24px;
+  background: rgba(30, 36, 44, .9);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .9);
   transform: translate(-50%, -50%);
-  animation: notif-modale-entree 240ms var(--cs-courbe);
+  animation: notif-modale-entree 220ms cubic-bezier(.2, .8, .2, 1);
 }
-/* La marge de la fiche dit l'issue, comme les fiches des tâches. */
-.notif-modale::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--cs-bleu); }
-.notif-modale.is-erreur::before { background: var(--cs-tampon); }
-.notif-modale.is-attention::before { background: var(--cs-kraft-2); }
-.notif-modale.is-chargement::before { background: var(--cs-acier-2); }
 .notif-modale:focus { outline: none; }
-
-.notif-modale__fermer {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border-radius: 2px;
-  color: var(--cs-acier-3);
+.notif-modale__badge { grid-row: 1 / span 2; }
+.notif-modale__pastille, .notif-pilule__pastille {
+  display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 50%;
+  background: var(--nm-ton-pale); color: var(--nm-ton);
 }
-.notif-modale__fermer svg { width: 17px; height: 17px; }
-.notif-modale__fermer:hover { background: var(--cs-papier-2); color: var(--cs-encre); }
-.notif-modale__fermer:focus-visible { outline: 3px solid var(--cs-bleu); outline-offset: 2px; }
-
-/* Le cachet : posé d'un coup, légèrement de travers, à droite de la fiche. */
-.notif-modale__badge { float: right; margin: 6px 26px 8px 14px; }
-.notif-modale__cachet {
-  display: grid;
-  width: 76px;
-  height: 76px;
-  place-items: center;
-  border: 3px solid currentColor;
-  border-radius: 50%;
-  color: var(--cs-bleu);
-  font: 800 19px / 1 var(--cs-titre);
-  text-transform: none;
-  box-shadow: inset 0 0 0 3px var(--cs-bristol), inset 0 0 0 4px currentColor;
-  transform: rotate(-12deg);
-  animation: notif-modale-tampon 320ms var(--cs-courbe) 80ms both;
-}
-.is-erreur .notif-modale__cachet { color: var(--cs-tampon); }
-.is-attention .notif-modale__cachet { color: #8a6420; }
+.notif-modale__pastille svg { width: 22px; height: 22px; stroke-width: 2.4; }
 .notif-modale__roue {
-  display: block;
-  width: 44px;
-  height: 44px;
-  border: 4px solid var(--cs-papier-2);
-  border-top-color: var(--cs-encre);
-  border-radius: 50%;
-  animation: notif-modale-tourne 0.8s linear infinite;
+  display: block; width: 40px; height: 40px; margin: 2px;
+  border: 4px solid rgba(255, 255, 255, .12); border-top-color: var(--nm-encre); border-radius: 50%;
+  animation: notif-modale-tourne .8s linear infinite;
 }
-
-.notif-modale__titre { margin: 0; padding-right: 8px; color: var(--cs-encre); font: 800 30px / 1 var(--cs-titre); letter-spacing: 0; }
-.notif-modale__message { margin-top: 8px; color: var(--cs-encre); font-size: 15px; line-height: 1.45; }
+.notif-modale__titre { margin: 0; padding-right: 36px; color: #fff; font: 700 26px / 1.05 "Big Shoulders Display", var(--cs-titre, sans-serif); letter-spacing: 0; }
+.notif-modale__message { margin-top: 5px; color: var(--nm-doux); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
 .notif-modale__message p { margin: 0; }
-.notif-modale__detail { margin-top: 4px !important; color: var(--cs-acier-3); font-size: 13.5px; }
-
-.notif-modale__actions { clear: both; display: flex; justify-content: flex-start; gap: 8px; padding-top: 18px; }
-.notif-modale__bouton,
-.notif-modale__secondaire {
-  height: 38px;
-  padding: 0 18px;
-  border-radius: 2px;
-  font: 800 17px var(--cs-titre);
-  letter-spacing: 0.03em;
+.notif-modale__detail { margin-top: 4px !important; color: var(--nm-gris); font-size: 13.5px; }
+.notif-modale__fermer {
+  position: absolute; top: 14px; right: 14px;
+  display: grid; width: 32px; height: 32px; place-items: center;
+  border: 1px solid var(--nm-filet); border-radius: 50%; background: rgba(255, 255, 255, .05); color: var(--nm-gris);
 }
-.notif-modale__bouton { border: 2px solid var(--cs-encre); background: var(--cs-encre); color: #fff; }
-.notif-modale__bouton:hover { background: var(--cs-encre-3); }
-.notif-modale__secondaire { border: 2px solid var(--cs-encre); background: none; color: var(--cs-encre); }
-.notif-modale__secondaire:hover { background: var(--cs-papier-2); }
-.notif-modale__bouton:focus-visible,
-.notif-modale__secondaire:focus-visible { outline: 3px solid var(--cs-bleu); outline-offset: 2px; }
-
-/* Le ruban kraft au pied de la fiche se consume jusqu'à la fermeture automatique. */
-.notif-modale__temps {
-  position: absolute;
-  left: 5px;
-  right: 0;
-  bottom: 0;
-  height: 6px;
-  background: var(--cs-kraft);
-  box-shadow: inset 0 1px 0 var(--cs-kraft-2);
-  transform-origin: left center;
+.notif-modale__fermer svg { width: 15px; height: 15px; }
+.notif-modale__fermer:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.notif-modale__actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 20px; }
+.notif-modale__bouton, .notif-modale__secondaire { height: 38px; padding: 0 18px; border-radius: 99px; font: 700 14px "Familjen Grotesk", sans-serif; }
+.notif-modale__bouton { border: 0; background: #e9ecf1; color: #10141a; }
+.notif-modale__bouton:hover { background: #fff; }
+.notif-modale__secondaire { border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06); color: #fff; }
+.notif-modale__secondaire:hover { background: rgba(255, 255, 255, .1); }
+.notif-modale :is(.notif-modale__bouton, .notif-modale__secondaire, .notif-modale__fermer):focus-visible,
+.notif-pilule button:focus-visible { outline: 2px solid #9fb0ff; outline-offset: 2px; }
+.notif-modale__temps, .notif-pilule__temps {
+  position: absolute; left: 22px; right: 22px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0;
+  background: var(--nm-trait); transform-origin: left center;
   animation: notif-modale-temps linear forwards;
+}
+
+/* ---------- La pilule (réussite) : en bas, sans voile ; survolée, elle attend. ---------- */
+.notif-pilule {
+  position: fixed; left: 50%; bottom: 22px; z-index: 201;
+  display: flex; align-items: center; gap: 14px;
+  width: max-content; max-width: min(620px, calc(100vw - 28px)); overflow: hidden;
+  padding: 10px 10px 10px 10px;
+  border: 1px solid var(--nm-filet); border-radius: 99px;
+  background: rgba(30, 36, 44, .92);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .9);
+  transform: translateX(-50%);
+  animation: notif-pilule-entree 220ms cubic-bezier(.2, .8, .2, 1);
+}
+.notif-pilule:hover .notif-pilule__temps { animation-play-state: paused; }
+.notif-pilule__pastille { width: 38px; height: 38px; }
+.notif-pilule__pastille svg { width: 19px; height: 19px; stroke-width: 2.6; }
+.notif-pilule__texte { min-width: 0; padding-right: 4px; }
+.notif-pilule__texte p { margin: 0; }
+.notif-pilule__titre { color: #fff; font: 700 19px / 1.05 "Big Shoulders Display", var(--cs-titre, sans-serif); }
+.notif-pilule__message { margin-top: 1px !important; color: var(--nm-doux); font-size: 13.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.notif-pilule__detail { color: var(--nm-gris); font-size: 12.5px; overflow-wrap: anywhere; }
+.notif-pilule__action { flex: none; height: 32px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font: 700 13px "Familjen Grotesk", sans-serif; }
+.notif-pilule__action:hover { background: rgba(255, 255, 255, .1); }
+.notif-pilule__fermer {
+  display: grid; flex: none; width: 32px; height: 32px; place-items: center;
+  border: 1px solid var(--nm-filet); border-radius: 50%; background: rgba(255, 255, 255, .05); color: var(--nm-gris);
+}
+.notif-pilule__fermer svg { width: 15px; height: 15px; }
+.notif-pilule__fermer:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+
+@media (max-width: 767px) {
+  .notif-pilule { left: 14px; right: 14px; bottom: 16px; width: auto; max-width: none; align-items: flex-start; border-radius: 22px; transform: none; animation-name: notif-pilule-entree-mobile; }
+  .notif-pilule__texte { flex: 1; }
+  .notif-pilule__action { align-self: center; }
+  .notif-modale { padding: 22px 20px 20px; }
+  .notif-modale__actions > * { flex: 1; height: 44px; }
 }
 
 @keyframes notif-modale-fondu { from { opacity: 0; } }
 @keyframes notif-modale-entree { from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)); } }
-@keyframes notif-modale-tampon { from { opacity: 0; transform: rotate(-12deg) scale(1.6); } }
+@keyframes notif-pilule-entree { from { opacity: 0; transform: translate(-50%, 14px); } }
+@keyframes notif-pilule-entree-mobile { from { opacity: 0; transform: translateY(14px); } }
 @keyframes notif-modale-tourne { to { transform: rotate(360deg); } }
 @keyframes notif-modale-temps { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .notif-modale__fond,
-  .notif-modale,
-  .notif-modale__cachet { animation: none; }
+  .notif-modale__fond, .notif-modale, .notif-pilule { animation: none; }
   .notif-modale__roue { animation-duration: 2.4s; }
 }

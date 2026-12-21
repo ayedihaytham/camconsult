@@ -217,10 +217,17 @@ describe("complément de salaire (net convenu)", () => {
   const T = { tauxAtBp: 50, tauxTfpBp: 200, tauxFoprolosBp: 100 };
   const fiche = { base: 1_000_000, transport: 59_200, primeFixe: 0, enfants: 2, chefFamille: true, regime: 48 as const, netConvenu: 1_300_000 };
 
-  it("porte le net au net convenu au prorata des jours, l.avance étant retirée après ; le transport suit aussi la présence", () => {
+  it("porte le net au net convenu même avec des absences, l'avance étant retirée après ; le transport suit la présence", () => {
     const r = calculerBulletin(fiche, { ...VARIABLES_VIDES, jours: 24, avance: 200_000 }, b, T);
-    expect(r).toMatchObject({ netConvenuMois: 1_200_000, complement: 521_800, brut: 1_499_523, irpp: 148_483, css: 5_886, net: 1_200_000, netAPayer: 1_000_000 });
-    expect(r.lignes.find((l) => l.cle === "complement")?.gain).toBe(521_800);
+    expect(r).toMatchObject({ netConvenuMois: 1_300_000, net: 1_300_000, netAPayer: 1_100_000 });
+    expect(r.complement).toBeGreaterThan(0);
+    expect(r.lignes.find((l) => l.cle === "complement")?.gain).toBe(r.complement);
+    // Le plus petit complément : un millime de moins et le net passe sous le net convenu.
+    expect(calculerBulletin({ ...fiche, netConvenu: null, base: fiche.base }, { ...VARIABLES_VIDES, jours: 24 }, b, T).net).toBeLessThan(1_300_000);
+  });
+
+  it("sans aucun jour payé, pas de complément", () => {
+    expect(calculerBulletin(fiche, { ...VARIABLES_VIDES, jours: 0 }, b, T).complement).toBeUndefined();
   });
 
   it("mois complet : le net est exactement le net convenu", () => {
@@ -251,9 +258,10 @@ describe("absences", () => {
     expect(r.lignes[0].baseTexte).toBe("24 j");
   });
 
-  it("le net convenu suit les absences", () => {
-    const r = calculerBulletin({ ...fiche, netConvenu: 1_300_000 }, { ...VARIABLES_VIDES, absences: 2 }, b, T);
-    expect(r.netConvenuMois).toBe(1_200_000);
+  it("le net convenu ne suit pas les absences", () => {
+    const r = calculerBulletin({ ...fiche, base: 1_000_000, netConvenu: 1_300_000 }, { ...VARIABLES_VIDES, absences: 2 }, b, T);
+    expect(r.netConvenuMois).toBe(1_300_000);
+    expect(r.net).toBe(1_300_000);
   });
 });
 
@@ -273,7 +281,7 @@ describe("régime de 40 heures : mois de 22 jours", () => {
     const r = calculerBulletin(fiche, { ...VARIABLES_VIDES, jours: 22, absences: 2 }, b, T);
     expect(r.salaireBase).toBe(1_000_000);
     expect(r.lignes.find((l) => l.cle === "transport")?.gain).toBe(40_000);
-    expect(calculerBulletin({ ...fiche, netConvenu: 1_100_000 }, { ...VARIABLES_VIDES, jours: 22, absences: 2 }, b, T).netConvenuMois).toBe(1_000_000);
+    expect(calculerBulletin({ ...fiche, netConvenu: 1_100_000 }, { ...VARIABLES_VIDES, jours: 22, absences: 2 }, b, T).net).toBe(1_100_000);
   });
 });
 

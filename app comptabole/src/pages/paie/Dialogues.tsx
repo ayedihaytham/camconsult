@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { baremeApplicable } from "@/lib/paie/baremes";
-import { ETATS_CIVILS, joursDuRegime, netConvenuDepasse, netConvenuDuMois, totaliser, type EtatCivil } from "@/lib/paie/bulletin";
+import { ETATS_CIVILS, joursDuRegime, netConvenuDepasse, totaliser, type EtatCivil } from "@/lib/paie/bulletin";
 import { ecriturePaie } from "@/lib/paie/declarations";
 import { PARAMETRES_DEFAUT, paieApi, primesDuSalarie, type Declaration, type DonneesBulletin, type DossierPaie, type ParametresSociete, type Salarie, type SaisieSalarie } from "@/lib/paie/donnees";
 import { enDinars, versMillimes } from "@/lib/paie/saisie";
@@ -206,16 +206,11 @@ export function DialogueSalarie({
               <p className="pa-convenu__note">
                 {versMillimes(montants.netConvenu) > 0 ? (
                   <>
-                    Mois complet : net de <b className="whitespace-nowrap">{enDinars(versMillimes(montants.netConvenu))}</b>. Chaque jour d'absence saisi
-                    dans les variables du mois le réduit de{" "}
-                    <b className="whitespace-nowrap">
-                      {enDinars(versMillimes(montants.netConvenu))} / {joursDuRegime(f.regime)} ={" "}
-                      {enDinars(versMillimes(montants.netConvenu) - netConvenuDuMois(versMillimes(montants.netConvenu), joursDuRegime(f.regime) - 1, joursDuRegime(f.regime)))}
-                    </b>
-                    . L'avance est retirée ensuite.
+                    Chaque mois, net de <b className="whitespace-nowrap">{enDinars(versMillimes(montants.netConvenu))}</b>, quels que soient les jours
+                    payés : les absences ne le réduisent pas. L'avance est retirée ensuite.
                   </>
                 ) : (
-                  <>Absences : le net convenu suit les jours payés (net convenu × jours / 26). L'avance est retirée ensuite.</>
+                  <>Le net convenu est versé chaque mois tel quel, absences comprises. L'avance est retirée ensuite.</>
                 )}
               </p>
             </section>

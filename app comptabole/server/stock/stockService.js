@@ -28,9 +28,13 @@ export async function detacherReglements(c, mouvementId) {
   const supprimes = await c.query(
     `delete from fournisseur_reglements r where r.id = any($1::uuid[])
        and not exists (select 1 from fournisseur_affectations a where a.reglement_id = r.id)
-     returning r.id`,
+     returning r.id, r.mouvement_bancaire_id`,
     [ids],
   );
+  // Comme la suppression manuelle d'un règlement : la ligne bancaire libérée ne se relie plus d'elle-même à une autre facture.
+  const lignesLiberees = supprimes.rows.map((r) => r.mouvement_bancaire_id).filter(Boolean);
+  if (lignesLiberees.length > 0)
+    await c.query("update mouvements_bancaires set rapprochement_auto_refuse = true where id = any($1::uuid[])", [lignesLiberees]);
   await c.query(
     `update fournisseur_reglements r
         set rs_montant = least(r.rs_montant, coalesce((select sum(a.montant) from fournisseur_affectations a where a.reglement_id = r.id), 0)),

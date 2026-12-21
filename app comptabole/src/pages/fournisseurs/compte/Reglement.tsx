@@ -71,11 +71,15 @@ export function Reglement({
       const citees = facturesCitees(prefill.libelle, factures.filter((f) => f.devise === devise && disponible(f) > 0.0015));
       const selection = Object.fromEntries(citees.map((id) => [id, disponible(factures.find((f) => f.id === id)!)]));
       const total = round3(Object.values(selection).reduce((s, m) => s + m, 0));
-      const rs = total > 0 ? Math.max(0, round3(total - prefill.montant)) : 0;
+      // Facture et compte dans la même devise : la retenue est ce que le virement n'a pas couvert. Devises différentes (facture en EUR
+      // payée d'un compte en dinars) : les montants ne se comparent pas ; pas de retenue déduite, et le cours est celui du paiement réel.
+      const memeDevise = devise === prefill.devise;
+      const rs = memeDevise && total > 0 ? Math.max(0, round3(total - prefill.montant)) : 0;
+      const coursPaye = !memeDevise && prefill.devise === "TND" && devise !== "TND" && total > 0 ? Math.round((prefill.montant / total) * 1e5) / 1e5 : 0;
       return {
         devise, date: prefill.date, mode: (/CHEQ/i.test(prefill.libelle) ? "cheque" : "virement") as ModeReglement, reference: prefill.reference, banque: prefill.banque || dernier?.banque || "",
-        cours: devise !== "TND" && prefill.cours ? prefill.cours : 0,
-        rsTaux: total > 0 ? round3((rs / total) * 100) : 0, rsMontant: rs, rsTouche: total > 0, rsNumero: "", note: "",
+        cours: coursPaye || (devise !== "TND" && prefill.cours ? prefill.cours : 0),
+        rsTaux: memeDevise && total > 0 ? round3((rs / total) * 100) : 0, rsMontant: rs, rsTouche: memeDevise && total > 0, rsNumero: "", note: "",
         choix: Object.fromEntries(Object.entries(selection).map(([id, m]) => [id, enTexte(m)])),
       };
     }
@@ -118,7 +122,12 @@ export function Reglement({
   const coursN = lireMontant(cours) ?? 0;
   const partInvalide = Object.values(parts).some((m) => m === null || m < 0);
   const invalide = brut <= 0 || rs > brut || partInvalide;
-  const ecartBanque = prefill && !reglement ? round3(vire - prefill.montant) : 0;
+  // Écart avec le paiement en banque, dans la devise du compte : même devise, le viré ; compte en dinars et facture en devise, le viré
+  // converti au cours saisi (sans cours, pas de comparaison). Autres couples de devises : rien à comparer.
+  const deviseBanque = prefill?.devise ?? devise;
+  const vireBanque = deviseBanque === devise ? vire : deviseBanque === "TND" && coursN > 0 ? round3(vire * coursN) : null;
+  const ecartBanque = prefill && !reglement && vireBanque !== null ? round3(vireBanque - prefill.montant) : 0;
+  const toleranceBanque = deviseBanque === devise ? 0.0015 : Math.max(0.01, (prefill?.montant ?? 0) * 0.001);
   const trouve = devise !== "TND" ? coursDuMois(tableCours, devise, date) : undefined;
   const suggere = trouve ? coursParUnite(trouve, tableDevises) : null;
 
@@ -298,11 +307,20 @@ export function Reglement({
         </div>
       </dl>
       {rs > brut && <p className="fo-alerte">La retenue dépasse le total des factures couvertes.</p>}
-      {prefill && !reglement && brut > 0 && Math.abs(ecartBanque) > 0.0015 && (
+      {prefill && !reglement && brut > 0 && Math.abs(ecartBanque) > toleranceBanque && (
         <p className="fo-alerte">
           <AlertTriangle aria-hidden="true" />
-          Le viré ({fmtMontant(vire)}) ne tombe pas sur le paiement en banque ({fmtMontant(prefill.montant)}) : {ecartBanque > 0 ? "il le dépasse de" : "il lui manque"} {fmtMontant(Math.abs(ecartBanque))} {devise}. Vérifiez la
-          retenue ou les montants affectés.
+          {deviseBanque === devise ? (
+            <>
+              Le viré ({fmtMontant(vire)}) ne tombe pas sur le paiement en banque ({fmtMontant(prefill.montant)}) : {ecartBanque > 0 ? "il le dépasse de" : "il lui manque"} {fmtMontant(Math.abs(ecartBanque))} {devise}. Vérifiez la
+              retenue ou les montants affectés.
+            </>
+          ) : (
+            <>
+              Au cours saisi, le viré vaut {fmtMontant(vireBanque ?? 0)} {deviseBanque}, pour un paiement en banque de {fmtMontant(prefill.montant)} {deviseBanque} : {ecartBanque > 0 ? "il le dépasse de" : "il lui manque"}{" "}
+              {fmtMontant(Math.abs(ecartBanque))} {deviseBanque}. Vérifiez le cours, la retenue ou les montants affectés.
+            </>
+          )}
         </p>
       )}
       <div className="fo-regl__pied">

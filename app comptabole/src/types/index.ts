@@ -1374,7 +1374,7 @@ export interface CircuitBanque {
   devise: string;
 }
 
-export type CoursSource = "tnd" | "reglement" | "achat" | "vente";
+export type CoursSource = "tnd" | "reglement" | "achat" | "vente" | "banque";
 
 /** Le chemin de l'argent d'un mouvement de stock (GET /stock/mouvements/:id/circuit). */
 export interface CircuitStock {

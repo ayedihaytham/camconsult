@@ -60,7 +60,14 @@ export async function circuitDuMouvement(mouvementId) {
     const brutTotal = Number(r.brut_total);
     const retenue = brutTotal > 0 ? r3((affecte / brutTotal) * Number(r.rs_montant)) : 0;
     const vire = r3(affecte - retenue);
-    const { cours, source } = coursPour(r.devise, Number(r.cours), Number(m.achat_cours), "achat");
+    let { cours, source } = coursPour(r.devise, Number(r.cours), Number(m.achat_cours), "achat");
+    // Payé d'un compte en dinars : le décaissé est le débit réel de la banque, réparti au prorata du viré, pas un viré converti au cours.
+    const vireTotal = brutTotal - Number(r.rs_montant);
+    if (r.devise !== "TND" && r.mb_devise === "TND" && Number(r.mb_debit) > 0 && vireTotal > 0) {
+      cours = Math.round((Number(r.mb_debit) / vireTotal) * 1e5) / 1e5;
+      source = "banque";
+    }
+    const vireTndBanque = source === "banque" ? r3((Number(r.mb_debit) * vire) / vireTotal) : null;
     return {
       id: r.id,
       date: jour(r.date_reglement),
@@ -73,7 +80,7 @@ export async function circuitDuMouvement(mouvementId) {
       cours,
       coursSource: source,
       brutTnd: cours === null ? null : r3(affecte * cours),
-      vireTnd: cours === null ? null : r3(vire * cours),
+      vireTnd: vireTndBanque ?? (cours === null ? null : r3(vire * cours)),
       banque: banqueDto(r),
     };
   });

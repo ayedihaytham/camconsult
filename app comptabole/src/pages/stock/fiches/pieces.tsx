@@ -77,7 +77,7 @@ export function Document({ dataUrl, titre, grand }: { dataUrl: string; titre: st
   );
 }
 
-const COURS_SOURCE: Record<string, string> = { tnd: "dinars", reglement: "cours du règlement", achat: "cours de l'achat, estimé", vente: "cours de la vente, estimé" };
+const COURS_SOURCE: Record<string, string> = { tnd: "dinars", reglement: "cours du règlement", banque: "débit réel en banque", achat: "cours de l'achat, estimé", vente: "cours de la vente, estimé" };
 const tnd = (n: number | null) => (n === null ? "–" : `${fmtMontant(n)} TND`);
 const cours = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
 

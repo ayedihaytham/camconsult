@@ -80,11 +80,14 @@ export function TableauDeBord() {
     [dossiers, collectes, taches, employeId, vueEquipe, equipe, now],
   );
 
-  // Filtre le tableau des dossiers (ou le remet à tout) et y amène le focus : « Voir dans le tableau », les nombres du volet.
+  // Filtre le tableau des dossiers (ou le remet à tout) et ouvre l'onglet « Dossiers » : « Voir les N dossiers », les nombres du volet.
   const voirTable = (n: NiveauDossier | null) => {
     setFiltre(n);
-    table.current?.querySelector<HTMLElement>("h2")?.focus();
+    choisirVue("dossiers");
   };
+  useEffect(() => {
+    if (vueActive === "dossiers") table.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+  }, [vueActive, filtre]);
   const voirRetards = () => voirTable("retard");
 
   const retards = vue.lignes.filter((l) => l.niveau === "retard").length;
@@ -124,14 +127,27 @@ export function TableauDeBord() {
 
         <BarreVues vue={vueActive} onVue={choisirVue} admin={isAdmin} />
 
-        {vueActive !== "jour" ? (
+        {vueActive === "dossiers" ? (
+          // Le tableau des dossiers a son onglet (21/12/2026) : « Aujourd'hui » tient ainsi dans l'écran, et le tableau prend toute la hauteur.
+          <div className="tdb-vue">
+            <TableDossiers
+              refSection={table}
+              vue={vue}
+              chargement={chargement}
+              filtre={filtre}
+              onFiltre={setFiltre}
+              titre={vueEquipe ? "Les dossiers" : "Mes dossiers"}
+              montrerSuivi={vueEquipe}
+            />
+          </div>
+        ) : vueActive !== "jour" ? (
           <div className="tdb-vue">
             <VueDetaillee vue={vueActive} admin={isAdmin} />
           </div>
         ) : (
         <div className="tdb-plan">
           {/* La file du jour (maquette AN) : les retards, les collectes à valider et les échéances de la semaine, par moment ;
-              le portefeuille et les tâches dans le volet. Le tableau des dossiers suit. */}
+              le portefeuille et les tâches dans le volet. Le tableau des dossiers est dans l'onglet « Dossiers ». */}
           <div className="tdb-file">
             <section className="tdb-file__liste" aria-labelledby="tdb-afaire">
               <h2 id="tdb-afaire" className="sr-only">
@@ -159,15 +175,6 @@ export function TableauDeBord() {
               </button>
             </aside>
           </div>
-          <TableDossiers
-            refSection={table}
-            vue={vue}
-            chargement={chargement}
-            filtre={filtre}
-            onFiltre={setFiltre}
-            titre={vueEquipe ? "Les dossiers" : "Mes dossiers"}
-            montrerSuivi={vueEquipe}
-          />
         </div>
         )}
       </div>

@@ -55,6 +55,7 @@ describe("tableau de bord du cabinet, sur la table de l'accueil", () => {
     monter();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/ Mohamed$/);
     expect(screen.getByText("1 dossier en retard, 1 collecte à valider, 1 tâche ouverte pour vous.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Dossiers" }));
     const filtres = within(screen.getByRole("group", { name: "Filtrer les dossiers par état" })).getAllByRole("button");
     expect(filtres.map((p) => p.textContent)).toEqual(["En retard1", "À traiter1", "En cours1", "À jour1"]);
     expect(screen.getByRole("img", { name: /^Clôture \d{4} dans \d+ jours?$/ })).toBeTruthy();
@@ -76,6 +77,7 @@ describe("tableau de bord du cabinet, sur la table de l'accueil", () => {
     expect(screen.getByText("Medina Textile seulement : 0 dossier en retard, 1 collecte à valider, 1 tâche ouverte pour vous.")).toBeTruthy();
     expect(within(carte("Dossiers en retard")).queryByRole("link", { name: /Atlas Conseil/ })).toBeNull();
     expect(within(carte("Collectes à valider")).getByRole("link", { name: /Medina Textile/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Dossiers" }));
     const filtres = within(screen.getByRole("group", { name: "Filtrer les dossiers par état" })).getAllByRole("button");
     expect(filtres.map((p) => p.textContent)).toEqual(["En retard0", "À traiter1", "En cours0", "À jour0"]);
   });
@@ -87,8 +89,17 @@ describe("tableau de bord du cabinet, sur la table de l'accueil", () => {
     await waitFor(() => expect(relanceNow).toHaveBeenCalledWith("c1"));
   });
 
+  it("« Voir les dossiers » du volet ouvre l'onglet Dossiers, sans filtre", () => {
+    monter();
+    expect(screen.queryByRole("table")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Voir les 4 dossiers" }));
+    expect(screen.getByRole("button", { name: "Dossiers" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(screen.getByRole("table")).getAllByRole("rowheader")).toHaveLength(4);
+  });
+
   it("filtre le tableau par état et cherche un client", () => {
     monter();
+    fireEvent.click(screen.getByRole("button", { name: "Dossiers" }));
     const tableau = screen.getByRole("table");
     expect(within(tableau).getAllByRole("rowheader").map((c) => c.querySelector("a")?.textContent)).toEqual(["Atlas Conseil", "Medina Textile", "Olive & Co", "Tabarka Bois"]);
     fireEvent.click(screen.getByRole("button", { name: /^En retard\s?1$/ }));

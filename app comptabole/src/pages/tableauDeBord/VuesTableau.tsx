@@ -13,10 +13,11 @@ import { PagineVue, paginer, useLignesVue } from "./paginationVue";
  * la table : même présentation que le tableau des dossiers (titre, filtres avec leurs nombres, recherche, tableau sur une carte, fiches
  * sur mobile). Mêmes règles de calcul qu'app comptobole (buildDashboardData, activityFeed).
  */
-export type VueTableau = "jour" | "traiter" | "echeances" | "activite" | "equipe";
+export type VueTableau = "jour" | "dossiers" | "traiter" | "echeances" | "activite" | "equipe";
 
 export const VUES: Array<{ cle: VueTableau; libelle: string; adminSeul?: boolean }> = [
   { cle: "jour", libelle: "Aujourd'hui" },
+  { cle: "dossiers", libelle: "Dossiers" },
   { cle: "traiter", libelle: "À traiter" },
   { cle: "echeances", libelle: "Échéances" },
   { cle: "activite", libelle: "Activité" },

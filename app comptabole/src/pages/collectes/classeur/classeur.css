@@ -227,7 +227,7 @@
 .cl-apx__defile { overflow-x: auto; }
 .cl-apx__feuille table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: lining-nums tabular-nums; }
 .cl-apx__feuille th, .cl-apx__feuille td { padding: 6px 8px; border: 1px solid var(--tt-filet); text-align: left; white-space: nowrap; }
-.cl-apx__feuille th { background: var(--tt-encre); color: var(--tt-carte); font-weight: 700; }
+.cl-apx__feuille th { background: var(--tt-encre); color: var(--tt-sur-encre, var(--tt-carte)); font-weight: 700; }
 .cl-apx__feuille tbody tr:nth-child(even) { background: var(--tt-pale); }
 .cl-apx__feuille tr.is-total { font-weight: 800; background: var(--tt-pale); }
 .cl-apx__feuille .is-droite { text-align: right; }
@@ -380,7 +380,7 @@
 /* Classeur « tout en verre » (2026-12-21) : la bande des étapes et la page quittent la feuille blanche de l'ancien design.
    Les jetons de la feuille sont réaccordés sur l'encre (comme le tableau de bord et les pages d'une société) ; le contenu ne change pas. */
 .tt.cl :is(.cl-circuit, .cl-page, .cl-bandeau) {
-  --tt-carte: rgba(255, 255, 255, .045); --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .05);
+  --tt-carte: rgba(255, 255, 255, .045); --tt-sur-encre: #10141a; --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .05);
   --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.14; --border: 0 0% 100% / 0.08; --muted: 0 0% 100% / 0.05; --muted-foreground: 214 6% 62%;
   --card: 0 0% 100% / 0.045; --card-foreground: 216 25% 95%; --foreground: 216 25% 95%; --background: 0 0% 0% / 0.3;
   color: var(--tt-encre);
@@ -441,3 +441,11 @@
   .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-cote > .gd-bloc { padding: 14px 16px; }
   .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-cote .gd-delai { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 }
+
+/* « Modifier la période ou la devise » (ModifierCollecte, parité app comptabole 2026-12-21). */
+.ct-grande.cl-modifier-carte { width: min(560px, calc(100vw - 24px)); }
+.cl-modifier .ev-grande__corps { gap: 14px; }
+.cl-modifier .ev-champ input { width: 100%; min-height: 42px; }
+.cl-modifier__devises { display: grid; gap: 8px; }
+.cl-modifier__pied { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+@media (max-width: 767px) { .cl-modifier__pied .tt-b { flex: 1; justify-content: center; } }

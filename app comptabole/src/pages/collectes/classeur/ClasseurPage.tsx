@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Bell, Check, Download, Eye, FileSpreadsheet, FileText, Printer, Send, Trash2, Undo2, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Bell, Check, Download, Eye, FileSpreadsheet, FileText, Pencil, Printer, Send, Trash2, Undo2, Upload } from "lucide-react";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { ConfirmationCarte, GrandeCarte, MenuCarte, type ActionCarte } from "@/components/layout/tapis/Cartes";
@@ -20,6 +20,7 @@ import { TON_ETAT, resume } from "../enveloppes/EnveloppeOuverte";
 import "../enveloppes/enveloppes.css";
 import { GrilleClasseur, type GrilleRef } from "./GrilleClasseur";
 import { ImportGrandLivre } from "./ImportGrandLivre";
+import { ModifierCollecte } from "./ModifierCollecte";
 import { PageDeGarde } from "./PageDeGarde";
 import "./classeur.css";
 
@@ -80,6 +81,7 @@ function Classeur({ c }: { c: CollecteFull }) {
   const grille = useRef<GrilleRef>(null);
   const [modifie, setModifie] = useState(false);
   const [importer, setImporter] = useState(false);
+  const [modifier, setModifier] = useState(false);
   const [apercuExport, setApercuExport] = useState<DemandeApercu | null>(null);
   const [confirmer, setConfirmer] = useState<"archiver" | "supprimer" | null>(null);
   const [occupe, setOccupe] = useState(false);
@@ -153,6 +155,7 @@ function Classeur({ c }: { c: CollecteFull }) {
       : []),
     ...(gere
       ? [
+          ...(archivee ? [] : [{ libelle: "Modifier la période ou la devise", icone: Pencil, onChoisir: () => setModifier(true) }]),
           archivee
             ? { libelle: "Désarchiver", icone: ArchiveRestore, onChoisir: () => void setStatut(c.id, "valide").then(() => toast.success("Collecte désarchivée"), () => undefined) }
             : { libelle: "Archiver la collecte", icone: Archive, onChoisir: () => setConfirmer("archiver") },
@@ -357,6 +360,9 @@ function Classeur({ c }: { c: CollecteFull }) {
         </section>
       </div>
       <ApercuExport demande={apercuExport} c={c} societeNom={societe?.raisonSociale ?? ""} onFermer={() => setApercuExport(null)} />
+      <GrandeCarte ouverte={modifier} onFermer={() => setModifier(false)} titre="Modifier la période ou la devise" className="cl-modifier-carte">
+        {modifier && <ModifierCollecte c={c} onFermer={() => setModifier(false)} />}
+      </GrandeCarte>
       <GrandeCarte ouverte={importer} onFermer={() => setImporter(false)} titre="Importer le grand-livre" teinte="var(--cs-kraft)" className="ev-grande">
         {importer && <ImportGrandLivre c={c} modifiable={modifiable} onFermer={() => setImporter(false)} />}
       </GrandeCarte>

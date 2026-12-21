@@ -12,10 +12,12 @@ import { useCollectes } from "@/store/collectes";
 import { useSocietes } from "@/store/data";
 import type { Societe } from "@/types";
 import { useCreerCollecte } from "../useCreerCollecte";
+import { parCodeClient } from "@/lib/societes/ordre";
 
 type Etape = 1 | 2 | 3;
 const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const DEVISES = [
+/** Devises d'une collecte (création, et modification dans le classeur). */
+export const DEVISES = [
   { valeur: "TND", code: "DT", libelle: "dinar tunisien" },
   { valeur: "EUR", code: "EUR", libelle: "euro" },
   { valeur: "USD", code: "USD", libelle: "dollar US" },
@@ -153,7 +155,7 @@ export function NouvelleEnveloppe({ societeInitiale, onCree }: { societeInitiale
   }, [etape]);
 
   const societes = useMemo(
-    () => toutes.filter((s) => s.statut !== "inactif" && canSeeSociete(s.id)).sort((a, b) => a.raisonSociale.localeCompare(b.raisonSociale, "fr")),
+    () => toutes.filter((s) => s.statut !== "inactif" && canSeeSociete(s.id)).sort((a, b) => parCodeClient(a, b)),
     [toutes, canSeeSociete],
   );
   const societe = toutes.find((s) => s.id === societeId);

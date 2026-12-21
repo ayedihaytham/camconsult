@@ -129,7 +129,8 @@
 .sk-produits thead th, .sk-lignes thead th { color:var(--gris); font-size:12.5px; font-weight:600; white-space:nowrap; }
 .sk-produits tfoot :is(th, td), .sk-lignes tfoot :is(th, td) { border-top:2px solid var(--encre); border-bottom:0; font-weight:700; }
 .sk-produits .is-n, .sk-lignes .is-n { text-align:right; white-space:nowrap; }
-.sk-piece-etat { display:inline-flex; align-items:center; gap:6px; margin:0; color:var(--gris); font-size:13px; }
+.sk-piece-etat { display:inline-flex; align-items:center; gap:6px; margin:0; padding:2px 0; border:0; background:none; color:var(--bleu); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+.sk-piece-etat:hover { text-decoration:underline; text-underline-offset:3px; }
 .sk-piece-etat svg { width:14px; height:14px; }
 .sk-piece-etat.is-manque { color:var(--ambre); font-weight:600; }
 .sk-note { margin:0; padding:10px 14px; border-left:3px solid var(--kraft); background:var(--pale); border-radius:0 8px 8px 0; white-space:pre-wrap; }

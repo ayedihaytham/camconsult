@@ -52,6 +52,8 @@ export function FicheLot(p: FicheLotProps) {
   const racine = useRef<HTMLLIElement>(null);
   const [vue, setVue] = useState<Vue>("lot");
   const [edition, setEdition] = useState<CoteMouvement | "tout" | null>(null);
+  // « Pièce jointe » d'un côté : ouvre l'onglet des pièces sur ce document.
+  const [pieceVoulue, setPieceVoulue] = useState<CoteMouvement | null>(null);
   const [saisieNumero, setSaisieNumero] = useState(false);
   const [numero, setNumero] = useState("");
   const [envoi, setEnvoi] = useState(false);
@@ -195,7 +197,7 @@ export function FicheLot(p: FicheLotProps) {
           <div className="sk-ouverte__barre">
             <div className="ef2-choix" role="group" aria-label="Contenu du lot">
               {([["lot", "Le lot"], ["pieces", "Les pièces"], ["argent", "L'argent"]] as const).map(([k, t]) => (
-                <button key={k} type="button" aria-pressed={vue === k} onClick={() => (setVue(k), setEdition(null))}>
+                <button key={k} type="button" aria-pressed={vue === k} onClick={() => (setVue(k), setEdition(null), setPieceVoulue(null))}>
                   {t}
                 </button>
               ))}
@@ -234,7 +236,7 @@ export function FicheLot(p: FicheLotProps) {
               <>
                 <div className="sk-trois">
                   {(["achat", "douane", "vente"] as const).map((c) => (
-                    <Cote key={c} m={m} cote={c} base={p.base} reglement={c === "achat" ? p.reglement : undefined} onModifier={() => setEdition(c)} />
+                    <Cote key={c} m={m} cote={c} base={p.base} reglement={c === "achat" ? p.reglement : undefined} onModifier={() => setEdition(c)} onVoirPiece={() => (setPieceVoulue(c), setVue("pieces"))} />
                   ))}
                 </div>
                 {m.note && <p className="sk-note">{m.note}</p>}
@@ -242,7 +244,7 @@ export function FicheLot(p: FicheLotProps) {
               </>
             ))}
 
-          {vue === "pieces" && <Pieces m={m} classing={p.classing} onClasser={(c) => p.onClasser(m, c)} />}
+          {vue === "pieces" && <Pieces key={pieceVoulue ?? "toutes"} m={m} initiale={pieceVoulue} classing={p.classing} onClasser={(c) => p.onClasser(m, c)} />}
           {vue === "argent" && <Circuit mouvementId={m.id} societeId={p.societeId} />}
         </div>
       )}
@@ -254,7 +256,7 @@ function margeUsd(m: StockMouvement): number {
   return montantCote(m.venteLignes, m.venteCoursUsd, "USD", changeDe(m, "vente")) - montantCote(m.achatLignes, m.achatCoursUsd, "USD", changeDe(m, "achat"));
 }
 
-function Cote({ m, cote, base, reglement, onModifier }: { m: StockMouvement; cote: CoteMouvement; base: "TND" | "USD"; reglement?: StatutFacture; onModifier: () => void }) {
+function Cote({ m, cote, base, reglement, onModifier, onVoirPiece }: { m: StockMouvement; cote: CoteMouvement; base: "TND" | "USD"; reglement?: StatutFacture; onModifier: () => void; onVoirPiece: () => void }) {
   const Icone = ICONE[cote];
   const present = coteRenseigne(m, cote);
   if (!present) {
@@ -285,7 +287,7 @@ function Cote({ m, cote, base, reglement, onModifier }: { m: StockMouvement; cot
           <div><dt>PTFN</dt><dd>{m.douanePtfn ? `${fmtMontant(m.douanePtfn)} TND` : "–"}</dd></div>
           {(m.douaneExportateur || m.douaneImportateur) && <div><dt>Exportateur → importateur</dt><dd>{m.douaneExportateur || "?"} → {m.douaneImportateur || "?"}</dd></div>}
         </dl>
-        <PieceEtat m={m} cote="douane" />
+        <PieceEtat m={m} cote="douane" onVoir={onVoirPiece} onJoindre={onModifier} />
       </section>
     );
   }
@@ -306,7 +308,7 @@ function Cote({ m, cote, base, reglement, onModifier }: { m: StockMouvement; cot
         <div><dt>Total {base}</dt><dd>{total ? fmtMontant(total) : "–"}</dd></div>
       </dl>
       <Produits lignes={lignes} devise={devise} change={change} />
-      <PieceEtat m={m} cote={cote} />
+      <PieceEtat m={m} cote={cote} onVoir={onVoirPiece} onJoindre={onModifier} />
     </section>
   );
 }
@@ -341,11 +343,16 @@ function Produits({ lignes, devise, change }: { lignes: StockLigne[]; devise: st
   );
 }
 
-function PieceEtat({ m, cote }: { m: StockMouvement; cote: CoteMouvement }) {
+/** La pièce d'un côté : un clic l'affiche (onglet des pièces) ; absente, un clic ouvre la saisie pour la joindre. */
+function PieceEtat({ m, cote, onVoir, onJoindre }: { m: StockMouvement; cote: CoteMouvement; onVoir: () => void; onJoindre: () => void }) {
   return docDe(m, cote) ? (
-    <p className="sk-piece-etat"><FileText aria-hidden="true" />Pièce jointe</p>
+    <button type="button" className="sk-piece-etat" onClick={onVoir} aria-label={`Voir la pièce jointe : ${PIECE_COTE[cote]}`}>
+      <FileText aria-hidden="true" />Pièce jointe
+    </button>
   ) : (
-    <p className="sk-piece-etat is-manque"><FileText aria-hidden="true" />Pièce à joindre</p>
+    <button type="button" className="sk-piece-etat is-manque" onClick={onJoindre}>
+      <FileText aria-hidden="true" />Pièce à joindre
+    </button>
   );
 }
 
@@ -369,9 +376,9 @@ function Bilan({ m, base }: { m: StockMouvement; base: "TND" | "USD" }) {
   );
 }
 
-function Pieces({ m, classing, onClasser }: { m: StockMouvement; classing: string | null; onClasser: (c: CoteMouvement) => void }) {
+function Pieces({ m, initiale, classing, onClasser }: { m: StockMouvement; initiale?: CoteMouvement | null; classing: string | null; onClasser: (c: CoteMouvement) => void }) {
   const dispo = (["achat", "vente", "douane"] as const).filter((c) => docDe(m, c));
-  const [c, setC] = useState<CoteMouvement | null>(dispo[0] ?? null);
+  const [c, setC] = useState<CoteMouvement | null>(initiale && docDe(m, initiale) ? initiale : (dispo[0] ?? null));
   if (!c) return <p className="ef5-vide">Aucune pièce jointe à ce lot. Joignez-la en modifiant l'achat, la vente ou la déclaration.</p>;
   const enCours = classing === `${m.id}-${c}`;
   return (

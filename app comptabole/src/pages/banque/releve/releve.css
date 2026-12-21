@@ -46,7 +46,7 @@
 .bq-bande { width:100%; margin-top:4px; }
 .bq-bande > span { display:grid; height:14px; place-items:center; border-radius:3px; background:color-mix(in srgb, currentColor 12%, transparent); font-size:9px; font-weight:700; line-height:1; opacity:.7; }
 .bq-bande > span.is-ok { background:var(--vert-pale); color:var(--vert); opacity:1; }
-.bq-bande > span.is-ecart { background:var(--rouge); color:var(--carte); opacity:1; }
+.bq-bande > span.is-ecart { background:var(--rouge); color:var(--sur-encre, var(--carte)); opacity:1; }
 .bq-bande > span.is-saisir { background:var(--ambre-pale); color:var(--ambre); opacity:1; }
 
 /* La feuille du compte. */
@@ -227,7 +227,7 @@
 .bq-annee { margin:4px 0 0; }
 .bq-annee > span { display:grid; height:24px; place-items:center; border-radius:5px; background:var(--pale); color:var(--gris); font-size:11px; font-weight:700; }
 .bq-annee > span.is-ok { background:var(--vert-pale); color:var(--vert); }
-.bq-annee > span.is-ecart { background:var(--rouge); color:var(--carte); }
+.bq-annee > span.is-ecart { background:var(--rouge); color:var(--sur-encre, var(--carte)); }
 .bq-annee > span.is-saisir { background:var(--ambre-pale); color:var(--ambre); }
 .bq-chemise__taches { display:flex; flex-wrap:wrap; gap:5px; }
 

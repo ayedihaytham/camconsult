@@ -134,7 +134,7 @@
  * sombre au-dessus de l'aperçu, qui prend toute la largeur. Aucun texte coupé : noms, états et cellules vont à la ligne.
  */
 .tt.cv .cv-fiche, .tt.cv .cv-sait {
-  --carte: rgba(255,255,255,.045); --encre:#eef1f5; --encre-2:#c9ced6; --gris:#959ca6; --filet: rgba(255,255,255,.08); --pale: rgba(255,255,255,.06);
+  --carte: rgba(255,255,255,.045); --sur-encre: #10141a; --sur-clair: #10141a; --encre:#eef1f5; --encre-2:#c9ced6; --gris:#959ca6; --filet: rgba(255,255,255,.08); --pale: rgba(255,255,255,.06);
   --ligne: rgba(255,255,255,.14); --ombre: 0 0 #0000; --vert:#8edcb9; --vert-pale: rgba(95,199,154,.12); --rouge:#f3a493; --rouge-pale: rgba(239,125,102,.12);
   --ambre:#edcd8c; --ambre-pale: rgba(227,183,94,.12); --bleu:#9fb0ff; --bleu-pale: rgba(115,137,245,.16);
 }

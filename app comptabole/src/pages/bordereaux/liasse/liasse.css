@@ -3,11 +3,11 @@
 
 .bo-choix { display:inline-flex; flex-wrap:wrap; gap:4px; padding:3px; border-radius:10px; background:var(--pale); }
 .bo-choix > button { height:32px; padding:0 12px; border:0; border-radius:7px; background:none; color:var(--gris); font-weight:600; font-size:13.5px; white-space:nowrap; }
-.bo-choix > button[aria-pressed="true"] { background:var(--encre); color:var(--carte); }
+.bo-choix > button[aria-pressed="true"] { background:var(--encre); color:var(--sur-encre, var(--carte)); }
 .bo-choix.is-sombre { background:var(--profond); box-shadow:inset 0 0 0 1px var(--trait); }
 .bo-choix.is-sombre > button { color:var(--doux); }
 .bo-choix.is-sombre > button:hover { color:var(--clair); }
-.bo-choix.is-sombre > button[aria-pressed="true"] { background:var(--clair); color:var(--encre); }
+.bo-choix.is-sombre > button[aria-pressed="true"] { background:var(--clair); color:var(--sur-clair, var(--encre)); }
 
 .bo-nouveau { margin-top:22px; animation:q-fondu .18s ease-out; }
 .bo-mois { margin-top:26px; }

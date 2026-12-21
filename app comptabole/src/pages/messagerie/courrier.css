@@ -24,7 +24,7 @@
 .sc-jour { display: flex; align-items: center; gap: 10px; justify-self: stretch; margin: 10px 0 4px; color: var(--tt-gris); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
 .sc-jour::before, .sc-jour::after { content: ""; height: 1px; flex: 1; background: var(--tt-filet); }
 .sc-bulle { display: grid; gap: 6px; max-width: min(560px, 86%); padding: 10px 14px; border-radius: 14px 14px 14px 4px; background: var(--tt-pale); color: var(--tt-encre); }
-.is-moi .sc-bulle { border-radius: 14px 14px 4px 14px; background: var(--tt-encre); color: var(--tt-carte); }
+.is-moi .sc-bulle { border-radius: 14px 14px 4px 14px; background: var(--tt-encre); color: var(--tt-sur-encre, var(--tt-carte)); }
 .sc-bulle p { margin: 0; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sc-bulle__auteur { color: var(--tt-gris); font-size: 12.5px; }
 .sc-bulle small { display: flex; align-items: center; gap: 4px; color: var(--tt-gris); font-size: 12px; }
@@ -57,7 +57,7 @@
 .sc-ecrire__bouton { display: grid; width: 40px; height: 40px; flex: none; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--tt-gris); cursor: pointer; }
 .sc-ecrire__bouton svg { width: 19px; height: 19px; }
 .sc-ecrire__bouton:hover, .sc-ecrire__bouton[aria-expanded="true"] { background: var(--tt-pale); color: var(--tt-encre); }
-.sc-ecrire__envoyer { display: inline-flex; height: 42px; flex: none; align-items: center; gap: 8px; margin-left: auto; padding: 0 16px; border: 0; border-radius: 10px; background: var(--tt-encre); color: var(--tt-carte); font-weight: 700; cursor: pointer; }
+.sc-ecrire__envoyer { display: inline-flex; height: 42px; flex: none; align-items: center; gap: 8px; margin-left: auto; padding: 0 16px; border: 0; border-radius: 10px; background: var(--tt-encre); color: var(--tt-sur-encre, var(--tt-carte)); font-weight: 700; cursor: pointer; }
 .sc-ecrire__envoyer:disabled { cursor: default; opacity: 0.4; }
 .sc-ecrire__envoyer svg { width: 17px; height: 17px; }
 .sc-ecrire__piece { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 4px 6px 4px 10px; border-radius: 8px; background: var(--tt-pale); font-size: 13px; }
@@ -76,7 +76,7 @@
 .sc-groupe ul button small { margin-left: auto; color: var(--tt-gris); font-size: 12px; }
 .sc-coche { display: grid; width: 20px; height: 20px; flex: none; place-items: center; border: 1.5px solid var(--tt-filet); border-radius: 6px; color: transparent; }
 .sc-coche svg { width: 14px; height: 14px; }
-.sc-groupe ul button[aria-checked="true"] .sc-coche { border-color: var(--tt-encre); background: var(--tt-encre); color: var(--tt-carte); }
+.sc-groupe ul button[aria-checked="true"] .sc-coche { border-color: var(--tt-encre); background: var(--tt-encre); color: var(--tt-sur-encre, var(--tt-carte)); }
 .sc-groupe__boutons { display: flex; justify-content: flex-end; gap: 8px; }
 
 @media (max-width: 767px) {
@@ -113,7 +113,7 @@
 .sc-filtres button { display: inline-flex; min-height: 36px; align-items: center; gap: 5px; padding: 0 11px; border: 1px solid var(--tt-filet); border-radius: 999px; background: var(--tt-carte); color: var(--tt-encre); font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .sc-filtres button span { opacity: 0.75; }
 .sc-filtres button:hover { border-color: var(--tt-encre); }
-.sc-filtres button[aria-pressed="true"] { border-color: var(--tt-encre); background: var(--tt-encre); color: var(--tt-carte); }
+.sc-filtres button[aria-pressed="true"] { border-color: var(--tt-encre); background: var(--tt-encre); color: var(--tt-sur-encre, var(--tt-carte)); }
 .sc-lignes { min-height: 0; flex: 1; margin: 0; padding: 0; overflow: auto; list-style: none; }
 .sc-lignes > .sc-vide { margin: 0; padding: 18px 16px; }
 .sc-ligne { display: grid; width: 100%; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--tt-filet); background: var(--tt-carte); color: var(--tt-encre); text-align: left; cursor: pointer; }
@@ -200,7 +200,7 @@
 
 /* ---------- Maquette AT « verre continu » : la liste et la conversation deviennent deux panneaux de verre ---------- */
 .tt.sc .sc-boite {
-  --tt-carte: rgba(255, 255, 255, .045); --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .06); --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.14;
+  --tt-carte: rgba(255, 255, 255, .045); --tt-sur-encre: #10141a; --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .06); --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.14;
   gap: 18px; border-radius: 0; background: none; box-shadow: none; overflow: visible; font-variant-numeric: lining-nums;
 }
 .tt.sc :is(.sc-boite__liste, .sc-volet) { overflow: hidden; border: 1px solid rgba(255, 255, 255, .08); border-radius: 24px; background: rgba(255, 255, 255, .045); }

@@ -132,7 +132,7 @@
 .tt-lien { padding: 0; border: 0; background: none; color: hsl(var(--primary)); font-weight: 600; text-decoration: none; cursor: pointer; }
 .tt-lien:hover { text-decoration: underline; text-underline-offset: 3px; }
 .tt-doux { color: var(--tt-gris); }
-.tt-compteur { display: inline-grid; min-width: 24px; height: 24px; place-items: center; padding: 0 8px; border-radius: 99px; background: var(--tt-encre); color: var(--tt-carte); font: 700 13px/1 var(--cs-texte); font-variant-numeric: tabular-nums; }
+.tt-compteur { display: inline-grid; min-width: 24px; height: 24px; place-items: center; padding: 0 8px; border-radius: 99px; background: var(--tt-encre); color: var(--tt-sur-encre, var(--tt-carte)); font: 700 13px/1 var(--cs-texte); font-variant-numeric: tabular-nums; }
 .tt-compteur.is-rouge { background: var(--tt-rouge); color: #fff; }
 
 /* Filtres sur le tapis (états, statuts) */
@@ -207,13 +207,13 @@
 @media (prefers-reduced-motion: reduce) { .tt-choix__liste[data-state="open"] { animation: none; } .tt-choix__fleche { transition: none; } }
 
 /* ---------- En-tête des modules : « la capsule de commande » (EnteteModule.tsx, maquette P, section 18) ----------
-   Une capsule (icône, titre, recherche, filtres, actions) qui reste en haut au défilement ; dessous, le ruban des totaux :
+   Une capsule (icône, titre, recherche, filtres, actions) qui défile avec la page (plus collée en haut depuis le 21/12/2026) ; dessous, le ruban des totaux :
    un segment par total compté, sa longueur suit le nombre, hachuré à zéro ; les montants en grand à droite. */
 .em-sentinelle { height: 0; }
-/* Ce qu'un total ou un lien amène en vue ne passe pas sous la capsule collée en haut. */
-.tt [id] { scroll-margin-top: 104px; }
+/* Ce qu'un total ou un lien amène en vue garde un peu d'air en haut. */
+.tt [id] { scroll-margin-top: 16px; }
 .em {
-  position: sticky; top: 8px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; padding: 10px 12px 10px 10px;
+  position: relative; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; padding: 10px 12px 10px 10px;
   border: 1px solid color-mix(in srgb, var(--tt-fort) 10%, transparent); border-radius: 32px;
   background: color-mix(in srgb, hsl(var(--sidebar-deep)) 72%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tt-fort) 6%, transparent), 0 30px 60px -30px rgba(0, 0, 0, .9);
@@ -349,10 +349,10 @@ button.em-total.is-actif > small { color: var(--tt-fort); font-weight: 700; }
    Les jetons des feuilles (--carte, --encre, --gris…) sont réaccordés sur l'encre ; le contenu des modules ne change pas. */
 .tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .sd-fiche, .ap-decl, .hb-feuille-clients, .jo-feuille, .cc-feuille, .cc-panneau, .ef5-codes) {
   --encre: #eef1f5; --encre-2: #c9ced6; --gris: #959ca6; --filet: rgba(255, 255, 255, .08); --ligne: rgba(255, 255, 255, .16);
-  --pale: rgba(255, 255, 255, .05); --carte: rgba(255, 255, 255, .04); --clair: #fff;
+  --pale: rgba(255, 255, 255, .05); --carte: rgba(255, 255, 255, .04); --sur-encre: #10141a; --sur-clair: #10141a; --clair: #fff;
   --rouge: #ef7d66; --rouge-pale: rgba(239, 125, 102, .16); --vert: #5fc79a; --vert-pale: rgba(95, 199, 154, .15);
   --bleu: #8fa1ff; --bleu-pale: rgba(115, 137, 245, .16); --bleu-voile: rgba(115, 137, 245, .22); --ambre: #e3b75e; --ambre-pale: rgba(227, 183, 94, .15);
-  --ombre: 0 0 #0000; --tt-ombre: 0 0 #0000; --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .05); --tt-carte: rgba(255, 255, 255, .04);
+  --ombre: 0 0 #0000; --tt-ombre: 0 0 #0000; --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .05); --tt-carte: rgba(255, 255, 255, .04); --tt-sur-encre: #10141a;
   color: var(--encre);
 }
 .tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .sd-fiche, .ap-decl, .hb-feuille-clients, .jo-feuille, .cc-feuille, .cc-panneau, .ef5-codes) .efq-b { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: var(--tt-fort, #fff); font-weight: 700; }

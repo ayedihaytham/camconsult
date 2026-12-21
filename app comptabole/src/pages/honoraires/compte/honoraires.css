@@ -6,7 +6,7 @@
 .hb-fleche { flex:none; color:var(--gris); transition:transform .2s var(--courbe); }
 .hb-choix { display:flex; flex-wrap:wrap; gap:4px; justify-self:start; padding:3px; border-radius:10px; background:var(--pale); }
 .hb-choix > button { height:32px; padding:0 12px; border:0; border-radius:7px; background:none; color:var(--gris); font-weight:600; font-size:13.5px; }
-.hb-choix > button[aria-pressed="true"] { background:var(--encre); color:var(--carte); }
+.hb-choix > button[aria-pressed="true"] { background:var(--encre); color:var(--sur-encre, var(--carte)); }
 .hb-note { display:flex; align-items:flex-start; gap:8px; margin:0; padding:10px 12px; border-radius:10px; background:var(--ambre-pale); font-size:14px; }
 .hb-note svg { flex:none; width:16px; height:16px; margin-top:2px; color:var(--ambre); }
 

@@ -25,7 +25,7 @@
 .pa-b.is-carre { width: 40px; padding: 0; }
 .pa-cb { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 6px; padding: 0 14px; border: 1px solid hsl(var(--input)); border-radius: 9px; background: var(--tt-carte); color: var(--tt-encre); font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
 .pa-cb:hover:not(:disabled) { border-color: var(--tt-encre); }
-.pa-cb.is-plein { border-color: var(--tt-encre); background: var(--tt-encre); color: var(--tt-carte); font-weight: 700; }
+.pa-cb.is-plein { border-color: var(--tt-encre); background: var(--tt-encre); color: var(--tt-sur-encre, var(--tt-carte)); font-weight: 700; }
 .pa-cb.is-petit { min-height: 32px; padding: 0 10px; border-radius: 7px; font-size: 13px; }
 .pa-cb:disabled { cursor: default; opacity: 0.5; }
 
@@ -524,7 +524,7 @@
  * sombres, aide dans le volet, barre du bas en capsule. Les jetons de la feuille passent au verre dans la carte d'étape et la barre du bas.
  */
 .pa-etape.pa-verre, .pa .pa-pied {
-  --tt-carte: rgba(255, 255, 255, .045); --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .04);
+  --tt-carte: rgba(255, 255, 255, .045); --tt-sur-encre: #10141a; --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .04);
   --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.12;
 }
 .pa-etape.pa-verre .pa-carte__tete { align-items: flex-end; padding: 0 0 10px; }
@@ -609,7 +609,7 @@
 
 /* Primes, déclarations, catalogue : les cartes passent au verre (même écriture qu'AG et AH). */
 .pa-verre-cartes, .pa-verre-cartes .pa-carte {
-  --tt-carte: rgba(255, 255, 255, .045); --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .04);
+  --tt-carte: rgba(255, 255, 255, .045); --tt-sur-encre: #10141a; --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .04);
   --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.12;
 }
 .pa-verre-cartes .pa-carte, .pa-carte.pa-verre-cartes { border: 1px solid rgba(255, 255, 255, .08); border-radius: 24px; }

@@ -314,11 +314,11 @@ a.sk-ton-vert:hover { text-decoration:underline; }
 .sk-colonnes__liste + .sk-colonnes__titre { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--filet); }
 .sk-colonnes__densite { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 0 8px; padding: 4px; border-radius: 10px; background: var(--pale); }
 .sk-colonnes__densite button { height: 36px; border: 0; border-radius: 7px; background: none; color: var(--encre); font-size: 14px; font-weight: 600; cursor: pointer; }
-.sk-colonnes__densite button[aria-pressed="true"] { background: var(--encre); color: var(--carte); }
+.sk-colonnes__densite button[aria-pressed="true"] { background: var(--encre); color:var(--sur-encre, var(--carte)); }
 .sk-colonnes__pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 8px 0; }
 .sk-colonnes__retablir { padding: 0; border: 0; background: none; color: hsl(var(--accent-ink)); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
 .sk-colonnes__retablir:hover { text-decoration: underline; text-underline-offset: 3px; }
-.sk-colonnes__termine { height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--encre); color: var(--carte); font-size: 14px; font-weight: 600; cursor: pointer; }
+.sk-colonnes__termine { height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--encre); color:var(--sur-encre, var(--carte)); font-size: 14px; font-weight: 600; cursor: pointer; }
 .sk-colonnes__note { margin: 10px 8px 2px; color: var(--gris); font-size: 12.5px; line-height: 1.35; }
 @media (max-width: 767px) {
   .sk-colonnes__bouton { height: 48px; }

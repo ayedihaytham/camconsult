@@ -43,7 +43,7 @@
 
 .ap-bc + .ap-bc, .ap-bc + .ap-bc__vide { border-top:1px solid var(--filet); }
 .ap-bc__onglet { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:0; padding:14px 20px 4px; }
-.ap-bc__onglet > span { display:inline-block; padding:2px 12px; border-radius:8px 8px 0 0; background:var(--encre); color:var(--carte); font:800 18px var(--titre); letter-spacing:.03em; }
+.ap-bc__onglet > span { display:inline-block; padding:2px 12px; border-radius:8px 8px 0 0; background:var(--encre); color:var(--sur-encre, var(--carte)); font:800 18px var(--titre); letter-spacing:.03em; }
 .ap-bc__onglet small { color:var(--gris); font:600 13.5px var(--corps); }
 .ap-bc__vide { margin:0; padding:10px 20px 14px; color:var(--gris); font-size:14px; }
 .ap-bc__vide .efq-lien { font-size:14px; }
@@ -190,7 +190,7 @@ input.ap-chiffre { text-align:right; }
 .ap-bascule { display:inline-flex; align-items:center; justify-self:start; gap:8px; min-height:36px; padding:4px 12px; border:1px solid var(--ligne); border-radius:9px; background:var(--carte); color:var(--gris); font:600 14px var(--corps); text-align:left; cursor:pointer; }
 .ap-bascule svg { width:16px; height:16px; padding:1px; border:1.5px solid currentColor; border-radius:4px; color:transparent; flex:none; }
 .ap-bascule[aria-pressed="true"] { border-color:var(--encre); color:var(--encre); }
-.ap-bascule[aria-pressed="true"] svg { border-color:var(--encre); background:var(--encre); color:var(--carte); }
+.ap-bascule[aria-pressed="true"] svg { border-color:var(--encre); background:var(--encre); color:var(--sur-encre, var(--carte)); }
 .ap-saisie textarea, .ap-import textarea { padding:8px 12px; border:1px solid var(--ligne); border-radius:9px; background:var(--carte); color:var(--encre); font:inherit; resize:vertical; }
 
 /* La déclaration */
@@ -272,7 +272,7 @@ input.ap-chiffre { text-align:right; }
 .ap-import__lignes > li.is-invalide { background:var(--rouge-pale); }
 .ap-import__choix { display:grid; place-items:center; width:30px; height:30px; border:1.5px solid var(--ligne); border-radius:7px; background:var(--carte); color:transparent; cursor:pointer; }
 .ap-import__choix svg { width:18px; height:18px; }
-.ap-import__choix[aria-pressed="true"] { border-color:var(--encre); background:var(--encre); color:var(--carte); }
+.ap-import__choix[aria-pressed="true"] { border-color:var(--encre); background:var(--encre); color:var(--sur-encre, var(--carte)); }
 .ap-import__choix:disabled { opacity:.4; cursor:not-allowed; }
 .ap-import__faits { display:grid; min-width:0; }
 .ap-import__faits b { font:800 17px var(--titre); overflow-wrap:anywhere; }

@@ -53,7 +53,7 @@
 /* Les gestes de la fiche */
 .sd-outils { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .sd-outils__fin { margin-left:auto; }
-.sd-compte { display:inline-grid; place-items:center; min-width:20px; height:20px; margin-left:2px; padding:0 5px; border-radius:10px; background:var(--ambre); color:var(--carte); font-size:12px; }
+.sd-compte { display:inline-grid; place-items:center; min-width:20px; height:20px; margin-left:2px; padding:0 5px; border-radius:10px; background:var(--ambre); color:var(--sur-encre, var(--carte)); font-size:12px; }
 .sd-gestes { display:flex; flex-wrap:wrap; gap:8px; }
 .sd-alerte { display:flex; align-items:center; gap:8px; margin:0; padding:10px 12px; border-radius:9px; background:var(--ambre-pale); font-weight:600; }
 .sd-alerte svg { width:18px; height:18px; flex:none; color:var(--ambre); }

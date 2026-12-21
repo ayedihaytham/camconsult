@@ -71,7 +71,7 @@ button.ct-ed:hover { background: hsl(var(--primary) / 0.08); box-shadow: inset 0
 .ct-pastilles { display: flex; flex-wrap: wrap; gap: 8px; }
 .ct-pastilles button { display: inline-flex; height: 34px; align-items: center; gap: 8px; padding: 0 13px; border: 1px solid var(--tt-filet); border-radius: 99px; background: var(--tt-carte); color: var(--tt-encre); font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .ct-pastilles button i { width: 10px; height: 10px; border-radius: 50%; background: var(--ct-teinte); }
-.ct-pastilles button[aria-checked="true"], .ct-pastilles button[aria-pressed="true"] { border-color: var(--tt-encre); background: var(--tt-encre); color: var(--tt-carte); }
+.ct-pastilles button[aria-checked="true"], .ct-pastilles button[aria-pressed="true"] { border-color: var(--tt-encre); background: var(--tt-encre); color: var(--tt-sur-encre, var(--tt-carte)); }
 .ct-pastilles button:disabled { cursor: default; opacity: 0.6; }
 .ct-champ { display: grid; gap: 4px; min-width: 0; font-size: 13px; color: var(--tt-gris); }
 .ct-champ input { height: 36px; min-width: 0; padding: 0 10px; border: 1px solid var(--tt-filet); border-radius: 8px; background: var(--tt-carte); color: var(--tt-encre); font: 15px var(--cs-texte, inherit); }

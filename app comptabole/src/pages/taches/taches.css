@@ -16,7 +16,7 @@
 .kt-ajout__details:hover, .kt-ajout__details[aria-expanded="true"] { background: var(--tt-pale); }
 .kt-ajout__details svg { width: 16px; height: 16px; transition: transform var(--duree) var(--courbe); }
 .kt-ajout__details[aria-expanded="true"] svg { transform: rotate(180deg); }
-.kt-ajout__nb { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 6px; border-radius: 99px; background: var(--tt-encre); color: var(--tt-carte); font-size: 12px; }
+.kt-ajout__nb { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 6px; border-radius: 99px; background: var(--tt-encre); color: var(--tt-sur-encre, var(--tt-carte)); font-size: 12px; }
 
 .kt-ajout__details-zone { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px 24px; margin: 0 16px; padding: 16px 0 18px; border-top: 1px dashed var(--tt-filet); }
 .kt-ajout__details-zone:not([hidden]) { animation: kt-deplie 220ms var(--courbe); }
@@ -174,7 +174,7 @@ p.kt-ajout__champ { margin: 0; }
 
 /* ---------- Maquette AT « verre continu » : la carte Nouvelle tâche, l'aperçu et les cartes deviennent du verre ---------- */
 .tt.kt :is(.kt-nt, .kt-cartes, .kt-plus) {
-  --tt-carte: rgba(255, 255, 255, .045); --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .06); --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.14;
+  --tt-carte: rgba(255, 255, 255, .045); --tt-sur-encre: #10141a; --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .06); --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.14;
   font-variant-numeric: lining-nums;
 }
 .tt.kt .kt-nt__carte { border: 1px solid rgba(255, 255, 255, .08); border-radius: 24px; background: rgba(255, 255, 255, .045); }

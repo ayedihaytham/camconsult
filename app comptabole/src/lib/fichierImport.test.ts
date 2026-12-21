@@ -21,6 +21,8 @@ describe("verifierClasseur : fichiers acceptés", () => {
     ["balance.xlsx", ZIP, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
     ["balance.XLSX", ZIP, ""],
     ["ancien.xls", OLE, "application/vnd.ms-excel"],
+    ["excel2.xls", [0x09, 0x00, 0x04, 0x00, 0x02, 0x00, 0x10, 0x00], "application/vnd.ms-excel"],
+    ["excel4.xls", [0x09, 0x04, 0x06, 0x00, 0x00, 0x00, 0x10, 0x00], "application/vnd.ms-excel"],
     ["export.xls", "<?xml version=\"1.0\"?><Workbook/>", "application/vnd.ms-excel"],
     ["liste.csv", "compte;libelle\n101;Capital\n", "text/csv"],
     ["liste.csv", "compte;libelle\n", "application/vnd.ms-excel"],

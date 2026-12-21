@@ -160,3 +160,19 @@ describe("modèle fixe « Balance des comptes » (Sage)", () => {
     expect(somme((r) => Math.max(r.debit - r.credit, 0))).toBe(1176030.067);
   });
 });
+
+describe("balance en ancien format Excel (.xls 2 à 4)", () => {
+  it("passe le contrôle du fichier puis se lit comme un .xlsx", async () => {
+    const XLSX = await import("xlsx");
+    const { lireTamponClasseur } = await import("@/lib/fichierImport");
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Compte", "Intitule", "Debit", "Credit"], ["101000", "CAPITAL", 0, 10000], ["512000", "BANQUE", 10000, 0]]), "Balance");
+    // Titres sans accents : l'écriture de ces anciens formats par la bibliothèque ne sait pas les encoder.
+    for (const bookType of ["biff2", "biff3", "biff4"] as const) {
+      const octets = new Uint8Array(XLSX.write(wb, { bookType: bookType as import("xlsx").BookType, type: "array" }));
+      const tampon = await lireTamponClasseur(new File([octets], "balance.xls", { type: "application/vnd.ms-excel" }));
+      const lu = lireBalanceClasseur(XLSX, tampon);
+      expect(lu.rows.map((r) => [r.compte, r.debit, r.credit])).toEqual([["101000", 0, 10000], ["512000", 10000, 0]]);
+    }
+  });
+});

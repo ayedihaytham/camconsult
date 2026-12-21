@@ -65,6 +65,8 @@ async function lireDebut(file: Blob): Promise<Uint8Array> {
 const commencePar = (octets: Uint8Array, signature: number[]) => signature.every((v, i) => octets[i] === v);
 const estZip = (o: Uint8Array) => commencePar(o, [0x50, 0x4b, 0x03, 0x04]);
 const estOle = (o: Uint8Array) => commencePar(o, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+/** Ancien classeur Excel 2 à 4 (et flux BIFF5/8 nu) : le fichier commence par l'enregistrement BOF (0x0009, 0x0209, 0x0409, 0x0809). */
+const estBiffAncien = (o: Uint8Array) => o[0] === 0x09 && [0x00, 0x02, 0x04, 0x08].includes(o[1]);
 const estUtf16 = (o: Uint8Array) => commencePar(o, [0xff, 0xfe]) || commencePar(o, [0xfe, 0xff]);
 const contientNul = (o: Uint8Array) => o.includes(0);
 
@@ -93,8 +95,8 @@ export async function verifierClasseur(
   if (ext === "xlsx") {
     if (!estZip(debut)) throw incoherent;
   } else if (ext === "xls") {
-    // Ancien format binaire, ou export texte/XML/HTML nommé .xls (fréquent) : tout sauf un fichier binaire inconnu ou un classeur zip.
-    if (!estOle(debut) && !estUtf16(debut) && (contientNul(debut) || estZip(debut))) throw incoherent;
+    // Ancien format binaire (OLE ou Excel 2 à 4), ou export texte/XML/HTML nommé .xls (fréquent) : tout sauf un fichier binaire inconnu ou un classeur zip.
+    if (!estOle(debut) && !estBiffAncien(debut) && !estUtf16(debut) && (contientNul(debut) || estZip(debut))) throw incoherent;
   } else if (ext === "csv") {
     // Un « .csv » qui est en réalité un classeur binaire serait lu comme tel par la bibliothèque : refusé.
     if (estZip(debut) || estOle(debut) || (!estUtf16(debut) && contientNul(debut))) throw incoherent;

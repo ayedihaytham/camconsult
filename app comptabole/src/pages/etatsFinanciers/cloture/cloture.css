@@ -13,7 +13,7 @@
 .ef svg { width: 18px; height: 18px; flex: none; }
 .efq-b { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; padding:0 16px; border:1px solid var(--ligne); border-radius:10px; background:var(--carte); color:var(--encre); font-weight:600; white-space:nowrap; text-decoration:none; }
 .efq-b:hover { border-color:var(--encre); }
-.efq-b.is-plein { border-color:var(--encre); background:var(--encre); color:var(--carte); }
+.efq-b.is-plein { border-color:var(--encre); background:var(--encre); color:var(--sur-encre, var(--carte)); }
 .efq-b.is-plein:hover { background:var(--encre-2); }
 .efq-b.is-clair { border-color:var(--clair); background:var(--clair); }
 .efq-b.is-petit { height:32px; padding:0 12px; border-radius:8px; font-size:13.5px; }
@@ -27,7 +27,7 @@
 .is-rouge { color:var(--rouge) !important; }
 .efq-ini { display:inline-grid; width:32px; height:32px; flex:none; place-items:center; border-radius:50%; background:var(--pale); color:var(--encre-2); font-size:12px; font-weight:700; }
 .efq-ini.is-petit { width:28px; height:28px; font-size:11px; }
-.efq-ini.is-carre { width:44px; height:44px; border-radius:12px; background:var(--clair); color:var(--encre); font:800 19px var(--titre); }
+.efq-ini.is-carre { width:44px; height:44px; border-radius:12px; background:var(--clair); color:var(--sur-clair, var(--encre)); font:800 19px var(--titre); }
 .efq-ini.is-carre.is-vide { border:2px dashed var(--doux); background:none; color:var(--doux); }
 .efq-ton { display:inline-block; padding:1px 9px; border-radius:6px; font-size:12.5px; font-weight:600; }
 .efq-ton.is-rouge { background:var(--rouge-pale); color:var(--rouge); }
@@ -63,8 +63,8 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
 .efu-tete__actions .efq-menu__bouton:hover { background:var(--tapis-2); color:var(--clair); }
 .efq-ton.is-vert { background:var(--vert-pale); color:var(--vert); }
 .efu-reste { flex:1; }
-.efq-b.is-vert { border-color:var(--vert); background:var(--vert); color:var(--carte); }
-.efq-b.is-rouge { border-color:var(--rouge); background:var(--rouge); color:var(--carte); }
+.efq-b.is-vert { border-color:var(--vert); background:var(--vert); color:var(--sur-encre, var(--carte)); }
+.efq-b.is-rouge { border-color:var(--rouge); background:var(--rouge); color:var(--sur-encre, var(--carte)); }
 .efq-b:disabled { cursor:default; opacity:.45; }
 .efq-fermer { display:grid; width:36px; height:36px; flex:none; place-items:center; border:0; border-radius:9px; background:var(--pale); color:var(--encre); }
 .efq-menu__bouton.is-sombre { color:var(--doux); }
@@ -80,7 +80,7 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
 /* communs */
 .ef-exercices { display:flex; gap:4px; padding:4px; border-radius:12px; background:var(--profond); }
 .ef-exercices button { height:34px; padding:0 14px; border:0; border-radius:9px; background:none; color:var(--doux); font:800 20px var(--titre); }
-.ef-exercices button[aria-pressed="true"] { background:var(--clair); color:var(--encre); }
+.ef-exercices button[aria-pressed="true"] { background:var(--clair); color:var(--sur-clair, var(--encre)); }
 .ef-exercices__plus { display:grid; place-items:center; padding:0 10px !important; }
 .ef-defile { min-width:0; overflow-x:auto; }
 .ef-etat, .ef-balance { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
@@ -130,7 +130,7 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
 .ef2-libres p { margin:0; }
 .ef2-choix { display:flex; flex-wrap:wrap; gap:4px; padding:4px; border-radius:10px; background:var(--pale); }
 .ef2-choix > button { height:32px; padding:0 14px; border:0; border-radius:7px; background:none; color:var(--gris); font:800 18px var(--titre); }
-.ef2-choix > button[aria-pressed="true"] { background:var(--encre); color:var(--carte); }
+.ef2-choix > button[aria-pressed="true"] { background:var(--encre); color:var(--sur-encre, var(--carte)); }
 .ef2-choix .efq-b { height:32px; border:0; background:none; color:var(--gris); }
 .ef2-trace { padding:12px 14px; border-radius:12px; background:var(--pale); font-size:14px; }
 .ef2-trace p { margin:0; color:var(--gris); }
@@ -155,9 +155,9 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
 .ef4-ctrl__ligne b { font-size:15px; }
 .ef3-etapes > li > button small { color:var(--gris); font-size:14px; }
 .ef3-num { display:grid; width:36px; height:36px; flex:none; place-items:center; border:2px solid var(--ligne); border-radius:50%; font:800 18px var(--titre); }
-.ef3-etapes > li.is-fait .ef3-num { border-color:var(--vert); background:var(--vert); color:var(--carte); }
+.ef3-etapes > li.is-fait .ef3-num { border-color:var(--vert); background:var(--vert); color:var(--sur-encre, var(--carte)); }
 .ef3-etapes > li.is-fait > button b { color:var(--gris); }
-.ef3-etapes > li.is-ouverte .ef3-num:not(:has(svg)) { border-color:var(--encre); background:var(--encre); color:var(--carte); }
+.ef3-etapes > li.is-ouverte .ef3-num:not(:has(svg)) { border-color:var(--encre); background:var(--encre); color:var(--sur-encre, var(--carte)); }
 .ef3-fleche { color:var(--gris); transition:transform .15s; }
 .ef3-etapes > li.is-ouverte .ef3-fleche { transform:rotate(180deg); }
 .ef3-travail { display:grid; gap:12px; padding:0 18px 20px 68px; }
@@ -195,7 +195,7 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
 .ef4-ctrl__cause ul { display:grid; gap:4px; width:min(100%, 520px); margin:0; padding:0; list-style:none; font-variant-numeric:tabular-nums; }
 .ef4-ctrl__cause li { display:flex; justify-content:space-between; gap:10px; }
 .ef4-clos { display:flex; flex-wrap:wrap; align-items:center; gap:12px 14px; margin-top:22px; padding:12px 18px; border-radius:16px; background:var(--tapis-2); color:var(--texte); }
-.ef4-clos .ef3-num { border-color:var(--vert); background:var(--vert); color:var(--carte); }
+.ef4-clos .ef3-num { border-color:var(--vert); background:var(--vert); color:var(--sur-encre, var(--carte)); }
 .ef4-clos p { flex:1 1 260px; margin:0; }
 .ef4-clos .efq-b { border-color:var(--trait); background:none; color:var(--texte); }
 .ef4-etats { margin-top:30px; }
@@ -292,7 +292,7 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
 .ef5-code { width:74px; height:28px; padding:0 6px; border:1px solid var(--ligne); border-radius:6px; font:700 13px var(--corps); text-transform:uppercase; }
 .ef5-devine { display:block; color:var(--ambre); font-size:11.5px; font-weight:600; }
 .ef-balance tr.is-devine td { background:var(--ambre-pale); }
-.ef5-danger { border-color:var(--rouge) !important; background:var(--rouge) !important; color:var(--carte) !important; }
+.ef5-danger { border-color:var(--rouge) !important; background:var(--rouge) !important; color:var(--sur-encre, var(--carte)) !important; }
 .ef5-texte-carte { margin:0; max-width:60ch; }
 .ef5-lus { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
 .ef5-lus li { display:grid; padding:10px 12px; border:1px solid var(--filet); border-radius:10px; }
@@ -301,7 +301,7 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
 /* sociétés */
 .ef2-choix.is-sombre { background:var(--profond); }
 .ef2-choix.is-sombre > button { color:var(--doux); font:600 14px var(--corps); }
-.ef2-choix.is-sombre > button[aria-pressed="true"] { background:var(--clair); color:var(--encre); }
+.ef2-choix.is-sombre > button[aria-pressed="true"] { background:var(--clair); color:var(--sur-clair, var(--encre)); }
 .ef5-groupe { margin-top:28px; }
 .ef5-groupe h2 { margin:0 0 12px; color:var(--clair); font:800 26px var(--titre); }
 .ef5-groupe h2 small { color:var(--doux); font-size:18px; }
@@ -476,4 +476,92 @@ a.efq-b { text-decoration:none; }
   .ef5-fiche-bien details dl { padding-bottom:6px; }
   .ef5-fiche-bien__sous, .ef5-fiche-bien__total { display:flex; justify-content:space-between; gap:12px; margin:0; padding:8px 2px 0; border-top:1px solid var(--encre); font-weight:700; font-variant-numeric:lining-nums tabular-nums; }
   .ef5-fiche-bien__total { border-top-width:2px; font:800 19px var(--titre); }
+}
+
+/* ---------- Parcours par étapes (21/12/2026) : une barre d'étapes, une seule étape à la fois dans un panneau de verre ; sur
+   ordinateur la page tient dans la fenêtre, seul le contenu long du panneau défile. ---------- */
+.tt.ef :is(.ef3-chiffres, .ef7-parcours, .ef7-panneau) {
+  --encre: #eef1f5; --encre-2: #c9ced6; --gris: #959ca6; --filet: rgba(255, 255, 255, .08); --ligne: rgba(255, 255, 255, .16);
+  --pale: rgba(255, 255, 255, .05); --carte: rgba(255, 255, 255, .04); --sur-encre: #10141a; --sur-clair: #10141a; --clair: #fff; --texte: #eef1f5; --doux: #959ca6;
+  --tapis-2: rgba(255, 255, 255, .04); --tapis-3: rgba(255, 255, 255, .06); --trait: rgba(255, 255, 255, .14);
+  --rouge: #f3a493; --rouge-pale: rgba(243, 164, 147, .14); --vert: #8edcb9; --vert-pale: rgba(142, 220, 185, .14);
+  --bleu: #9fb0ff; --bleu-pale: rgba(115, 137, 245, .16); --bleu-voile: rgba(115, 137, 245, .22); --ambre: #edcd8c; --ambre-pale: rgba(237, 205, 140, .15);
+  --ombre: 0 0 #0000;
+  color: var(--encre); font-variant-numeric: lining-nums;
+}
+.tt.ef .ef3-chiffre, .tt.ef .ef3-chiffre:first-child { border: 1px solid rgba(255, 255, 255, .08); border-radius: 20px; background: rgba(255, 255, 255, .035); color: var(--encre); }
+.tt.ef .ef3-chiffre span, .tt.ef .ef3-chiffre small { color: var(--gris); }
+
+.ef7-parcours { margin-top: 16px; }
+.ef7-parcours ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 6px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 22px; background: rgba(255, 255, 255, .03); list-style: none; }
+.ef7-parcours li { position: relative; min-width: 0; }
+.ef7-parcours button { display: flex; width: 100%; height: 100%; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid transparent; border-radius: 16px; background: none; color: var(--encre); text-align: left; cursor: pointer; }
+.ef7-parcours button:hover { background: rgba(255, 255, 255, .05); }
+.ef7-parcours button > span:nth-child(2) { display: grid; min-width: 0; }
+.ef7-parcours b { font: 700 17px / 1.1 var(--titre); overflow-wrap: anywhere; }
+.ef7-parcours small { color: var(--gris); font-size: 12.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.ef7-parcours .ef3-num { width: 32px; height: 32px; border: 1.5px solid rgba(255, 255, 255, .2); font-size: 16px; }
+.ef7-parcours .ef3-num svg { width: 16px; height: 16px; }
+.ef7-parcours li.is-fait .ef3-num { border-color: transparent; background: rgba(142, 220, 185, .16); color: #8edcb9; }
+.ef7-parcours li.is-ouverte button { border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); }
+.ef7-parcours li.is-ouverte .ef3-num { border-color: #e9ecf1; background: #e9ecf1; color: #10141a; }
+.ef7-parcours li.is-fait.is-ouverte .ef3-num { border-color: #8edcb9; background: #8edcb9; color: #10141a; }
+
+.ef7-panneau { display: flex; flex-direction: column; margin-top: 12px; padding: 18px 20px 14px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 24px; background: rgba(255, 255, 255, .03); }
+.ef7-panneau__tete { margin-bottom: 12px; }
+.ef7-panneau__tete h2 { margin: 0; color: #fff; font: 700 26px / 1.05 var(--titre); }
+.ef7-panneau__tete p { margin: 3px 0 0; color: var(--gris); font-size: 14px; }
+.ef7-travail.ef3-travail { padding: 0; }
+.ef7-panneau__pied { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.ef7-panneau .efq-b { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font-weight: 700; }
+.ef7-panneau .efq-b:hover { background: rgba(255, 255, 255, .1); }
+.ef7-panneau .efq-b.is-plein { border-color: #e9ecf1; background: #e9ecf1; color: #10141a; }
+.ef7-panneau .efq-b.is-plein:hover { background: #fff; }
+.ef7-panneau .efq-b:disabled { opacity: .5; }
+.ef7-panneau :is(input, select, textarea) { color-scheme: dark; }
+.ef7-panneau select option { color: #161b22; }
+.ef7-pret { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; color: var(--encre); font-size: 14px; }
+.ef7-pret > svg { width: 28px; height: 28px; padding: 6px; border-radius: 50%; background: rgba(142, 220, 185, .16); color: #8edcb9; }
+.ef7-panneau .ef4-etats { margin-top: 0; }
+.ef7-panneau .ef4-etats > h2 { color: #fff; font-size: 26px; }
+.ef7-panneau .ef4-etats__liste button { border-color: rgba(255, 255, 255, .12); border-radius: 99px; background: rgba(255, 255, 255, .05); color: var(--encre); }
+.ef7-panneau .ef4-etats__liste button[aria-pressed="true"] { border-color: #e9ecf1; background: #e9ecf1; color: #10141a; }
+
+@media screen and (min-width: 1024px) and (min-height: 620px) {
+  .tt.ef:has(.ef7-panneau) { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 16px; }
+  .tt.ef:has(.ef7-panneau) > .tt__large { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .tt.ef:has(.ef7-panneau) .ef3-chiffres { flex: none; margin-top: 14px; }
+  .tt.ef:has(.ef7-panneau) .ef3-chiffre { padding: 10px 18px; }
+  .tt.ef:has(.ef7-panneau) .ef3-chiffre b { font-size: clamp(24px, 2.2vw, 32px); }
+  .tt.ef:has(.ef7-panneau) .ef7-parcours { flex: none; }
+  .tt.ef:has(.ef7-panneau) .ef7-panneau { flex: 1; min-height: 0; }
+  .tt.ef:has(.ef7-panneau) :is(.ef7-travail, .ef7-panneau.is-etats > .ef4-etats) { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
+}
+@media screen and (min-width: 1024px) and (max-height: 820px) {
+  .tt.ef .ef3-chiffre small { display: none; }
+}
+@media (max-width: 1279px) {
+  .ef7-parcours ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .ef7-parcours ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ef7-parcours small { display: none; }
+  .ef7-panneau { padding: 16px 14px 12px; }
+  .ef7-panneau__pied .efq-b { flex: 1; }
+}
+/* Dans le verre, les boutons « pleins » gardent un texte sombre lisible (leur encre était la couleur de la carte). */
+.ef7-panneau :is(.ef2-choix > button[aria-pressed="true"]) { background: #e9ecf1; color: #10141a; }
+.ef7-panneau :is(.efq-b.is-vert, .efq-b.is-rouge, .ef5-danger) { color: #10141a !important; }
+/* Fenêtre basse : chiffres et étapes plus serrés, le panneau garde la place. */
+@media screen and (min-width: 1024px) and (max-height: 820px) {
+  .tt.ef:has(.ef7-panneau) .ef3-chiffres { margin-top: 10px; gap: 10px; }
+  .tt.ef:has(.ef7-panneau) .ef3-chiffre { grid-template-columns: auto 1fr; align-items: baseline; column-gap: 14px; padding: 6px 16px; }
+  .tt.ef:has(.ef7-panneau) .ef3-chiffre b { font-size: 22px; }
+  .tt.ef:has(.ef7-panneau) .ef7-parcours { margin-top: 10px; }
+  .tt.ef:has(.ef7-panneau) .ef7-parcours small { display: none; }
+  .tt.ef:has(.ef7-panneau) .ef7-parcours button { padding: 6px 10px; }
+  .tt.ef:has(.ef7-panneau) .ef7-panneau { margin-top: 10px; padding: 12px 16px 10px; }
+  .tt.ef:has(.ef7-panneau) .ef7-panneau__tete { margin-bottom: 8px; }
+  .tt.ef:has(.ef7-panneau) .ef7-panneau__tete h2 { font-size: 21px; }
+  .tt.ef:has(.ef7-panneau) .ef7-panneau__pied { margin-top: 8px; padding-top: 8px; }
 }

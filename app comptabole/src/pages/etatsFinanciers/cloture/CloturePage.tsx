@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
-import { AlertTriangle, ArrowRight, Check, ChevronDown, FileText, Pencil, Plus, Printer, Trash2, Upload, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, LayoutList, FileText, Pencil, Plus, Printer, Trash2, Upload, X } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
   chiffresCles,
@@ -53,8 +53,8 @@ export function CloturePage() {
   const c = useCloture(societeId, balanceId);
   const base = `/etats-financiers/${societeId}`;
   const [carte, setCarte] = useState<CarteOuverte | null>(null);
-  const [ouverte, setOuverte] = useState<CleEtape | "" | null>(null);
-  const [revoir, setRevoir] = useState(false);
+  // Le parcours par étapes (21/12/2026) : une étape à la fois, ou « Les états » ; null = l'étape à faire (ou les états si tout est prêt).
+  const [ouverte, setOuverte] = useState<CleEtape | "etats" | null>(null);
   const [feuille, setFeuille] = useState<CleFeuille | null>(null);
   const [annexe, setAnnexe] = useState<EtatAnnexe["cle"] | null>(null);
   const fermer = () => setCarte(null);
@@ -62,13 +62,19 @@ export function CloturePage() {
 
   useEffect(() => {
     setOuverte(null);
-    setRevoir(false);
     setAnnexe(null);
     setFeuille(null);
   }, [c.exercice]);
 
   const suivante = c.etapes.find((x) => !x.fait);
-  const cle = ouverte ?? suivante?.cle ?? null;
+  const cle: CleEtape | "etats" = ouverte ?? (pret ? "etats" : (suivante?.cle ?? "balance"));
+  const ordre: (CleEtape | "etats")[] = [...c.etapes.map((x) => x.cle), "etats"];
+  const rang = ordre.indexOf(cle);
+  const etapeCourante = c.etapes.find((x) => x.cle === cle) ?? null;
+  // « Les états » s'ouvre sur le bilan actif plutôt que sur un panneau vide.
+  useEffect(() => {
+    if (cle === "etats") setFeuille((f) => f ?? "actif");
+  }, [cle]);
   const vide = c.lignes.length === 0;
   const ko = c.controles.filter((x) => !x.ok);
   const nom = c.societe?.raisonSociale ?? "Société";
@@ -79,7 +85,6 @@ export function CloturePage() {
   const ouvrirEtape = (k: CleEtape, annexeVoulue?: EtatAnnexe["cle"]) => {
     if (annexeVoulue) setAnnexe(annexeVoulue);
     setOuverte(k);
-    requestAnimationFrame(() => document.getElementById(`ef4-${k}`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
   };
   const imprimer = () => navigate(`/etats-financiers/${societeId}/imprimer${c.balance ? `?balance=${c.balance.id}` : ""}`, { state: { retour: location.pathname } });
 
@@ -196,39 +201,11 @@ export function CloturePage() {
               ))}
             </div>
 
-            {pret && (
-              <div className="ef4-clos">
-                <span className="ef3-num" aria-hidden="true">
-                  <Check />
-                </span>
-                <p>
-                  <b>Exercice prêt.</b> Balance affectée, annexes saisies, {pluriel(c.controles.length, "contrôle juste", "contrôles justes")}.
-                </p>
-                <button type="button" className="efq-b is-petit" aria-expanded={revoir} onClick={() => setRevoir((v) => !v)}>
-                  {revoir ? "Replier les étapes" : "Revoir les étapes"}
-                </button>
-              </div>
-            )}
-            {pret && <LesEtats c={c} avant f={feuille} setF={setFeuille} onBien={onBien} />}
-
-            {(!pret || revoir) && (
-              <ol className="ef3-etapes" data-tour="finance-etapes" aria-label={`Clôture de l'exercice ${c.exercice}`}>
+            <nav className="ef7-parcours" aria-label="Parcours de clôture">
+              <ol data-tour="finance-etapes" aria-label={`Clôture de l'exercice ${c.exercice}`}>
                 {c.etapes.map((x, i) => (
                   <li key={x.cle} id={`ef4-${x.cle}`} className={cn(x.fait && "is-fait", cle === x.cle && "is-ouverte")}>
-                    <button
-                      type="button"
-                      aria-expanded={cle === x.cle}
-                      onClick={(ev) => {
-                        // L'en-tête cliqué reste là où il est : refermer l'étape du dessus ne fait pas sauter la page.
-                        const el = ev.currentTarget;
-                        const avant = el.getBoundingClientRect().top;
-                        setOuverte(cle === x.cle ? "" : x.cle);
-                        requestAnimationFrame(() => {
-                          const d = el.getBoundingClientRect().top - avant;
-                          if (Math.abs(d) > 1) defilant(el).scrollBy(0, d);
-                        });
-                      }}
-                    >
+                    <button type="button" aria-current={cle === x.cle ? "step" : undefined} onClick={() => setOuverte(x.cle)}>
                       <span className="ef3-num" aria-hidden="true">
                         {x.fait ? <Check /> : i + 1}
                       </span>
@@ -237,18 +214,50 @@ export function CloturePage() {
                         <small>{x.dit}</small>
                       </span>
                       <span className="sr-only">{x.fait ? "fait" : "à faire"}</span>
-                      <ChevronDown aria-hidden="true" className="ef3-fleche" />
                     </button>
-                    {cle === x.cle && (
-                      <div className="ef3-travail ef4-travail">
-                        {x.cle === "balance" && (
+                  </li>
+                ))}
+                <li className={cn(pret && "is-fait", cle === "etats" && "is-ouverte")}>
+                  <button type="button" aria-current={cle === "etats" ? "step" : undefined} onClick={() => setOuverte("etats")}>
+                    <span className="ef3-num" aria-hidden="true">
+                      {pret ? <Check /> : <LayoutList />}
+                    </span>
+                    <span>
+                      <b>Les états</b>
+                      <small>{pret ? "Exercice prêt" : "Bilan, résultat, annexes"}</small>
+                    </span>
+                  </button>
+                </li>
+              </ol>
+            </nav>
+
+            <section className={cn("ef7-panneau", cle === "etats" && "is-etats")} aria-label={etapeCourante?.titre ?? `Les états de ${c.exercice}`}>
+              {cle === "etats" ? (
+                <>
+                  {pret && (
+                    <p className="ef7-pret">
+                      <Check aria-hidden="true" />
+                      <span>
+                        <b>Exercice prêt.</b> Balance affectée, annexes saisies, {pluriel(c.controles.length, "contrôle juste", "contrôles justes")}.
+                      </span>
+                    </p>
+                  )}
+                  <LesEtats c={c} avant={pret} f={feuille} setF={setFeuille} onBien={onBien} />
+                </>
+              ) : (
+                <>
+                  <header className="ef7-panneau__tete">
+                    <h2>{etapeCourante?.titre}</h2>
+                  </header>
+                  <div className="ef3-travail ef4-travail ef7-travail">
+                        {cle === "balance" && (
                           <EtapeBalance
                             c={c}
                             onImporter={() => setCarte({ t: "import" })}
                             onLigne={(l) => setCarte({ t: "ligne", l })}
                           />
                         )}
-                        {x.cle === "affecter" &&
+                        {cle === "affecter" &&
                           (vide ? (
                             <Vide>Importez d'abord la balance.</Vide>
                           ) : (
@@ -261,15 +270,15 @@ export function CloturePage() {
                               )}
                             </>
                           ))}
-                        {x.cle === "annexes" &&
+                        {cle === "annexes" &&
                           (vide ? <Vide>Importez d'abord la balance.</Vide> : <Annexes c={c} a={annexe} setA={setAnnexe} onBien={onBien} />)}
-                        {x.cle === "controle" &&
+                        {cle === "controle" &&
                           (vide ? (
                             <Vide>Importez d'abord la balance.</Vide>
                           ) : (
                             <Controler c={c} onAller={(k) => (k === "affecter" ? ouvrirEtape("affecter") : ouvrirEtape("annexes", k))} />
                           ))}
-                        {x.cle === "liasse" && (
+                        {cle === "liasse" && (
                           <div className="ef3-liasse">
                             <p>
                               La liasse réunit la page de garde, le sommaire, le bilan, l'état de résultat, les flux, les notes et les annexes
@@ -288,13 +297,26 @@ export function CloturePage() {
                             </div>
                           </div>
                         )}
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            )}
-            {!pret && <LesEtats c={c} f={feuille} setF={setFeuille} onBien={onBien} />}
+                  </div>
+                </>
+              )}
+              <footer className="ef7-panneau__pied">
+                {rang > 0 ? (
+                  <button type="button" className="efq-b is-petit" onClick={() => setOuverte(ordre[rang - 1])}>
+                    <ArrowLeft aria-hidden="true" />
+                    Étape précédente
+                  </button>
+                ) : (
+                  <span />
+                )}
+                {rang < ordre.length - 1 && (
+                  <button type="button" className="efq-b is-petit is-plein" onClick={() => setOuverte(ordre[rang + 1])}>
+                    {ordre[rang + 1] === "etats" ? "Voir les états" : "Étape suivante"}
+                    <ArrowRight aria-hidden="true" />
+                  </button>
+                )}
+              </footer>
+            </section>
           </>
         )}
       </div>
@@ -768,15 +790,6 @@ function Annexes({
       </section>
     </div>
   );
-}
-
-/** Ce qui défile autour d'un élément : la zone de la coque de l'application (pas la fenêtre), sinon la page. */
-function defilant(el: HTMLElement): HTMLElement | Window {
-  for (let p = el.parentElement; p; p = p.parentElement) {
-    const o = getComputedStyle(p).overflowY;
-    if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight) return p;
-  }
-  return window;
 }
 
 /* ---------- Les états de l'exercice ---------- */

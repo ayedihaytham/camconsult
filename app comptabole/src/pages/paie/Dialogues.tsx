@@ -197,7 +197,10 @@ export function DialogueSalarie({
                   complément ne sera versé et le net restera au-dessus de <b className="whitespace-nowrap">{enDinars(versMillimes(montants.netConvenu))}</b>. Pour
                   l'atteindre, le salaire de base mensuel serait d'environ <b className="whitespace-nowrap">{enDinars(depasse.baseProposee)}</b> (
                   <span className="whitespace-nowrap">{enDinars(Math.floor(depasse.baseProposee / joursDuRegime(f.regime)))} par jour</span> sur {joursDuRegime(f.regime)}{" "}
-                  jours), sans descendre sous le SMIG. À modifier vous-même si c'est le salaire convenu.
+                  jours), sans descendre sous le SMIG. À appliquer seulement si c'est le salaire convenu.{" "}
+                  <Button type="button" size="sm" variant="outline" className="mt-2 flex w-fit" onClick={() => setMontants((m) => ({ ...m, base: versSaisie(depasse.baseProposee) }))}>
+                    Appliquer cette base
+                  </Button>
                 </p>
               )}
               <p className="pa-convenu__note">

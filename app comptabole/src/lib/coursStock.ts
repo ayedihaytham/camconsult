@@ -79,6 +79,19 @@ export function coursTndDeRepli(devise: string, date: string | null | undefined,
   return parLeDollar ? { valeur: parLeDollar, source: "dollar" } : null;
 }
 
+/** D'où vient le cours en dinars enregistré sur une facture (la source n'est pas conservée) : on le compare au taux de la douane, puis
+ * aux cours du tableau « Cours de change » du mois ; autrement il a été lu sur la facture (ou saisi). La carte du lot n'affiche que
+ * le cours de la facture. */
+export function origineCours(devise: string, date: string | null | undefined, cours: number, douaneTaux: number, t: Tables): "douane" | "tableau" | "facture" | null {
+  const code = codeDevise(devise);
+  if (!code || code === "TND" || !(cours > 0)) return null;
+  const egal = (v: number | null | undefined) => !!v && Math.abs(v - cours) < 5e-6;
+  if (egal(douaneTaux)) return "douane";
+  const moyen = coursDuMois(t.cours, code, date);
+  if ((moyen && egal(coursParUnite(moyen, t.devises))) || egal(coursTndParLeDollar(code, date, t))) return "tableau";
+  return "facture";
+}
+
 /** Cours par rapport au dollar de repli (USD pour 1 unité de la devise) : 1 pour le dollar, sinon cours en dinars ÷ cours du dollar du mois. */
 export function coursUsdDeRepli(devise: string, date: string | null | undefined, coursTnd: number, t: Tables): number | null {
   const code = codeDevise(devise);

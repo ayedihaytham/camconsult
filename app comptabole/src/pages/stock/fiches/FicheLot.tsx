@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle, Check, ChevronDown, FileText, FolderInput, Loader2, Pencil, Receipt, Ship, ShoppingCart, Trash2, Truck, type LucideIcon,
 } from "lucide-react";
-import { montantCote } from "@/lib/coursStock";
+import { montantCote, origineCours } from "@/lib/coursStock";
 import type { StatutFacture } from "@/lib/fournisseurs";
 import { coteRenseigne, type CoteMouvement } from "@/lib/stockLot";
 import { changeDe, fmtMontant, fmtQuantite, fmtQuantiteUnite, totauxCote, uniteCommune } from "@/lib/stockRecap";
@@ -12,12 +12,15 @@ import type { StockMouvementInput } from "@/store/stock";
 import type { StockLigne, StockMouvement } from "@/types";
 import { MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { Circuit, Document } from "./pieces";
-import { EditeurLot } from "./saisie";
+import { EditeurLot, useTables } from "./saisie";
 
 /* Une fiche de lot (docs/stock-fiches.md) : achat, douane, vente en trois cases ; ce qui manque au pied ; la fiche s'ouvre sur place. */
 
 const ICONE: Record<CoteMouvement, LucideIcon> = { achat: ShoppingCart, douane: Ship, vente: Truck };
 const docDe = (m: StockMouvement, c: CoteMouvement) => (c === "achat" ? m.achatDocDataUrl : c === "vente" ? m.venteDocDataUrl : m.douaneDocDataUrl);
+/** « Voir dans l'apurement TVA » masqué tant que l'apurement TVA n'est pas testé et complété (22/12/2026) ; repasser à true pour le rétablir. */
+const LIEN_APUREMENT_TVA = false;
+
 const REGLEMENT: Record<StatutFacture, { texte: string; ton: string }> = {
   reglee: { texte: "Payée", ton: "sk-ton-vert" },
   partielle: { texte: "Payée en partie", ton: "is-ambre" },
@@ -212,7 +215,7 @@ export function FicheLot(p: FicheLotProps) {
             <MenuEtats
               libelle={`Plus d'actions sur le lot ${m.natureMarchandise}`}
               choix={[
-                m.achatDate ? { libelle: "Voir dans l'apurement TVA", icone: Receipt, onChoisir: () => p.onApurement(m) } : null,
+                LIEN_APUREMENT_TVA && m.achatDate ? { libelle: "Voir dans l'apurement TVA", icone: Receipt, onChoisir: () => p.onApurement(m) } : null,
                 ...(["achat", "vente", "douane"] as const).map((c) => coteRenseigne(m, c) && { libelle: `Supprimer ${c === "douane" ? "la déclaration" : c === "achat" ? "l'achat" : "la vente"}`, icone: Trash2, rouge: true, onChoisir: () => p.onRetirerCote(m, c) }),
                 { libelle: "Supprimer le lot", icone: Trash2, rouge: true, onChoisir: () => p.onSupprimer(m) },
               ]}
@@ -258,6 +261,7 @@ function margeUsd(m: StockMouvement): number {
 
 function Cote({ m, cote, reglement, onModifier, onVoirPiece }: { m: StockMouvement; cote: CoteMouvement; reglement?: StatutFacture; onModifier: () => void; onVoirPiece: () => void }) {
   const Icone = ICONE[cote];
+  const tables = useTables();
   const present = coteRenseigne(m, cote);
   if (!present) {
     return (
@@ -295,6 +299,7 @@ function Cote({ m, cote, reglement, onModifier, onVoirPiece }: { m: StockMouveme
   const lignes = a ? m.achatLignes : m.venteLignes;
   const devise = (a ? m.achatDevise : m.venteDevise) || "TND";
   const cours = a ? m.achatCours : m.venteCours;
+  const origine = origineCours(devise, a ? m.achatDate : m.venteDate, cours, m.douaneTauxChange, tables);
   const change = changeDe(m, cote);
   const totalDevise = totauxCote(lignes, undefined, change).montantDevise;
   const r = reglement ? REGLEMENT[reglement] : null;
@@ -304,7 +309,11 @@ function Cote({ m, cote, reglement, onModifier, onVoirPiece }: { m: StockMouveme
       <dl className="sk-dl">
         <div><dt>{a ? "Fournisseur" : "Client"}</dt><dd>{(a ? m.fournisseur : m.client) || "–"}</dd></div>
         <div><dt>Facture</dt><dd>{(a ? m.achatNumFacture : m.venteNumFacture) || "–"}{(a ? m.achatDate : m.venteDate) && <small> du {formatDate((a ? m.achatDate : m.venteDate) as string)}</small>}</dd></div>
-        <div><dt>Devise, cours</dt><dd>{devise === "TND" ? "Dinars" : cours ? `${devise}, ${cours.toLocaleString("fr-FR", { maximumFractionDigits: 5 })}` : <span className="efq-ton is-ambre">{devise}, cours manquant</span>}</dd></div>
+        {/* Le cours n'est affiché que s'il vient de la facture ; pris à la douane ou au tableau « Cours de change », il reste dans le Récapitulatif. */}
+        {devise === "TND" ? <div><dt>Devise</dt><dd>Dinars</dd></div>
+          : !cours ? <div><dt>Devise, cours</dt><dd><span className="efq-ton is-ambre">{devise}, cours manquant</span></dd></div>
+          : origine === "facture" ? <div><dt>Devise, cours</dt><dd>{devise}, {cours.toLocaleString("fr-FR", { maximumFractionDigits: 5 })}</dd></div>
+          : <div><dt>Devise</dt><dd>{devise}</dd></div>}
         {/* Seulement ce qui est lu sur la facture, dans sa devise : les conversions (dinars, dollars) sont dans le Récapitulatif. */}
         <div><dt>Total {devise}</dt><dd><b>{totalDevise ? fmtMontant(totalDevise) : "–"}</b></dd></div>
       </dl>

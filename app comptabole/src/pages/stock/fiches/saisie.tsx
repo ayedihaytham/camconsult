@@ -59,7 +59,7 @@ export function ChampNombre({ valeur, onChange, decimales = 3, libelle, desactiv
   );
 }
 
-function useTables() {
+export function useTables() {
   const fetch = useCoursChange((s) => s.fetch);
   const cours = useCoursChange((s) => s.cours);
   const devises = useCoursChange((s) => s.devises);

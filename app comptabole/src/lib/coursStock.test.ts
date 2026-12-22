@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completerCours, coursAutoInitial, coursTndDeRepli, coursUsdDeRepli, montantCote } from "./coursStock";
+import { completerCours, coursAutoInitial, coursTndDeRepli, coursUsdDeRepli, montantCote, origineCours } from "./coursStock";
 import type { CoursChange, DeviseChange, StockLigne } from "@/types";
 
 const devises: DeviseChange[] = [
@@ -168,5 +168,25 @@ describe("cours en dinars calculé depuis le tableau en dollars", () => {
     expect(coursTndDeRepli("EUR", "2026-04-30", 0, t)).toEqual({ valeur: 3.53538, source: "dollar" });
     expect(coursTndDeRepli("USD", "2026-04-28", 0, t)).toEqual({ valeur: 3, source: "moyen" });
     expect(coursTndDeRepli("EUR", "2026-04-30", 3.4, t)).toEqual({ valeur: 3.4, source: "douane" });
+  });
+});
+
+describe("origine du cours : seul celui de la facture s'affiche sur la carte du lot", () => {
+  const dev: DeviseChange[] = [
+    { code: "EUR", libelle: "Euro", unite: 1, ordre: 1 },
+    { code: "TNC", libelle: "Dinars Tunisien", unite: 1, ordre: 2 },
+  ];
+  const usd: CoursChange[] = [
+    { devise: "EUR", annee: 2026, mois: 1, cours: 1.16459 },
+    { devise: "TNC", annee: 2026, mois: 1, cours: 0.34198 },
+  ];
+
+  it("douane, tableau en dinars, tableau en dollars, sinon facture ; rien pour le dinar ou sans cours", () => {
+    expect(origineCours("EUR", "2026-03-10", 3.4, 3.4, tables)).toBe("douane");
+    expect(origineCours("EUR", "2026-03-10", 3.3, 0, tables)).toBe("tableau");
+    expect(origineCours("EUR", "2026-01-20", 3.405433, 0, { cours: [], devises: dev, coursUsd: usd })).toBe("tableau");
+    expect(origineCours("EUR", "2026-03-10", 3.25, 0, tables)).toBe("facture");
+    expect(origineCours("TND", "2026-03-10", 1, 0, tables)).toBeNull();
+    expect(origineCours("EUR", "2026-03-10", 0, 0, tables)).toBeNull();
   });
 });

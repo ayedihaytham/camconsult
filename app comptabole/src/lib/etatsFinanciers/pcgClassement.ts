@@ -31,7 +31,7 @@ const RULES_3: Record<string, string | null> = {
   "603": "CHPR1", // Variation des stocks
   "607": "CH01", // Achats de marchandises
   "681": "CH04", // Dotations aux amortissements
-  "686": "CH13", // Dotations aux provisions
+  "686": "CH44", // Dotations aux provisions
   "701": "PR02",
   "702": "PR02",
   "703": "PR02",
@@ -41,7 +41,9 @@ const RULES_3: Record<string, string | null> = {
   "707": "PR01", // Ventes de marchandises
   "708": "PR02",
   "709": "PR02",
-  "281": null, // Amort. immo incorporelles — pas de code dédié (rare)
+  "281": "AC02", // Amortissements des immobilisations incorporelles
+  "297": "AC06", // Provisions sur immobilisations financières
+  "491": "AC11", // Provisions sur clients
 };
 
 const RULES_2: Record<string, string | null> = {
@@ -51,16 +53,16 @@ const RULES_2: Record<string, string | null> = {
   "13": null, // Résultat de l'exercice — calculé par l'appli, ne jamais affecter
   "14": null, // Autres capitaux propres (subventions d'investissement…) — pas de code dédié
   "15": "P03", // Provisions pour risques et charges (non courantes)
-  "16": "P06", // Emprunts et dettes assimilées
+  "16": "P01", // Emprunts et dettes assimilées
   "17": null, // Comptes de liaison des établissements — rare
   "18": null, // Autres passifs non courants — pas de code dédié
   "21": "AC01", // Immobilisations incorporelles
   "22": "AC03", // Immobilisations corporelles
   "23": "AC03", // Immobilisations en cours
   "24": "AC03", // Immobilisations à statut juridique particulier
-  "25": "AC02", // Titres et créances liées à des participations
-  "26": "AC02", // Autres immobilisations financières
-  "27": null, // Autres actifs non courants — pas de code dédié
+  "25": "AC05", // Titres et créances liées à des participations
+  "26": "AC05", // Autres immobilisations financières
+  "27": "AC07", // Autres actifs non courants
   "28": "AC04", // Amortissements des immobilisations corporelles
   "29": null, // Provisions pour dépréciation des immobilisations — pas de code dédié
   "31": "AC08", // Matières premières et fournitures liées
@@ -69,7 +71,7 @@ const RULES_2: Record<string, string | null> = {
   "34": "AC08", // En-cours de production de services
   "35": "AC08", // Stocks de produits
   "37": "AC08", // Stocks de marchandises
-  "39": null, // Provisions pour dépréciation des stocks — pas de code dédié
+  "39": "AC09", // Provisions pour dépréciation des stocks
   "40": "P04", // Fournisseurs et comptes rattachés
   "41": "AC10", // Clients et comptes rattachés
   "42": null, // Personnel — nature mixte au-delà des sous-comptes ci-dessus
@@ -79,10 +81,10 @@ const RULES_2: Record<string, string | null> = {
   "46": null, // Comptes transitoires ou d'attente — à solder, jamais deviné
   "47": null, // Comptes de régularisation (hors 471/472 ci-dessus)
   "48": "P05", // Provisions courantes pour risques et charges
-  "49": null, // Provisions pour dépréciation des comptes de tiers (hors clients) — pas de code dédié
-  "50": "P06", // Emprunts et autres dettes financières courantes
+  "49": "AC13", // Provisions pour dépréciation des autres comptes de tiers (491 clients : AC11)
+  "50": "P06", // Concours bancaires et autres passifs financiers courants
   "51": "AC12", // Prêts et autres créances financières courantes
-  "52": "AC12", // Placements courants
+  "52": "AC14", // Placements et autres actifs financiers
   "53": "AC15", // Banques
   "54": "AC15", // Caisse
   "55": "AC15", // Régies d'avances et accréditifs
@@ -93,19 +95,19 @@ const RULES_2: Record<string, string | null> = {
   "62": "CH05", // Autres services extérieurs
   "63": "CH05", // Charges diverses ordinaires
   "64": "CH03", // Charges de personnel
-  "65": "CH07", // Charges financières
+  "65": "CH06", // Charges financières nettes
   "66": "CH12", // Impôts, taxes et versements assimilés sur rémunérations
   "67": null, // Pertes extraordinaires — pas de code dédié (rare)
-  "68": "CH13", // Dotations aux amortissements et provisions (hors 681, amortissements)
+  "68": "CH44", // Dotations aux provisions (hors 681, amortissements)
   "69": "CH10", // Impôts sur les bénéfices
   "70": "PR02", // Ventes (hors 707, marchandises)
   "71": null, // Production stockée — pas de code dédié
   "72": null, // Production immobilisée — pas de code dédié
   "73": "CH08", // Produits divers ordinaires (pas "d'exploitation" — voir cpc.autres_produits_ordinaires)
   "74": "PR02", // Subventions d'exploitation
-  "75": "CH07", // Produits financiers — nettés dans « Charges financières nettes »
+  "75": "CH07", // Produits des placements
   "77": null, // Gains extraordinaires — pas de code dédié (rare)
-  "78": null, // Reprises sur amortissements et provisions — pas de code dédié
+  "78": "CH44", // Reprises sur provisions — nettées avec les dotations, comme dans le modèle du cabinet
   "79": null, // Transferts de charges — pas de code dédié
 };
 

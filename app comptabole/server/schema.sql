@@ -473,47 +473,131 @@ create index if not exists employes_societe_idx on employes(societe_id);
 create index if not exists balances_societe_idx on balances(societe_id);
 create index if not exists balance_lignes_idx on balance_lignes(balance_id, ordre);
 
--- Grille de reclassement — pré-remplissage du mapping AFFECTAT -> poste
--- validé avec le cabinet (voir DESIGN-SYSTEM / mémoire du projet). N'écrase
--- jamais une valeur déjà là (ON CONFLICT DO NOTHING) : un comptable qui a
--- déjà réassigné un code garde sa main.
+-- Grille de reclassement — référentiel AFFECTAT du cabinet, aligné le 22/12/2026 sur le modèle d'états financiers du cabinet
+-- (actif AC01-AC15, capitaux propres CP01-CP05, passifs P01-P06, résultat PR01-CH20 ; CH12 et CH13 gardés en plus).
+-- N'écrase jamais une valeur déjà là : un comptable qui a déjà réassigné un code garde sa main (sauf la migration ponctuelle ci-dessous).
 insert into grille_affectat_codes (code, libelle, poste) values
   ('AC01', 'Immobilisations incorporelles', 'actif.immo_incorp_brut'),
-  ('AC02', 'Immobilisations financières', 'actif.immo_fin'),
+  ('AC02', 'Amortissements des immobilisations incorporelles', 'actif.immo_incorp_amort'),
   ('AC03', 'Immobilisations corporelles', 'actif.immo_corp_brut'),
   ('AC04', 'Amortissements des immobilisations corporelles', 'actif.immo_corp_amort'),
+  ('AC05', 'Immobilisations financières', 'actif.immo_fin'),
+  ('AC06', 'Provisions sur immobilisations financières', 'actif.immo_fin_provisions'),
+  ('AC07', 'Autres actifs non courants', 'actif.autres_non_courants'),
   ('AC08', 'Stocks', 'actif.stocks'),
+  ('AC09', 'Provisions sur stocks', 'actif.stocks_provisions'),
   ('AC10', 'Clients et comptes rattachés', 'actif.clients'),
+  ('AC11', 'Provisions sur clients', 'actif.clients_provisions'),
   ('AC12', 'Autres actifs courants', 'actif.autres_courants'),
+  ('AC13', 'Provisions sur autres actifs courants', 'actif.autres_courants_provisions'),
+  ('AC14', 'Placements et autres actifs financiers', 'actif.placements'),
   ('AC15', 'Liquidités et équivalents de liquidités', 'actif.liquidites'),
   ('CP01', 'Capital social', 'passif.capital_social'),
   ('CP02', 'Réserve légale', 'passif.reserve_legale'),
   ('CP03', 'Réserve facultative', 'passif.reserve_facultative'),
-  ('CP04', 'Résultat reporté', 'passif.resultat_reporte'),
-  ('P02', 'Autres passifs financiers (associés)', 'passif.autres_passifs_financiers'),
+  ('CP04', 'Résultats reportés', 'passif.resultat_reporte'),
+  ('CP05', 'Modifications comptables', 'passif.modifications_comptables'),
+  ('P01', 'Emprunts', 'passif.emprunts'),
+  ('P02', 'Autres passifs financiers', 'passif.autres_passifs_financiers'),
   ('P03', 'Provisions', 'passif.provisions'),
   ('P04', 'Fournisseurs et comptes rattachés', 'passif.fournisseurs'),
   ('P05', 'Autres passifs courants', 'passif.autres_passifs_courants'),
-  ('P06', 'Emprunts', 'passif.emprunts'),
-  ('PR01', 'Ventes de marchandises', 'cpc.ventes_marchandises'),
-  ('PR02', 'Autres produits d''exploitation (ventes de services, subventions)', 'cpc.autres_produits_exploitation'),
-  ('CH02', 'Achats consommés', 'cpc.achats_consommes'),
-  ('CHPR1', 'Variation de stock', 'cpc.achats_consommes'),
+  ('P06', 'Concours bancaires et autres passifs financiers', 'passif.concours_bancaires'),
+  ('PR01', 'Revenus', 'cpc.ventes_marchandises'),
+  ('PR02', 'Autres revenus', 'cpc.autres_produits_exploitation'),
+  ('CHPR1', 'Variation des stocks de marchandises', 'cpc.achats_marchandises'),
+  ('CH01', 'Achats d''approvisionnements consommés', 'cpc.achats_approvisionnements'),
+  ('CH02', 'Achats de marchandises consommés', 'cpc.achats_marchandises'),
   ('CH03', 'Charges de personnel', 'cpc.charges_personnel'),
-  ('CH06', 'Cotisations sociales sur rémunération des dirigeants', 'cpc.charges_personnel'),
-  ('CH04', 'Dotations aux amortissements et provisions', 'cpc.dotations_amort_provisions'),
-  ('CH05', 'Charges externes', 'cpc.charges_externes'),
-  ('CH07', 'Charges financières', 'cpc.charges_financieres'),
-  ('CH12', 'Impôts et taxes', 'cpc.impots_taxes'),
-  ('CH08', 'Autres produits ordinaires', 'cpc.autres_produits_ordinaires'),
-  ('CH09', 'Autres charges ordinaires', 'cpc.autres_charges_ordinaires'),
+  ('CH04', 'Dotations aux amortissements et aux résorptions', 'cpc.dotations_amortissements'),
+  ('CH44', 'Dotations aux provisions', 'cpc.dotations_provisions'),
+  ('CH05', 'Autres charges d''exploitation', 'cpc.autres_charges_exploitation'),
+  ('CH06', 'Charges financières nettes', 'cpc.charges_financieres'),
+  ('CH66', 'Résultat de change', 'cpc.charges_financieres'),
+  ('CH07', 'Produits des placements', 'cpc.produits_financiers'),
+  ('CH08', 'Autres gains ordinaires', 'cpc.autres_produits_ordinaires'),
+  ('CH09', 'Autres pertes ordinaires', 'cpc.autres_charges_ordinaires'),
   ('CH10', 'Impôt sur les sociétés', 'cpc.impot_societes'),
-  ('CH11', 'Impôt sur les sociétés (autres)', 'cpc.impot_societes'),
-  ('CH44', 'Reprises sur provisions antérieures', 'cpc.reprises_provisions'),
+  ('CH11', 'Contribution sociale de solidarité', 'cpc.impot_societes'),
+  ('CH20', 'Effets des modifications comptables net d''impôt', 'cpc.effet_modifications_comptables'),
+  ('CH12', 'Impôts et taxes', 'cpc.impots_taxes'),
   ('CH13', 'Dotations aux provisions', 'cpc.dotations_provisions')
 on conflict (code) do update set
   poste   = case when grille_affectat_codes.poste = '' then excluded.poste else grille_affectat_codes.poste end,
   libelle = case when grille_affectat_codes.libelle = '' then excluded.libelle else grille_affectat_codes.libelle end;
+
+-- Migration ponctuelle (décision du 22/12/2026, grille alignée sur le modèle d'états financiers) : jouée une seule fois grâce à la
+-- ligne de ef_migrations. Cinq codes changent de sens ; les lignes de balance et les comptes appris qui les portaient avec l'ANCIEN
+-- sens sont reclassés d'après la classe du compte, pour que chaque montant reste dans la même rubrique des états :
+--   AC02 sur 25-27 (immobilisations financières) -> AC05      P06 sur 16 (emprunts)                      -> P01
+--   CH06 sur 64 (cotisations des dirigeants)      -> CH03      CH07 sur la classe 6 (charges financières) -> CH06
+-- (CH06 avant CH07 : une charge financière déjà codée CH06 au nouveau sens, sur 65, n'est pas touchée.) CH44 passe de « reprises »
+-- à « dotations aux provisions », où le modèle nette aussi les reprises (78) : rien à reclasser. Puis la grille prend les rubriques
+-- et libellés du modèle, cette fois en écrasant.
+create table if not exists ef_migrations (cle text primary key, faite_le timestamptz not null default now());
+do $$
+declare
+  t text;
+  col text;
+begin
+  if not exists (select 1 from ef_migrations where cle = 'grille_affectat_modele') then
+    foreach t in array array['balance_lignes', 'grille_comptes', 'grille_comptes_societe'] loop
+      col := case t when 'balance_lignes' then 'affectat' else 'affectat_code' end;
+      execute format('update %I set %I = %L where %I = %L and left(compte, 2) in (%L, %L, %L)', t, col, 'AC05', col, 'AC02', '25', '26', '27');
+      execute format('update %I set %I = %L where %I = %L and left(compte, 2) = %L', t, col, 'P01', col, 'P06', '16');
+      execute format('update %I set %I = %L where %I = %L and left(compte, 2) = %L', t, col, 'CH03', col, 'CH06', '64');
+      execute format('update %I set %I = %L where %I = %L and left(compte, 1) = %L', t, col, 'CH06', col, 'CH07', '6');
+    end loop;
+    insert into grille_affectat_codes (code, libelle, poste) values
+    ('AC01', 'Immobilisations incorporelles', 'actif.immo_incorp_brut'),
+    ('AC02', 'Amortissements des immobilisations incorporelles', 'actif.immo_incorp_amort'),
+    ('AC03', 'Immobilisations corporelles', 'actif.immo_corp_brut'),
+    ('AC04', 'Amortissements des immobilisations corporelles', 'actif.immo_corp_amort'),
+    ('AC05', 'Immobilisations financières', 'actif.immo_fin'),
+    ('AC06', 'Provisions sur immobilisations financières', 'actif.immo_fin_provisions'),
+    ('AC07', 'Autres actifs non courants', 'actif.autres_non_courants'),
+    ('AC08', 'Stocks', 'actif.stocks'),
+    ('AC09', 'Provisions sur stocks', 'actif.stocks_provisions'),
+    ('AC10', 'Clients et comptes rattachés', 'actif.clients'),
+    ('AC11', 'Provisions sur clients', 'actif.clients_provisions'),
+    ('AC12', 'Autres actifs courants', 'actif.autres_courants'),
+    ('AC13', 'Provisions sur autres actifs courants', 'actif.autres_courants_provisions'),
+    ('AC14', 'Placements et autres actifs financiers', 'actif.placements'),
+    ('AC15', 'Liquidités et équivalents de liquidités', 'actif.liquidites'),
+    ('CP01', 'Capital social', 'passif.capital_social'),
+    ('CP02', 'Réserve légale', 'passif.reserve_legale'),
+    ('CP03', 'Réserve facultative', 'passif.reserve_facultative'),
+    ('CP04', 'Résultats reportés', 'passif.resultat_reporte'),
+    ('CP05', 'Modifications comptables', 'passif.modifications_comptables'),
+    ('P01', 'Emprunts', 'passif.emprunts'),
+    ('P02', 'Autres passifs financiers', 'passif.autres_passifs_financiers'),
+    ('P03', 'Provisions', 'passif.provisions'),
+    ('P04', 'Fournisseurs et comptes rattachés', 'passif.fournisseurs'),
+    ('P05', 'Autres passifs courants', 'passif.autres_passifs_courants'),
+    ('P06', 'Concours bancaires et autres passifs financiers', 'passif.concours_bancaires'),
+    ('PR01', 'Revenus', 'cpc.ventes_marchandises'),
+    ('PR02', 'Autres revenus', 'cpc.autres_produits_exploitation'),
+    ('CHPR1', 'Variation des stocks de marchandises', 'cpc.achats_marchandises'),
+    ('CH01', 'Achats d''approvisionnements consommés', 'cpc.achats_approvisionnements'),
+    ('CH02', 'Achats de marchandises consommés', 'cpc.achats_marchandises'),
+    ('CH03', 'Charges de personnel', 'cpc.charges_personnel'),
+    ('CH04', 'Dotations aux amortissements et aux résorptions', 'cpc.dotations_amortissements'),
+    ('CH44', 'Dotations aux provisions', 'cpc.dotations_provisions'),
+    ('CH05', 'Autres charges d''exploitation', 'cpc.autres_charges_exploitation'),
+    ('CH06', 'Charges financières nettes', 'cpc.charges_financieres'),
+    ('CH66', 'Résultat de change', 'cpc.charges_financieres'),
+    ('CH07', 'Produits des placements', 'cpc.produits_financiers'),
+    ('CH08', 'Autres gains ordinaires', 'cpc.autres_produits_ordinaires'),
+    ('CH09', 'Autres pertes ordinaires', 'cpc.autres_charges_ordinaires'),
+    ('CH10', 'Impôt sur les sociétés', 'cpc.impot_societes'),
+    ('CH11', 'Contribution sociale de solidarité', 'cpc.impot_societes'),
+    ('CH20', 'Effets des modifications comptables net d''impôt', 'cpc.effet_modifications_comptables'),
+    ('CH12', 'Impôts et taxes', 'cpc.impots_taxes'),
+    ('CH13', 'Dotations aux provisions', 'cpc.dotations_provisions')
+    on conflict (code) do update set poste = excluded.poste, libelle = excluded.libelle, maj_le = now();
+    insert into ef_migrations (cle) values ('grille_affectat_modele');
+  end if;
+end $$;
 
 -- États financiers, étape 3 : mouvements non déductibles de la seule balance
 -- (le solde de fin d'exercice ne dit rien des acquisitions/cessions ni des

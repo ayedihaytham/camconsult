@@ -345,11 +345,20 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
 .ef5-page > header { margin-bottom:16px; padding-bottom:8px; border-bottom:2px solid var(--encre); }
 .ef5-page h2 { margin:0; font:800 28px var(--titre); }
 .ef5-page > header p { margin:4px 0 0; color:var(--gris); font-size:13px; }
-.ef5-garde { display:grid; align-content:center; justify-items:start; gap:8px; min-height:560px; }
-.ef5-garde span { color:var(--kraft-2); font:800 26px var(--titre); letter-spacing:.1em; }
-.ef5-garde h2 { font-size:52px; line-height:1; }
-.ef5-garde p { margin:6px 0 0; font-size:18px; }
-.ef5-garde small { color:var(--gris); }
+/* Page de garde de la liasse : bande encre à gauche, la société en grand, l'exercice, la carte d'identité, le pied. */
+.ef5-page.ef5-garde { position:relative; display:grid; grid-template-rows:1fr auto; min-height:760px; padding:64px 56px 40px 92px; overflow:hidden; }
+.ef5-garde__bande { position:absolute; inset:0 auto 0 0; width:28px; background:var(--encre); }
+.ef5-garde__bande::after { content:""; position:absolute; top:0; right:-6px; width:6px; height:38%; background:var(--kraft-2, #b08a3e); }
+.ef5-garde__corps { display:grid; align-content:center; gap:18px; }
+.ef5-garde__code { color:var(--kraft-2); font:800 22px/1 var(--titre); letter-spacing:.06em; }
+.ef5-page .ef5-garde__nom { margin:0; font:800 58px/1.02 var(--titre); overflow-wrap:anywhere; }
+.ef5-garde__titre { display:grid; gap:4px; padding:14px 0 16px; border-top:2px solid var(--encre); border-bottom:1px solid var(--ligne); }
+.ef5-garde__titre p { margin:0; font:800 30px/1.1 var(--titre); }
+.ef5-garde__titre .ef5-garde__exercice { color:var(--gris); font:500 17px/1.3 var(--corps, inherit); }
+.ef5-garde__identite { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px 28px; margin:6px 0 0; }
+.ef5-garde__identite dt { color:var(--gris); font-size:12px; }
+.ef5-garde__identite dd { margin:2px 0 0; font-size:15px; font-weight:600; overflow-wrap:anywhere; }
+.ef5-garde__pied { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 20px; padding-top:12px; border-top:1px solid var(--ligne); color:var(--gris); font-size:12px; }
 .ef5-sommaire { display:grid; gap:8px; margin:16px 0 0; padding-left:22px; }
 .ef5-sommaire li > * { vertical-align:baseline; }
 .ef5-sommaire li { padding-bottom:6px; border-bottom:1px dotted var(--ligne); }
@@ -398,7 +407,10 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
   .ef5-codes > li > .efq-menu__bouton { grid-column:2; grid-row:1; }
   .ef5-codes > li > :is(.ef5-libelle, small, .ef5-poste) { grid-column:1 / -1; }
   .ef5-page { padding:24px 18px; }
-  .ef5-garde h2 { font-size:36px; }
+  .ef5-page.ef5-garde { min-height:560px; padding:40px 20px 24px 46px; }
+  .ef5-garde__bande { width:16px; }
+  .ef5-page .ef5-garde__nom { font-size:38px; }
+  .ef5-garde__identite { grid-template-columns:minmax(0, 1fr); }
   .ef5-compare th[scope="row"], .ef5-sig th[scope="row"], .ef5-note th[scope="row"] { min-width:200px; }
 }
 @media (max-width: 1100px) {
@@ -455,18 +467,29 @@ a.efq-b { text-decoration:none; }
 }
 @media print {
   /* A4 portrait sans marge du navigateur : ni date, ni titre, ni adresse, ni numéro du navigateur ; la page porte ses propres marges. */
-  @page { size:A4 portrait; margin:0; }
+  @page {
+    size:A4 portrait; margin:14mm 0 18mm;
+    @bottom-left { content:""; margin-left:14mm; color:#5f6672; font:500 8pt "Familjen Grotesk", sans-serif; vertical-align:middle; }
+    @bottom-right { content:"Page " counter(page) " / " counter(pages); margin-right:14mm; color:#1b2129; font:700 8pt "Familjen Grotesk", sans-serif; vertical-align:middle; }
+  }
+  @page :first { margin:0; @bottom-left { content:none; } @bottom-right { content:none; } }
   .ef5-sans-impr, .tt-coin, .cs-coin, .lien-evitement { display:none !important; }
   .tt.ef5-impression { margin:0 !important; padding:0; background:none; }
+  .authenticated-page-shell:has(> .ef5-impression) { padding:0 !important; }
   .ef5-impression .tt__large { max-width:none; width:100%; margin:0; padding:0; }
   .ef5-impression .ef5-pages { display:block; margin:0; }
-  .ef5-impression .ef5-page { width:100% !important; min-height:0; margin:0; padding:16mm 14mm; box-sizing:border-box; break-after:page; box-shadow:none; }
+  .ef5-impression .ef5-page { width:100% !important; min-height:0; margin:0; padding:0 14mm; box-sizing:border-box; break-after:page; box-shadow:none; }
   .ef5-impression .ef5-page:last-child { break-after:auto; }
-  .ef5-impression .ef5-garde { min-height:265mm; align-content:center; }
-  .ef5-impression .ef5-garde h2 { font-size:44px; }
+  .ef5-impression .ef5-page.ef5-garde { height:296mm; min-height:0; padding:30mm 18mm 16mm 32mm; }
+  .ef5-impression .ef5-garde__bande { width:12mm; }
+  .ef5-impression .ef5-garde__bande, .ef5-impression .ef5-garde__bande::after { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   /* Les messages de vérification de l'écran (trésorerie égale, écarts) ne s'impriment pas dans la liasse. */
   .ef5-impression .ef5-verif { display:none !important; }
   .ef5-impression .ef-etat { width:100%; font-size:11px; }
+  .ef5-impression .ef5-large { min-width:0; font-size:9px; }
+  .ef5-impression .ef5-large th, .ef5-impression .ef5-large td { padding-left:4px; padding-right:4px; }
+  .ef5-impression .ef5-large thead th { white-space:normal; overflow-wrap:normal; }
+  .ef5-impression .ef5-large .ef5-montant { display:block; width:auto; height:auto; padding:0; border:0; background:none; }
 }
 
 

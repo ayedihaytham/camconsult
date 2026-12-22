@@ -5,7 +5,9 @@ import { NOM_FEUILLE, type CleFeuille } from "./exports";
 import { Feuille } from "./feuilles";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats, Vide } from "./pieces";
-import { useCloture } from "./useCloture";
+import { useCloture, type Cloture } from "./useCloture";
+import { montant } from "@/lib/etatsFinanciers/cloture";
+import { useNotes } from "@/store/notes";
 
 /*
  * La liasse à imprimer : page de garde, sommaire, puis une page par état, en lecture. On choisit ce qu'elle contient ; l'impression
@@ -17,6 +19,46 @@ const SECTIONS: CleFeuille[] = ["actif", "passif", "resultat", "flux", "notes", 
 const OBLIGATOIRES: CleFeuille[] = ["actif", "passif", "resultat", "flux", "notes", "sig", "tdrf", "immo", "registre"];
 /** Documents de travail du cabinet : à ajouter si on le souhaite. */
 const FACULTATIVES: CleFeuille[] = ["synthese", "controle"];
+
+/** La page de garde : l'identité de la société et l'exercice (document de la société, sans marque du cabinet). */
+function PageDeGarde({ c, nom }: { c: Cloture; nom: string }) {
+  const fiche = useNotes((s) => s.fiche);
+  const capital = Math.abs(c.postes?.postes["passif.capital_social"] ?? 0);
+  const identite: [string, string][] = [
+    ["Forme juridique", fiche?.formeJuridique ?? ""],
+    ["Capital social", capital ? `${montant(capital)} DT` : ""],
+    ["Adresse", c.societe?.adresse ?? ""],
+    ["Matricule fiscal", c.societe?.tva ?? ""],
+    ["Registre national des entreprises", c.societe?.rne ?? ""],
+  ].filter(([, v]) => v.trim()) as [string, string][];
+  return (
+    <article className="ef5-page ef5-garde">
+      <div className="ef5-garde__bande" aria-hidden="true" />
+      <div className="ef5-garde__corps">
+        {c.societe?.code && <span className="ef5-garde__code">{c.societe.code}</span>}
+        <h2 className="ef5-garde__nom">{nom}</h2>
+        <div className="ef5-garde__titre">
+          <p>États financiers</p>
+          <p className="ef5-garde__exercice">Exercice clos le 31 décembre {c.exercice}</p>
+        </div>
+        {identite.length > 0 && (
+          <dl className="ef5-garde__identite">
+            {identite.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+      <footer className="ef5-garde__pied">
+        <span>Bilan, état de résultat, état des flux de trésorerie et notes aux états financiers</span>
+        <span>Montants exprimés en dinars tunisiens</span>
+      </footer>
+    </article>
+  );
+}
 
 export default function LiassePage() {
   const { societeId = "", section } = useParams();
@@ -30,8 +72,11 @@ export default function LiassePage() {
   const nom = c.societe?.raisonSociale ?? "Société";
   const retour = (location.state as { retour?: string } | null)?.retour ?? `/etats-financiers/${societeId}${c.balance ? `/${c.balance.id}` : ""}`;
 
+  // Pied des pages imprimées (sauf la garde) : la société et l'exercice à gauche, « Page x / y » à droite (marges de page CSS).
+  const pied = `${nom} · États financiers ${c.exercice}`.replace(/["\\\n]/g, " ");
   return (
     <div className="tt ef ef5-impression">
+      <style>{`@media print { @page { @bottom-left { content: "${pied}"; } } }`}</style>
       <div className="tt__large">
         <div className="ef5-sans-impr">
           <CoinEtats retour={{ libelle: nom, to: retour }} />
@@ -77,12 +122,7 @@ export default function LiassePage() {
               </div>
             )}
             <div className="ef5-pages">
-              <article className="ef5-page ef5-garde">
-                {c.societe?.code && <span>{c.societe.code}</span>}
-                <h2>{nom}</h2>
-                <p>États financiers de l'exercice clos le 31 décembre {c.exercice}</p>
-                <small>{c.societe?.rne ? `RNE ${c.societe.rne}` : "RNE non renseigné"}, montants en dinars tunisiens</small>
-              </article>
+              <PageDeGarde c={c} nom={nom} />
               {retenues.length > 1 && (
                 <article className="ef5-page">
                   <h2>Sommaire</h2>

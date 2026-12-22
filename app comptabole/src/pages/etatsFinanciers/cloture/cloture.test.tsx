@@ -126,7 +126,8 @@ describe("liasse et grille", { timeout: 20_000 }, () => {
     const choix = await screen.findByRole("group", { name: "Contenu de la liasse" });
     fireEvent.click(within(choix).getByRole("button", { name: /Synthèse AFFECTAT/ }));
     fireEvent.click(within(choix).getByRole("button", { name: /Contrôle/ }));
-    expect(await screen.findByText(/États financiers de l'exercice clos le 31 décembre 2026/)).toBeTruthy();
+    expect(await screen.findByText("Exercice clos le 31 décembre 2026")).toBeTruthy();
+    expect(screen.getByText("Montants exprimés en dinars tunisiens")).toBeTruthy();
     for (const t of ["Bilan actif", "Tableau de détermination du résultat fiscal", "Contrôles"])
       expect(screen.getAllByRole("heading", { name: t }).length).toBeGreaterThan(0);
     // En lecture, rien ne s'enregistre tout seul.

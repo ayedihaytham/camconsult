@@ -8,6 +8,9 @@
 
 .pa-fil { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; color: var(--tt-doux); font-size: 14px; }
 .pa-fil a { color: var(--tt-doux); }
+.pa-fil .pa-fil__retour { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 9px; margin-right: 4px; border: 1px solid var(--tt-trait, rgba(255,255,255,.14)); border-radius: 999px; color: var(--tt-texte); font-weight: 600; background: rgba(255,255,255,.05); }
+.pa-fil .pa-fil__retour:hover { background: rgba(255,255,255,.1); }
+.pa-fil .pa-fil__retour svg { width: 16px; height: 16px; }
 .pa-fil a:hover { color: var(--tt-texte); }
 .pa-fil [aria-current] { color: var(--tt-texte); }
 
@@ -398,6 +401,13 @@
 .pr-case { width: 18px; height: 18px; accent-color: var(--tt-encre); }
 
 /* Fiche du salarié : net mensuel convenu et complément de salaire (maquette 4). */
+/* Fiche du salarié : identité et montants fixes résumés, ouverts par « Modifier les informations ». */
+.pa-infos { display: grid; gap: 12px; padding: 12px; border: 1px solid hsl(var(--border)); border-radius: 11px; background: hsl(var(--muted) / 0.4); }
+.pa-infos > button { justify-self: start; }
+.pa-infos dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 16px; margin: 0; }
+.pa-infos dt { color: hsl(var(--muted-foreground)); font-size: 12px; }
+.pa-infos dd { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.pa-infos__titre { margin: 0; font-size: 14px; font-weight: 700; }
 .pa-convenu { grid-column: 1 / -1; display: grid; gap: 8px; padding: 12px; border: 1px solid hsl(var(--info)); border-radius: 11px; background: hsl(var(--info) / 0.06); }
 .pa-convenu > .pa-champ { color: hsl(var(--info)); }
 .pa-convenu > .pa-champ input { color: hsl(var(--card-foreground)); background: hsl(var(--card)); }

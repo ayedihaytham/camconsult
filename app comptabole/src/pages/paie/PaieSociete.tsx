@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Wallet } from "lucide-react";
+import { ArrowLeft, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { TableEnAttente } from "@/components/layout/tapis/Attente";
@@ -32,10 +32,15 @@ export type VuePaie = "mois" | "variables" | "calcul" | "controle" | "cloture" |
 const MOIS_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const moisCourant = () => new Date().toISOString().slice(0, 7);
 
-/** Fil d'Ariane du module : Paie › société › vue. */
+/** Fil d'Ariane du module : retour à la section du dessus (la société, sinon la liste de la Paie), puis Paie › société › vue. */
 export function FilPaie({ ctx, ici }: { ctx: Pick<ContextePaie, "societe" | "lien">; ici?: string }) {
+  const parent = ici ? { to: ctx.lien(), libelle: ctx.societe.raisonSociale } : { to: "/paie", libelle: "Paie" };
   return (
     <nav className="pa-fil" aria-label="Fil d'Ariane">
+      <Link className="pa-fil__retour" to={parent.to} aria-label={`Retour : ${parent.libelle}`}>
+        <ArrowLeft aria-hidden="true" />
+        Retour
+      </Link>
       <Link to="/paie">Paie</Link>
       <span aria-hidden="true">›</span>
       {ici ? <Link to={ctx.lien()}>{ctx.societe.raisonSociale}</Link> : <span aria-current="page">{ctx.societe.raisonSociale}</span>}

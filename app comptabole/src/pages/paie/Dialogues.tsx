@@ -70,11 +70,14 @@ export function DialogueSalarie({
   const [f, setF] = useState<SaisieSalarie>(FICHE_VIDE);
   const [montants, setMontants] = useState({ base: "", transport: "", primeFixe: "", netConvenu: "" });
   const [envoi, setEnvoi] = useState(false);
+  // Fiche d'un salarié existant : l'identité et les montants fixes sont résumés ; « Modifier les informations » les ouvre.
+  const [infosOuvertes, setInfosOuvertes] = useState(false);
   // Indemnités individuelles du salarié : montant saisi en dinars par prime du catalogue.
   const [indiv, setIndiv] = useState<{ primeId: string; saisie: string }[]>([]);
 
   useEffect(() => {
     if (!ouvert) return;
+    setInfosOuvertes(false);
     const v = salarie ?? { ...FICHE_VIDE };
     setF({ ...FICHE_VIDE, ...v });
     setIndiv((v.primes ?? []).map((p) => ({ primeId: p.primeId, saisie: versSaisie(p.montant) })));
@@ -140,48 +143,90 @@ export function DialogueSalarie({
             <DialogTitle>{salarie ? "Fiche du salarié" : "Nouveau salarié"}</DialogTitle>
             <DialogDescription>Le salaire de base, le transport et la prime fixe reviennent chaque mois ; le reste se saisit dans les variables du mois.</DialogDescription>
           </DialogHeader>
+          {salarie && !infosOuvertes ? (
+            <section className="pa-infos" aria-label="Informations du salarié">
+              <dl>
+                <div>
+                  <dt>Salarié</dt>
+                  <dd>{[f.prenom, f.nom].filter(Boolean).join(" ") || "–"}</dd>
+                </div>
+                <div>
+                  <dt>Fonction</dt>
+                  <dd>{f.fonction || "–"}</dd>
+                </div>
+                <div>
+                  <dt>CIN · CNSS</dt>
+                  <dd>
+                    {f.cin || "–"} · {f.cnssMatricule ? `${f.cnssMatricule}-${f.cnssCle}` : "–"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Régime · entrée</dt>
+                  <dd>
+                    {f.regime} heures · {f.dateEntree ? new Date(`${f.dateEntree}T00:00:00`).toLocaleDateString("fr-FR") : "–"}
+                    {f.dateSortie ? ` · sortie le ${new Date(`${f.dateSortie}T00:00:00`).toLocaleDateString("fr-FR")}` : ""}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Base · transport · prime fixe</dt>
+                  <dd>
+                    {enDinars(versMillimes(montants.base))} · {enDinars(versMillimes(montants.transport))} · {enDinars(versMillimes(montants.primeFixe))}
+                  </dd>
+                </div>
+              </dl>
+              <Button type="button" variant="outline" size="sm" onClick={() => setInfosOuvertes(true)}>
+                Modifier les informations
+              </Button>
+            </section>
+          ) : (
+            <section className={salarie ? "pa-infos is-ouverte" : undefined} aria-label="Informations du salarié">
+              {salarie ? <h3 className="pa-infos__titre">Informations du salarié</h3> : null}
+              <div className="grid gap-3 sm:grid-cols-2">
+              <Champ label="Nom">
+                <input required value={f.nom} onChange={(e) => maj("nom", e.target.value)} />
+              </Champ>
+              <Champ label="Prénom">
+                <input value={f.prenom} onChange={(e) => maj("prenom", e.target.value)} />
+              </Champ>
+              <Champ label="Fonction">
+                <input value={f.fonction} onChange={(e) => maj("fonction", e.target.value)} />
+              </Champ>
+              <Champ label="N° de CIN" aide="8 chiffres">
+                <input inputMode="numeric" maxLength={8} value={f.cin} onChange={(e) => maj("cin", e.target.value.replace(/\D/g, ""))} />
+              </Champ>
+              <div className="grid grid-cols-[1fr_88px] gap-2">
+                <Champ label="N° CNSS" aide="8 chiffres">
+                  <input inputMode="numeric" maxLength={8} value={f.cnssMatricule} onChange={(e) => maj("cnssMatricule", e.target.value.replace(/\D/g, ""))} />
+                </Champ>
+                <Champ label="Clé">
+                  <input inputMode="numeric" maxLength={2} value={f.cnssCle} onChange={(e) => maj("cnssCle", e.target.value.replace(/\D/g, ""))} />
+                </Champ>
+              </div>
+              <Champ label="Régime horaire">
+                <select value={f.regime} onChange={(e) => maj("regime", Number(e.target.value) === 40 ? 40 : 48)}>
+                  <option value={48}>48 heures</option>
+                  <option value={40}>40 heures</option>
+                </select>
+              </Champ>
+              <Champ label="Date d'entrée">
+                <input type="date" value={f.dateEntree ?? ""} onChange={(e) => maj("dateEntree", e.target.value || null)} />
+              </Champ>
+              <Champ label="Date de sortie" aide="Le salarié ne figure plus dans la paie après ce mois">
+                <input type="date" value={f.dateSortie ?? ""} onChange={(e) => maj("dateSortie", e.target.value || null)} />
+              </Champ>
+              <Champ label="Salaire de base mensuel (DT)">
+                <input inputMode="decimal" value={montants.base} onChange={(e) => setMontants((m) => ({ ...m, base: e.target.value }))} />
+              </Champ>
+              <Champ label="Indemnité de transport (DT)">
+                <input inputMode="decimal" value={montants.transport} onChange={(e) => setMontants((m) => ({ ...m, transport: e.target.value }))} />
+              </Champ>
+              <Champ label="Prime fixe mensuelle (DT)">
+                <input inputMode="decimal" value={montants.primeFixe} onChange={(e) => setMontants((m) => ({ ...m, primeFixe: e.target.value }))} />
+              </Champ>
+              </div>
+            </section>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Champ label="Nom">
-              <input required value={f.nom} onChange={(e) => maj("nom", e.target.value)} />
-            </Champ>
-            <Champ label="Prénom">
-              <input value={f.prenom} onChange={(e) => maj("prenom", e.target.value)} />
-            </Champ>
-            <Champ label="Fonction">
-              <input value={f.fonction} onChange={(e) => maj("fonction", e.target.value)} />
-            </Champ>
-            <Champ label="N° de CIN" aide="8 chiffres">
-              <input inputMode="numeric" maxLength={8} value={f.cin} onChange={(e) => maj("cin", e.target.value.replace(/\D/g, ""))} />
-            </Champ>
-            <div className="grid grid-cols-[1fr_88px] gap-2">
-              <Champ label="N° CNSS" aide="8 chiffres">
-                <input inputMode="numeric" maxLength={8} value={f.cnssMatricule} onChange={(e) => maj("cnssMatricule", e.target.value.replace(/\D/g, ""))} />
-              </Champ>
-              <Champ label="Clé">
-                <input inputMode="numeric" maxLength={2} value={f.cnssCle} onChange={(e) => maj("cnssCle", e.target.value.replace(/\D/g, ""))} />
-              </Champ>
-            </div>
-            <Champ label="Régime horaire">
-              <select value={f.regime} onChange={(e) => maj("regime", Number(e.target.value) === 40 ? 40 : 48)}>
-                <option value={48}>48 heures</option>
-                <option value={40}>40 heures</option>
-              </select>
-            </Champ>
-            <Champ label="Date d'entrée">
-              <input type="date" value={f.dateEntree ?? ""} onChange={(e) => maj("dateEntree", e.target.value || null)} />
-            </Champ>
-            <Champ label="Date de sortie" aide="Le salarié ne figure plus dans la paie après ce mois">
-              <input type="date" value={f.dateSortie ?? ""} onChange={(e) => maj("dateSortie", e.target.value || null)} />
-            </Champ>
-            <Champ label="Salaire de base mensuel (DT)">
-              <input inputMode="decimal" value={montants.base} onChange={(e) => setMontants((m) => ({ ...m, base: e.target.value }))} />
-            </Champ>
-            <Champ label="Indemnité de transport (DT)">
-              <input inputMode="decimal" value={montants.transport} onChange={(e) => setMontants((m) => ({ ...m, transport: e.target.value }))} />
-            </Champ>
-            <Champ label="Prime fixe mensuelle (DT)">
-              <input inputMode="decimal" value={montants.primeFixe} onChange={(e) => setMontants((m) => ({ ...m, primeFixe: e.target.value }))} />
-            </Champ>
             <section className="pa-convenu" aria-label="Complément de salaire">
               <label className="pa-champ">
                 Net mensuel convenu (DT, facultatif)

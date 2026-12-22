@@ -1,5 +1,5 @@
 import { baremeApplicable, type Bareme } from "./baremes";
-import { calculerBulletin, controleSmig, SEUIL_VARIATION, VARIABLES_VIDES, variationNet, type VariablesMois } from "./bulletin";
+import { calculerBulletin, controleSmig, joursDuRegime, joursPayes, SEUIL_VARIATION, smigDuRegime, VARIABLES_VIDES, variationNet, type VariablesMois } from "./bulletin";
 import { nomComplet, PARAMETRES_DEFAUT, primesDuSalarie, type BulletinFige, type DonneesBulletin, type DossierPaie, type Salarie } from "./donnees";
 import { enDinars } from "./saisie";
 
@@ -126,7 +126,10 @@ export interface PointControle {
 }
 
 export interface Controle {
+  /** SMIG mensuel du régime de 48 heures (null : inconnu). */
   smig: number | null;
+  /** SMIG mensuel du régime de 40 heures (null : inconnu). */
+  smig40: number | null;
   sousSmig: number;
   identifiantsManquants: string[];
   points: PointControle[];
@@ -141,8 +144,8 @@ export function controlerMois(m: MoisCalcule, precedent: BulletinFige[], confirm
   const identifiantsManquants: string[] = [];
   for (const l of m.lignes) {
     const d = l.donnees;
-    if (m.bareme && !controleSmig(d.fiche, m.bareme)) {
-      points.push({ salarieId: l.salarieId, nom: d.nom, type: "smig", texte: "salaire de base sous le SMIG (régime 48 h)", confirme: confirmations.includes(l.salarieId) });
+    if (m.bareme && !controleSmig(d.fiche, m.bareme, { complement: d.bulletin.complement, joursPayes: joursPayes(d.variables, joursDuRegime(d.fiche.regime)) })) {
+      points.push({ salarieId: l.salarieId, nom: d.nom, type: "smig", texte: `salaire de base sous le SMIG (régime ${d.fiche.regime} h)`, confirme: confirmations.includes(l.salarieId) });
     }
     const b = d.bulletin;
     if (b.netConvenuMois !== undefined && b.complement === 0 && b.net > b.netConvenuMois) {
@@ -168,7 +171,8 @@ export function controlerMois(m: MoisCalcule, precedent: BulletinFige[], confirm
     }
   }
   return {
-    smig: m.bareme?.smigMensuel48h ?? null,
+    smig: m.bareme ? smigDuRegime(m.bareme, 48) : null,
+    smig40: m.bareme ? smigDuRegime(m.bareme, 40) : null,
     sousSmig: points.filter((p) => p.type === "smig").length,
     identifiantsManquants,
     points,

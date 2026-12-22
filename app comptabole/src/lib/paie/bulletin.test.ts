@@ -86,7 +86,12 @@ describe("bulletin d'un salarié", () => {
   it("contrôle SMIG et variation du net", () => {
     expect(controleSmig({ ...sami, base: 554_736 }, b2026)).toBe(true);
     expect(controleSmig({ ...sami, base: 554_735 }, b2026)).toBe(false);
-    expect(controleSmig({ ...sami, base: 100_000, regime: 40 }, b2026)).toBe(true);
+    // Régime de 40 heures : SMIG 2026 de 470,251 DT.
+    expect(controleSmig({ ...sami, base: 470_251, regime: 40 }, b2026)).toBe(true);
+    expect(controleSmig({ ...sami, base: 100_000, regime: 40 }, b2026)).toBe(false);
+    // Net convenu : base à 0, le complément de salaire (1 159,471 DT pour 22 jours sur 26) ramené au mois complet dépasse le SMIG.
+    expect(controleSmig({ ...sami, base: 0 }, b2026, { complement: 1_159_471, joursPayes: 22 })).toBe(true);
+    expect(controleSmig({ ...sami, base: 0 }, b2026, { complement: 400_000, joursPayes: 22 })).toBe(false);
     expect(variationNet(764_234, 714_000)).toBe(7);
     expect(variationNet(1, null)).toBeNull();
   });

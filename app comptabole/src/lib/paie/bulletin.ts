@@ -299,10 +299,20 @@ export interface AlertePaie {
   texte: string;
 }
 
-/** Contrôle SMIG d'un salarié à temps plein au régime de 48 heures (salaire de base du mois complet). */
-export function controleSmig(fiche: FicheSalarie, bareme: Bareme): boolean {
-  if (fiche.regime !== 48 || bareme.smigMensuel48h === null) return true;
-  return fiche.base >= bareme.smigMensuel48h;
+/** SMIG mensuel du régime du salarié (48 ou 40 heures), en millimes ; null quand le barème ne le connaît pas. */
+export const smigDuRegime = (bareme: Bareme, regime: 40 | 48): number | null => (regime === 40 ? bareme.smigMensuel40h : bareme.smigMensuel48h);
+
+/**
+ * Contrôle SMIG d'un salarié à temps plein, régime de 48 ou de 40 heures : le salaire de base du mois complet, primes et indemnités
+ * (transport, présence...) exclues. Avec un net convenu, le salaire versé est le salaire de base de la fiche plus le complément de
+ * salaire (la ligne « Jours de présence » du bulletin) : le complément payé pour les jours du mois est ramené au mois complet.
+ */
+export function controleSmig(fiche: FicheSalarie, bareme: Bareme, mois?: { complement?: number; joursPayes: number }): boolean {
+  const smig = smigDuRegime(bareme, fiche.regime);
+  if (smig === null) return true;
+  const complet = joursDuRegime(fiche.regime);
+  const complement = mois?.complement && mois.joursPayes > 0 ? Math.round((mois.complement * complet) / mois.joursPayes) : 0;
+  return fiche.base + complement >= smig;
 }
 
 /** Variation du net à payer d'un mois sur l'autre, en pour cent arrondi ; null sans mois précédent. */

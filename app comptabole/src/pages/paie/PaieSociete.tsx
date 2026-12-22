@@ -174,10 +174,11 @@ export function PaieSociete({ vue = "mois" }: { vue?: VuePaie }) {
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 
-function sousTitre(l: LignePaie, smig: number | null): string {
+function sousTitre(l: LignePaie, smig: { smig: number | null; smig40: number | null }): string {
   const d = l.donnees;
   const morceaux = [d.fonction];
-  if (smig !== null && d.fiche.base === smig) morceaux.push("au SMIG");
+  const smigRegime = d.fiche.regime === 40 ? smig.smig40 : smig.smig;
+  if (smigRegime !== null && d.fiche.base === smigRegime) morceaux.push("au SMIG");
   else if (d.fiche.enfants) morceaux.push(`${d.fiche.enfants} enfant${d.fiche.enfants > 1 ? "s" : ""}`);
   return morceaux.filter(Boolean).join(" · ");
 }
@@ -371,7 +372,7 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
                         <tr key={l.salarieId}>
                           <th scope="row" className="is-g">
                             <Link to={ctx.lien(`bulletins/${l.salarieId}`)}>{l.donnees.nom}</Link>
-                            <small>{sousTitre(l, controle.smig) || " "}</small>
+                            <small>{sousTitre(l, controle) || " "}</small>
                           </th>
                           <td>{enDinars(b.brut)}</td>
                           <td>{enDinars(b.cnss + b.fonds)}</td>
@@ -434,7 +435,7 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
                     <span aria-hidden="true" className="pa-controle__signe is-ok">
                       ✓
                     </span>
-                    <span>{controle.smig !== null ? `Aucun salaire sous le SMIG (${enDinars(controle.smig)} DT, régime 48 h)` : "SMIG non connu pour ce barème : contrôle sauté"}</span>
+                    <span>{controle.smig !== null || controle.smig40 !== null ? `Aucun salaire sous le SMIG (${[controle.smig !== null ? `${enDinars(controle.smig)} DT au régime 48 h` : "", controle.smig40 !== null ? `${enDinars(controle.smig40)} DT au régime 40 h` : ""].filter(Boolean).join(", ")})` : "SMIG non connu pour ce barème : contrôle sauté"}</span>
                   </li>
                 ) : null}
                 <li>

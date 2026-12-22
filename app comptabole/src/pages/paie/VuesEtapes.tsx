@@ -293,7 +293,7 @@ export function VueControle({ ctx }: { ctx: ContextePaie }) {
         ) : null}
         <h3 className="pa-groupe is-ok">Vérifié automatiquement</h3>
         <ul className="pa-verifie">
-          {controle.smig !== null && smig.length === 0 ? <li>Aucun salaire sous le SMIG ({enDinars(controle.smig)} DT, régime 48 h)</li> : null}
+          {(controle.smig !== null || controle.smig40 !== null) && smig.length === 0 ? <li>{`Aucun salaire sous le SMIG (${[controle.smig !== null ? `${enDinars(controle.smig)} DT au régime 48 h` : "", controle.smig40 !== null ? `${enDinars(controle.smig40)} DT au régime 40 h` : ""].filter(Boolean).join(", ")})`}</li> : null}
           {incomplets.length === 0 && lignes.length ? <li>N° CNSS et CIN renseignés pour {lignes.length === 1 ? "le salarié" : `les ${lignes.length} salariés`}</li> : null}
           {calcul.bareme ? <li>Barème {calcul.bareme.annee} appliqué à tous les bulletins</li> : null}
           {ecarts.length === 0 && lignes.length ? <li>Aucun écart de net de plus de 5 % sur le mois d'avant</li> : null}

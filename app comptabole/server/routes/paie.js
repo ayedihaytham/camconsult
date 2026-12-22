@@ -525,7 +525,7 @@ paieRouter.delete("/societes/:id/declarations/:type/:periode", async (req, res) 
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Paramètres légaux : corrections du barème par l'administrateur (jamais modifiées ; « revenir au barème d'origine » les retire).
-const CLES = ["cnssSalarieBp", "cnssPatronaleBp", "fondsPerteEmploiBp", "cssBp", "cssSeuilExoneration", "fraisProBp", "fraisProPlafond", "deductionChefFamille", "deductionParEnfant", "enfantsMax", "smigMensuel48h", "tranches"];
+const CLES = ["cnssSalarieBp", "cnssPatronaleBp", "fondsPerteEmploiBp", "cssBp", "cssSeuilExoneration", "fraisProBp", "fraisProPlafond", "deductionChefFamille", "deductionParEnfant", "enfantsMax", "smigMensuel48h", "smigMensuel40h", "tranches"];
 const correctionSchema = z
   .object({
     cle: z.enum(CLES),
@@ -538,7 +538,7 @@ const correctionSchema = z
     source: z.string().trim().min(3, "Indiquez le texte légal ou la source").max(300),
   })
   .refine((v) => (v.cle === "tranches") === Array.isArray(v.valeur), "Valeur incompatible avec ce paramètre")
-  .refine((v) => v.valeur !== null || v.cle === "cssSeuilExoneration" || v.cle === "smigMensuel48h", "Valeur requise");
+  .refine((v) => v.valeur !== null || v.cle === "cssSeuilExoneration" || v.cle === "smigMensuel48h" || v.cle === "smigMensuel40h", "Valeur requise");
 
 const correctionDto = (r) => ({ id: r.id, cle: r.cle, valeur: r.valeur, dateEffet: jour(r.date_effet), source: r.source, creePar: r.cree_par, creeLe: r.cree_le });
 

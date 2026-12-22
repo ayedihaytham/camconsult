@@ -30,6 +30,8 @@ export interface Bareme {
   fondsPerteEmploiBp: number;
   /** SMIG mensuel du régime de 48 heures, en millimes ; null quand l'application ne le connaît pas (contrôle sauté). */
   smigMensuel48h: number | null;
+  /** SMIG mensuel du régime de 40 heures, en millimes ; null quand l'application ne le connaît pas (contrôle sauté). */
+  smigMensuel40h: number | null;
   cssBp: number;
   /** Revenu imposable annuel (millimes) jusqu'auquel la CSS est exonérée (inclus) ; null : aucune exonération. */
   cssSeuilExoneration: number | null;
@@ -71,12 +73,12 @@ const COMMUN = {
 };
 
 export const BAREMES: Bareme[] = [
-  { annee: 2022, dateEffet: "2022-01-01", fondsPerteEmploiBp: 0, smigMensuel48h: null, cnssSalarieBp: 918, cnssPatronaleBp: 1657, cssBp: 100, cssSeuilExoneration: null, tranches: TRANCHES_2022, ...COMMUN },
-  { annee: 2023, dateEffet: "2023-01-01", fondsPerteEmploiBp: 0, smigMensuel48h: null, cnssSalarieBp: 918, cnssPatronaleBp: 1657, cssBp: 50, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2022, ...COMMUN },
-  { annee: 2024, dateEffet: "2024-01-01", fondsPerteEmploiBp: 0, smigMensuel48h: null, cnssSalarieBp: 918, cnssPatronaleBp: 1657, cssBp: 50, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2022, ...COMMUN },
-  { annee: 2025, dateEffet: "2025-01-01", fondsPerteEmploiBp: 0, smigMensuel48h: 528_320, cnssSalarieBp: 968, cnssPatronaleBp: 1707, cssBp: 50, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2025, ...COMMUN },
-  { annee: 2026, dateEffet: "2026-01-01", fondsPerteEmploiBp: 0, smigMensuel48h: 554_736, cnssSalarieBp: 968, cnssPatronaleBp: 1707, cssBp: 50, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2025, ...COMMUN },
-  { annee: 2027, dateEffet: "2027-01-01", fondsPerteEmploiBp: 0, smigMensuel48h: 582_400, cnssSalarieBp: 968, cnssPatronaleBp: 1707, cssBp: 100, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2025, ...COMMUN },
+  { annee: 2022, dateEffet: "2022-01-01", fondsPerteEmploiBp: 0, smigMensuel48h: null, smigMensuel40h: null, cnssSalarieBp: 918, cnssPatronaleBp: 1657, cssBp: 100, cssSeuilExoneration: null, tranches: TRANCHES_2022, ...COMMUN },
+  { annee: 2023, dateEffet: "2023-01-01", fondsPerteEmploiBp: 0, smigMensuel48h: null, smigMensuel40h: null, cnssSalarieBp: 918, cnssPatronaleBp: 1657, cssBp: 50, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2022, ...COMMUN },
+  { annee: 2024, dateEffet: "2024-01-01", fondsPerteEmploiBp: 0, smigMensuel48h: null, smigMensuel40h: null, cnssSalarieBp: 918, cnssPatronaleBp: 1657, cssBp: 50, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2022, ...COMMUN },
+  { annee: 2025, dateEffet: "2025-01-01", fondsPerteEmploiBp: 0, smigMensuel48h: 528_320, smigMensuel40h: 448_238, cnssSalarieBp: 968, cnssPatronaleBp: 1707, cssBp: 50, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2025, ...COMMUN },
+  { annee: 2026, dateEffet: "2026-01-01", fondsPerteEmploiBp: 0, smigMensuel48h: 554_736, smigMensuel40h: 470_251, cnssSalarieBp: 968, cnssPatronaleBp: 1707, cssBp: 50, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2025, ...COMMUN },
+  { annee: 2027, dateEffet: "2027-01-01", fondsPerteEmploiBp: 0, smigMensuel48h: 582_400, smigMensuel40h: 493_304, cnssSalarieBp: 968, cnssPatronaleBp: 1707, cssBp: 100, cssSeuilExoneration: dt(5_000), tranches: TRANCHES_2025, ...COMMUN },
 ];
 
 /** Dernier jour d'un mois « AAAA-MM » (AAAA-MM-JJ). */
@@ -106,6 +108,7 @@ export type CleBareme =
   | "deductionParEnfant"
   | "enfantsMax"
   | "smigMensuel48h"
+  | "smigMensuel40h"
   | "tranches";
 
 /** Une correction de l'administrateur : une valeur, sa date d'effet (AAAA-MM-JJ) et sa source. Jamais modifiée : une autre la remplace. */
@@ -139,7 +142,7 @@ export function appliquerCorrections(baremes: Bareme[], corrections: CorrectionB
       if (b.dateEffet < c.dateEffet || Number(b.dateEffet.slice(0, 4)) !== annee) continue;
       if (c.cle === "tranches") {
         if (Array.isArray(c.valeur) && c.valeur.length) b.tranches = c.valeur.map((t) => ({ ...t }));
-      } else if (c.cle === "cssSeuilExoneration" || c.cle === "smigMensuel48h") {
+      } else if (c.cle === "cssSeuilExoneration" || c.cle === "smigMensuel48h" || c.cle === "smigMensuel40h") {
         if (!Array.isArray(c.valeur)) b[c.cle] = c.valeur;
       } else if (typeof c.valeur === "number" && Number.isFinite(c.valeur)) {
         b[c.cle] = c.valeur;

@@ -47,6 +47,7 @@ const REGLES: Regle[] = [
   { cle: "deductionParEnfant", libelle: "Par enfant à charge", genre: "montant", lire: (b) => b.deductionParEnfant, source: () => "Code IRPP, art. 40", aConfirmer: () => false },
   { cle: "enfantsMax", libelle: "Enfants pris en compte au plus", genre: "nombre", lire: (b) => b.enfantsMax, source: () => "Code IRPP, art. 40", aConfirmer: () => false },
   { cle: "smigMensuel48h", libelle: "SMIG mensuel, régime 48 h", genre: "montant", lire: (b) => b.smigMensuel48h, source: (a) => `Décret SMIG ${a}`, aConfirmer: () => true, vide: "inconnu, contrôle sauté" },
+  { cle: "smigMensuel40h", libelle: "SMIG mensuel, régime 40 h", genre: "montant", lire: (b) => b.smigMensuel40h, source: (a) => `Décret SMIG ${a}`, aConfirmer: () => true, vide: "inconnu, contrôle sauté" },
 ];
 
 const LIBELLES = Object.fromEntries(REGLES.map((r) => [r.cle, r.libelle])) as Record<CleBareme, string>;
@@ -214,6 +215,7 @@ export function ParametresPaie() {
                             <td>
                               {afficher(r, v)}
                               {r.cle === "smigMensuel48h" && typeof v === "number" ? <small>{enDinars(Math.round(v / 208))} DT de l'heure</small> : null}
+                              {r.cle === "smigMensuel40h" && typeof v === "number" ? <small>{enDinars(Math.round((v * 3) / 520))} DT de l'heure</small> : null}
                               {r.cle === "tranches" && Array.isArray(v) ? <small>{v.map((t) => pc(t.tauxBp)).join(" · ")}</small> : null}
                             </td>
                             <td className="pa-note">{c ? `${c.source} (corrigé le ${dateFr(c.creeLe ?? c.dateEffet)})` : r.source(annee)}</td>

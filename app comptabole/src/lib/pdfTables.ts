@@ -66,6 +66,8 @@ interface TablesPdfOpts {
   cabinet?: CabinetPdf | null;
   /** Mention sous le nom du cabinet, en haut à droite (ex. « Document converti ») ; aucune par défaut. */
   mention?: string;
+  /** Document d'une société (états financiers) : ni logo ni coordonnées du cabinet, seulement le numéro de page au pied. */
+  sansCabinet?: boolean;
   /** Plusieurs parties à la suite les unes des autres, sans saut de page entre elles (défaut : une partie par page). */
   enchainer?: boolean;
 }
@@ -91,7 +93,7 @@ function ligneGroupes(groupes: NonNullable<PdfSheet["groupes"]>, cols: number): 
  * appelants qui n'ont pas besoin d'aperçu. */
 export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
   // Sans logo ni coordonnées fournis par l'appelant, tous les PDF de tableaux reçoivent le modèle du cabinet.
-  const identite = input.logo === undefined && input.cabinet === undefined && input.entete !== false ? (await import("./pdfIdentite")).identiteCabinetPdf() : null;
+  const identite = !input.sansCabinet && input.logo === undefined && input.cabinet === undefined && input.entete !== false ? (await import("./pdfIdentite")).identiteCabinetPdf() : null;
   const [{ jsPDF }, { autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const opts = identite ? { ...input, ...(await identite) } : input;
   const maxCols = Math.max(1, ...opts.sheets.flatMap((s) => s.rows.map((r) => r.length)));
@@ -109,7 +111,7 @@ export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
   // Le modèle du cabinet dès qu'il y a un en-tête : sans identité connue, le nom par défaut et la date suffisent.
   const complet = entete;
   const hautPages = complet ? ENTETE_COURANT : MARGE;
-  const modele = { titre: opts.title, sousTitre: opts.subtitle, logo: opts.logo, cabinet: opts.cabinet, mention: opts.mention };
+  const modele = { titre: opts.title, sousTitre: opts.subtitle, logo: opts.logo, cabinet: opts.cabinet, mention: opts.mention, sansCabinet: opts.sansCabinet };
 
   let y = MARGE;
   if (complet) {

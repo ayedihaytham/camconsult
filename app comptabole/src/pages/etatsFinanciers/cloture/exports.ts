@@ -158,6 +158,7 @@ export async function exporterBalance(format: "xlsx" | "pdf" | "imprimer", c: Cl
     await downloadTablesPdf({
       title: `BALANCE ${c.exercice ?? ""}`.trim(),
       subtitle: `${nomSociete} · ${tri.length} comptes · Écart : ${fmt3(ecart)}`,
+      sansCabinet: true,
       sheets: [
         {
           name: "Balance",

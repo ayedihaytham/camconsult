@@ -42,6 +42,8 @@ export interface ModelePdf {
   cabinet?: CabinetPdf | null;
   /** Type du document, sur la petite ligne de la capsule (ex. « Document converti »). */
   mention?: string;
+  /** Document d'une société (états financiers) : ni logo ni coordonnées du cabinet ; au pied, seulement le numéro de page. */
+  sansCabinet?: boolean;
 }
 
 const nomDuCabinet = (m: ModelePdf) => nettoyer((m.cabinet?.nom ?? "").trim()) || "CAMCONSULT";
@@ -62,6 +64,7 @@ function poserLogo(doc: JsPDF, logo: string | null | undefined, hauteur: number,
 
 /** La marque à droite : le logo, ou le nom du cabinet en Big Shoulders. */
 function poserMarque(doc: JsPDF, m: ModelePdf, hauteur: number, droite: number, haut: number, taille: number) {
+  if (m.sansCabinet) return;
   if (poserLogo(doc, m.logo, hauteur, droite, haut) > 0) return;
   police(doc, "titre");
   doc.setFontSize(taille);
@@ -128,7 +131,7 @@ export function dessinerEntete(doc: JsPDF, m: ModelePdf): number {
   const largeur = doc.internal.pageSize.getWidth();
   const utile = largeur - 2 * MARGE;
   const ligne = [m.mention, m.sousTitre].filter((v) => v && v.trim()).join(" · ");
-  const bas = capsule(doc, MARGE, MARGE, utile - 176, m.titre, ligne, false);
+  const bas = capsule(doc, MARGE, MARGE, m.sansCabinet ? utile : utile - 176, m.titre, ligne, false);
   poserMarque(doc, m, 34, largeur - MARGE, MARGE + (bas - MARGE - 34) / 2, 15);
   return Math.max(m.sousTitre ? MARGE + 90 : MARGE + 74, bas + 24);
 }
@@ -144,13 +147,13 @@ export function dessinerPages(doc: JsPDF, m: ModelePdf): void {
       .filter((v) => v && String(v).trim())
       .join("  ·  "),
   );
-  const pied = coordonnees ? `${coordonnees}  ·  Édité le ${edite}` : `Édité le ${edite}`;
+  const pied = m.sansCabinet ? "" : coordonnees ? `${coordonnees}  ·  Édité le ${edite}` : `Édité le ${edite}`;
   const pages = doc.getNumberOfPages();
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p);
     if (p > 1) {
       const haut = MARGE - 14;
-      const bas = capsule(doc, MARGE, haut, utile - 136, m.titre, "", true);
+      const bas = capsule(doc, MARGE, haut, m.sansCabinet ? utile : utile - 136, m.titre, "", true);
       poserMarque(doc, m, 20, largeur - MARGE, haut + (bas - haut - 20) / 2, 11);
     }
     piedDePage(doc, pied, `Page ${p} / ${pages}`);

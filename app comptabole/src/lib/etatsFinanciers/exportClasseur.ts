@@ -559,6 +559,7 @@ export async function exportClasseurPdf(societeId: string, societeName: string) 
   await downloadTablesPdf({
     title: `ÉTATS FINANCIERS — ${societeName}`,
     subtitle: "Chiffres exprimés en dinars tunisiens",
+    sansCabinet: true,
     sheets: sheets.map((s) => ({ name: s.name, rows: s.aoa, headerRow: s.headerRow })),
     fileName: `Etats financiers - ${safeSociete(societeName)}`,
   });
@@ -570,6 +571,7 @@ export async function downloadSectionPdf(aoa: Aoa, sheetName: string, societeNam
   await downloadTablesPdf({
     title: sheetName.toUpperCase(),
     subtitle: `${societeName} · Chiffres exprimés en dinars tunisiens`,
+    sansCabinet: true,
     sheets: [{ name: sheetName, rows: aoa, headerRow }],
     fileName: `${sheetName} - ${safeSociete(societeName)}`,
   });

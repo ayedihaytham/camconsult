@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Building2, ChevronDown, Mail, MailOpen, Trash2, Undo2, X } from "lucide-react";
+import { Bell, Building2, ChevronDown, Mail, MailOpen, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { listerSessions, revoquerSession, type SessionAppareil } from "@/lib/appareils";
 import { usePageTour } from "@/components/tour/TourProvider";
@@ -12,7 +12,7 @@ import { useAuth } from "@/store/auth";
 import { useData, useNotifications, useSocietes } from "@/store/data";
 import { useDossiersOuverts } from "@/store/dossiersOuverts";
 import { CATEGORIES_NOTIFICATION, typeNotificationActif, useNotificationPrefs } from "@/store/notificationPrefs";
-import { sectionDe, useReprise } from "@/store/reprise";
+import { useReprise } from "@/store/reprise";
 import { useUi } from "@/store/ui";
 import { fluxEnDirectVivant } from "@/lib/liveEvents";
 import type { AppNotification } from "@/types";
@@ -92,11 +92,6 @@ export function OutilsCasier({ className }: { className?: string }) {
   const { tour, contextTour, dismissInvitation, start, startContext } = usePageTour();
   const boutonAide = useRef<HTMLButtonElement>(null);
   const boutonCompte = useRef<HTMLButtonElement>(null);
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  // « Module précédent » à la place de l'Aide (20/12/2026) ; la visite guidée passe dans le menu du compte.
-  const modulePrecedent = useReprise((s) => s.module);
-  const retourModule = modulePrecedent && sectionDe(modulePrecedent) !== sectionDe(pathname) ? modulePrecedent : null;
   // Le volet « Découvrir cette page » ne s'ouvre plus de lui-même (20/12/2026, demande du cabinet) : la visite reste dans le menu
   // du compte. Pour le rétablir : ouvrir « aide » quand `invitation` est vraie et le sommaire fermé.
   const lancerVisite = () => {
@@ -119,7 +114,7 @@ export function OutilsCasier({ className }: { className?: string }) {
       .toUpperCase() || "?";
 
   return (
-    <div ref={zone} className={cn("cs-outils", className)} role="group" aria-label="Société active, module précédent, courrier et compte">
+    <div ref={zone} className={cn("cs-outils", className)} role="group" aria-label="Société active, courrier et compte">
       {!lectureSeule && (
         <button
           type="button"
@@ -133,22 +128,6 @@ export function OutilsCasier({ className }: { className?: string }) {
           <Building2 className="cs-etiquette__icone" aria-hidden="true" />
           <span>{active ? active.raisonSociale : "Toutes les sociétés"}</span>
           <ChevronDown className="cs-etiquette__chevron" aria-hidden="true" />
-        </button>
-      )}
-      {retourModule && (
-        <button
-          ref={boutonAide}
-          type="button"
-          className="cs-plaque cs-precedent"
-          aria-label={`Revenir au module précédent : ${labelDeChemin(retourModule)}`}
-          title={`Revenir à ${labelDeChemin(retourModule)}`}
-          onClick={() => {
-            v.fermer();
-            navigate(retourModule);
-          }}
-        >
-          <Undo2 className="cs-plaque__icone" aria-hidden="true" />
-          <span>{labelDeChemin(retourModule)}</span>
         </button>
       )}
       <button

@@ -1,30 +1,41 @@
 import { useMemo } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ChevronRight, House } from "lucide-react";
 import { OutilsCasier } from "@/components/layout/casier/OutilsCasier";
 import { NAV_GROUPS } from "@/components/layout/sidebar/navigation";
 import { moduleDuChemin } from "@/components/layout/shell/pioche";
+import { labelDeChemin } from "@/components/layout/breadcrumbs";
+import { useUi } from "@/store/ui";
 import "./tapis.css";
 
 /**
- * Le rail du haut (maquette S, section 19, choisie le 2026-12-19) : une barre de verre de bord à bord. À gauche le retour rond et le
- * fil « Accueil › module » ; à droite les outils du compte (société active, aide, courrier, compte). Le même pour toutes les pages
- * de modules : CoinTable (retour à l'accueil) et CoinEtats (retour à la liste des sociétés).
+ * Le rail du haut (maquette S, section 19, choisie le 2026-12-19) : une barre de verre de bord à bord. À gauche le retour rond à la
+ * page précédente (22/12/2026 : il remplace le « module précédent » des outils ; l'accueil reste dans le fil « Accueil › module ») ;
+ * à droite les outils du compte (société active, courrier, compte). Sans page précédente dans l'onglet, il mène à `retour`.
  */
 export function RailCoin({ retour }: { retour: { libelle: string; to: string } | null }) {
   const { pathname } = useLocation();
   const module = useMemo(() => moduleDuChemin(NAV_GROUPS, pathname), [pathname]);
+  const navigate = useNavigate();
+  const precedente = useUi((s) => s.pagePrecedente);
   const versListe = retour && retour.to !== "/";
+  // React Router numérote l'historique de l'onglet : idx > 0, il y a une page à laquelle revenir.
+  const historique = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
+  const libelle = historique && precedente ? labelDeChemin(precedente) : retour?.libelle ?? "Accueil";
   return (
     <div className="tt-coin">
-      {retour && (
-        <Link className="tt-retour" to={retour.to} aria-label={`Retour : ${retour.libelle}`}>
-          <ArrowLeft aria-hidden="true" />
-          <span className="tt-retour__texte" aria-hidden="true">
-            {retour.libelle}
-          </span>
-        </Link>
-      )}
+      <button
+        type="button"
+        className="tt-retour"
+        aria-label={`Page précédente : ${libelle}`}
+        title={`Revenir à ${libelle}`}
+        onClick={() => (historique ? navigate(-1) : navigate(retour?.to ?? "/"))}
+      >
+        <ArrowLeft aria-hidden="true" />
+        <span className="tt-retour__texte" aria-hidden="true">
+          {libelle}
+        </span>
+      </button>
       <nav className="tt-fil" aria-label="Fil d'Ariane">
         <Link to="/">
           <House aria-hidden="true" />

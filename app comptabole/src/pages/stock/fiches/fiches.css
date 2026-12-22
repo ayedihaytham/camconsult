@@ -44,6 +44,8 @@
 .sk-fiches > .sk-fiche.is-a-completer { box-shadow:inset 4px 0 0 var(--ambre); }
 .sk-fiches > .sk-fiche.is-ouverte { background:linear-gradient(#eef0fb, var(--carte) 120px); }
 .sk-fiche.is-ligne { display:grid; grid-template-columns:minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.7fr); align-items:center; gap:4px 16px; padding:11px 18px 11px 20px; }
+.sk-fiche.is-ligne { cursor:pointer; }
+.sk-fiche.is-ligne:hover { background:var(--bleu-pale, rgba(115, 137, 245, .06)); }
 .sk-ligne__tete { display:grid; grid-template-columns:150px minmax(0, 1fr); align-items:center; gap:12px; padding:0; border:0; background:none; color:inherit; text-align:left; cursor:pointer; }
 .sk-ligne__tete:hover .sk-ligne__nom { text-decoration:underline; text-underline-offset:3px; }
 .sk-ligne__tete:focus-visible { outline:2px solid var(--bleu); outline-offset:3px; border-radius:6px; }

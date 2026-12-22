@@ -93,7 +93,15 @@ export function FicheLot(p: FicheLotProps) {
 
   if (!ouverte)
     return (
-      <li ref={racine} id={`lot-${m.id}`} className={cn("sk-fiche is-ligne", manques.length > 0 && "is-a-completer", p.nouveau && "is-nouveau")}>
+      // Toute la ligne ouvre la fiche (le bouton du nom reste l'accès au clavier) ; les boutons et le champ de la ligne gardent leur action.
+      <li
+        ref={racine}
+        id={`lot-${m.id}`}
+        className={cn("sk-fiche is-ligne", manques.length > 0 && "is-a-completer", p.nouveau && "is-nouveau")}
+        onClick={(e) => {
+          if (!(e.target as HTMLElement).closest("button, a, input, select, textarea, form")) p.onOuvrir(true);
+        }}
+      >
         <button type="button" className="sk-ligne__tete" aria-expanded={false} onClick={() => p.onOuvrir(true)}>
           <span className="sk-ligne__date">
             <b>{date ? formatDate(date) : "Sans date"}</b>

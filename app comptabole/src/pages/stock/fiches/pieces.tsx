@@ -120,13 +120,17 @@ export function Circuit({ mouvementId, societeId }: { mouvementId: string; socie
   if (erreur) return <p className="sk-alerte">{erreur}</p>;
   if (!c) return <p className="efq-doux sk-attente">L'argent du lot arrive…</p>;
   const t = c.totaux;
+  // Sans aucun règlement enregistré, les totaux ne sont pas des zéros calculés : « – » et une mention.
+  const aucun = c.reglementsFournisseur.length === 0 && c.reglementsClient.length === 0;
+  const total = (n: number | null) => (aucun ? "–" : tnd(n));
   return (
     <div className="sk-circuit">
       <dl className="sk-circuit__totaux">
-        <div><dt>Décaissé</dt><dd>{tnd(t.decaisseTnd)}</dd></div>
-        <div><dt>Encaissé</dt><dd>{tnd(t.encaisseTnd)}</dd></div>
-        <div className={t.tresorerieTnd < 0 ? "is-rouge" : ""}><dt>Trésorerie du lot</dt><dd>{tnd(t.tresorerieTnd)}</dd></div>
+        <div><dt>Décaissé</dt><dd>{total(t.decaisseTnd)}</dd></div>
+        <div><dt>Encaissé</dt><dd>{total(t.encaisseTnd)}</dd></div>
+        <div className={!aucun && t.tresorerieTnd < 0 ? "is-rouge" : ""}><dt>Trésorerie du lot</dt><dd>{total(t.tresorerieTnd)}</dd></div>
       </dl>
+      {aucun && <p className="efq-doux">Aucun paiement enregistré : ni règlement fournisseur, ni encaissement client.</p>}
       {t.incomplet && (
         <p className="sk-alerte" role="alert">
           <AlertTriangle aria-hidden="true" />
@@ -136,7 +140,7 @@ export function Circuit({ mouvementId, societeId }: { mouvementId: string; socie
       <section aria-label="Achat et règlements fournisseur">
         <h5>Payé au fournisseur</h5>
         {c.achat ? (
-          <p>Facture <b>{c.achat.numFacture || "sans numéro"}</b>, {c.achat.fournisseur || "fournisseur inconnu"} : <b>{fmtMontant(c.achat.montant)} {c.achat.devise}</b>{c.achat.montantTnd > 0 && <span className="efq-doux"> ({fmtMontant(c.achat.montantTnd)} TND)</span>}</p>
+          <p>Facture <b>{c.achat.numFacture || "sans numéro"}</b>, {c.achat.fournisseur || "fournisseur inconnu"} : <b>{fmtMontant(c.achat.montant)} {c.achat.devise}</b></p>
         ) : (
           <p className="efq-doux">Pas de facture d'achat sur ce lot.</p>
         )}
@@ -157,7 +161,7 @@ export function Circuit({ mouvementId, societeId }: { mouvementId: string; socie
       <section aria-label="Vente et encaissements client">
         <h5>Encaissé du client</h5>
         {c.vente ? (
-          <p>Facture <b>{c.vente.numFacture || "sans numéro"}</b>, {c.vente.client || "client inconnu"} : <b>{fmtMontant(c.vente.montant)} {c.vente.devise}</b>{c.vente.montantTnd > 0 && <span className="efq-doux"> ({fmtMontant(c.vente.montantTnd)} TND)</span>}</p>
+          <p>Facture <b>{c.vente.numFacture || "sans numéro"}</b>, {c.vente.client || "client inconnu"} : <b>{fmtMontant(c.vente.montant)} {c.vente.devise}</b></p>
         ) : (
           <p className="efq-doux">Pas de facture de vente sur ce lot.</p>
         )}

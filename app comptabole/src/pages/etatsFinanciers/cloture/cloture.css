@@ -259,6 +259,8 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
 .ef5-fiche dt { color:var(--gris); font-size:12.5px; font-weight:600; }
 .ef5-fiche dd { margin:0; font-weight:600; }
 .ef5-texte { width:100%; padding:8px 10px; border:1px solid var(--ligne); border-radius:8px; color:var(--encre); font:inherit; resize:vertical; }
+/* Le texte d'une note se lit en entier : le champ suit sa longueur (navigateurs récents), sans barre de défilement intérieure. */
+.ef5-texte { field-sizing:content; min-height:4.5em; }
 .ef5-note-libre { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
 .ef5-note-libre > span { font:800 18px var(--titre); }
 /* cartes */
@@ -291,6 +293,24 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
 .ef5-alerte { display:flex; align-items:center; gap:8px; color:var(--rouge) !important; font-weight:600; font-size:14px; }
 .ef5-alerte svg { width:17px; height:17px; }
 .ef5-apercu { max-height:46vh; overflow:auto; border:1px solid var(--filet); border-radius:10px; }
+/* Import de la balance : carte plus large et aperçu affiché en entier (une seule barre de défilement, celle de la carte ;
+ * les titres de colonnes restent visibles en haut), intitulés et titres renvoyés à la ligne plutôt que coupés. */
+.ct-grande.ef-grande:has(.ef5-apercu) { width: min(1240px, calc(100vw - 24px)); }
+.ef5-apercu { max-height:none; overflow:visible; }
+.ef5-apercu .ef-balance thead th { z-index:1; white-space:normal; vertical-align:bottom; }
+.ef5-apercu .ef-balance td:nth-child(2) { max-width:none; white-space:normal; overflow:visible; }
+/* Téléphone : chaque compte devient une petite carte (libellé à gauche, valeur à droite), sans défilement de côté. */
+@media (max-width: 640px) {
+  .ef5-apercu { border:0; }
+  .ef5-apercu .ef-balance thead { display:none; }
+  .ef5-apercu .ef-balance, .ef5-apercu .ef-balance tbody, .ef5-apercu .ef-balance tfoot { display:block; }
+  .ef5-apercu .ef-balance tr { display:block; padding:8px 10px; border:1px solid var(--filet); border-radius:10px; margin-bottom:8px; }
+  .ef5-apercu .ef-balance td, .ef5-apercu .ef-balance th { display:flex; justify-content:space-between; gap:12px; padding:3px 0; border:0; white-space:normal; text-align:right; }
+  .ef5-apercu .ef-balance td:nth-child(-n+2) { text-align:right; }
+  .ef5-apercu .ef-balance td[data-libelle]::before { content:attr(data-libelle); flex:none; color:var(--gris); font-size:12.5px; text-align:left; }
+  .ef5-apercu .ef-balance td:empty { display:none; }
+  .ef5-apercu .ef-balance tfoot td, .ef5-apercu .ef-balance tfoot th { border:0; }
+}
 .ef5-code { width:74px; height:28px; padding:0 6px; border:1px solid var(--ligne); border-radius:6px; font:700 13px var(--corps); text-transform:uppercase; }
 .ef5-devine { display:block; color:var(--ambre); font-size:11.5px; font-weight:600; }
 .ef-balance tr.is-devine td { background:var(--ambre-pale); }
@@ -564,18 +584,10 @@ a.efq-b { text-decoration:none; }
 .ef7-panneau .ef4-etats__liste button { border-color: rgba(255, 255, 255, .12); border-radius: 99px; background: rgba(255, 255, 255, .05); color: var(--encre); }
 .ef7-panneau .ef4-etats__liste button[aria-pressed="true"] { border-color: #e9ecf1; background: #e9ecf1; color: #10141a; }
 
-@media screen and (min-width: 1024px) and (min-height: 620px) {
-  .tt.ef:has(.ef7-panneau) { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 16px; }
-  .tt.ef:has(.ef7-panneau) > .tt__large { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-  .tt.ef:has(.ef7-panneau) .ef3-chiffres { flex: none; margin-top: 14px; }
-  .tt.ef:has(.ef7-panneau) .ef3-chiffre { padding: 10px 18px; }
-  .tt.ef:has(.ef7-panneau) .ef3-chiffre b { font-size: clamp(24px, 2.2vw, 32px); }
-  .tt.ef:has(.ef7-panneau) .ef7-parcours { flex: none; }
-  .tt.ef:has(.ef7-panneau) .ef7-panneau { flex: 1; min-height: 0; }
-  .tt.ef:has(.ef7-panneau) :is(.ef7-travail, .ef7-panneau.is-etats > .ef4-etats) { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
-}
-@media screen and (min-width: 1024px) and (max-height: 820px) {
-  .tt.ef .ef3-chiffre small { display: none; }
+/* Ordinateur : la page défile d'un seul tenant (plus de fenêtre intérieure de quelques lignes) ; « Étape précédente / suivante »
+ * reste collé en bas de l'écran. */
+@media screen and (min-width: 1024px) {
+  .ef7-panneau__pied { position: sticky; bottom: 0; z-index: 2; margin: 12px -20px -14px; padding: 10px 20px 12px; border-radius: 0 0 24px 24px; background: #161b22; }
 }
 @media (max-width: 1279px) {
   .ef7-parcours ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -589,16 +601,3 @@ a.efq-b { text-decoration:none; }
 /* Dans le verre, les boutons « pleins » gardent un texte sombre lisible (leur encre était la couleur de la carte). */
 .ef7-panneau :is(.ef2-choix > button[aria-pressed="true"]) { background: #e9ecf1; color: #10141a; }
 .ef7-panneau :is(.efq-b.is-vert, .efq-b.is-rouge, .ef5-danger) { color: #10141a !important; }
-/* Fenêtre basse : chiffres et étapes plus serrés, le panneau garde la place. */
-@media screen and (min-width: 1024px) and (max-height: 820px) {
-  .tt.ef:has(.ef7-panneau) .ef3-chiffres { margin-top: 10px; gap: 10px; }
-  .tt.ef:has(.ef7-panneau) .ef3-chiffre { grid-template-columns: auto 1fr; align-items: baseline; column-gap: 14px; padding: 6px 16px; }
-  .tt.ef:has(.ef7-panneau) .ef3-chiffre b { font-size: 22px; }
-  .tt.ef:has(.ef7-panneau) .ef7-parcours { margin-top: 10px; }
-  .tt.ef:has(.ef7-panneau) .ef7-parcours small { display: none; }
-  .tt.ef:has(.ef7-panneau) .ef7-parcours button { padding: 6px 10px; }
-  .tt.ef:has(.ef7-panneau) .ef7-panneau { margin-top: 10px; padding: 12px 16px 10px; }
-  .tt.ef:has(.ef7-panneau) .ef7-panneau__tete { margin-bottom: 8px; }
-  .tt.ef:has(.ef7-panneau) .ef7-panneau__tete h2 { font-size: 21px; }
-  .tt.ef:has(.ef7-panneau) .ef7-panneau__pied { margin-top: 8px; padding-top: 8px; }
-}

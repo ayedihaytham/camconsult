@@ -373,13 +373,13 @@ export function FormImport({ c, onFermer }: { c: Cloture; onFermer: () => void }
               <tbody>
                 {rows.map((r, i) => (
                   <tr key={`${r.sourceRow}-${r.compte}`} className={cn(r.devine && "is-devine", Object.keys(r.amountErrors).length > 0 && "is-libre")}>
-                    <td className="ef-compte">{r.compte}</td>
-                    <td>{r.libelle}</td>
-                    <td>{r.amountErrors.debit ? <span className="efq-ton is-rouge">{r.debitRaw}</span> : montant(r.debit)}</td>
-                    <td>{r.amountErrors.credit ? <span className="efq-ton is-rouge">{r.creditRaw}</span> : montant(r.credit)}</td>
-                    <td>{r.debit > r.credit ? montant(r.debit - r.credit) : ""}</td>
-                    <td>{r.credit > r.debit ? montant(r.credit - r.debit) : ""}</td>
-                    <td>
+                    <td className="ef-compte" data-libelle="Compte">{r.compte}</td>
+                    <td data-libelle="Intitulé">{r.libelle}</td>
+                    <td data-libelle="Mouvements débit">{r.amountErrors.debit ? <span className="efq-ton is-rouge">{r.debitRaw}</span> : montant(r.debit)}</td>
+                    <td data-libelle="Mouvements crédit">{r.amountErrors.credit ? <span className="efq-ton is-rouge">{r.creditRaw}</span> : montant(r.credit)}</td>
+                    <td data-libelle="Solde débit">{r.debit > r.credit ? montant(r.debit - r.credit) : ""}</td>
+                    <td data-libelle="Solde crédit">{r.credit > r.debit ? montant(r.credit - r.debit) : ""}</td>
+                    <td data-libelle="Code">
                       <input
                         className="ef5-code"
                         aria-label={`Code AFFECTAT du compte ${r.compte}`}
@@ -388,7 +388,7 @@ export function FormImport({ c, onFermer }: { c: Cloture; onFermer: () => void }
                       />
                       {r.devine && <small className="ef5-devine">Deviné, à relire</small>}
                     </td>
-                    <td>
+                    <td data-libelle="Ce dossier seulement">
                       <input
                         type="checkbox"
                         aria-label={`Limiter le code du compte ${r.compte} à ce dossier`}
@@ -402,10 +402,10 @@ export function FormImport({ c, onFermer }: { c: Cloture; onFermer: () => void }
               <tfoot>
                 <tr>
                   <th scope="row" colSpan={2}>Totaux</th>
-                  <td>{montant(td)}</td>
-                  <td>{montant(tc)}</td>
-                  <td>{montant(tsd)}</td>
-                  <td>{montant(tsc)}</td>
+                  <td data-libelle="Mouvements débit">{montant(td)}</td>
+                  <td data-libelle="Mouvements crédit">{montant(tc)}</td>
+                  <td data-libelle="Soldes débit">{montant(tsd)}</td>
+                  <td data-libelle="Soldes crédit">{montant(tsc)}</td>
                   <td colSpan={2}>{equilibre ? "Équilibrée" : <span className="efq-ton is-rouge">Écart {montant(td - tc)}</span>}</td>
                 </tr>
               </tfoot>

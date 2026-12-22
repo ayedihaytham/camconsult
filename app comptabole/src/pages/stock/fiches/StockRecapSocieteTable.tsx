@@ -10,35 +10,32 @@ import { FiltreColonneRecap } from "./FiltreColonneRecap";
  * Les colonnes de chiffres ont une largeur fixe (juste ce que demande leur contenu) ; les textes (nature, client, fournisseur) se partagent le reste et passent à la ligne.
  */
 
-/** Largeur en pixels des colonnes de valeurs courtes ; les colonnes de texte n'en ont pas (elles se partagent le reste). */
+/** Largeur en pixels des colonnes de valeurs courtes ; les colonnes de texte n'en ont pas (elles se partagent le reste et passent à la
+ * ligne). Titres au-dessus de leur filtre : chaque colonne ne prend que ce que demande sa valeur. Sans la douane, Vente, Écart et Achat
+ * tiennent sans défilement dès 1 280 px ; avec la douane, le tableau défile de côté (choix du cabinet). */
 const LARGEUR: Record<string, number | undefined> = {
-  "vente.date": 80, "vente.facture": 92, "vente.nature": undefined, "vente.tiers": undefined, "vente.quantite": 72, "vente.devise-montant": 92, "vente.devise": 66, "vente.mt-tnd": 94,
-  ecart: 76,
-  "achat.date": 80, "achat.facture": 92, "achat.nature": undefined, "achat.tiers": undefined, "achat.quantite": 72, "achat.devise-montant": 92, "achat.devise": 66, "achat.cours": 60, "achat.mt-tnd": 94,
-  "douane.declaration": 92, "douane.date": 80, "douane.type": 56, "douane.taux": 72, "douane.valeur": 94,
+  "vente.date": 70, "vente.facture": 84, "vente.nature": undefined, "vente.tiers": undefined, "vente.quantite": 56, "vente.devise-montant": 80, "vente.devise": 40, "vente.mt-tnd": 84,
+  ecart: 62,
+  "achat.date": 70, "achat.facture": 84, "achat.nature": undefined, "achat.tiers": undefined, "achat.quantite": 56, "achat.devise-montant": 80, "achat.devise": 40, "achat.cours": 58, "achat.mt-tnd": 84,
+  "douane.declaration": 92, "douane.date": 72, "douane.type": 56, "douane.taux": 64, "douane.valeur": 90,
 };
-const LARGEUR_RANG = 34;
+const LARGEUR_RANG = 30;
 /** Place minimale d'une colonne de texte avant que le tableau ne défile. */
-const TEXTE_MINIMUM = 52;
-/** Avec la douane, les colonnes se resserrent pour que tout tienne sans défilement, sans jamais passer sous ce que leur contenu demande. */
-const RESSERREMENT_DOUANE = 0.82;
-const PLANCHER_DOUANE: Record<string, number> = { date: 72, facture: 84, quantite: 66, "devise-montant": 80, devise: 64, cours: 60, type: 54, valeur: 90, ecart: 70 };
-const largeurColonne = (id: string, douane: boolean): number | undefined => {
-  const l = LARGEUR[id];
-  if (l === undefined || !douane) return l;
-  return Math.max(Math.round(l * RESSERREMENT_DOUANE), PLANCHER_DOUANE[id.split(".")[1] ?? id] ?? 0);
-};
+const TEXTE_MINIMUM = 44;
+/** Avec la douane, les textes gardent plus de place : le tableau défile plutôt que de les écraser. */
+const TEXTE_MINIMUM_DOUANE = 90;
 
 const TITRE_COURT: Record<string, string> = { Quantité: "Qté", "Taux de change": "Taux", "N° déclaration": "N° décl.", Fournisseur: "Fourn.", "Valeur (TND)": "Valeur TND" };
 
-const th = "border-b border-primary-foreground/20 px-1.5 py-2 text-[0.6875rem] font-semibold leading-tight align-middle";
+const th = "border-b border-primary-foreground/20 px-1 py-2 text-[0.6875rem] font-semibold leading-tight align-bottom";
 const num = "text-right tabular-nums";
 /** Filet vertical qui sépare les blocs. */
 const bloc = "border-l-2 border-l-primary/30";
 const vide = <span className="text-muted-foreground/60">—</span>;
 
 function Texte({ valeur, className }: { valeur: string; className?: string }) {
-  return valeur ? <span className={cn("line-clamp-2 break-words", className)} title={valeur}>{valeur}</span> : vide;
+  // Texte entier, renvoyé à la ligne : jamais coupé.
+  return valeur ? <span className={cn("break-words", className)}>{valeur}</span> : vide;
 }
 
 function Cote({ c, nature, achat, td, voir }: { c: CoteRecap; nature: string; achat: boolean; td: string; voir: (colonne: string) => boolean }) {
@@ -97,18 +94,18 @@ export function StockRecapSocieteTable({
   const colonnes = COLONNES_RECAP.filter((c) => (douane || c.bloc !== "douane") && !masquees?.has(c.id));
   const voirVente = (id: string) => !masquees?.has(`vente.${id}`);
   const voirAchat = (id: string) => !masquees?.has(`achat.${id}`);
-  const td = cn("px-1.5 py-1.5 align-middle", douane ? "text-[0.6875rem]" : "text-xs");
+  const td = "px-1 py-1.5 align-middle text-[0.6875rem]";
   const nbTextes = colonnes.filter((c) => LARGEUR[c.id] === undefined).length;
-  const fixe = LARGEUR_RANG + colonnes.reduce((s, c) => s + (largeurColonne(c.id, douane) ?? 0), 0);
-  const largeurMin = fixe + nbTextes * TEXTE_MINIMUM;
+  const fixe = LARGEUR_RANG + colonnes.reduce((s, c) => s + (LARGEUR[c.id] ?? 0), 0);
+  const largeurMin = fixe + nbTextes * (douane ? TEXTE_MINIMUM_DOUANE : TEXTE_MINIMUM);
 
   const titreDe = (c: ColonneRecap) => {
     const court = TITRE_COURT[c.titre] ?? c.titre;
     return c.titre === "Quantité" || c.bloc === "ecart" ? `${court}${q}` : court;
   };
   const contenuEntete = (c: ColonneRecap) => (
-    <div className={cn("flex items-center gap-1", c.bloc === "ecart" ? "flex-col" : "justify-between", LARGEUR[c.id] === undefined && "flex-wrap")}>
-      <span className={"whitespace-nowrap"}>{titreDe(c)}</span>
+    <div className="flex flex-col items-start gap-1">
+      <span className="break-words">{titreDe(c)}</span>
       <FiltreColonneRecap
         colonneId={c.id}
         titre={c.bloc === "ecart" || c.bloc === "douane" ? c.titre : `${c.titre} (${c.bloc})`}
@@ -143,7 +140,7 @@ export function StockRecapSocieteTable({
         <table className="w-full table-fixed border-collapse text-left" style={{ minWidth: largeurMin }}>
           <colgroup>
             <col style={{ width: LARGEUR_RANG }} />
-            {colonnes.map((c) => <col key={c.id} style={largeurColonne(c.id, douane) === undefined ? undefined : { width: largeurColonne(c.id, douane) }} />)}
+            {colonnes.map((c) => <col key={c.id} style={LARGEUR[c.id] === undefined ? undefined : { width: LARGEUR[c.id] }} />)}
           </colgroup>
           <caption className="sr-only">Récapitulatif des mouvements : ventes, écart, achats{douane ? " et douane" : ""}</caption>
           <thead className="bg-primary text-primary-foreground">

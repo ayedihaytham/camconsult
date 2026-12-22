@@ -110,7 +110,7 @@ Decide an invoice's type by WHO ISSUED it, never by the mere presence of a name 
 - "emetteur": the full name of the company that ISSUED the document = the company of the LETTERHEAD (header logo and address block, legal footer, stamp). Copy it exactly as printed (e.g. "SOTACIB KAIROUAN").
 - "client": the full name of the CUSTOMER = the company in the "Client" / "Bill to" / "Facturé à" block. Not the "Destinataire" / "Consignee". Copy it exactly as printed.
 - "partie": the name of the OTHER company, never "{{RAISON_SOCIALE}}". For "achat" it is the ISSUER of the invoice (the company of the letterhead, e.g. the one whose logo and legal footer appear), NEVER the "Client" block and never the "Destinataire". For "vente" it is the CUSTOMER (the "Client" block).
-- "devise": ISO currency code of the invoice (EUR, USD, TND…). Deduce it from the symbol (€, $, DT) if the code is not written.
+- "devise": ISO currency code of the invoice (EUR, USD, TND…). Deduce it from the symbol (€, $, DT) or from the column headers (e.g. "Unit price USD") if the code is not written. If neither a code nor a symbol is printed, return an empty string: never assume EUR.
 - "lignes": ONE entry per distinct product row of the table, ALL products (not only the first). Read the table COLUMN BY COLUMN following the headers (Quantity / Unit / Designation / Unit price / Total, or Description of goods / Quantity / Unit price / Total price). Never mix columns: a quantity is not a price.
   - "designation": the product label. If it spans several lines in the same cell (product, packing, standard), join them into one text;
   - "quantite": the number in the Quantity column (e.g. 1000 for "1000 MT"), not a number of bags or packages quoted inside the designation;
@@ -456,6 +456,7 @@ function normaliserLignes(lignes) {
  * source. `partie` alimente fournisseur ET client : si l'utilisateur corrige
  * le type deviné à l'écran (achat -> vente), le nom de la société reste
  * disponible plutôt que de repasser à vide. */
+/** Une devise non lue reste vide : la fenêtre d'import la signale au lieu de supposer l'euro. */
 export function champsByTypeFromClaude(out) {
   const { lignes, avertissements } = validerAvecPoidsNet(normaliserLignes(out.lignes), out.poidsNet);
   const alertes = avertissements.length > 0 ? { avertissements } : {};
@@ -464,7 +465,7 @@ export function champsByTypeFromClaude(out) {
       date: out.date || "",
       numFacture: out.numFacture || "",
       fournisseur: out.partie || "",
-      devise: out.devise || "EUR",
+      devise: out.devise || "",
       lignes,
       ...alertes,
     },
@@ -472,7 +473,7 @@ export function champsByTypeFromClaude(out) {
       date: out.date || "",
       numFacture: out.numFacture || "",
       client: out.partie || "",
-      devise: out.devise || "EUR",
+      devise: out.devise || "",
       lignes,
       ...alertes,
     },

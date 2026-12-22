@@ -5,7 +5,7 @@ import {
 import { montantCote } from "@/lib/coursStock";
 import type { StatutFacture } from "@/lib/fournisseurs";
 import { coteRenseigne, type CoteMouvement } from "@/lib/stockLot";
-import { changeDe, fmtMontant, fmtQuantite, fmtQuantiteUnite, montantTndLigne, totauxCote, uniteCommune } from "@/lib/stockRecap";
+import { changeDe, fmtMontant, fmtQuantite, fmtQuantiteUnite, totauxCote, uniteCommune } from "@/lib/stockRecap";
 import { bilanLot, manquesLot, NOM_COTE, PIECE_COTE, versSaisie, type Manque } from "@/lib/stock/fiches";
 import { cn, formatDate } from "@/lib/utils";
 import type { StockMouvementInput } from "@/store/stock";
@@ -236,7 +236,7 @@ export function FicheLot(p: FicheLotProps) {
               <>
                 <div className="sk-trois">
                   {(["achat", "douane", "vente"] as const).map((c) => (
-                    <Cote key={c} m={m} cote={c} base={p.base} reglement={c === "achat" ? p.reglement : undefined} onModifier={() => setEdition(c)} onVoirPiece={() => (setPieceVoulue(c), setVue("pieces"))} />
+                    <Cote key={c} m={m} cote={c} reglement={c === "achat" ? p.reglement : undefined} onModifier={() => setEdition(c)} onVoirPiece={() => (setPieceVoulue(c), setVue("pieces"))} />
                   ))}
                 </div>
                 {m.note && <p className="sk-note">{m.note}</p>}
@@ -256,7 +256,7 @@ function margeUsd(m: StockMouvement): number {
   return montantCote(m.venteLignes, m.venteCoursUsd, "USD", changeDe(m, "vente")) - montantCote(m.achatLignes, m.achatCoursUsd, "USD", changeDe(m, "achat"));
 }
 
-function Cote({ m, cote, base, reglement, onModifier, onVoirPiece }: { m: StockMouvement; cote: CoteMouvement; base: "TND" | "USD"; reglement?: StatutFacture; onModifier: () => void; onVoirPiece: () => void }) {
+function Cote({ m, cote, reglement, onModifier, onVoirPiece }: { m: StockMouvement; cote: CoteMouvement; reglement?: StatutFacture; onModifier: () => void; onVoirPiece: () => void }) {
   const Icone = ICONE[cote];
   const present = coteRenseigne(m, cote);
   if (!present) {
@@ -296,7 +296,7 @@ function Cote({ m, cote, base, reglement, onModifier, onVoirPiece }: { m: StockM
   const devise = (a ? m.achatDevise : m.venteDevise) || "TND";
   const cours = a ? m.achatCours : m.venteCours;
   const change = changeDe(m, cote);
-  const total = base === "USD" ? montantCote(lignes, a ? m.achatCoursUsd : m.venteCoursUsd, "USD", change) : totauxCote(lignes, undefined, change).montantTnd;
+  const totalDevise = totauxCote(lignes, undefined, change).montantDevise;
   const r = reglement ? REGLEMENT[reglement] : null;
   return (
     <section className="sk-cote" aria-label={PIECE_COTE[cote]}>
@@ -305,7 +305,8 @@ function Cote({ m, cote, base, reglement, onModifier, onVoirPiece }: { m: StockM
         <div><dt>{a ? "Fournisseur" : "Client"}</dt><dd>{(a ? m.fournisseur : m.client) || "–"}</dd></div>
         <div><dt>Facture</dt><dd>{(a ? m.achatNumFacture : m.venteNumFacture) || "–"}{(a ? m.achatDate : m.venteDate) && <small> du {formatDate((a ? m.achatDate : m.venteDate) as string)}</small>}</dd></div>
         <div><dt>Devise, cours</dt><dd>{devise === "TND" ? "Dinars" : cours ? `${devise}, ${cours.toLocaleString("fr-FR", { maximumFractionDigits: 5 })}` : <span className="efq-ton is-ambre">{devise}, cours manquant</span>}</dd></div>
-        <div><dt>Total {base}</dt><dd>{total ? fmtMontant(total) : "–"}</dd></div>
+        {/* Seulement ce qui est lu sur la facture, dans sa devise : les conversions (dinars, dollars) sont dans le Récapitulatif. */}
+        <div><dt>Total {devise}</dt><dd><b>{totalDevise ? fmtMontant(totalDevise) : "–"}</b></dd></div>
       </dl>
       <Produits lignes={lignes} devise={devise} change={change} />
       <PieceEtat m={m} cote={cote} onVoir={onVoirPiece} onJoindre={onModifier} />
@@ -321,21 +322,21 @@ function Produits({ lignes, devise, change }: { lignes: StockLigne[]; devise: st
     <div className="sk-defile">
       <table className="sk-produits">
         <thead>
-          <tr><th scope="col">Produit</th><th scope="col" className="is-n">Qté</th><th scope="col" className="is-n">P.U. {devise}</th><th scope="col" className="is-n">TND</th></tr>
+          <tr><th scope="col">Produit</th><th scope="col" className="is-n">Qté</th><th scope="col" className="is-n">P.U. {devise}</th><th scope="col" className="is-n">Montant {devise}</th></tr>
         </thead>
         <tbody>
           {lignes.map((l, i) => (
             <tr key={l.id ?? i}>
               <th scope="row">{l.designation || "(sans désignation)"}</th>
-              <td className="is-n">{fmtQuantiteUnite(l.quantite, l.unite ?? "")}</td>
-              <td className="is-n">{l.prixUnitaire ? l.prixUnitaire.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 5 }) : "–"}</td>
-              <td className="is-n">{montantTndLigne(l, change) ? fmtMontant(montantTndLigne(l, change)) : "–"}</td>
+              <td className="is-n" data-libelle="Qté">{fmtQuantiteUnite(l.quantite, l.unite ?? "")}</td>
+              <td className="is-n" data-libelle={`P.U. ${devise}`}>{l.prixUnitaire ? l.prixUnitaire.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 5 }) : "–"}</td>
+              <td className="is-n" data-libelle={`Montant ${devise}`}>{l.montantDevise ? fmtMontant(l.montantDevise) : "–"}</td>
             </tr>
           ))}
         </tbody>
         {lignes.length > 1 && (
           <tfoot>
-            <tr><th scope="row">Total</th><td className="is-n">{fmtQuantiteUnite(t.quantite, unite)}</td><td /><td className="is-n">{t.montantTnd ? fmtMontant(t.montantTnd) : "–"}</td></tr>
+            <tr><th scope="row">Total</th><td className="is-n" data-libelle="Qté">{fmtQuantiteUnite(t.quantite, unite)}</td><td className="sk-produits__vide" /><td className="is-n" data-libelle={`Montant ${devise}`}>{t.montantDevise ? fmtMontant(t.montantDevise) : "–"}</td></tr>
           </tfoot>
         )}
       </table>

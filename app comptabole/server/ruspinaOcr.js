@@ -127,7 +127,7 @@ const text = (v) => String(v ?? "").trim();
 /** Facture du producteur (page 1 du service) = facture d'achat de RUSPINA. */
 function champsProducteur(p) {
   const l = lignes(p.line_items);
-  const devise = text(p.currency).toUpperCase() || "EUR";
+  const devise = text(p.currency).toUpperCase(); // non lue : vide, signalée à l'import
   const date = normaliserDate(p.invoice_date);
   const numFacture = text(p.invoice_number);
   return {
@@ -140,7 +140,7 @@ function champsProducteur(p) {
 /** Facture RUSPINA (page 2 du service) = facture de vente. */
 function champsRuspina(p) {
   const l = lignes(p.line_items);
-  const devise = text(p.currency).toUpperCase() || "EUR";
+  const devise = text(p.currency).toUpperCase(); // non lue : vide, signalée à l'import
   const date = normaliserDate(p.invoice_date);
   const numFacture = text(p.invoice_number);
   return {

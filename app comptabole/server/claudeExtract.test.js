@@ -20,6 +20,13 @@ const base = {
 };
 
 describe("champsByTypeFromClaude", () => {
+  it("laisse vide une devise non lue au lieu de supposer l'euro", () => {
+    const champs = champsByTypeFromClaude({ ...base, devise: null });
+    expect(champs.achat.devise).toBe("");
+    expect(champs.vente.devise).toBe("");
+    expect(champsByTypeFromClaude({ ...base, devise: "USD" }).achat.devise).toBe("USD");
+  });
+
   it("renseigne les champs de la déclaration douanière", () => {
     expect(champsByTypeFromClaude(base).douane).toEqual({
       numDeclaration: "2024123456",

@@ -11,6 +11,7 @@ import { fmtMontant, fmtQuantiteUnite, totauxCote, uniteCommune } from "@/lib/st
 import {
   appliquerChamps,
   avecCoursDeRepli,
+  avecMontantsTnd,
   avecTauxDouane,
   bilanLot,
   commeLot,
@@ -332,7 +333,13 @@ function SaisieFacture({ cote, v, changer, setV, auto, tables, societeId, seul }
             <span id={`sk-devise-${cote}`}>Devise</span>
             <div className="ef2-choix sk-devises" role="group" aria-labelledby={`sk-devise-${cote}`}>
               {choixDevises.map((d) => (
-                <button key={d} type="button" aria-pressed={devise === d} onClick={() => setV((x) => avecCoursDeRepli({ ...x, [k("Devise")]: d }, auto.current, tables))}>
+                <button key={d} type="button" aria-pressed={devise === d} onClick={() => {
+                  if (d === devise) return;
+                  // Le cours de l'ancienne devise ne vaut rien pour la nouvelle : il est repris (facture, douane, cours du mois), sinon vidé.
+                  auto.current[cote] = true;
+                  auto.current[a ? "achatUsd" : "venteUsd"] = true;
+                  setV((x) => avecCoursDeRepli({ ...x, [k("Devise")]: d, [k("Cours")]: 0, [k("CoursUsd")]: 0, [k("Lignes")]: avecMontantsTnd(a ? x.achatLignes : x.venteLignes, 0) } as typeof x, auto.current, tables));
+                }}>
                   {d}
                 </button>
               ))}

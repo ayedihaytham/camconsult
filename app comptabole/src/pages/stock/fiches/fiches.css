@@ -129,6 +129,17 @@
 .sk-produits thead th, .sk-lignes thead th { color:var(--gris); font-size:12.5px; font-weight:600; white-space:nowrap; }
 .sk-produits tfoot :is(th, td), .sk-lignes tfoot :is(th, td) { border-top:2px solid var(--encre); border-bottom:0; font-weight:700; }
 .sk-produits .is-n, .sk-lignes .is-n { text-align:right; white-space:nowrap; }
+/* Mobile : chaque produit en petite carte (désignation, puis ses chiffres étiquetés), sans colonne coupée. */
+@media (max-width:640px) {
+  .sk-produits thead { display:none; }
+  .sk-produits tr { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px 12px; padding:8px 0; border-bottom:1px solid var(--filet); }
+  .sk-produits :is(th, td) { padding:0; border:0 !important; }
+  .sk-produits tr > th { grid-column:1 / -1; font-weight:600; }
+  .sk-produits td.is-n { display:flex; justify-content:space-between; gap:8px; }
+  .sk-produits td[data-libelle]::before { content:attr(data-libelle); color:var(--gris); font-size:12px; }
+  .sk-produits .sk-produits__vide { display:none; }
+  .sk-produits tfoot tr { border-top:2px solid var(--encre); border-bottom:0; }
+}
 .sk-piece-etat { display:inline-flex; align-items:center; gap:6px; margin:0; padding:2px 0; border:0; background:none; color:var(--bleu); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
 .sk-piece-etat:hover { text-decoration:underline; text-underline-offset:3px; }
 .sk-piece-etat svg { width:14px; height:14px; }

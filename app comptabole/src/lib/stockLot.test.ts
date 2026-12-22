@@ -136,3 +136,22 @@ describe("lecture incomplète et quantités d'une pièce", () => {
     expect(resumeQuantite([])).toBe("");
   });
 });
+
+describe("devise non lue", () => {
+  it("n'est jamais supposée en euros : le lot est à vérifier, la devise reprise de l'autre facture", () => {
+    const a = piece("a1", "achat", { date: "2026-05-01", numFacture: "F1", fournisseur: "X", devise: "", lignes: [ligne("CIMENT", 340, 53)] });
+    const v = piece("v1", "vente", { date: "2026-05-02", numFacture: "V1", client: "C", devise: "USD", lignes: [ligne("CIMENT", 340, 60)] });
+    const [g] = regrouperPieces([a, v], {});
+    expect(g.statut).toBe("verifier");
+    expect(g.anomalies.a1).toContain("Devise non lue : vérifiez-la sur la pièce");
+    const m = mouvementDuGroupe(g, "soc-1");
+    expect(m.achatDevise).toBe("USD");
+    expect(m.venteDevise).toBe("USD");
+  });
+
+  it("sans autre facture pour la donner, le dollar est proposé", () => {
+    const a = piece("a1", "achat", { date: "2026-05-01", numFacture: "F1", fournisseur: "X", devise: "", lignes: [ligne("CIMENT", 340, 53)] });
+    const [g] = regrouperPieces([a], {});
+    expect(mouvementDuGroupe(g, "soc-1").achatDevise).toBe("USD");
+  });
+});

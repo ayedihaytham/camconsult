@@ -153,6 +153,7 @@ function anomaliesPiece(p: PieceAffectee): string[] {
     return out;
   }
   for (const a of c.avertissements ?? []) out.push(a);
+  if (!c.devise) out.push("Devise non lue : vérifiez-la sur la pièce");
   if (!c.date) out.push("Date absente");
   if (!c.numFacture) out.push("N° de facture absent");
   if (!(p.type === "achat" ? c.fournisseur : c.client)) out.push(p.type === "achat" ? "Fournisseur absent" : "Client absent");
@@ -282,18 +283,20 @@ export function mouvementDuGroupe(g: GroupeLot, societeId: string): StockMouveme
   const a = g.achat?.champs;
   const v = g.vente?.champs;
   const d = g.douane?.champs;
+  // Devise non lue sur une facture : celle de l'autre facture du lot, sinon le dollar (le lot est alors « à vérifier »).
+  const deviseLue = a?.devise || v?.devise || "USD";
   if (a) {
     m.achatDate = a.date || null;
     m.achatNumFacture = a.numFacture ?? "";
     m.fournisseur = a.fournisseur ?? "";
-    m.achatDevise = a.devise || "EUR";
+    m.achatDevise = a.devise || deviseLue;
     m.achatLignes = (a.lignes ?? []).map((l) => ({ ...l, montantTnd: 0 }));
   }
   if (v) {
     m.venteDate = v.date || null;
     m.venteNumFacture = v.numFacture ?? "";
     m.client = v.client ?? "";
-    m.venteDevise = v.devise || "EUR";
+    m.venteDevise = v.devise || deviseLue;
     m.venteLignes = (v.lignes ?? []).map((l) => ({ ...l, montantTnd: 0 }));
   }
   if (d) {

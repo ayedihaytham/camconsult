@@ -13,7 +13,10 @@ import { useCloture } from "./useCloture";
  */
 
 const SECTIONS: CleFeuille[] = ["actif", "passif", "resultat", "flux", "notes", "sig", "tdrf", "immo", "registre", "synthese", "controle"];
-const PAR_DEFAUT = SECTIONS.filter((k) => k !== "synthese" && k !== "controle");
+/** Les parties obligatoires des états financiers (22/12/2026) : toujours dans la liasse, on ne peut pas les retirer. */
+const OBLIGATOIRES: CleFeuille[] = ["actif", "passif", "resultat", "flux", "notes", "sig", "tdrf", "immo", "registre"];
+/** Documents de travail du cabinet : à ajouter si on le souhaite. */
+const FACULTATIVES: CleFeuille[] = ["synthese", "controle"];
 
 export default function LiassePage() {
   const { societeId = "", section } = useParams();
@@ -22,8 +25,8 @@ export default function LiassePage() {
   const c0 = useCloture(societeId, params.get("balance") ?? undefined);
   const c = { ...c0, lecture: true };
   const seule = section && (SECTIONS as string[]).includes(section) ? (section as CleFeuille) : null;
-  const [choix, setChoix] = useState<CleFeuille[]>(seule ? [seule] : PAR_DEFAUT);
-  const retenues = SECTIONS.filter((k) => choix.includes(k));
+  const [ajouts, setAjouts] = useState<CleFeuille[]>([]);
+  const retenues = seule ? [seule] : SECTIONS.filter((k) => OBLIGATOIRES.includes(k) || ajouts.includes(k));
   const nom = c.societe?.raisonSociale ?? "Société";
   const retour = (location.state as { retour?: string } | null)?.retour ?? `/etats-financiers/${societeId}${c.balance ? `/${c.balance.id}` : ""}`;
 
@@ -37,7 +40,7 @@ export default function LiassePage() {
           className="ef5-sans-impr"
           surtitre={`${c.societe?.code ? `${c.societe.code}, ` : ""}liasse ${c.exercice}`}
           titre="La liasse à imprimer"
-          phrase="Page de garde, sommaire, puis une page par état. Choisissez ce qu'elle contient."
+          phrase="Page de garde, sommaire, puis une page par état. Les parties obligatoires y sont toujours."
           actions={
             <button type="button" className="em-b is-plein" disabled={!c.postes || !retenues.length} onClick={() => window.print()}>
               <Printer aria-hidden="true" />
@@ -56,14 +59,23 @@ export default function LiassePage() {
           </div>
         ) : (
           <>
-            <div className="ef5-choix-liasse ef5-sans-impr" role="group" aria-label="Contenu de la liasse">
-              {SECTIONS.map((k) => (
-                <button key={k} type="button" aria-pressed={choix.includes(k)} onClick={() => setChoix((x) => (x.includes(k) ? x.filter((y) => y !== k) : [...x, k]))}>
-                  {choix.includes(k) && <Check aria-hidden="true" />}
-                  {NOM_FEUILLE[k]}
-                </button>
-              ))}
-            </div>
+            {!seule && (
+              <div className="ef5-choix-liasse ef5-sans-impr" role="group" aria-label="Contenu de la liasse">
+                {OBLIGATOIRES.map((k) => (
+                  <span key={k} className="ef5-obligatoire" title="Partie obligatoire des états financiers">
+                    <Check aria-hidden="true" />
+                    {NOM_FEUILLE[k]}
+                  </span>
+                ))}
+                <span className="ef5-choix-liasse__sep">À ajouter si besoin :</span>
+                {FACULTATIVES.map((k) => (
+                  <button key={k} type="button" aria-pressed={ajouts.includes(k)} onClick={() => setAjouts((x) => (x.includes(k) ? x.filter((y) => y !== k) : [...x, k]))}>
+                    {ajouts.includes(k) && <Check aria-hidden="true" />}
+                    {NOM_FEUILLE[k]}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="ef5-pages">
               <article className="ef5-page ef5-garde">
                 {c.societe?.code && <span>{c.societe.code}</span>}

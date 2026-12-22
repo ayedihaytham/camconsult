@@ -94,7 +94,8 @@ export function useCloture(societeId: string, balanceId: string | undefined) {
     () => computeControle(b.postesParExercice, immoMouvements, b.financementMouvements, b.tdrfLignes, b.tdrfParametres).find((c) => c.exercice === exercice),
     [b.postesParExercice, immoMouvements, b.financementMouvements, b.tdrfLignes, b.tdrfParametres, exercice],
   );
-  const controles = useMemo(() => controlesExercice(lignes, sansPoste.length, recoupements), [lignes, sansPoste.length, recoupements]);
+  const tdrfSaisi = b.tdrfParametres.some((p) => p.exercice === exercice) || b.tdrfLignes.some((l) => l.exercice === exercice);
+  const controles = useMemo(() => controlesExercice(lignes, sansPoste.length, recoupements, { tdrfSaisi }), [lignes, sansPoste.length, recoupements, tdrfSaisi]);
   const biensExercice = useMemo(
     () => (exercice ? computeBiensPourExercice(immo.biens, immo.categories, exercice) : []),
     [immo.biens, immo.categories, exercice],

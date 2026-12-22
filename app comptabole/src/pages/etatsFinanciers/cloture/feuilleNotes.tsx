@@ -15,20 +15,35 @@ import type { Cloture } from "./useCloture";
  * cabinet, personnalisable), le détail des postes tiré de la balance, et les notes libres. Chaque texte s'enregistre en sortant du champ.
  */
 
-const DETAILS: [string, string][] = [
-  ["5.4 Clients et comptes rattachés", "actif.clients"],
-  ["5.5 Autres actifs courants", "actif.autres_courants"],
-  ["5.6 Liquidités et équivalents de liquidités", "actif.liquidites"],
-  ["6.2 Fournisseurs et comptes rattachés", "passif.fournisseurs"],
-  ["6.3 Autres passifs courants", "passif.autres_passifs_courants"],
-  ["6.4 Concours bancaires et autres passifs financiers", "passif.concours_bancaires"],
-  ["7.1 Autres charges d'exploitation", "cpc.charges_externes"],
+/*
+ * Les notes de détail, par groupe (5 actif, 6 passif, 7 résultat, 8 trésorerie). Leurs numéros se suivent sans trou : une note sans
+ * montant ne s'affiche pas et ne garde pas son numéro (22/12/2026, demande du cabinet : « 5.1 puis 5.3 » n'est pas ordonné).
+ */
+const DETAILS: [5 | 6 | 7, string, string[]][] = [
+  [5, "Clients et comptes rattachés", ["actif.clients"]],
+  [5, "Autres actifs courants", ["actif.autres_courants"]],
+  [5, "Liquidités et équivalents de liquidités", ["actif.liquidites"]],
+  [6, "Fournisseurs et comptes rattachés", ["passif.fournisseurs"]],
+  [6, "Autres passifs courants", ["passif.autres_passifs_courants"]],
+  [6, "Concours bancaires et autres passifs financiers", ["passif.concours_bancaires"]],
+  // Les deux rubriques des charges d'exploitation : la condensée (charges externes) et celle du modèle du cabinet.
+  [7, "Autres charges d'exploitation", ["cpc.charges_externes", "cpc.autres_charges_exploitation"]],
 ];
-const IMMO: [string, ImmoMasse, string][] = [
-  ["5.1", "incorporelles", "actif.immo_incorp_brut"],
-  ["5.2", "corporelles", "actif.immo_corp_brut"],
-  ["5.3", "financieres", "actif.immo_fin"],
+const IMMO: [ImmoMasse, string][] = [
+  ["incorporelles", "actif.immo_incorp_brut"],
+  ["corporelles", "actif.immo_corp_brut"],
+  ["financieres", "actif.immo_fin"],
 ];
+
+/** Numéros continus par groupe : 5.1, 5.2… dans l'ordre d'affichage. */
+function numeroteur() {
+  const compte = new Map<number, number>();
+  return (groupe: number) => {
+    const n = (compte.get(groupe) ?? 0) + 1;
+    compte.set(groupe, n);
+    return `${groupe}.${n}`;
+  };
+}
 
 export function FeuilleNotes({ c }: { c: Cloture }) {
   const societeId = c.societe?.id ?? "";
@@ -55,6 +70,17 @@ export function FeuilleNotes({ c }: { c: Cloture }) {
   const masseVisible = (masse: ImmoMasse, cle: string) =>
     (e.postes[cle] ?? 0) !== 0 || c.immoMouvements.some((m) => m.exercice === c.exercice && m.masse === masse && (m.acquisitions || m.cessions || m.dotations || m.reprises));
 
+  const numero = numeroteur();
+  const immoVisibles = IMMO.filter(([masse, cle]) => masseVisible(masse, cle)).map(([masse]) => ({ masse, num: "" }));
+  immoVisibles.forEach((x) => (x.num = numero(5)));
+  const details = DETAILS.map(([groupe, titre, postes]) => {
+    const ls = n.detailComptes.filter((l) => postes.includes(l.poste) && exercices.includes(l.exercice));
+    return { groupe, titre, postes, ls, comptes: [...new Set(ls.map((l) => l.compte))].sort(), num: "" };
+  }).filter((d) => d.comptes.length > 0);
+  details.forEach((d) => (d.num = numero(d.groupe)));
+  const numImpot = numero(7);
+  const numTresorerie = numero(8);
+
   return (
     <div className="ef5-notes">
       {n.fiche ? <Fiche c={c} fiche={n.fiche} /> : <div className="ef-chargement" aria-busy="true" aria-label="Chargement de la fiche" />}
@@ -70,7 +96,7 @@ export function FeuilleNotes({ c }: { c: Cloture }) {
         />
       )}
 
-      {IMMO.filter(([, masse, cle]) => masseVisible(masse, cle)).map(([num, masse]) => {
+      {immoVisibles.map(({ num, masse }) => {
         const l = computeImmoVariation(c.exercice, e.postes, null, c.immoMouvements).find((x) => x.masse === masse);
         if (!l) return null;
         const lignes: [string, number][] = [
@@ -101,15 +127,14 @@ export function FeuilleNotes({ c }: { c: Cloture }) {
         );
       })}
 
-      {DETAILS.map(([titre, poste]) => {
-        const ls = n.detailComptes.filter((l) => l.poste === poste && exercices.includes(l.exercice));
-        const comptes = [...new Set(ls.map((l) => l.compte))].sort();
-        if (!comptes.length) return null;
-        const signe = signForPoste(poste);
-        const solde = (compte: string, ex: string) => signe * (ls.find((l) => l.compte === compte && l.exercice === ex)?.solde ?? 0);
+      {details.map(({ num, titre, postes, ls, comptes }) => {
+        const signe = signForPoste(postes[0]);
+        const solde = (compte: string, ex: string) => signe * ls.filter((l) => l.compte === compte && l.exercice === ex).reduce((t, l) => t + l.solde, 0);
         return (
-          <section key={poste} aria-label={titre}>
-            <h4>{titre}</h4>
+          <section key={titre} aria-label={`${num} ${titre}`}>
+            <h4>
+              {num} {titre}
+            </h4>
             <table className="ef-etat ef5-note">
               <thead>
                 <tr>
@@ -147,9 +172,9 @@ export function FeuilleNotes({ c }: { c: Cloture }) {
       })}
 
       <section aria-label="Impôt sur les sociétés et trésorerie">
-        <h4>7.2 Impôt sur les sociétés</h4>
+        <h4>{numImpot} Impôt sur les sociétés</h4>
         <p>Le calcul de l'impôt sur les sociétés figure au tableau de détermination du résultat fiscal (TDRF).</p>
-        <h4 className="ef5-espace">8.1 Trésorerie nette</h4>
+        <h4 className="ef5-espace">{numTresorerie} Trésorerie nette</h4>
         <table className="ef-etat ef5-note">
           <tbody>
             {[c.postes, c.avant].filter(Boolean).map((x) => (

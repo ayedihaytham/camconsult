@@ -14,6 +14,7 @@ import { FeuilleNotes } from "./feuilleNotes";
 import { FeuilleTdrf } from "./feuilleTdrf";
 import { ChampMontant, MenuEtats, Vide } from "./pieces";
 import type { Cloture } from "./useCloture";
+import { useVariation } from "./variation";
 
 /** La feuille choisie, travaillée sur place (docs/etats-financiers-cloture.md). */
 export function Feuille({ f, c, onBien }: { f: CleFeuille; c: Cloture; onBien: (a: ActionBien, b?: ImmoBien) => void }) {
@@ -54,8 +55,14 @@ const enTetes = (c: Cloture, premier = "Rubrique") => (
 export function TableEtat({ etat, c, choisi, onChoisir }: { etat: EtatCle; c: Cloture; choisi?: string | null; onChoisir?: (id: string) => void }) {
   const n = valeursEtat(etat, c.postes);
   const m = valeursEtat(etat, c.avant);
+  const { visible: avecVariation, basculer } = useVariation();
   if (!n) return <Vide>Les postes de {c.exercice} se calculent dès que la balance est importée et affectée.</Vide>;
   return (
+    <>
+    <label className="ef-variation-choix ef5-sans-impr">
+      <input type="checkbox" checked={avecVariation} onChange={basculer} />
+      Afficher la variation entre {c.exercice} et {c.avant?.exercice ?? "N-1"}
+    </label>
     <table className="ef-etat">
       <caption className="sr-only">
         {TITRE_ETAT[etat]}, {c.exercice}
@@ -66,7 +73,7 @@ export function TableEtat({ etat, c, choisi, onChoisir }: { etat: EtatCle; c: Cl
           <th scope="col">Poste</th>
           <th scope="col">{c.exercice}</th>
           <th scope="col">{c.avant?.exercice ?? "N-1"}</th>
-          <th scope="col">Variation</th>
+          {avecVariation && <th scope="col">Variation</th>}
         </tr>
       </thead>
       <tbody>
@@ -74,7 +81,7 @@ export function TableEtat({ etat, c, choisi, onChoisir }: { etat: EtatCle; c: Cl
           if (r.section)
             return (
               <tr key={r.id} className="ef-etat__masse">
-                <th scope="rowgroup" colSpan={4}>
+                <th scope="rowgroup" colSpan={avecVariation ? 4 : 3}>
                   {r.label}
                 </th>
               </tr>
@@ -96,12 +103,13 @@ export function TableEtat({ etat, c, choisi, onChoisir }: { etat: EtatCle; c: Cl
               </th>
               <td>{montant(vn)}</td>
               <td>{vm === null ? "–" : montant(vm)}</td>
-              <td className="ef-var">{vm === null ? "" : variation(vn, vm)}</td>
+              {avecVariation && <td className="ef-var">{vm === null ? "" : variation(vn, vm)}</td>}
             </tr>
           );
         })}
       </tbody>
     </table>
+    </>
   );
 }
 

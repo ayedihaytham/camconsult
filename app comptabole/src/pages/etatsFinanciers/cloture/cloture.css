@@ -92,6 +92,8 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
 .ef-etat tfoot th, .ef-etat tfoot td, .ef-balance tfoot th, .ef-balance tfoot td { border-top:2px solid var(--encre); border-bottom:0; font-weight:700; }
 .ef-etat tfoot th { font:800 19px var(--titre); }
 .ef-var { color:var(--gris); font-size:13px; }
+.ef-variation-choix { display:inline-flex; align-items:center; gap:8px; margin:0 0 10px; color:var(--gris); font-size:13px; cursor:pointer; }
+.ef-variation-choix input { width:16px; height:16px; accent-color:var(--bleu, #7389f5); }
 .ef-etat tr.is-choisi th, .ef-etat tr.is-choisi td { background:var(--bleu-pale); }
 .ef-lien-ligne { padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; text-decoration:underline; text-decoration-color:var(--ligne); text-underline-offset:3px; }
 .ef-lien-ligne:hover, .ef-lien-ligne[aria-pressed="true"] { text-decoration-color:var(--bleu); color:var(--bleu); }
@@ -336,6 +338,8 @@ button.efq-ed:hover { background:var(--bleu-pale); box-shadow:inset 0 -2px 0 var
 .ef5-choix-liasse button { display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 12px; border:1px solid var(--trait); border-radius:9px; background:none; color:var(--doux); font-size:13.5px; font-weight:600; }
 .ef5-choix-liasse button[aria-pressed="true"] { border-color:var(--tapis-3); background:var(--tapis-2); color:var(--clair); }
 .ef5-choix-liasse svg { width:15px; height:15px; color:var(--kraft); }
+.ef5-choix-liasse .ef5-obligatoire { display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 12px; border:1px solid var(--tapis-3); border-radius:9px; background:var(--tapis-2); color:var(--clair); font-size:13.5px; font-weight:600; }
+.ef5-choix-liasse__sep { align-self:center; margin-left:8px; color:var(--doux); font-size:13px; }
 .ef5-pages { display:grid; grid-template-columns:minmax(0, 1fr); justify-items:center; gap:26px; margin-top:26px; }
 .ef5-page { width:min(860px, 100%); min-height:420px; padding:46px 52px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); }
 .ef5-page > header { margin-bottom:16px; padding-bottom:8px; border-bottom:2px solid var(--encre); }
@@ -450,9 +454,19 @@ a.efq-b { text-decoration:none; }
   .ef5-grille, .ef5-grille.is-trois { grid-template-columns:minmax(0, 1fr); }
 }
 @media print {
-  .ef5-sans-impr, .tt-coin, .cs-coin { display:none !important; }
-  .tt.ef5-impression { padding:0; background:none; }
-  .ef5-impression .tt__large { max-width:none; padding:0; }
+  /* A4 portrait sans marge du navigateur : ni date, ni titre, ni adresse, ni numéro du navigateur ; la page porte ses propres marges. */
+  @page { size:A4 portrait; margin:0; }
+  .ef5-sans-impr, .tt-coin, .cs-coin, .lien-evitement { display:none !important; }
+  .tt.ef5-impression { margin:0 !important; padding:0; background:none; }
+  .ef5-impression .tt__large { max-width:none; width:100%; margin:0; padding:0; }
+  .ef5-impression .ef5-pages { display:block; margin:0; }
+  .ef5-impression .ef5-page { width:100% !important; min-height:0; margin:0; padding:16mm 14mm; box-sizing:border-box; break-after:page; box-shadow:none; }
+  .ef5-impression .ef5-page:last-child { break-after:auto; }
+  .ef5-impression .ef5-garde { min-height:265mm; align-content:center; }
+  .ef5-impression .ef5-garde h2 { font-size:44px; }
+  /* Les messages de vérification de l'écran (trésorerie égale, écarts) ne s'impriment pas dans la liasse. */
+  .ef5-impression .ef5-verif { display:none !important; }
+  .ef5-impression .ef-etat { width:100%; font-size:11px; }
 }
 
 

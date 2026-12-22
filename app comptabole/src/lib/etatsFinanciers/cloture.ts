@@ -92,7 +92,12 @@ const sources = (a: string, b: string) => `${a} / ${b}`;
  * Les contrôles de l'exercice : la balance équilibrée, chaque compte affecté, puis les recoupements du module (computeControle),
  * regroupés par sens (les trois recoupements du résultat net n'en font qu'un).
  */
-export function controlesExercice(lignes: BalanceLigne[], sansPoste: number, recoupements: ControleExercice | undefined): Controle[] {
+export function controlesExercice(
+  lignes: BalanceLigne[],
+  sansPoste: number,
+  recoupements: ControleExercice | undefined,
+  options: { tdrfSaisi?: boolean } = {},
+): Controle[] {
   const debit = lignes.reduce((t, l) => t + l.debit, 0);
   const credit = lignes.reduce((t, l) => t + l.credit, 0);
   const ecartBalance = Math.round((debit - credit) * 1000) / 1000;
@@ -146,13 +151,25 @@ export function controlesExercice(lignes: BalanceLigne[], sansPoste: number, rec
     "Le bilan, l'état de résultat, les SIG et les flux doivent donner le même résultat net. Un écart signale un code relié au mauvais poste.",
     "affecter",
   );
-  ajouter(
-    "impot",
-    "Impôt comptabilisé = impôt calculé",
-    r.filter((l) => l.libelle === "Impôt sur les sociétés"),
-    "L'impôt comptabilisé diffère de l'impôt calculé par le TDRF : relisez les réintégrations, les déductions et les paramètres, ou le compte d'impôt.",
-    "tdrf",
-  );
+  // Sans TDRF rempli (ni paramètres ni lignes), rien n'est à ajouter : l'impôt comptabilisé est retenu tel quel, sans alerte.
+  if (options.tdrfSaisi === false)
+    liste.push({
+      cle: "impot",
+      libelle: "Impôt comptabilisé",
+      ok: true,
+      ecart: 0,
+      detail: "TDRF non rempli : l'impôt comptabilisé est retenu tel quel",
+      cause: "",
+      aller: "tdrf",
+    });
+  else
+    ajouter(
+      "impot",
+      "Impôt comptabilisé = impôt calculé",
+      r.filter((l) => l.libelle === "Impôt sur les sociétés"),
+      "L'impôt comptabilisé diffère de l'impôt calculé par le TDRF : relisez les réintégrations, les déductions et les paramètres, ou corrigez le compte d'impôt (69) dans la balance.",
+      "tdrf",
+    );
   ajouter(
     "tresorerie",
     "Trésorerie du bilan = trésorerie des flux",

@@ -58,6 +58,15 @@ describe("contrôles de l'exercice", () => {
     expect(k.postes).toMatchObject({ ok: false, ecart: 2, aller: "affecter" });
     expect(k.bilan).toMatchObject({ ok: false, ecart: 7 });
   });
+  it("impôt : écart signalé quand le TDRF est rempli ; sans TDRF, rien à ajouter et pas d'alerte", () => {
+    const impot = (tdrfSaisi: boolean) =>
+      controlesExercice([ligne("411", 50, 0), ligne("401", 0, 50)], 0, {
+        exercice: "2026",
+        lignes: [{ libelle: "Impôt sur les sociétés", sourceLabel1: "Bilan", valeur1: 100, sourceLabel2: "TDRF", valeur2: 144 }],
+      }, { tdrfSaisi }).find((c) => c.cle === "impot");
+    expect(impot(true)).toMatchObject({ ok: false, ecart: -44, aller: "tdrf" });
+    expect(impot(false)).toMatchObject({ ok: true, ecart: 0 });
+  });
 });
 
 describe("annexes et étapes", () => {

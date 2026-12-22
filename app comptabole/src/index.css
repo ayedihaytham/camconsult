@@ -357,6 +357,22 @@
   body {
     background: hsl(var(--card));
   }
+  /* La coquille de l'écran (hauteur de la fenêtre, zone qui défile) ne doit pas couper l'impression à une seule page. */
+  html,
+  body,
+  #root,
+  .shell,
+  .print-full,
+  .authenticated-page-shell {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  .shell,
+  .print-full,
+  .authenticated-page-shell {
+    display: block !important;
+  }
   .print-full {
     position: static !important;
     width: 100% !important;

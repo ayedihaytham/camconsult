@@ -20,7 +20,9 @@ import { useData, useNoeuds, useSocieteById, useSocietes } from "@/store/data";
 import { useStock, type StockMouvementInput } from "@/store/stock";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useIdentiteCabinet } from "@/pages/conversions/useIdentiteCabinet";
-import type { EtatFournisseurs, StockMouvement } from "@/types";
+import type { EtatFournisseurs, Noeud, StockMouvement } from "@/types";
+import { contenuNoeud, noeudADuContenu } from "@/lib/contenus";
+import type { DepuisStructuration } from "@/pages/structuration/meuble/TiroirOuvert";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats, Confirmer, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { FicheLot } from "./FicheLot";
@@ -85,6 +87,8 @@ export function LotsPage() {
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [nouveau, setNouveau] = useState(false);
   const [import_, setImport] = useState(false);
+  // Pièces envoyées par la Structuration : lues d'office, puis retour au dossier d'origine une fois les lots créés.
+  const [depuis, setDepuis] = useState<{ fichiers: File[]; retour: string } | null>(null);
   const [recent, setRecent] = useState<string | null>(null);
   const [classing, setClassing] = useState<string | null>(null);
   const [aSupprimer, setASupprimer] = useState<StockMouvement | null>(null);
@@ -158,6 +162,45 @@ export function LotsPage() {
       setNouveau(true);
       navigate(location.pathname, { replace: true, state: null });
     }
+  }, [location.state, location.pathname, navigate]);
+
+  // « Extraire vers le stock » depuis la Structuration : contenus chargés, lots de la société lus (contrôle des doublons), puis lecture.
+  useEffect(() => {
+    const envoi = (location.state as { depuisStructuration?: DepuisStructuration } | null)?.depuisStructuration;
+    if (!envoi) return;
+    navigate(location.pathname, { replace: true, state: null });
+    const parId = new Map(useData.getState().noeuds.map((n) => [n.id, n]));
+    const noeuds = envoi.fichiers.map((id) => parId.get(id)).filter((n): n is Noeud => Boolean(n));
+    const attente = toast.loading(`Ouverture de ${noeuds.length} pièce${noeuds.length > 1 ? "s" : ""} de la Structuration…`);
+    void (async () => {
+      const fichiers: File[] = [];
+      let sansContenu = 0;
+      for (const n of noeuds) {
+        try {
+          const dataUrl = noeudADuContenu(n) ? await contenuNoeud(n) : undefined;
+          if (!dataUrl) throw new Error("vide");
+          const blob = await (await fetch(dataUrl)).blob();
+          fichiers.push(new File([blob], n.libelle, { type: blob.type }));
+        } catch {
+          sansContenu++;
+        }
+      }
+      if (useStock.getState().loading) {
+        await new Promise<void>((fin) => {
+          const stop = useStock.subscribe((s) => !s.loading && (stop(), fin()));
+        });
+      }
+      toast.dismiss(attente);
+      if (sansContenu) toast.warning(`${sansContenu} pièce${sansContenu > 1 ? "s" : ""} sans contenu lisible, laissée${sansContenu > 1 ? "s" : ""} de côté.`);
+      if (fichiers.length === 0) {
+        toast.error("Aucune pièce à lire : retour à la Structuration.");
+        navigate(envoi.retour);
+        return;
+      }
+      setDepuis({ fichiers, retour: envoi.retour });
+      setNouveau(false);
+      setImport(true);
+    })();
   }, [location.state, location.pathname, navigate]);
 
   // « Ouvrir le lot » depuis le suivi client devise (vente sans n° de facture) : la fiche s'ouvre une fois les lots lus, puis l'adresse est nettoyée.
@@ -573,11 +616,23 @@ export function LotsPage() {
       {import_ && (
         <ImportPieces
           societeId={societeId}
-          onFermer={() => setImport(false)}
+          initiaux={depuis?.fichiers}
+          onFermer={() => {
+            setImport(false);
+            setDepuis(null);
+            // Venu de la Structuration : fermer y ramène aussi.
+            if (depuis) navigate(depuis.retour);
+          }}
           onCrees={(faits) => {
             const dernier = faits[faits.length - 1];
             if (dernier) setRecent(dernier.id);
             void fetchCounts();
+            // Venu de la Structuration : retour direct au dossier des pièces.
+            if (depuis) {
+              setImport(false);
+              setDepuis(null);
+              navigate(depuis.retour);
+            }
           }}
         />
       )}

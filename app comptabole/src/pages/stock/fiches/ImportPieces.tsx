@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Check, ChevronDown, Eye, Loader2, Ship, ShoppingCart, Truck, Upload, X } from "lucide-react";
 import { coursAutoInitial } from "@/lib/coursStock";
@@ -59,14 +59,20 @@ function Resume({ piece, type }: { piece: PieceAffectee; type: StockDocType }) {
  * Nouveaux lots depuis des pièces : chaque page est lue, son type reconnu (achat, vente, douane), puis les pièces d'une même opération
  * sont rapprochées en lots. Rien n'est enregistré avant « Créer ».
  */
-export function ImportPieces({ societeId, onFermer, onCrees }: { societeId: string; onFermer: () => void; onCrees: (faits: StockMouvement[]) => void }) {
+export function ImportPieces({ societeId, initiaux, onFermer, onCrees }: {
+  societeId: string;
+  /** Pièces venues d'ailleurs (la Structuration) : leur lecture démarre d'office. */
+  initiaux?: File[];
+  onFermer: () => void;
+  onCrees: (faits: StockMouvement[]) => void;
+}) {
   const extractPages = useStock((s) => s.extractPages);
   const create = useStock((s) => s.create);
   const entree = useRef<HTMLInputElement>(null);
   const annule = useRef(false);
   const [etape, setEtape] = useState<Etape>("choix");
   const [survol, setSurvol] = useState(false);
-  const [choisis, setChoisis] = useState<File[]>([]);
+  const [choisis, setChoisis] = useState<File[]>(() => (initiaux ?? []).slice(0, MAX_FICHIERS_LOT));
   const [fichiers, setFichiers] = useState<Fichier[]>([]);
   const [pieces, setPieces] = useState<PieceLot[]>([]);
   const [affectations, setAffectations] = useState<Record<string, TypeAffecte | undefined>>({});
@@ -96,6 +102,16 @@ export function ImportPieces({ societeId, onFermer, onCrees }: { societeId: stri
     setChoisis(total.slice(0, MAX_FICHIERS_LOT));
     if (entree.current) entree.current.value = "";
   }
+
+  // Pièces fournies : la lecture démarre une fois, à l'ouverture.
+  const lance = useRef(false);
+  useEffect(() => {
+    if (lance.current || !initiaux?.length) return;
+    lance.current = true;
+    if (initiaux.length > MAX_FICHIERS_LOT) toast.warning(`Au plus ${MAX_FICHIERS_LOT} fichiers à la fois : les suivants sont ignorés.`);
+    void lire();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function lire() {
     annule.current = false;

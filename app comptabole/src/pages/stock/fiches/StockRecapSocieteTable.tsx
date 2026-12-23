@@ -165,9 +165,9 @@ export function StockRecapSocieteTable({
                 onClick={onOuvrir ? () => onOuvrir(l.id) : undefined}
               >
                 <td className={cn(td, "text-center font-mono text-muted-foreground")}>{l.rang}</td>
-                <Cote c={l.vente} nature={l.nature} achat={false} td={td} voir={voirVente} monnaie={base.monnaie} />
+                <Cote c={l.vente} nature={l.vente.nature || l.nature} achat={false} td={td} voir={voirVente} monnaie={base.monnaie} />
                 <td className={cn(td, num, bloc, "font-semibold", l.ecart !== 0 ? "text-destructive" : "text-success")}>{fmtMontant(l.ecart)}</td>
-                <Cote c={l.achat} nature={l.nature} achat td={td} voir={voirAchat} monnaie={base.monnaie} />
+                <Cote c={l.achat} nature={l.achat.nature || l.nature} achat td={td} voir={voirAchat} monnaie={base.monnaie} />
                 {douane && <Douane l={l} td={td} />}
               </tr>
             ))}

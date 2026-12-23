@@ -267,8 +267,9 @@ export function LotsPage() {
   const devisesCours = useCoursChange((s) => s.devises);
   const coursUsd = useCoursChange((s) => s.coursUsd);
   const coursCharges = useCoursChange((s) => s.charge);
+  // Toujours relus à l'ouverture : un cours saisi ailleurs (autre onglet, autre poste) doit être pris tout de suite.
   useEffect(() => {
-    void fetchCours();
+    void fetchCours(true);
   }, [fetchCours]);
   const completables = useMemo(
     () => lots.flatMap((m) => {

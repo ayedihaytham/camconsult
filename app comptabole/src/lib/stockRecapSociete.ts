@@ -9,6 +9,8 @@ import type { StockMouvement } from "@/types";
  */
 
 export interface CoteRecap {
+  /** Produits de la facture (désignations des lignes, comme sur la fiche du lot) ; à défaut, la marchandise du lot. */
+  nature?: string;
   date: string | null;
   numFacture: string;
   tiers: string;
@@ -67,10 +69,11 @@ function cote(lignes: StockMouvement["venteLignes"], date: string | null, numFac
   // En TND : le montant en dinars d'une ligne sans montant saisi est calculé, montant en devise × cours de la facture, dès que le cours est connu.
   const t = totauxCote(lignes, unite, { cours, devise });
   const present = lignes.length > 0 || Boolean(numFacture);
-  if (monnaie === "TND") return { date, numFacture, tiers, quantite: t.quantite, enDevise: t.montantDevise, devise, mtTnd: t.montantTnd, cours, present };
+  const nature = [...new Set(lignes.map((l) => (l.designation ?? "").trim()).filter(Boolean))].join(" ; ");
+  if (monnaie === "TND") return { nature, date, numFacture, tiers, quantite: t.quantite, enDevise: t.montantDevise, devise, mtTnd: t.montantTnd, cours, present };
   // En USD : montant en devise × cours en dollars (1 pour le dollar ; tableau en dollars sinon) ; sans cours, rien.
   const usd = devise.trim().toUpperCase() === "USD" ? 1 : coursUsd || 0;
-  return { date, numFacture, tiers, quantite: t.quantite, enDevise: t.montantDevise, devise, mtTnd: r3(t.montantDevise * usd), cours: usd, present };
+  return { nature, date, numFacture, tiers, quantite: t.quantite, enDevise: t.montantDevise, devise, mtTnd: r3(t.montantDevise * usd), cours: usd, present };
 }
 
 /** Récapitulatif des mouvements (déjà triés et filtrés par l'écran). */
@@ -125,9 +128,9 @@ export function feuilleRecapSociete(recap: RecapSociete, options: { douane?: boo
   const nombre = (n: number): PdfCell => n;
   const lignes = recap.lignes.map((l): PdfCell[] => [
     l.rang,
-    dateJourMoisAnnee(l.vente.date), l.vente.numFacture, l.vente.present ? l.nature : "", l.vente.tiers, l.vente.present ? nombre(l.vente.quantite) : "", l.vente.present ? nombre(l.vente.enDevise) : "", l.vente.devise, l.vente.present && !sansCoursTnd(l.vente) ? nombre(l.vente.mtTnd) : "",
+    dateJourMoisAnnee(l.vente.date), l.vente.numFacture, l.vente.present ? l.vente.nature || l.nature : "", l.vente.tiers, l.vente.present ? nombre(l.vente.quantite) : "", l.vente.present ? nombre(l.vente.enDevise) : "", l.vente.devise, l.vente.present && !sansCoursTnd(l.vente) ? nombre(l.vente.mtTnd) : "",
     nombre(l.ecart),
-    dateJourMoisAnnee(l.achat.date), l.achat.numFacture, l.achat.present ? l.nature : "", l.achat.tiers, l.achat.present ? nombre(l.achat.quantite) : "", l.achat.present ? nombre(l.achat.enDevise) : "", l.achat.devise, l.achat.cours ? nombre(l.achat.cours) : "", l.achat.present && !sansCoursTnd(l.achat) ? nombre(l.achat.mtTnd) : "",
+    dateJourMoisAnnee(l.achat.date), l.achat.numFacture, l.achat.present ? l.achat.nature || l.nature : "", l.achat.tiers, l.achat.present ? nombre(l.achat.quantite) : "", l.achat.present ? nombre(l.achat.enDevise) : "", l.achat.devise, l.achat.cours ? nombre(l.achat.cours) : "", l.achat.present && !sansCoursTnd(l.achat) ? nombre(l.achat.mtTnd) : "",
     ...(douane ? [l.douane.numDeclaration, dateJourMoisAnnee(l.douane.date), l.douane.type, l.douane.tauxChange ? nombre(l.douane.tauxChange) : "", l.douane.valeurTnd ? nombre(l.douane.valeurTnd) : ""] : []),
   ]);
   const t = recap.totaux;

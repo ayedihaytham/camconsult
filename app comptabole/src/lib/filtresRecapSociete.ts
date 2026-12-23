@@ -30,7 +30,7 @@ function colonnesDuCote(bloc: "vente" | "achat"): ColonneRecap[] {
   return [
     col("date", "Date", "date", (l) => dateJourMoisAnnee(c(l).date), (l) => c(l).date),
     col("facture", "N° facture", "texte", (l) => c(l).numFacture, (l) => c(l).numFacture || null),
-    col("nature", "Nature", "texte", (l) => (c(l).present ? l.nature : ""), (l) => (c(l).present ? l.nature || null : null)),
+    col("nature", "Nature", "texte", (l) => (c(l).present ? c(l).nature || l.nature : ""), (l) => (c(l).present ? c(l).nature || l.nature || null : null)),
     col("tiers", bloc === "vente" ? "Client" : "Fournisseur", "texte", (l) => c(l).tiers, (l) => c(l).tiers || null),
     col("quantite", "Quantité", "nombre", (l) => quantite(c(l)), (l) => (c(l).present ? c(l).quantite : null)),
     col("devise-montant", "En devise", "nombre", (l) => montant(c(l), c(l).enDevise), (l) => (c(l).present ? c(l).enDevise : null)),

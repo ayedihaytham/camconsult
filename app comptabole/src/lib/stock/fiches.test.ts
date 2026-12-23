@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { coursAutoInitial } from "@/lib/coursStock";
 import type { StockMouvementInput } from "@/store/stock";
 import type { StockLigne, StockMouvement } from "@/types";
-import { appliquerChamps, avecCoursDeRepli, coursCompletes, avecTauxDouane, bilanLot, commeLot, manquesLot, margeTotale, piles, recalculerLigne } from "./fiches";
+import { appliquerChamps, avecCoursDeRepli, coursCompletes, avecTauxDouane, bilanLot, commeLot, manquesLot, margeTotale, nomDuLot, piles, recalculerLigne } from "./fiches";
 
 const ligne = (montantDevise: number, patch: Partial<StockLigne> = {}): StockLigne => ({ designation: "CIMENT", quantite: 1, prixUnitaire: montantDevise, montantDevise, montantTnd: 0, ...patch });
 
@@ -193,5 +193,13 @@ describe("cours appliqués aux lots déjà enregistrés", () => {
     const r = coursCompletes(enEuros({ venteDate: null, venteNumFacture: "", client: "", venteLignes: [], venteDocDataUrl: "" } as never), tables);
     expect(r?.achatCours).toBe(3.3);
     expect(r?.venteCours).toBe(0);
+  });
+});
+
+describe("nomDuLot", () => {
+  it("suit les produits corrigés sur la fiche (vente, puis achat), sinon la marchandise du lot", () => {
+    const m = lot({ natureMarchandise: "CIMENT PORTLAND Origine: Tunisie Mode de paiement: chèque", venteLignes: [ligne(10, { designation: "CIMENT PORTLAND" })], achatLignes: [] });
+    expect(nomDuLot(m)).toBe("CIMENT PORTLAND");
+    expect(nomDuLot(lot({ natureMarchandise: "SABLE", venteLignes: [], achatLignes: [] }))).toBe("SABLE");
   });
 });

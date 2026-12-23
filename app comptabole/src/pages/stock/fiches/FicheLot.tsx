@@ -6,7 +6,7 @@ import { origineCours } from "@/lib/coursStock";
 import type { StatutFacture } from "@/lib/fournisseurs";
 import { coteRenseigne, type CoteMouvement } from "@/lib/stockLot";
 import { changeDe, fmtMontant, fmtQuantite, fmtQuantiteUnite, totauxCote, uniteCommune } from "@/lib/stockRecap";
-import { bilanLot, manquesLot, margeUsd, sansCoursUsd, NOM_COTE, PIECE_COTE, versSaisie, type Manque } from "@/lib/stock/fiches";
+import { bilanLot, manquesLot, margeUsd, nomDuLot, sansCoursUsd, NOM_COTE, PIECE_COTE, versSaisie, type Manque } from "@/lib/stock/fiches";
 import { cn, formatDate } from "@/lib/utils";
 import type { StockMouvementInput } from "@/store/stock";
 import type { StockLigne, StockMouvement } from "@/types";
@@ -113,7 +113,7 @@ export function FicheLot(p: FicheLotProps) {
             <b>{date ? formatDate(date) : "Sans date"}</b>
             <small>{m.venteNumFacture || m.achatNumFacture || "Sans n°"}</small>
           </span>
-          <span className="sk-ligne__nom">{m.natureMarchandise || "Lot sans marchandise"}</span>
+          <span className="sk-ligne__nom">{nomDuLot(m) || "Lot sans marchandise"}</span>
         </button>
         <span className="sk-ligne__tiers">
           <b>{coteRenseigne(m, "achat") ? m.fournisseur || "Fournisseur ?" : "Achat à saisir"}</b>
@@ -175,7 +175,7 @@ export function FicheLot(p: FicheLotProps) {
             <small>{[date ? formatDate(date) : null, m.venteNumFacture || m.achatNumFacture].filter(Boolean).join(", ") || "Sans date ni numéro"}</small>
             {b.ecart !== null && Math.abs(b.ecart) > 0.0005 && <span className="sk-tampon">Écart {b.ecart > 0 ? "+" : ""}{fmtQuantiteUnite(b.ecart, b.unite)}</span>}
           </span>
-          <b>{m.natureMarchandise || "Lot sans marchandise"}</b>
+          <b>{nomDuLot(m) || "Lot sans marchandise"}</b>
         </span>
         <ChevronDown className="sk-fiche__fleche" aria-hidden="true" />
       </button>
@@ -227,7 +227,7 @@ export function FicheLot(p: FicheLotProps) {
               </button>
             )}
             <MenuEtats
-              libelle={`Plus d'actions sur le lot ${m.natureMarchandise}`}
+              libelle={`Plus d'actions sur le lot ${nomDuLot(m)}`}
               choix={[
                 LIEN_APUREMENT_TVA && m.achatDate ? { libelle: "Voir dans l'apurement TVA", icone: Receipt, onChoisir: () => p.onApurement(m) } : null,
                 ...(["achat", "vente", "douane"] as const).map((c) => coteRenseigne(m, c) && { libelle: `Supprimer ${c === "douane" ? "la déclaration" : c === "achat" ? "l'achat" : "la vente"}`, icone: Trash2, rouge: true, onChoisir: () => p.onRetirerCote(m, c) }),

@@ -13,7 +13,7 @@ import { CRITERES_VIDES, filtrerMouvements, valeursTiers, type CriteresStock, ty
 import { fmtMontant, trierParNumero } from "@/lib/stockRecap";
 import { recapSociete } from "@/lib/stockRecapSociete";
 import { appliquerFiltresRecap, FILTRES_RECAP_VIDES, sansFiltresDouane, type FiltresRecap } from "@/lib/filtresRecapSociete";
-import { coursCompletes, manquesLot, margeTotale, piles } from "@/lib/stock/fiches";
+import { coursCompletes, manquesLot, margeTotale, nomDuLot, piles } from "@/lib/stock/fiches";
 import { useCoursChange } from "@/store/coursChange";
 import { cn } from "@/lib/utils";
 import { useData, useNoeuds, useSocieteById, useSocietes } from "@/store/data";
@@ -660,7 +660,7 @@ export function LotsPage() {
       )}
       {aSupprimer && (
         <Confirmer
-          titre={`Supprimer le lot « ${aSupprimer.natureMarchandise || "sans marchandise"} » ?`}
+          titre={`Supprimer le lot « ${nomDuLot(aSupprimer) || "sans marchandise"} » ?`}
           action={reglesInfo.has(aSupprimer.id) ? "Supprimer avec les règlements" : "Supprimer le lot"}
           onFermer={() => setASupprimer(null)}
           onOui={async () => {

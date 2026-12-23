@@ -217,3 +217,9 @@ export function margeTotale(lots: StockMouvement[], base: Monnaie = "TND"): { ma
   }
   return { marge: arrondi3(marge), inconnus };
 }
+
+/** Nom affiché d'un lot : les produits de ses factures (vente, puis achat), tels que corrigés sur la fiche ; à défaut, la marchandise du lot. */
+export function nomDuLot(m: Pick<StockMouvement, "natureMarchandise" | "venteLignes" | "achatLignes">): string {
+  const produits = [...new Set([...m.venteLignes, ...m.achatLignes].map((l) => (l.designation ?? "").trim()).filter(Boolean))];
+  return produits.join(" ; ") || m.natureMarchandise.trim();
+}

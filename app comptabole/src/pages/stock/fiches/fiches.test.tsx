@@ -18,8 +18,9 @@ const lot = (id: string, patch: Record<string, unknown>) => ({
   ...patch,
 });
 const LOTS = [
-  lot("1", { natureMarchandise: "CIMENT GRIS" }),
-  lot("2", { natureMarchandise: "SABLE", venteDevise: "EUR", venteCours: 0, venteNumFacture: "FV-2" }),
+  // Le nom affiché d'un lot vient des produits de ses factures.
+  lot("1", { natureMarchandise: "CIMENT GRIS", achatLignes: [ligne("CIMENT GRIS", 10, 1000)], venteLignes: [ligne("CIMENT GRIS", 10, 1500)] }),
+  lot("2", { natureMarchandise: "SABLE", achatLignes: [ligne("SABLE", 10, 1000)], venteLignes: [ligne("SABLE", 10, 1500)], venteDevise: "EUR", venteCours: 0, venteNumFacture: "FV-2" }),
 ];
 const REPONSES: [RegExp, unknown][] = [
   [/^\/stock\/mouvements\?/, LOTS],

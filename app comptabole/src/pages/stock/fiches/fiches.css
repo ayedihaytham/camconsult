@@ -113,6 +113,8 @@
 .sk-reste-place { flex:1; }
 
 .sk-trois { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; }
+.sk-trois.is-deux, .sk-cases.is-deux { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.sk-voir-douane { justify-self:start; margin-top:10px; }
 .sk-cote { display:grid; align-content:start; gap:10px; min-width:0; padding:14px; border:1px solid var(--filet); border-radius:12px; }
 .sk-cote h4 { display:flex; align-items:center; gap:8px; margin:0; font:800 20px/1 var(--titre); }
 .sk-cote h4 .efq-ton { font:600 12px var(--corps); }
@@ -260,7 +262,7 @@ a.sk-ton-vert:hover { text-decoration:underline; }
 /* Dans le dossier client, posée sur la feuille blanche : les fiches gardent un filet au lieu de l'ombre. */
 
 @media (max-width: 1024px) {
-  .sk-trois { grid-template-columns:minmax(0, 1fr); }
+  .sk-trois, .sk-trois.is-deux { grid-template-columns:minmax(0, 1fr); }
   .sk-saisie.avec-piece { grid-template-columns:minmax(0, 1fr); }
   .sk-bilan { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 }
@@ -274,7 +276,7 @@ a.sk-ton-vert:hover { text-decoration:underline; }
   .sk-ligne__etat { grid-column:1 / -1; justify-content:flex-start; }
   .sk-ligne__numero { margin-left:0; }
   .sk-ligne__numero input { flex:1 1 140px; width:auto; font-size:16px; }
-  .sk-cases { grid-template-columns:minmax(0, 1fr); margin-right:16px; }
+  .sk-cases, .sk-cases.is-deux { grid-template-columns:minmax(0, 1fr); margin-right:16px; }
   .sk-ouverte { padding:6px 14px 16px; }
   .sk-editeur__lot { grid-template-columns:minmax(0, 1fr); }
   .sk-editeur__pied { margin:0 -14px -16px; padding:12px 14px; }

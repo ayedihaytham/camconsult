@@ -55,6 +55,10 @@ export function FicheLot(p: FicheLotProps) {
   const margeLigne = margeEn(m, p.base, b.marge);
   const racine = useRef<HTMLLIElement>(null);
   const [vue, setVue] = useState<Vue>("lot");
+  // Vente, puis achat ; la douane n'apparaît que si elle est renseignée (ou signalée à compléter), sinon sur demande.
+  const douanePresente = coteRenseigne(m, "douane") || manques.some((x) => x.cote === "douane");
+  const [voirDouane, setVoirDouane] = useState(false);
+  const cotesVues = (["vente", "achat", ...(douanePresente || voirDouane ? (["douane"] as const) : [])] as const) as readonly CoteMouvement[];
   const [edition, setEdition] = useState<CoteMouvement | "tout" | null>(null);
   // « Pièce jointe » d'un côté : ouvre l'onglet des pièces sur ce document.
   const [pieceVoulue, setPieceVoulue] = useState<CoteMouvement | null>(null);
@@ -77,7 +81,8 @@ export function FicheLot(p: FicheLotProps) {
     setVue("lot");
     setEdition(x.cote ?? "tout");
   };
-  const date = m.achatDate ?? m.venteDate ?? m.douaneDate;
+  // La date affichée en tête du lot est celle de la vente (comme le n° de facture), à défaut celle de l'achat puis de la douane.
+  const date = m.venteDate ?? m.achatDate ?? m.douaneDate;
 
   const numeroVente = manques[0]?.cle === "numero-vente" && Boolean(p.onNumeroVente);
   async function enregistrerNumero() {
@@ -175,8 +180,8 @@ export function FicheLot(p: FicheLotProps) {
         <ChevronDown className="sk-fiche__fleche" aria-hidden="true" />
       </button>
 
-      <ol className="sk-cases" aria-label="Achat, douane, vente">
-        {(["achat", "douane", "vente"] as const).map((c) => {
+      <ol className={cn("sk-cases", cotesVues.length === 2 && "is-deux")} aria-label={cotesVues.length === 2 ? "Vente, achat" : "Vente, achat, douane"}>
+        {cotesVues.map((c) => {
           const present = coteRenseigne(m, c);
           const faute = manques.some((x) => x.cote === c) || (c === "achat" && !present && coteRenseigne(m, "vente"));
           const Icone = ICONE[c];
@@ -246,11 +251,17 @@ export function FicheLot(p: FicheLotProps) {
               />
             ) : (
               <>
-                <div className="sk-trois">
-                  {(["achat", "douane", "vente"] as const).map((c) => (
+                <div className={cn("sk-trois", cotesVues.length === 2 && "is-deux")}>
+                  {cotesVues.map((c) => (
                     <Cote key={c} m={m} cote={c} reglement={c === "achat" ? p.reglement : undefined} onModifier={() => setEdition(c)} onVoirPiece={() => (setPieceVoulue(c), setVue("pieces"))} />
                   ))}
                 </div>
+                {!douanePresente && (
+                  <button type="button" className="efq-b is-petit sk-voir-douane" aria-expanded={voirDouane} onClick={() => setVoirDouane((v) => !v)}>
+                    <Ship aria-hidden="true" />
+                    {voirDouane ? "Masquer la douane" : "Afficher la douane"}
+                  </button>
+                )}
                 {m.note && <p className="sk-note">{m.note}</p>}
                 <Bilan m={m} base={p.base} />
               </>

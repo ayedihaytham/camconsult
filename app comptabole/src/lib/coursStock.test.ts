@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completerCours, coursAutoInitial, coursCroises, coursTndDeRepli, coursUsdDeRepli, montantCote, origineCours } from "./coursStock";
+import { completerCours, coursAutoInitial, coursPerimes, coursTndDeRepli, coursUsdDeRepli, montantCote, origineCours } from "./coursStock";
 import type { CoursChange, DeviseChange, StockLigne } from "@/types";
 
 const devises: DeviseChange[] = [
@@ -168,12 +168,22 @@ describe("jamais de cours en dinars calculé depuis le tableau en dollars (règl
 
   it("repère les cours enregistrés par l'ancien calcul croisé, pas ceux de la douane, du bon tableau ou de la facture", () => {
     const t = { cours: [], devises: dev, coursUsd: usd };
-    expect(coursCroises("EUR", "2026-04-30", 3.412957, 0, 0, t)).toEqual({ tnd: true, usd: false });
-    expect(coursCroises("EUR", "2026-04-30", 3.412957, 0, 3.412957, t).tnd).toBe(false);
-    expect(coursCroises("EUR", "2026-04-30", 3.5, 0, 0, t).tnd).toBe(false);
+    expect(coursPerimes("EUR", "2026-04-30", 3.412957, 0, 0, t)).toEqual({ tnd: true, usd: false });
+    expect(coursPerimes("EUR", "2026-04-30", 3.412957, 0, 3.412957, t).tnd).toBe(false);
+    expect(coursPerimes("EUR", "2026-04-30", 3.5, 0, 0, t).tnd).toBe(false);
     const enDinars = { cours: [{ devise: "USD", annee: 2026, mois: 3, cours: 3 }, { devise: "EUR", annee: 2026, mois: 3, cours: 3.3 }], devises: dev };
-    expect(coursCroises("EUR", "2026-03-15", 3.3, 1.1, 0, enDinars)).toEqual({ tnd: false, usd: true });
-    expect(coursCroises("EUR", "2026-03-15", 3.3, 1.2, 0, enDinars).usd).toBe(false);
+    expect(coursPerimes("EUR", "2026-03-15", 3.3, 1.1, 0, enDinars)).toEqual({ tnd: false, usd: true });
+    expect(coursPerimes("EUR", "2026-03-15", 3.3, 1.2, 0, enDinars).usd).toBe(false);
+  });
+
+  it("repère un cours d'un autre mois que celui de la facture (date changée après coup), en dinars comme en dollars", () => {
+    const usdMai: CoursChange[] = [...usd, { devise: "EUR", annee: 2026, mois: 5, cours: 1.16945 }, { devise: "TNC", annee: 2026, mois: 5, cours: 0.34499 }];
+    const t = { cours: [], devises: dev, coursUsd: usdMai };
+    // Facture du 01/05 avec les cours d'avril : les deux sont périmés.
+    expect(coursPerimes("EUR", "2026-05-01", 3.412957, 1.17846, 0, t)).toEqual({ tnd: true, usd: true });
+    // Le bon cours en dollars de mai est gardé ; un cours qui ne vient d'aucun tableau aussi.
+    expect(coursPerimes("EUR", "2026-05-01", 3.6, 1.16945, 0, t)).toEqual({ tnd: false, usd: false });
+    expect(origineCours("EUR", "2026-05-01", 3.412957, 0, t)).toBe("tableau");
   });
 });
 

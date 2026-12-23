@@ -76,13 +76,13 @@ export function coursTndDeRepli(devise: string, date: string | null | undefined,
 /** D'où vient le cours en dinars enregistré sur une facture (la source n'est pas conservée) : on le compare au taux de la douane, puis
  * aux cours du tableau « Cours de change » du mois ; autrement il a été lu sur la facture (ou saisi). La carte du lot n'affiche que
  * le cours de la facture. */
-export function origineCours(devise: string, date: string | null | undefined, cours: number, douaneTaux: number, t: Tables): "douane" | "tableau" | "facture" | null {
+export function origineCours(devise: string, _date: string | null | undefined, cours: number, douaneTaux: number, t: Tables): "douane" | "tableau" | "facture" | null {
   const code = codeDevise(devise);
   if (!code || code === "TND" || !(cours > 0)) return null;
   const egal = (v: number | null | undefined) => !!v && Math.abs(v - cours) < 5e-6;
   if (egal(douaneTaux)) return "douane";
-  const moyen = coursDuMois(t.cours, code, date);
-  if ((moyen && egal(coursParUnite(moyen, t.devises))) || egal(coursTndParLeDollar(code, date, t))) return "tableau";
+  // Un cours venu d'un tableau, quel que soit le mois, n'est pas celui de la facture.
+  if (coursTndDesTableaux(code, t).some(egal)) return "tableau";
   return "facture";
 }
 
@@ -96,19 +96,39 @@ export function coursUsdDeRepli(devise: string, date: string | null | undefined,
   return saisi ? coursParUnite(saisi, t.devises) : null;
 }
 
-/** Cours enregistrés par l'ancienne règle, calculés en croisant les deux tableaux (23/12/2026 : plus admis). Un cours égal au taux de
- * la douane ou au cours du tableau de sa propre monnaie n'est pas croisé ; un cours lu sur la facture ou saisi non plus. */
-export function coursCroises(devise: string, date: string | null | undefined, coursTnd: number, coursUsd: number, douaneTaux: number, t: Tables): { tnd: boolean; usd: boolean } {
+/** Dates (le 15 du mois) des mois présents dans une liste de cours. */
+const moisDe = (liste: CoursChange[]) => [...new Set(liste.map((c) => `${c.annee}-${String(c.mois).padStart(2, "0")}-15`))];
+
+/** Cours en dinars qu'un tableau a pu donner à une devise, tous mois confondus : tableau en dinars, et ancien calcul croisé depuis
+ * le tableau en dollars. Sert à reconnaître un cours venu d'un tableau (et non de la facture). */
+function coursTndDesTableaux(code: string, t: Tables): number[] {
+  const directs = t.cours.filter((c) => c.devise === code).map((c) => coursParUnite(c, t.devises));
+  const croises = moisDe(t.coursUsd ?? []).map((d) => coursTndParLeDollar(code, d, t)).filter((v): v is number => v !== null);
+  return [...directs, ...croises];
+}
+
+/**
+ * Cours enregistrés qui ne suivent plus la règle (23/12/2026) : venus d'un tableau, mais d'un autre mois que celui de la facture (date
+ * changée après coup) ou d'un calcul croisé entre les deux tableaux. Ils sont recalculés (ou effacés). Un cours égal au taux de la
+ * douane ou au bon cours du mois de la facture est gardé, comme un cours qui ne vient d'aucun tableau (lu sur la facture ou saisi).
+ */
+export function coursPerimes(devise: string, date: string | null | undefined, coursTnd: number, coursUsd: number, douaneTaux: number, t: Tables): { tnd: boolean; usd: boolean } {
   const code = codeDevise(devise);
   if (!code || code === "TND") return { tnd: false, usd: false };
   const egal = (a: number, b: number | null | undefined) => !!b && Math.abs(a - b) < 5e-6;
-  const duTableauTnd = coursDuMois(t.cours, code, date);
-  const tnd = coursTnd > 0 && !egal(coursTnd, douaneTaux) && !(duTableauTnd && egal(coursTnd, coursParUnite(duTableauTnd, t.devises))) && egal(coursTnd, coursTndParLeDollar(code, date, t));
+  const bonTnd = coursDuMois(t.cours, code, date);
+  const tnd =
+    coursTnd > 0 &&
+    !egal(coursTnd, douaneTaux) &&
+    !(bonTnd && egal(coursTnd, coursParUnite(bonTnd, t.devises))) &&
+    coursTndDesTableaux(code, t).some((v) => egal(coursTnd, v));
   let usd = false;
-  if (code !== "USD" && coursUsd > 0 && !coursDuMois(t.coursUsd ?? [], code, date)) {
-    const dollar = coursDuMois(t.cours, "USD", date);
-    const tndParUsd = dollar ? coursParUnite(dollar, t.devises) : 0;
-    usd = coursTnd > 0 && tndParUsd > 0 && egal(coursUsd, arrondi6(coursTnd / tndParUsd));
+  if (code !== "USD" && coursUsd > 0) {
+    const bonUsd = coursDuMois(t.coursUsd ?? [], code, date);
+    const duTableau = (t.coursUsd ?? []).filter((c) => c.devise === code).map((c) => coursParUnite(c, t.devises));
+    const dollarsEnDinars = t.cours.filter((c) => c.devise === "USD").map((c) => coursParUnite(c, t.devises)).filter((v) => v > 0);
+    const croises = coursTnd > 0 ? dollarsEnDinars.map((v) => arrondi6(coursTnd / v)) : [];
+    usd = !(bonUsd && egal(coursUsd, coursParUnite(bonUsd, t.devises))) && [...duTableau, ...croises].some((v) => egal(coursUsd, v));
   }
   return { tnd, usd };
 }

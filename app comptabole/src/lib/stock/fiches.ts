@@ -1,4 +1,4 @@
-import { completerCours, coursCroises, type CoursAuto } from "@/lib/coursStock";
+import { completerCours, coursPerimes, type CoursAuto } from "@/lib/coursStock";
 import { coteRenseigne, type CoteMouvement } from "@/lib/stockLot";
 import { changeDe, totauxCote, uniteCommune } from "@/lib/stockRecap";
 import type { StockMouvementInput } from "@/store/stock";
@@ -107,8 +107,8 @@ export function versSaisie(m: StockMouvement): StockMouvementInput {
 export function coursCompletes(m: StockMouvement, t: TablesCours): StockMouvementInput | null {
   const s = versSaisie(m);
   // Un cours vide se complète ; un cours calculé en croisant les deux tableaux (ancienne règle) se recalcule, ou s'efface.
-  const croiseA = coursCroises(s.achatDevise, s.achatDate, s.achatCours, s.achatCoursUsd ?? 0, s.douaneTauxChange, t);
-  const croiseV = coursCroises(s.venteDevise, s.venteDate, s.venteCours, s.venteCoursUsd ?? 0, s.douaneTauxChange, t);
+  const croiseA = coursPerimes(s.achatDevise, s.achatDate, s.achatCours, s.achatCoursUsd ?? 0, s.douaneTauxChange, t);
+  const croiseV = coursPerimes(s.venteDevise, s.venteDate, s.venteCours, s.venteCoursUsd ?? 0, s.douaneTauxChange, t);
   const auto: CoursAuto = { achat: !s.achatCours || croiseA.tnd, vente: !s.venteCours || croiseV.tnd, achatUsd: !s.achatCoursUsd || croiseA.usd, venteUsd: !s.venteCoursUsd || croiseV.usd };
   const x = avecCoursDeRepli(avecTauxDouane(s, s.douaneTauxChange, auto), auto, t);
   const garde = (c: "achat" | "vente") => !coteRenseigne(m, c) || (c === "achat" ? s.achatDevise : s.venteDevise) === "TND";

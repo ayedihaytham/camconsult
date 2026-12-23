@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completerCours, coursAutoInitial, coursTndDeRepli, coursUsdDeRepli, montantCote, origineCours } from "./coursStock";
+import { completerCours, coursAutoInitial, coursCroises, coursTndDeRepli, coursUsdDeRepli, montantCote, origineCours } from "./coursStock";
 import type { CoursChange, DeviseChange, StockLigne } from "@/types";
 
 const devises: DeviseChange[] = [
@@ -46,25 +46,23 @@ describe("cours de repli", () => {
     expect(coursTndDeRepli("JPY", "2026-03-15", 0, tables)?.valeur).toBe(0.02);
   });
 
-  it("dollar : cours croisé = cours en dinars de la devise ÷ cours du dollar du même mois", () => {
-    expect(coursUsdDeRepli("EUR", "2026-03-15", 3.3, tables)).toBe(1.1);
-    expect(coursUsdDeRepli("EUR", "2026-03-15", 3.0, tables)).toBe(1);
+  it("dollar : jamais de cours croisé depuis le tableau en dinars (règle du 23/12/2026)", () => {
+    expect(coursUsdDeRepli("EUR", "2026-03-15", tables)).toBeNull();
   });
 
   it("dollar : 1 pour le dollar, rien pour le dinar, rien sans cours du dollar ni cours en dinars", () => {
-    expect(coursUsdDeRepli("USD", "2026-03-15", 0, tables)).toBe(1);
-    expect(coursUsdDeRepli("TND", "2026-03-15", 3.3, tables)).toBeNull();
-    expect(coursUsdDeRepli("EUR", "2026-04-15", 3.3, tables)).toBeNull();
-    expect(coursUsdDeRepli("EUR", "2026-03-15", 0, tables)).toBeNull();
+    expect(coursUsdDeRepli("USD", "2026-03-15", tables)).toBe(1);
+    expect(coursUsdDeRepli("TND", "2026-03-15", tables)).toBeNull();
+    expect(coursUsdDeRepli("EUR", "2026-04-15", tables)).toBeNull();
   });
 });
 
 describe("complétion des cours d'une facture", () => {
-  it("sans cours ni douane : cours moyen du mois (dinars) et cours croisé (dollar), montants en dinars recalculés", () => {
+  it("sans cours ni douane : cours du mois du tableau en dinars, montants en dinars recalculés ; pas de cours dollar sans tableau en dollars", () => {
     const auto = coursAutoInitial();
     const r = completerCours(mouvement(), "achat", auto, tables);
     expect(r.achatCours).toBe(3.3);
-    expect(r.achatCoursUsd).toBe(1.1);
+    expect(r.achatCoursUsd).toBe(0);
     expect(r.achatLignes[0].montantTnd).toBe(3300);
     expect(r.venteCours).toBe(0); // l'autre côté n'est pas touché
   });
@@ -72,14 +70,22 @@ describe("complétion des cours d'une facture", () => {
   it("avec un taux de douane : il passe avant le cours moyen du mois", () => {
     const r = completerCours(mouvement({ douaneTauxChange: 3.24 }), "vente", coursAutoInitial(), tables);
     expect(r.venteCours).toBe(3.24);
-    expect(r.venteCoursUsd).toBe(1.08);
+    expect(r.venteCoursUsd).toBe(0);
   });
 
-  it("un cours saisi sur la facture n'est jamais remplacé, ni par la douane ni par le cours du mois ; le dollar suit s'il est automatique", () => {
+  it("un cours saisi sur la facture n'est jamais remplacé, ni par la douane ni par le cours du mois ; le dollar ne s'en déduit pas", () => {
     const auto = { ...coursAutoInitial(), achat: false };
     const r = completerCours(mouvement({ achatCours: 3.6, douaneTauxChange: 3.24 }), "achat", auto, tables);
     expect(r.achatCours).toBe(3.6);
-    expect(r.achatCoursUsd).toBe(1.2); // 3,6 ÷ 3
+    expect(r.achatCoursUsd).toBe(0);
+  });
+
+  it("un cours automatique sans cours de repli s'efface (pas de dinars affichés), un cours saisi reste", () => {
+    const r = completerCours(mouvement({ achatCours: 3.41, achatDate: "2026-07-01" }), "achat", coursAutoInitial(), tables);
+    expect(r.achatCours).toBe(0);
+    expect(r.achatLignes[0].montantTnd).toBe(0);
+    const garde = completerCours(mouvement({ achatCours: 3.41, achatDate: "2026-07-01" }), "achat", { ...coursAutoInitial(), achat: false }, tables);
+    expect(garde.achatCours).toBe(3.41);
   });
 
   it("un cours du dollar saisi à la main est gardé", () => {
@@ -92,9 +98,9 @@ describe("complétion des cours d'une facture", () => {
     const auto = coursAutoInitial();
     const mars = completerCours(mouvement(), "achat", auto, tables);
     const autre = [...cours, { devise: "EUR", annee: 2026, mois: 4, cours: 3.5 }, { devise: "USD", annee: 2026, mois: 4, cours: 3.1 }];
-    const avril = completerCours({ ...mars, achatDate: "2026-04-02" }, "achat", auto, { cours: autre, devises });
+    const avril = completerCours({ ...mars, achatDate: "2026-04-02" }, "achat", auto, { cours: autre, devises, coursUsd: [{ devise: "EUR", annee: 2026, mois: 4, cours: 1.13 }] });
     expect(avril.achatCours).toBe(3.5);
-    expect(avril.achatCoursUsd).toBeCloseTo(1.129032, 6);
+    expect(avril.achatCoursUsd).toBe(1.13);
   });
 
   it("dinar : aucun cours", () => {
@@ -123,14 +129,10 @@ describe("montants dans la monnaie choisie", () => {
 describe("cours en dollars saisis dans « Cours de change »", () => {
   const coursUsd: CoursChange[] = [{ devise: "EUR", annee: 2026, mois: 3, cours: 1.0842 }];
 
-  it("le cours en dollars du mois passe avant le cours croisé calculé", () => {
-    expect(coursUsdDeRepli("EUR", "2026-03-15", 3.3, { ...tables, coursUsd })).toBe(1.0842);
-    expect(coursUsdDeRepli("EUR", "2026-03-15", 3.3, tables)).toBe(1.1);
-  });
-
-  it("sans cours en dollars pour ce mois, on retombe sur le cours croisé", () => {
-    expect(coursUsdDeRepli("EUR", "2026-04-15", 3.3, { ...tables, coursUsd })).toBeNull();
-    expect(coursUsdDeRepli("EUR", "2026-03-15", 3.3, { cours, devises, coursUsd: [] })).toBe(1.1);
+  it("le cours en dollars vient du tableau en dollars du mois, et de lui seul", () => {
+    expect(coursUsdDeRepli("EUR", "2026-03-15", { ...tables, coursUsd })).toBe(1.0842);
+    expect(coursUsdDeRepli("EUR", "2026-04-15", { ...tables, coursUsd })).toBeNull();
+    expect(coursUsdDeRepli("EUR", "2026-03-15", { cours, devises, coursUsd: [] })).toBeNull();
   });
 
   it("complète la facture avec le cours en dollars saisi, sans dépendre du cours en dinars", () => {
@@ -141,11 +143,11 @@ describe("cours en dollars saisis dans « Cours de change »", () => {
 
   it("une devise cotée par 1000 est ramenée à l'unité, comme en dinars", () => {
     const jpy: CoursChange[] = [{ devise: "JPY", annee: 2026, mois: 3, cours: 6.5 }];
-    expect(coursUsdDeRepli("JPY", "2026-03-15", 0, { ...tables, coursUsd: jpy })).toBe(0.0065);
+    expect(coursUsdDeRepli("JPY", "2026-03-15", { ...tables, coursUsd: jpy })).toBe(0.0065);
   });
 });
 
-describe("cours en dinars calculé depuis le tableau en dollars", () => {
+describe("jamais de cours en dinars calculé depuis le tableau en dollars (règle du 23/12/2026)", () => {
   const dev: DeviseChange[] = [
     { code: "USD", libelle: "Dollar", unite: 1, ordre: 1 },
     { code: "EUR", libelle: "Euro", unite: 1, ordre: 2 },
@@ -156,18 +158,22 @@ describe("cours en dinars calculé depuis le tableau en dollars", () => {
     { devise: "TNC", annee: 2026, mois: 4, cours: 0.34529 },
   ];
 
-  it("sans tableau en dinars : devise en dollars ÷ dinar en dollars, et le dollar lui-même = 1 ÷ dinar en dollars", () => {
-    const t = { cours: [], devises: dev, coursUsd: usd };
-    expect(coursTndDeRepli("EUR", "2026-04-30", 0, t)).toEqual({ valeur: 3.412957, source: "dollar" });
-    expect(coursTndDeRepli("USD", "2026-04-28", 0, t)).toEqual({ valeur: 2.896116, source: "dollar" });
-    expect(coursTndDeRepli("EUR", "2026-05-02", 0, t)).toBeNull();
-  });
-
-  it("le cours du dollar en dinars du mois passe avant la ligne du dinar ; le tableau en dinars et la douane passent avant tout", () => {
+  it("sans tableau en dinars : aucun cours en dinars ; la douane et le tableau en dinars restent", () => {
+    expect(coursTndDeRepli("EUR", "2026-04-30", 0, { cours: [], devises: dev, coursUsd: usd })).toBeNull();
     const t = { cours: [{ devise: "USD", annee: 2026, mois: 4, cours: 3 }], devises: dev, coursUsd: usd };
-    expect(coursTndDeRepli("EUR", "2026-04-30", 0, t)).toEqual({ valeur: 3.53538, source: "dollar" });
+    expect(coursTndDeRepli("EUR", "2026-04-30", 0, t)).toBeNull();
     expect(coursTndDeRepli("USD", "2026-04-28", 0, t)).toEqual({ valeur: 3, source: "moyen" });
     expect(coursTndDeRepli("EUR", "2026-04-30", 3.4, t)).toEqual({ valeur: 3.4, source: "douane" });
+  });
+
+  it("repère les cours enregistrés par l'ancien calcul croisé, pas ceux de la douane, du bon tableau ou de la facture", () => {
+    const t = { cours: [], devises: dev, coursUsd: usd };
+    expect(coursCroises("EUR", "2026-04-30", 3.412957, 0, 0, t)).toEqual({ tnd: true, usd: false });
+    expect(coursCroises("EUR", "2026-04-30", 3.412957, 0, 3.412957, t).tnd).toBe(false);
+    expect(coursCroises("EUR", "2026-04-30", 3.5, 0, 0, t).tnd).toBe(false);
+    const enDinars = { cours: [{ devise: "USD", annee: 2026, mois: 3, cours: 3 }, { devise: "EUR", annee: 2026, mois: 3, cours: 3.3 }], devises: dev };
+    expect(coursCroises("EUR", "2026-03-15", 3.3, 1.1, 0, enDinars)).toEqual({ tnd: false, usd: true });
+    expect(coursCroises("EUR", "2026-03-15", 3.3, 1.2, 0, enDinars).usd).toBe(false);
   });
 });
 

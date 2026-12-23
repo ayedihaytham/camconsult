@@ -1,6 +1,6 @@
 import type { jsPDF as JsPDF } from "jspdf";
 import { propre } from "@/lib/facturePdf";
-import { ENCRE as ENCRE_AR, FILET as FILET_AR, GRIS as GRIS_AR, PALE as PALE_AR, VIF, capsule, piedDePage } from "@/lib/pdfModele";
+import { ENCRE as ENCRE_AR, FILET as FILET_AR, GRIS as GRIS_AR, PALE as PALE_AR, capsule, piedDePage } from "@/lib/pdfModele";
 import { chargerPolicesPdf, familleTexte, police } from "@/lib/pdfPolices";
 import type { Societe } from "@/types";
 import { totaliser, type TotauxPaie } from "./bulletin";
@@ -106,6 +106,10 @@ const CLAIR: Rvb = [140, 147, 158];
 const PALE: Rvb = PALE_AR;
 const SEPARATEUR: Rvb = [238, 240, 243];
 const SOUS_TOTAL: Rvb = [217, 221, 227];
+/** Encart du net à payer, aux couleurs du bulletin à l'écran (paie.css : --f-bleu, --f-bleu-pale, --f-bleu-fonce). */
+const BLEU: Rvb = [47, 79, 184];
+const BLEU_PALE: Rvb = [238, 242, 251];
+const BLEU_FONCE: Rvb = [29, 52, 134];
 
 function dessinerBulletin(doc: JsPDF, societe: Entete, mois: string, d: DonneesBulletin) {
   const md = modeleBulletin(d);
@@ -186,16 +190,16 @@ function dessinerBulletin(doc: JsPDF, societe: Entete, mois: string, d: DonneesB
     trait(SEPARATEUR, 0.2, g, y, r, y);
   }
 
-  // Net à payer : la pilule encre, le montant en Big Shoulders.
+  // Net à payer : comme le bulletin à l'écran, encart bleu pâle avec un filet bleu à gauche, le montant en Big Shoulders bleu foncé.
   y += 5;
-  fond(ENCRE, g, y, W, 15, 7.5);
-  texte("Net à payer", g + 7, y + 6.6, 10, [255, 255, 255], true);
-  texte("Virement du mois", g + 7, y + 11, 7.5, [170, 177, 188]);
+  fond(BLEU, g, y, 8, 15, 3.2);
+  fond(BLEU_PALE, g + 0.9, y, W - 0.9, 15, 3.2);
+  texte("Net à payer", g + 6, y + 6.6, 10, ENCRE, true);
+  texte("Virement du mois", g + 6, y + 11, 7.5, GRIS);
   police(doc, "titre");
   doc.setFontSize(20);
-  couleur([255, 255, 255]);
-  doc.text(propre(md.netAPayer), r - 7, y + 10.3, { align: "right" });
-  doc.setFillColor(VIF[0], VIF[1], VIF[2]).circle(r - 3.6, y + 7.5, 0.9, "F");
+  couleur(BLEU_FONCE);
+  doc.text(propre(md.netAPayer), r - 6, y + 10.3, { align: "right" });
   y += 15 + 7;
 
   // Signatures.

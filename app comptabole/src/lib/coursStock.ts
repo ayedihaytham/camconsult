@@ -7,14 +7,10 @@ import type { CoursChange, DeviseChange, StockLigne } from "@/types";
  * Cours de change d'un mouvement de stock, côté achat et côté vente.
  *
  * Deux cours par facture : en dinars (TND pour 1 unité de la devise) et par rapport au dollar (USD pour 1 unité de la devise).
- * Ordre de choix, pour chacun :
- *   1. le cours de la facture, quand il est saisi ou lu sur la facture ;
- *   2. sinon le taux de la douane (dinars) ;
- *   3. sinon le cours moyen du mois de la date de la facture (page « Cours de change », tableau en dinars) ;
- *   4. sinon le cours calculé depuis le tableau en dollars du même mois : cours de la devise en dollars × cours du dollar en dinars,
- *      ou, sans cours du dollar en dinars, ÷ cours du dinar en dollars (ligne « Dinar tunisien » du tableau en dollars).
- * Le cours du dollar de repli est celui du tableau « par rapport au dollar » du mois de la date ; à défaut, le cours croisé :
- * cours en dinars de la devise ÷ cours en dinars du dollar du même mois.
+ * Ordre de choix (règle du cabinet, 23/12/2026 : chaque monnaie de calcul a SON tableau, jamais de calcul croisé entre les deux) :
+ *   en dinars : 1. le cours de la facture (saisi ou lu) ; 2. sinon le taux de la douane ; 3. sinon le cours du mois du tableau
+ *               « Cours de change » en dinars ; sinon aucun cours : les montants en dinars ne s'affichent pas ;
+ *   en dollars : 1 pour une facture en dollars ; sinon le cours du mois du tableau en dollars ; sinon aucun cours.
  */
 
 export type Cote = "achat" | "vente";
@@ -67,16 +63,14 @@ function coursTndParLeDollar(code: string, date: string | null | undefined, t: T
   return null;
 }
 
-/** Cours en dinars de repli : taux de la douane s'il est renseigné, sinon cours moyen du mois, sinon calculé depuis le tableau en
- * dollars ; null pour le dinar ou sans cours. */
-export function coursTndDeRepli(devise: string, date: string | null | undefined, douaneTaux: number, t: Tables): { valeur: number; source: "douane" | "moyen" | "dollar" } | null {
+/** Cours en dinars de repli : taux de la douane s'il est renseigné, sinon cours du mois du tableau en dinars ; null pour le dinar
+ * ou sans cours (jamais calculé depuis le tableau en dollars). */
+export function coursTndDeRepli(devise: string, date: string | null | undefined, douaneTaux: number, t: Tables): { valeur: number; source: "douane" | "moyen" } | null {
   const code = codeDevise(devise);
   if (!code || code === "TND") return null;
   if (douaneTaux > 0) return { valeur: douaneTaux, source: "douane" };
   const trouve = coursDuMois(t.cours, code, date);
-  if (trouve) return { valeur: coursParUnite(trouve, t.devises), source: "moyen" };
-  const parLeDollar = coursTndParLeDollar(code, date, t);
-  return parLeDollar ? { valeur: parLeDollar, source: "dollar" } : null;
+  return trouve ? { valeur: coursParUnite(trouve, t.devises), source: "moyen" } : null;
 }
 
 /** D'où vient le cours en dinars enregistré sur une facture (la source n'est pas conservée) : on le compare au taux de la douane, puis
@@ -92,18 +86,31 @@ export function origineCours(devise: string, date: string | null | undefined, co
   return "facture";
 }
 
-/** Cours par rapport au dollar de repli (USD pour 1 unité de la devise) : 1 pour le dollar, sinon cours en dinars ÷ cours du dollar du mois. */
-export function coursUsdDeRepli(devise: string, date: string | null | undefined, coursTnd: number, t: Tables): number | null {
+/** Cours par rapport au dollar de repli (USD pour 1 unité de la devise) : 1 pour le dollar, sinon le cours du mois du tableau en
+ * dollars ; null sans cours (jamais calculé depuis le tableau en dinars). */
+export function coursUsdDeRepli(devise: string, date: string | null | undefined, t: Tables): number | null {
   const code = codeDevise(devise);
   if (!code || code === "TND") return null;
   if (code === "USD") return 1;
   const saisi = coursDuMois(t.coursUsd ?? [], code, date);
-  if (saisi) return coursParUnite(saisi, t.devises);
-  if (!(coursTnd > 0)) return null;
-  const usd = coursDuMois(t.cours, "USD", date);
-  if (!usd) return null;
-  const tndParUsd = coursParUnite(usd, t.devises);
-  return tndParUsd > 0 ? arrondi6(coursTnd / tndParUsd) : null;
+  return saisi ? coursParUnite(saisi, t.devises) : null;
+}
+
+/** Cours enregistrés par l'ancienne règle, calculés en croisant les deux tableaux (23/12/2026 : plus admis). Un cours égal au taux de
+ * la douane ou au cours du tableau de sa propre monnaie n'est pas croisé ; un cours lu sur la facture ou saisi non plus. */
+export function coursCroises(devise: string, date: string | null | undefined, coursTnd: number, coursUsd: number, douaneTaux: number, t: Tables): { tnd: boolean; usd: boolean } {
+  const code = codeDevise(devise);
+  if (!code || code === "TND") return { tnd: false, usd: false };
+  const egal = (a: number, b: number | null | undefined) => !!b && Math.abs(a - b) < 5e-6;
+  const duTableauTnd = coursDuMois(t.cours, code, date);
+  const tnd = coursTnd > 0 && !egal(coursTnd, douaneTaux) && !(duTableauTnd && egal(coursTnd, coursParUnite(duTableauTnd, t.devises))) && egal(coursTnd, coursTndParLeDollar(code, date, t));
+  let usd = false;
+  if (code !== "USD" && coursUsd > 0 && !coursDuMois(t.coursUsd ?? [], code, date)) {
+    const dollar = coursDuMois(t.cours, "USD", date);
+    const tndParUsd = dollar ? coursParUnite(dollar, t.devises) : 0;
+    usd = coursTnd > 0 && tndParUsd > 0 && egal(coursUsd, arrondi6(coursTnd / tndParUsd));
+  }
+  return { tnd, usd };
 }
 
 interface AvecCours {
@@ -132,8 +139,10 @@ export function completerCours<T extends AvecCours>(prev: T, cote: Cote, auto: C
   let coursTnd = coursActuel;
   if (!coursActuel || auto[cote]) {
     const repli = coursTndDeRepli(devise, date, prev.douaneTauxChange, t);
-    if (repli && repli.valeur !== coursActuel) {
-      coursTnd = repli.valeur;
+    // Sans cours de repli, un cours automatique s'efface (montants en dinars non affichés) : il n'est jamais pris ailleurs.
+    const valeur = repli ? repli.valeur : 0;
+    if (valeur !== coursActuel && (repli || auto[cote])) {
+      coursTnd = valeur;
       auto[cote] = true;
       const lignes = (cote === "achat" ? prev.achatLignes : prev.venteLignes).map((l) => ({ ...l, montantTnd: montantTnd(l.montantDevise, coursTnd) }));
       suite = cote === "achat" ? { ...suite, achatCours: coursTnd, achatLignes: lignes } : { ...suite, venteCours: coursTnd, venteLignes: lignes };
@@ -143,10 +152,11 @@ export function completerCours<T extends AvecCours>(prev: T, cote: Cote, auto: C
   const autoUsd = cote === "achat" ? "achatUsd" : "venteUsd";
   const usdActuel = (suite[cleUsd] as number | undefined) ?? 0;
   if (!usdActuel || auto[autoUsd]) {
-    const usd = coursUsdDeRepli(devise, date, coursTnd, t);
-    if (usd !== null && usd !== usdActuel) {
+    const usd = coursUsdDeRepli(devise, date, t);
+    const valeurUsd = usd ?? 0;
+    if (valeurUsd !== usdActuel && (usd !== null || auto[autoUsd])) {
       auto[autoUsd] = true;
-      suite = { ...suite, [cleUsd]: usd };
+      suite = { ...suite, [cleUsd]: valeurUsd };
     }
   }
   return suite;

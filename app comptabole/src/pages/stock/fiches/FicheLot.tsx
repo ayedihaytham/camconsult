@@ -52,6 +52,7 @@ export function FicheLot(p: FicheLotProps) {
   const { m, ouverte, doublons } = p;
   const manques = manquesLot(m, doublons);
   const b = bilanLot(m);
+  const margeLigne = margeEn(m, p.base, b.marge);
   const racine = useRef<HTMLLIElement>(null);
   const [vue, setVue] = useState<Vue>("lot");
   const [edition, setEdition] = useState<CoteMouvement | "tout" | null>(null);
@@ -127,8 +128,8 @@ export function FicheLot(p: FicheLotProps) {
                 {manques.length > 1 && <span className="sk-manque__suite">, et {manques.length - 1} autre{manques.length > 2 ? "s" : ""}</span>}
               </span>
             </button>
-          ) : b.marge !== null ? (
-            <span className="sk-ligne__ok"><Check aria-hidden="true" />Marge {b.marge > 0 ? "+" : ""}{fmtMontant(p.base === "USD" ? margeUsd(m) : b.marge)} {p.base}</span>
+          ) : margeLigne !== null ? (
+            <span className="sk-ligne__ok"><Check aria-hidden="true" />Marge {margeLigne > 0 ? "+" : ""}{fmtMontant(margeLigne)} {p.base}</span>
           ) : b.achat && !b.vente ? (
             <span className="efq-doux">En stock : {fmtQuantiteUnite(b.achat.quantite, b.unite || "u.")}</span>
           ) : (
@@ -263,9 +264,16 @@ export function FicheLot(p: FicheLotProps) {
   );
 }
 
-function margeUsd(m: StockMouvement): number {
+/** Marge en dollars : seulement si les deux factures ont un cours en dollars (dollar, ou tableau en dollars) ; sinon null, jamais
+ * de montant tiré du tableau en dinars. */
+function margeUsd(m: StockMouvement): number | null {
+  const sansCours = (devise: string, coursUsd: number | undefined) => devise.trim().toUpperCase() !== "USD" && !coursUsd;
+  if (!m.achatLignes.length || !m.venteLignes.length || sansCours(m.achatDevise, m.achatCoursUsd) || sansCours(m.venteDevise, m.venteCoursUsd)) return null;
   return montantCote(m.venteLignes, m.venteCoursUsd, "USD", changeDe(m, "vente")) - montantCote(m.achatLignes, m.achatCoursUsd, "USD", changeDe(m, "achat"));
 }
+
+/** Marge dans la monnaie choisie (En TND / En USD), chacune avec son propre tableau de cours. */
+const margeEn = (m: StockMouvement, base: "TND" | "USD", margeTnd: number | null) => (base === "USD" ? margeUsd(m) : margeTnd);
 
 function Cote({ m, cote, reglement, onModifier, onVoirPiece }: { m: StockMouvement; cote: CoteMouvement; reglement?: StatutFacture; onModifier: () => void; onVoirPiece: () => void }) {
   const Icone = ICONE[cote];
@@ -377,7 +385,7 @@ function PieceEtat({ m, cote, onVoir, onJoindre }: { m: StockMouvement; cote: Co
 function Bilan({ m, base }: { m: StockMouvement; base: "TND" | "USD" }) {
   const b = bilanLot(m);
   const u = b.unite || "u.";
-  const marge = b.marge === null ? null : base === "USD" ? margeUsd(m) : b.marge;
+  const marge = margeEn(m, base, b.marge);
   return (
     <dl className="sk-bilan" aria-label="Bilan du lot">
       <div><dt>Acheté</dt><dd>{b.achat ? fmtQuantiteUnite(b.achat.quantite, u) : "–"}</dd></div>

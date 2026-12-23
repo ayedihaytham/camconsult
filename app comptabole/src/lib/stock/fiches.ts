@@ -1,4 +1,4 @@
-import { completerCours, coursPerimes, type CoursAuto } from "@/lib/coursStock";
+import { completerCours, coursPerimes, montantCote, type CoursAuto } from "@/lib/coursStock";
 import { coteRenseigne, type CoteMouvement } from "@/lib/stockLot";
 import { changeDe, totauxCote, uniteCommune } from "@/lib/stockRecap";
 import type { StockMouvementInput } from "@/store/stock";
@@ -111,11 +111,12 @@ export function coursCompletes(m: StockMouvement, t: TablesCours): StockMouvemen
   const croiseV = coursPerimes(s.venteDevise, s.venteDate, s.venteCours, s.venteCoursUsd ?? 0, s.douaneTauxChange, t);
   const auto: CoursAuto = { achat: !s.achatCours || croiseA.tnd, vente: !s.venteCours || croiseV.tnd, achatUsd: !s.achatCoursUsd || croiseA.usd, venteUsd: !s.venteCoursUsd || croiseV.usd };
   const x = avecCoursDeRepli(avecTauxDouane(s, s.douaneTauxChange, auto), auto, t);
-  const garde = (c: "achat" | "vente") => !coteRenseigne(m, c) || (c === "achat" ? s.achatDevise : s.venteDevise) === "TND";
+  // Un côté absent n'est pas touché ; une facture en dinars ne reçoit que son cours en dollars (ligne du dinar du tableau en dollars).
+  const enDinars = (c: "achat" | "vente") => (c === "achat" ? s.achatDevise : s.venteDevise) === "TND";
   const r: StockMouvementInput = {
     ...s,
-    ...(garde("achat") ? {} : { achatCours: x.achatCours, achatCoursUsd: x.achatCoursUsd, achatLignes: x.achatLignes }),
-    ...(garde("vente") ? {} : { venteCours: x.venteCours, venteCoursUsd: x.venteCoursUsd, venteLignes: x.venteLignes }),
+    ...(!coteRenseigne(m, "achat") ? {} : enDinars("achat") ? { achatCoursUsd: x.achatCoursUsd } : { achatCours: x.achatCours, achatCoursUsd: x.achatCoursUsd, achatLignes: x.achatLignes }),
+    ...(!coteRenseigne(m, "vente") ? {} : enDinars("vente") ? { venteCoursUsd: x.venteCoursUsd } : { venteCours: x.venteCours, venteCoursUsd: x.venteCoursUsd, venteLignes: x.venteLignes }),
   };
   const change =
     r.achatCours !== s.achatCours || r.venteCours !== s.venteCours || (r.achatCoursUsd ?? 0) !== (s.achatCoursUsd ?? 0) || (r.venteCoursUsd ?? 0) !== (s.venteCoursUsd ?? 0);
@@ -135,7 +136,7 @@ const enDevise = (devise: string) => Boolean(devise) && devise.trim().toUpperCas
 const pieceDe = (m: StockMouvement, c: CoteMouvement) => (c === "achat" ? m.achatDocDataUrl : c === "vente" ? m.venteDocDataUrl : m.douaneDocDataUrl);
 
 /** Ce qui manque à un lot, dans l'ordre où on le complète. Un lot acheté et pas encore vendu n'est pas incomplet : il attend. */
-export function manquesLot(m: StockMouvement, doublons?: { achat: ReadonlySet<string>; vente: ReadonlySet<string> }): Manque[] {
+export function manquesLot(m: StockMouvement, doublons?: { achat: ReadonlySet<string>; vente: ReadonlySet<string> }, base: Monnaie = "TND"): Manque[] {
   const manques: Manque[] = [];
   const achat = coteRenseigne(m, "achat");
   const vente = coteRenseigne(m, "vente");
@@ -151,7 +152,10 @@ export function manquesLot(m: StockMouvement, doublons?: { achat: ReadonlySet<st
     if (!numero.trim()) manques.push({ cle: `numero-${c}`, cote: c, libelle: `N° de la facture ${c === "achat" ? "d'achat" : "de vente"} manquant` });
     else if (doublons?.[c].has(numero.trim())) manques.push({ cle: `doublon-${c}`, cote: c, libelle: `Facture ${c === "achat" ? "d'achat" : "de vente"} ${numero} en double` });
     if (lignes.length === 0) manques.push({ cle: `produits-${c}`, cote: c, libelle: `Produits ${c === "achat" ? "de l'achat" : "de la vente"} à saisir` });
-    if (enDevise(devise) && !cours) manques.push({ cle: `cours-${c}`, cote: c, libelle: `Cours ${devise} ${c === "achat" ? "de l'achat" : "de la vente"} manquant` });
+    // Le cours qui manque est celui de la monnaie choisie (En TND : cours en dinars ; En USD : cours en dollars).
+    const coursUsd = c === "achat" ? m.achatCoursUsd : m.venteCoursUsd;
+    if (base === "USD" ? sansCoursUsd(devise, coursUsd) : enDevise(devise) && !cours)
+      manques.push({ cle: `cours-${c}`, cote: c, libelle: `Cours ${base === "USD" ? `${devise || "?"} en dollars` : devise} ${c === "achat" ? "de l'achat" : "de la vente"} manquant` });
   }
   if (douane && !m.douaneNumDeclaration.trim()) manques.push({ cle: "numero-douane", cote: "douane", libelle: "N° de déclaration manquant" });
   const sans = (["achat", "vente", "douane"] as const).filter((c) => coteRenseigne(m, c) && !pieceDe(m, c));
@@ -183,20 +187,32 @@ export function bilanLot(m: StockMouvement): BilanLot {
 }
 
 /** Les deux piles de la page : les lots à compléter passent devant, dans l'ordre des lots. */
-export function piles<T extends StockMouvement>(lots: T[], doublons?: { achat: ReadonlySet<string>; vente: ReadonlySet<string> }) {
+export function piles<T extends StockMouvement>(lots: T[], doublons?: { achat: ReadonlySet<string>; vente: ReadonlySet<string> }, base: Monnaie = "TND") {
   const aCompleter: T[] = [];
   const complets: T[] = [];
-  for (const l of lots) (manquesLot(l, doublons).length ? aCompleter : complets).push(l);
+  for (const l of lots) (manquesLot(l, doublons, base).length ? aCompleter : complets).push(l);
   return { aCompleter, complets };
 }
 
-/** Marge des lots dont l'achat et la vente sont chiffrés, et nombre de lots dont la marge reste inconnue. */
-export function margeTotale(lots: StockMouvement[]): { marge: number; inconnus: number } {
+export type Monnaie = "TND" | "USD";
+
+/** Une facture sans cours en dollars : ni en dollars, ni cours lu dans le tableau en dollars. */
+export const sansCoursUsd = (devise: string, coursUsd: number | undefined) => devise.trim().toUpperCase() !== "USD" && !coursUsd;
+
+/** Marge en dollars d'un lot : seulement si les deux factures ont un cours en dollars ; sinon null (jamais tiré du tableau en dinars). */
+export function margeUsd(m: StockMouvement): number | null {
+  if (!m.achatLignes.length || !m.venteLignes.length || sansCoursUsd(m.achatDevise, m.achatCoursUsd) || sansCoursUsd(m.venteDevise, m.venteCoursUsd)) return null;
+  return arrondi3(montantCote(m.venteLignes, m.venteCoursUsd, "USD", changeDe(m, "vente")) - montantCote(m.achatLignes, m.achatCoursUsd, "USD", changeDe(m, "achat")));
+}
+
+/** Marge des lots dont l'achat et la vente sont chiffrés dans la monnaie choisie, et nombre de lots dont la marge reste inconnue. */
+export function margeTotale(lots: StockMouvement[], base: Monnaie = "TND"): { marge: number; inconnus: number } {
   let marge = 0;
   let inconnus = 0;
   for (const l of lots) {
     const b = bilanLot(l);
-    if (b.marge !== null) marge += b.marge;
+    const v = base === "USD" ? margeUsd(l) : b.marge;
+    if (v !== null) marge += v;
     else if (b.achat && b.vente) inconnus++;
   }
   return { marge: arrondi3(marge), inconnus };

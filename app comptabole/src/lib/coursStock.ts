@@ -90,7 +90,15 @@ export function origineCours(devise: string, _date: string | null | undefined, c
  * dollars ; null sans cours (jamais calculé depuis le tableau en dinars). */
 export function coursUsdDeRepli(devise: string, date: string | null | undefined, t: Tables): number | null {
   const code = codeDevise(devise);
-  if (!code || code === "TND") return null;
+  if (!code) return null;
+  // Facture en dinars : la ligne du dinar (« Dinars tunisiens ») du tableau en dollars, lue telle quelle.
+  if (code === "TND") {
+    for (const d of t.devises.filter(estDinar)) {
+      const c = coursDuMois(t.coursUsd ?? [], d.code, date);
+      if (c) return coursParUnite(c, t.devises);
+    }
+    return null;
+  }
   if (code === "USD") return 1;
   const saisi = coursDuMois(t.coursUsd ?? [], code, date);
   return saisi ? coursParUnite(saisi, t.devises) : null;

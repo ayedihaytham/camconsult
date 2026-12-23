@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle, Check, ChevronDown, FileText, FolderInput, Loader2, Pencil, Receipt, Ship, ShoppingCart, Trash2, Truck, type LucideIcon,
 } from "lucide-react";
-import { montantCote, origineCours } from "@/lib/coursStock";
+import { origineCours } from "@/lib/coursStock";
 import type { StatutFacture } from "@/lib/fournisseurs";
 import { coteRenseigne, type CoteMouvement } from "@/lib/stockLot";
 import { changeDe, fmtMontant, fmtQuantite, fmtQuantiteUnite, totauxCote, uniteCommune } from "@/lib/stockRecap";
-import { bilanLot, manquesLot, NOM_COTE, PIECE_COTE, versSaisie, type Manque } from "@/lib/stock/fiches";
+import { bilanLot, manquesLot, margeUsd, sansCoursUsd, NOM_COTE, PIECE_COTE, versSaisie, type Manque } from "@/lib/stock/fiches";
 import { cn, formatDate } from "@/lib/utils";
 import type { StockMouvementInput } from "@/store/stock";
 import type { StockLigne, StockMouvement } from "@/types";
@@ -50,7 +50,7 @@ type Vue = "lot" | "pieces" | "argent";
 
 export function FicheLot(p: FicheLotProps) {
   const { m, ouverte, doublons } = p;
-  const manques = manquesLot(m, doublons);
+  const manques = manquesLot(m, doublons, p.base);
   const b = bilanLot(m);
   const margeLigne = margeEn(m, p.base, b.marge);
   const racine = useRef<HTMLLIElement>(null);
@@ -253,7 +253,7 @@ export function FicheLot(p: FicheLotProps) {
               <>
                 <div className={cn("sk-trois", cotesVues.length === 2 && "is-deux")}>
                   {cotesVues.map((c) => (
-                    <Cote key={c} m={m} cote={c} reglement={c === "achat" ? p.reglement : undefined} onModifier={() => setEdition(c)} onVoirPiece={() => (setPieceVoulue(c), setVue("pieces"))} />
+                    <Cote key={c} m={m} cote={c} base={p.base} reglement={c === "achat" ? p.reglement : undefined} onModifier={() => setEdition(c)} onVoirPiece={() => (setPieceVoulue(c), setVue("pieces"))} />
                   ))}
                 </div>
                 {!douanePresente && (
@@ -275,18 +275,10 @@ export function FicheLot(p: FicheLotProps) {
   );
 }
 
-/** Marge en dollars : seulement si les deux factures ont un cours en dollars (dollar, ou tableau en dollars) ; sinon null, jamais
- * de montant tiré du tableau en dinars. */
-function margeUsd(m: StockMouvement): number | null {
-  const sansCours = (devise: string, coursUsd: number | undefined) => devise.trim().toUpperCase() !== "USD" && !coursUsd;
-  if (!m.achatLignes.length || !m.venteLignes.length || sansCours(m.achatDevise, m.achatCoursUsd) || sansCours(m.venteDevise, m.venteCoursUsd)) return null;
-  return montantCote(m.venteLignes, m.venteCoursUsd, "USD", changeDe(m, "vente")) - montantCote(m.achatLignes, m.achatCoursUsd, "USD", changeDe(m, "achat"));
-}
-
 /** Marge dans la monnaie choisie (En TND / En USD), chacune avec son propre tableau de cours. */
 const margeEn = (m: StockMouvement, base: "TND" | "USD", margeTnd: number | null) => (base === "USD" ? margeUsd(m) : margeTnd);
 
-function Cote({ m, cote, reglement, onModifier, onVoirPiece }: { m: StockMouvement; cote: CoteMouvement; reglement?: StatutFacture; onModifier: () => void; onVoirPiece: () => void }) {
+function Cote({ m, cote, base, reglement, onModifier, onVoirPiece }: { m: StockMouvement; cote: CoteMouvement; base: "TND" | "USD"; reglement?: StatutFacture; onModifier: () => void; onVoirPiece: () => void }) {
   const Icone = ICONE[cote];
   const tables = useTables();
   const present = coteRenseigne(m, cote);
@@ -337,7 +329,11 @@ function Cote({ m, cote, reglement, onModifier, onVoirPiece }: { m: StockMouveme
         <div><dt>{a ? "Fournisseur" : "Client"}</dt><dd>{(a ? m.fournisseur : m.client) || "–"}</dd></div>
         <div><dt>Facture</dt><dd>{(a ? m.achatNumFacture : m.venteNumFacture) || "–"}{(a ? m.achatDate : m.venteDate) && <small> du {formatDate((a ? m.achatDate : m.venteDate) as string)}</small>}</dd></div>
         {/* Le cours n'est affiché que s'il vient de la facture ; pris à la douane ou au tableau « Cours de change », il reste dans le Récapitulatif. */}
-        {devise === "TND" ? <div><dt>Devise</dt><dd>Dinars</dd></div>
+        {/* En USD : seul le tableau en dollars compte ; le cours n'est pas affiché (il ne vient pas de la facture), seulement son absence. */}
+        {base === "USD" ? (sansCoursUsd(devise, a ? m.achatCoursUsd : m.venteCoursUsd)
+            ? <div><dt>Devise, cours</dt><dd><span className="efq-ton is-ambre">{devise === "TND" ? "Dinars" : devise}, cours en dollars manquant</span></dd></div>
+            : <div><dt>Devise</dt><dd>{devise === "TND" ? "Dinars" : devise}</dd></div>)
+          : devise === "TND" ? <div><dt>Devise</dt><dd>Dinars</dd></div>
           : !cours ? <div><dt>Devise, cours</dt><dd><span className="efq-ton is-ambre">{devise}, cours manquant</span></dd></div>
           : origine === "facture" ? <div><dt>Devise, cours</dt><dd>{devise}, {cours.toLocaleString("fr-FR", { maximumFractionDigits: 5 })}</dd></div>
           : <div><dt>Devise</dt><dd>{devise}</dd></div>}

@@ -15,8 +15,9 @@ export interface CoteRecap {
   quantite: number;
   enDevise: number;
   devise: string;
+  /** Montant dans la monnaie du récapitulatif (En TND : dinars ; En USD : dollars) ; le nom garde l'historique. */
   mtTnd: number;
-  /** Cours de la facture (TND pour 1 unité de devise) ; 0 = non renseigné. */
+  /** Cours utilisé (En TND : dinars pour 1 unité de devise ; En USD : dollars pour 1 unité) ; 0 = non renseigné. */
   cours: number;
   present: boolean;
 }
@@ -53,6 +54,8 @@ export interface RecapSociete {
   totaux: TotauxRecapSociete;
   /** Unité commune des quantités (T si des kilos et des tonnes se mélangent) ; vide si aucune. */
   unite: string;
+  /** Monnaie des montants et des cours (bouton En TND / En USD). */
+  monnaie?: "TND" | "USD";
 }
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -60,25 +63,29 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
 /** Un montant en devise sans montant en dinars : le cours n'est pas saisi. Le dinar n'est alors pas affiché (ni compté) au lieu de montrer un trompeur 0,000. */
 export const sansCoursTnd = (c: Pick<CoteRecap, "present" | "mtTnd" | "enDevise">) => c.present && c.mtTnd === 0 && c.enDevise > 0;
 
-function cote(lignes: StockMouvement["venteLignes"], date: string | null, numFacture: string, tiers: string, devise: string, cours: number, unite: string): CoteRecap {
-  // Le montant en dinars d'une ligne sans montant saisi est calculé : montant en devise × cours de la facture, dès que le cours est connu.
+function cote(lignes: StockMouvement["venteLignes"], date: string | null, numFacture: string, tiers: string, devise: string, cours: number, coursUsd: number | undefined, unite: string, monnaie: "TND" | "USD"): CoteRecap {
+  // En TND : le montant en dinars d'une ligne sans montant saisi est calculé, montant en devise × cours de la facture, dès que le cours est connu.
   const t = totauxCote(lignes, unite, { cours, devise });
-  return { date, numFacture, tiers, quantite: t.quantite, enDevise: t.montantDevise, devise, mtTnd: t.montantTnd, cours, present: lignes.length > 0 || Boolean(numFacture) };
+  const present = lignes.length > 0 || Boolean(numFacture);
+  if (monnaie === "TND") return { date, numFacture, tiers, quantite: t.quantite, enDevise: t.montantDevise, devise, mtTnd: t.montantTnd, cours, present };
+  // En USD : montant en devise × cours en dollars (1 pour le dollar ; tableau en dollars sinon) ; sans cours, rien.
+  const usd = devise.trim().toUpperCase() === "USD" ? 1 : coursUsd || 0;
+  return { date, numFacture, tiers, quantite: t.quantite, enDevise: t.montantDevise, devise, mtTnd: r3(t.montantDevise * usd), cours: usd, present };
 }
 
 /** Récapitulatif des mouvements (déjà triés et filtrés par l'écran). */
-export function recapSociete(mouvements: StockMouvement[]): RecapSociete {
+export function recapSociete(mouvements: StockMouvement[], monnaie: "TND" | "USD" = "TND"): RecapSociete {
   const unite = uniteCommune(mouvements.flatMap((m) => [...m.achatLignes, ...m.venteLignes]));
   const lignes = mouvements.map((m, i): LigneRecapSociete => ({
     rang: i + 1,
     id: m.id,
     nature: m.natureMarchandise,
-    vente: cote(m.venteLignes, m.venteDate, m.venteNumFacture, m.client, m.venteDevise, m.venteCours, unite),
-    achat: cote(m.achatLignes, m.achatDate, m.achatNumFacture, m.fournisseur, m.achatDevise, m.achatCours, unite),
+    vente: cote(m.venteLignes, m.venteDate, m.venteNumFacture, m.client, m.venteDevise, m.venteCours, m.venteCoursUsd, unite, monnaie),
+    achat: cote(m.achatLignes, m.achatDate, m.achatNumFacture, m.fournisseur, m.achatDevise, m.achatCours, m.achatCoursUsd, unite, monnaie),
     ecart: r3(unite === "T" && m.ecartUnite === "KG" ? m.ecart / 1000 : m.ecart),
     douane: { numDeclaration: m.douaneNumDeclaration, date: m.douaneDate, type: m.douaneTypeDeclaration, tauxChange: m.douaneTauxChange, valeurTnd: m.douaneValeurTnd },
   }));
-  return { lignes, unite, totaux: totauxDe(lignes) };
+  return { lignes, unite, monnaie, totaux: totauxDe(lignes) };
 }
 
 /** Totaux d'un ensemble de lignes (toutes, ou seulement celles qu'un filtre laisse visibles). */
@@ -113,7 +120,8 @@ export const COLONNES_RECAP_SOCIETE = {
 export function feuilleRecapSociete(recap: RecapSociete, options: { douane?: boolean } = {}): PdfSheet {
   const q = recap.unite ? ` (${recap.unite})` : "";
   const douane = options.douane === true;
-  const entetes = ["N°", "Date", "N° facture", "Nature", "Client", `Quantité${q}`, "En devise", "Devise", "MT TND", `Écart${q}`, "Date", "N° facture", "Nature", "Fournisseur", `Quantité${q}`, "En devise", "Devise", "Cours", "MT TND", ...(douane ? ["N° déclaration", "Date", "Type", "Taux de change", "Valeur (TND)"] : [])];
+  const mt = recap.monnaie ?? "TND";
+  const entetes = ["N°", "Date", "N° facture", "Nature", "Client", `Quantité${q}`, "En devise", "Devise", `MT ${mt}`, `Écart${q}`, "Date", "N° facture", "Nature", "Fournisseur", `Quantité${q}`, "En devise", "Devise", "Cours", `MT ${mt}`, ...(douane ? ["N° déclaration", "Date", "Type", "Taux de change", "Valeur (TND)"] : [])];
   const nombre = (n: number): PdfCell => n;
   const lignes = recap.lignes.map((l): PdfCell[] => [
     l.rang,

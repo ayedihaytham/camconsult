@@ -13,7 +13,7 @@ import { CRITERES_VIDES, filtrerMouvements, valeursTiers, type CriteresStock, ty
 import { fmtMontant, trierParNumero } from "@/lib/stockRecap";
 import { recapSociete } from "@/lib/stockRecapSociete";
 import { appliquerFiltresRecap, FILTRES_RECAP_VIDES, sansFiltresDouane, type FiltresRecap } from "@/lib/filtresRecapSociete";
-import { coursCompletes, margeTotale, piles } from "@/lib/stock/fiches";
+import { coursCompletes, manquesLot, margeTotale, piles } from "@/lib/stock/fiches";
 import { useCoursChange } from "@/store/coursChange";
 import { cn } from "@/lib/utils";
 import { useData, useNoeuds, useSocieteById, useSocietes } from "@/store/data";
@@ -250,13 +250,17 @@ export function LotsPage() {
     return { achat: new Set(d.achat.keys()), vente: new Set(d.vente.keys()) };
   }, [lots]);
   const affiches = useMemo(() => filtrerMouvements(lots, criteres), [lots, criteres]);
-  const { aCompleter, complets } = useMemo(() => piles(affiches, doublons), [affiches, doublons]);
-  const recapBase = useMemo(() => recapSociete(affiches), [affiches]);
+  const { aCompleter, complets } = useMemo(() => piles(affiches, doublons, base), [affiches, doublons, base]);
+  const recapBase = useMemo(() => recapSociete(affiches, base), [affiches, base]);
   const recapAffiche = useMemo(() => appliquerFiltresRecap(recapBase, filtresRecap), [recapBase, filtresRecap]);
-  const marge = useMemo(() => margeTotale(lots), [lots]);
+  const marge = useMemo(() => margeTotale(lots, base), [lots, base]);
   const clients = useMemo(() => valeursTiers(lots, "client"), [lots]);
   const fournisseurs = useMemo(() => valeursTiers(lots, "fournisseur"), [lots]);
-  const coursManquants = synthese[societeId]?.coursManquants ?? 0;
+  // En USD, le compte vient des lots eux-mêmes (cours en dollars manquants) ; en TND, de la synthèse du serveur.
+  const coursManquants = useMemo(
+    () => (base === "USD" ? lots.filter((l) => manquesLot(l, doublons, "USD").some((x) => x.cle.startsWith("cours-"))).length : synthese[societeId]?.coursManquants ?? 0),
+    [base, lots, doublons, synthese, societeId],
+  );
   // Cours de repli (douane, puis cours moyen du mois) : les lots enregistrés sans cours peuvent les recevoir d'un coup.
   const fetchCours = useCoursChange((s) => s.fetch);
   const tablesCours = useCoursChange((s) => s.cours);
@@ -369,7 +373,7 @@ export function LotsPage() {
   const exporter = (format: "xlsx" | "recap-xlsx" | "recap-pdf") => {
     const nom = societe?.raisonSociale ?? "Société";
     const code = societe?.code || "societe";
-    const tache = format === "xlsx" ? exporterLots(lots, nom) : exporterRecap(affiches, lots.length, { nom, code, logo, cabinet }, format === "recap-xlsx" ? "xlsx" : "pdf", vue === "recap" ? { recap: recapAffiche, douane } : undefined);
+    const tache = format === "xlsx" ? exporterLots(lots, nom) : exporterRecap(affiches, lots.length, { nom, code, logo, cabinet }, format === "recap-xlsx" ? "xlsx" : "pdf", vue === "recap" ? { recap: recapAffiche, douane } : { recap: recapBase, douane: true });
     void tache.catch(() => toast.error("Export impossible"));
   };
 
@@ -536,7 +540,7 @@ export function LotsPage() {
             {resteAPayer === null ? <span className="efq-doux">Suivi fournisseur indisponible</span> : resteAPayer.length === 0 ? "Rien" : resteAPayer.map((r) => <span key={r.devise}>{fmtMontant(r.montant)} <small>{r.devise}</small></span>)}
           </Du>
           <Du icone={Check} libelle="Marge des lots vendus">
-            <span>{marge.marge > 0 ? "+" : ""}{fmtMontant(marge.marge)} <small>TND</small></span>
+            <span>{marge.marge > 0 ? "+" : ""}{fmtMontant(marge.marge)} <small>{base}</small></span>
             {marge.inconnus > 0 && <small className="sk-dus__note">{marge.inconnus} lot{marge.inconnus > 1 ? "s" : ""} sans cours, non compté{marge.inconnus > 1 ? "s" : ""}</small>}
           </Du>
           <Du icone={AlertTriangle} libelle="Cours de change" alerte={coursManquants > 0}>

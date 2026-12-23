@@ -38,7 +38,7 @@ function Texte({ valeur, className }: { valeur: string; className?: string }) {
   return valeur ? <span className={cn("break-words", className)}>{valeur}</span> : vide;
 }
 
-function Cote({ c, nature, achat, td, voir }: { c: CoteRecap; nature: string; achat: boolean; td: string; voir: (colonne: string) => boolean }) {
+function Cote({ c, nature, achat, td, voir, monnaie }: { c: CoteRecap; nature: string; achat: boolean; td: string; voir: (colonne: string) => boolean; monnaie?: "TND" | "USD" }) {
   return (
     <>
       <td className={cn(td, "tabular-nums", achat && bloc)}>{dateJourMoisAnnee(c.date) || vide}</td>
@@ -49,7 +49,7 @@ function Cote({ c, nature, achat, td, voir }: { c: CoteRecap; nature: string; ac
       {voir("devise-montant") && <td className={cn(td, num)}>{c.present ? fmtMontant(c.enDevise) : vide}</td>}
       {voir("devise") && <td className={td}>{c.devise || vide}</td>}
       {achat && voir("cours") && <td className={cn(td, num)}>{c.cours ? c.cours.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 6 }) : vide}</td>}
-      {voir("mt-tnd") && <td className={cn(td, num, "font-medium")}>{!c.present ? vide : sansCoursTnd(c) ? <span className="text-muted-foreground/60" title="Cours non saisi : le montant en dinars n'est pas calculé">—</span> : fmtMontant(c.mtTnd)}</td>}
+      {voir("mt-tnd") && <td className={cn(td, num, "font-medium")}>{!c.present ? vide : sansCoursTnd(c) ? <span className="text-muted-foreground/60" title={monnaie === "USD" ? "Pas de cours en dollars : le montant en dollars n'est pas calculé" : "Cours non saisi : le montant en dinars n'est pas calculé"}>—</span> : fmtMontant(c.mtTnd)}</td>}
     </>
   );
 }
@@ -100,7 +100,7 @@ export function StockRecapSocieteTable({
   const largeurMin = fixe + nbTextes * (douane ? TEXTE_MINIMUM_DOUANE : TEXTE_MINIMUM);
 
   const titreDe = (c: ColonneRecap) => {
-    const court = TITRE_COURT[c.titre] ?? c.titre;
+    const court = c.id.endsWith(".mt-tnd") ? `MT ${base.monnaie ?? "TND"}` : TITRE_COURT[c.titre] ?? c.titre;
     return c.titre === "Quantité" || c.bloc === "ecart" ? `${court}${q}` : court;
   };
   const contenuEntete = (c: ColonneRecap) => (
@@ -165,9 +165,9 @@ export function StockRecapSocieteTable({
                 onClick={onOuvrir ? () => onOuvrir(l.id) : undefined}
               >
                 <td className={cn(td, "text-center font-mono text-muted-foreground")}>{l.rang}</td>
-                <Cote c={l.vente} nature={l.nature} achat={false} td={td} voir={voirVente} />
+                <Cote c={l.vente} nature={l.nature} achat={false} td={td} voir={voirVente} monnaie={base.monnaie} />
                 <td className={cn(td, num, bloc, "font-semibold", l.ecart !== 0 ? "text-destructive" : "text-success")}>{fmtMontant(l.ecart)}</td>
-                <Cote c={l.achat} nature={l.nature} achat td={td} voir={voirAchat} />
+                <Cote c={l.achat} nature={l.nature} achat td={td} voir={voirAchat} monnaie={base.monnaie} />
                 {douane && <Douane l={l} td={td} />}
               </tr>
             ))}

@@ -110,3 +110,17 @@
 .tf-erreur { color: #f3a493; }
 .tf-champ :is(input, select, textarea)[aria-invalid="true"] { border-color: #ef7d66; }
 .tf-echec { background: rgba(239, 125, 102, .14); color: #f3a493; }
+
+/* Listes « Société » et « Confiée à » : les mêmes que celles de « Nouvelle tâche » (ChoixTable), aux dimensions des champs. */
+.tf .tf-champ .tt-choix { width: 100%; height: auto; min-height: 42px; padding: 6px 14px 6px 16px; border-color: hsl(var(--input)); border-radius: 99px; background: rgba(0, 0, 0, .3); color: #fff; font-size: 15px; }
+.tf .tf-champ .tt-choix__valeur { white-space: normal; }
+.tf .tf-champ .tt-choix__fleche { color: hsl(var(--muted-foreground)); }
+.tf .tf-champ .tt-choix[aria-invalid="true"] { border-color: #ef7d66; }
+.tf .tf-champ .tt-choix:disabled { cursor: default; opacity: .6; }
+
+/* Les listes ouvertes du module (filtres, « Nouvelle tâche », fiche) sont à l'encre, comme le reste de l'écran. Elles sortent dans un
+   portail : la règle vise la page ou la fiche présente, les autres modules ne changent pas. */
+body:has(.tt.kt, .tf) .tt-choix__liste {
+  border-color: rgba(255, 255, 255, .12); background: #1c222a; color: #eef1f5;
+  --tt-encre: #fff; --tt-gris: #959ca6; --tt-pale: rgba(255, 255, 255, .08); --primary: 230 86% 71%;
+}

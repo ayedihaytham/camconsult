@@ -37,12 +37,12 @@ dialog), like Messagerie and the Collectes rows.
   accent-insensitive search, « Tout afficher ».
 - **Cards**, self-contained (no detail panel: it only repeated the card,
   removed 2026-12-09 at the user's request): the société as a link that
-  chooses it (`lienSociete`, as the top bar does), the title, the description (two lines), the « Tâche de la
+  chooses it (`lienSociete`, as the top bar does), the title, the whole description (never cut), the « Tâche de la
   société » badge, module, planned dates, assignee initials (managers), last
   activity, and the one gesture `actionTache` gives (Commencer, Terminer,
-  Rouvrir) when `peutChangerStatut` allows it. A « ⋯ » menu (Radix dropdown)
-  holds « Remettre à faire » when allowed, and « Modifier » / « Supprimer » for
-  the side that owns the task; it is absent when nothing is allowed, so a
+  Rouvrir) when `peutChangerStatut` allows it. Visible buttons (`GestesVisibles`)
+  give « Remettre à faire » when allowed, and « Modifier » / « Supprimer » for
+  the side that owns the task; they are absent when nothing is allowed, so a
   company task seen by the cabinet is read-only. « Modifier » opens the full
   form. Only twelve finished tasks show before « Afficher les autres ».
 - After a status change, the toast offers « Annuler » only when going back is

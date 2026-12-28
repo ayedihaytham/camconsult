@@ -26,6 +26,10 @@ export function ChoixTable({
   icone,
   className,
   "aria-label": ariaLabel,
+  "aria-describedby": ariaDescribedby,
+  "aria-invalid": ariaInvalid,
+  "aria-required": ariaRequired,
+  disabled,
 }: {
   id?: string;
   value: string;
@@ -37,6 +41,10 @@ export function ChoixTable({
   icone?: ReactNode;
   className?: string;
   "aria-label"?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
+  "aria-required"?: boolean;
+  disabled?: boolean;
 }) {
   const liste =
     placeholder !== undefined
@@ -46,10 +54,14 @@ export function ChoixTable({
     <SelectPrimitive.Root
       value={value === "" ? VIDE : value}
       onValueChange={(v) => onChange(v === VIDE ? "" : v)}
+      disabled={disabled}
     >
       <SelectPrimitive.Trigger
         id={id}
         aria-label={ariaLabel}
+        aria-describedby={ariaDescribedby}
+        aria-invalid={ariaInvalid}
+        aria-required={ariaRequired}
         className={cn("tt-choix", `is-${ton}`, className)}
       >
         {icone}

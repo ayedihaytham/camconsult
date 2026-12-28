@@ -61,15 +61,18 @@
 /* En tête de carte : le dossier (un lien vers le dossier du client). */
 .kt-carte__haut { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: 8px; min-height: 28px; }
 .kt-carte__societe { display: inline-flex; min-width: 0; align-items: center; gap: 6px; color: var(--tt-gris); font-size: 13px; font-weight: 600; text-decoration: none; }
-.kt-carte__societe span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kt-carte__societe span { min-width: 0; overflow-wrap: anywhere; }
 .kt-carte__societe:hover { color: var(--tt-encre); text-decoration: underline; text-underline-offset: 3px; }
-.kt-carte__desc { display: -webkit-box; margin: 0; overflow: hidden; color: var(--tt-encre); font-size: 14px; line-height: 1.45; opacity: 0.8; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.kt-carte__desc { margin: 0; color: var(--tt-encre); font-size: 14px; line-height: 1.45; opacity: 0.8; white-space: pre-line; }
+/* Rien n'est coupé sur une carte ; un mot sans espace passe à la ligne au lieu de déborder sur la voisine. */
+.kt-carte { min-width: 0; }
+.kt-carte__titre, .kt-carte__desc { overflow-wrap: anywhere; }
 .kt-carte__societe svg { width: 15px; height: 15px; flex: none; color: var(--tt-gris); }
 .kt-origine { margin-left: 4px; padding: 0 8px; border-radius: 6px; background: color-mix(in srgb, var(--cs-kraft) 30%, white); color: #6b4d17; font-size: 12px; font-weight: 600; }
 .kt-carte__meta { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--tt-gris); font-size: 13px; }
 .kt-module { padding: 1px 8px; border-radius: 6px; background: var(--tt-pale); color: var(--tt-encre); font-weight: 600; }
 .kt-carte > footer { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--tt-filet); font-size: 12.5px; }
-.kt-carte__activite { min-width: 0; overflow: hidden; color: var(--tt-gris); text-overflow: ellipsis; white-space: nowrap; }
+.kt-carte__activite { min-width: 0; color: var(--tt-gris); }
 .kt-carte > footer .tt-b { margin-left: auto; }
 .kt-carte__meta > span { display: inline-flex; align-items: center; gap: 5px; }
 .kt-carte__meta svg { width: 14px; height: 14px; }
@@ -97,6 +100,9 @@
   .kt-ajout__ligne > .tt-b { flex: 1; }
   .kt-ajout__details-zone { grid-template-columns: minmax(0, 1fr); }
   .kt-filtre { max-width: none; }
+  /* Sur téléphone, le libellé d'un filtre passe à la ligne : il n'est jamais coupé. */
+  .tt .kt-filtre.tt-choix { height: auto; min-height: 40px; padding-block: 6px; }
+  .tt .kt-filtre .tt-choix__valeur { white-space: normal; line-height: 1.25; }
   .kt-recherche input { width: 100%; }
   .kt-cartes { grid-template-columns: minmax(0, 1fr); }
 }
@@ -205,6 +211,7 @@ p.kt-ajout__champ { margin: 0; }
 .tt.kt .kt-ajout__aide { color: #9fb0ff; }
 .tt.kt .kt-nt__pied { margin: 0; padding: 14px 20px 18px; }
 .tt.kt .kt-nt__etat { color: #e3b75e; }
+.tt.kt .kt-nt .kt-ajout__effacer { color: #9aabf8; }
 .tt.kt .kt-nt__etat.is-pret { color: #5fc79a; }
 .tt.kt :is(.kt-nt, .kt-cartes, .kt-plus) .tt-b { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; }
 .tt.kt :is(.kt-nt, .kt-cartes) .tt-b.is-plein:not(:disabled), .tt.kt .tt-b.is-plein.kt-nt__creer:not(:disabled) { border-color: #7389f5; background: #7389f5; color: #0f1318; box-shadow: 0 12px 26px -14px #7389f5; }

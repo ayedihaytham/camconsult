@@ -12,6 +12,15 @@ vi.mock("@/store/data", () => ({ useSocietes: () => SOCIETES, useCollaborateurs:
 
 afterEach(cleanup);
 
+// « Société » et « Confiée à » sont des listes ChoixTable (Radix) : on les ouvre au clavier puis on choisit l'option.
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.releasePointerCapture = () => {};
+Element.prototype.scrollIntoView = () => {};
+async function choisir(champ: HTMLElement, option: string) {
+  fireEvent.keyDown(champ, { key: "Enter" });
+  fireEvent.click(await screen.findByRole("option", { name: option }));
+}
+
 function monter(props: Partial<Parameters<typeof TacheFormSheet>[0]> = {}) {
   const onSubmit = vi.fn().mockResolvedValue(undefined);
   const onOpenChange = vi.fn();
@@ -34,8 +43,8 @@ describe("la fiche vierge", () => {
     expect(within(fiche).getByText("Il manque un titre et la société.")).toBeTruthy();
 
     fireEvent.change(within(fiche).getByLabelText("Titre"), { target: { value: "Contrôle TVA" } });
-    fireEvent.change(within(fiche).getByLabelText("Société"), { target: { value: S1 } });
-    fireEvent.change(within(fiche).getByLabelText("Confiée à"), { target: { value: "e1" } });
+    await choisir(within(fiche).getByLabelText("Société"), "Atlas Conseil");
+    await choisir(within(fiche).getByLabelText("Confiée à"), "Amira Ben Salah");
     fireEvent.click(within(fiche).getByRole("radio", { name: "Collecte de pièces" }));
     fireEvent.change(within(fiche).getByLabelText("Du"), { target: { value: "2026-12-08" } });
     fireEvent.change(within(fiche).getByLabelText("Au"), { target: { value: "2026-12-14" } });

@@ -7,7 +7,9 @@ import { useCollaborateurs, useSocietes } from "@/store/data";
 import { TACHE_MODULE_LABELS } from "@/types";
 import type { Employe, Tache, TacheModule } from "@/types";
 import { taskPlanningError } from "../../../shared/taskPlanning.js";
+import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
 import "@/components/layout/casier/casier.css";
+import "@/components/layout/tapis/tapis.css";
 import "./tache-fiche.css";
 
 const NONE = "__none__";
@@ -118,6 +120,7 @@ export function TacheFormSheet({ open, onOpenChange, tache, defaultSocieteId, as
   }, [open, tache, defaultSocieteId, lockedSocieteId, initial, reset]);
 
   const societeId = watch("societeId");
+  const assigneId = watch("assigneId");
   const titre = watch("titre") ?? "";
   const debutPrevu = watch("debutPrevu") ?? "";
   const finPrevue = watch("finPrevue") ?? "";
@@ -205,21 +208,17 @@ export function TacheFormSheet({ open, onOpenChange, tache, defaultSocieteId, as
                 {!lockedSocieteId && (
                   <div className="tf-champ">
                     <label htmlFor="tache-societe">Société</label>
-                    <select
+                    <ChoixTable
                       id="tache-societe"
-                      {...register("societeId")}
+                      value={societeId}
+                      onChange={(v) => setValue("societeId", v, { shouldDirty: true, shouldValidate: Boolean(errors.societeId) })}
+                      placeholder="Choisir une société"
+                      options={societes.map((s) => ({ value: s.id, label: s.raisonSociale }))}
                       disabled={isSubmitting || societes.length === 0}
-                      aria-required="true"
+                      aria-required
                       aria-invalid={Boolean(errors.societeId)}
                       aria-describedby={errors.societeId ? "tache-societe-erreur" : societes.length === 0 ? "tache-societe-aide" : undefined}
-                    >
-                      <option value="">Choisir une société</option>
-                      {societes.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.raisonSociale}
-                        </option>
-                      ))}
-                    </select>
+                    />
                     {errors.societeId?.message && (
                       <p id="tache-societe-erreur" className="tf-erreur" role="alert">
                         {errors.societeId.message}
@@ -234,14 +233,14 @@ export function TacheFormSheet({ open, onOpenChange, tache, defaultSocieteId, as
                 )}
                 <div className="tf-champ">
                   <label htmlFor="tache-assigne">Confiée à</label>
-                  <select id="tache-assigne" {...register("assigneId")} disabled={isSubmitting} aria-describedby={lockedSocieteId && collaborateurs.length === 0 ? "tache-assigne-aide" : undefined}>
-                    <option value={NONE}>Personne pour l'instant</option>
-                    {collaborateurs.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.prenom} {c.nom}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoixTable
+                    id="tache-assigne"
+                    value={assigneId}
+                    onChange={(v) => setValue("assigneId", v, { shouldDirty: true })}
+                    options={[{ value: NONE, label: "Personne pour l'instant" }, ...collaborateurs.map((c) => ({ value: c.id, label: `${c.prenom} ${c.nom}` }))]}
+                    disabled={isSubmitting}
+                    aria-describedby={lockedSocieteId && collaborateurs.length === 0 ? "tache-assigne-aide" : undefined}
+                  />
                   {lockedSocieteId && collaborateurs.length === 0 && (
                     <p id="tache-assigne-aide" className="tf-aide">
                       Aucun délégué dans votre société : le cabinet peut en ajouter depuis la fiche société.

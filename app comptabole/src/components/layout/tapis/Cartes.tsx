@@ -34,6 +34,10 @@ export function GrandeCarte({
           className={cn("ct-grande tt-jetons", className)}
           style={teinte ? ({ "--ct-teinte": teinte } as CSSProperties) : undefined}
           aria-describedby={undefined}
+          // Échap pendant la correction d'un texte annule la correction ; la carte reste ouverte.
+          onEscapeKeyDown={(e) => {
+            if ((e.target as HTMLElement | null)?.classList?.contains("ct-ed__champ")) e.preventDefault();
+          }}
         >
           <DialogPrimitive.Title className="sr-only">{titre}</DialogPrimitive.Title>
           {children}

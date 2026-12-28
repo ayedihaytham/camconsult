@@ -123,6 +123,8 @@ societesRouter.post("/:id/duplicate", requireAdminCreation, async (req, res) => 
   const src = (await query("select * from societes where id = $1", [req.params.id])).rows[0];
   if (!src) return res.status(404).json({ error: "Société introuvable" });
   const nextCode = String(req.body?.nextCode || `${src.code}-copie`);
+  if ((await query("select 1 from societes where lower(code) = lower($1) limit 1", [nextCode])).rows.length > 0)
+    return res.status(409).json({ error: `Le code ${nextCode} est déjà utilisé par une autre société : réessayez pour obtenir le suivant.` });
   const { rows } = await query(
     `insert into societes (${COLS})
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) returning *`,
@@ -159,10 +161,16 @@ const PROTEGEES_SQL = `
   where s.id = any($1::uuid[])
     and (f.n + h.n + r.n + b.n + w.n + m.n + l.n + c.n + d.n + a.n) > 0`;
 
+/** Le droit « supprimer » ne vaut que dans le périmètre de la personne : jamais sur la société d'un autre portefeuille. */
+function toutesDansLePerimetre(session, ids) {
+  return ids.every((id) => canSeeSociete(session, id));
+}
+
 // Ce qu'une suppression définitive effacerait avec les sociétés choisies (factures, honoraires, banque…), pour l'afficher avant de confirmer.
 societesRouter.post("/impact", requireDelete, async (req, res) => {
   const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((i) => typeof i === "string") : [];
   if (ids.length === 0) return res.json([]);
+  if (!toutesDansLePerimetre(req.session, ids)) return res.status(403).json({ error: "Société hors périmètre" });
   const { rows } = await query(PROTEGEES_SQL, [ids]);
   res.json(rows.map((r) => ({ id: r.id, raisonSociale: r.raison_sociale, elements: r.elements })));
 });
@@ -188,6 +196,7 @@ async function purgerApurement(client, ids) {
 societesRouter.post("/bulk-delete", requireDelete, async (req, res) => {
   const ids = Array.isArray(req.body?.ids) ? req.body.ids : [];
   if (ids.length === 0) return res.json({ deleted: 0 });
+  if (!toutesDansLePerimetre(req.session, ids)) return res.status(403).json({ error: "Société hors périmètre" });
   // La suppression efface en cascade tout le dossier. Une société qui porte des factures, honoraires, règlements, opérations
   // bancaires, virements SWIFT, stock, balances, souches ou suivis en devise est à archiver (statut inactif) ; sa suppression
   // définitive exige une confirmation explicite.

@@ -219,6 +219,8 @@ interface DataState {
 }
 
 /** Messages en cours d'envoi (clé : conversation + contenu + pièce jointe), pour ne jamais en envoyer deux identiques en même temps. */
+/** Dernier envoi des accès de chaque compte : les suivants l'attendent. */
+const envoisAcces = new Map<string, Promise<unknown>>();
 const envoisEnCours = new Set<string>();
 
 /** Identifiant propre à un envoi : le serveur n'enregistre jamais deux fois le même (nouvel essai réseau). */
@@ -454,15 +456,25 @@ export const useData = create<DataState>((set, get) => ({
     }
   },
   setEmployeAcces: async (id, societesAssignees, permissions) => {
+    // Plusieurs cases cochées à la suite : la fiche change tout de suite (la case suivante part de la bonne liste) et les envois se
+    // suivent dans l'ordre ; seule la réponse du dernier envoi est reprise.
+    set((st) => ({
+      employes: st.employes.map((x) => (x.id === id ? { ...x, societesAssignees, permissions } : x)),
+    }));
+    const envoi = (envoisAcces.get(id) ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(() => api.patch<Employe>(`/employes/${id}/acces`, { societesAssignees, permissions }));
+    envoisAcces.set(id, envoi);
     try {
-      const e = await api.patch<Employe>(`/employes/${id}/acces`, {
-        societesAssignees,
-        permissions,
-      });
-      set((st) => ({
-        employes: st.employes.map((x) => (x.id === id ? e : x)),
-      }));
+      const e = await envoi;
+      if (envoisAcces.get(id) === envoi)
+        set((st) => ({
+          employes: st.employes.map((x) => (x.id === id ? e : x)),
+        }));
     } catch (err) {
+      // La fiche reprend ce que le serveur a réellement enregistré.
+      const employes = await api.get<Employe[]>("/employes").catch(() => null);
+      if (employes) set({ employes });
       fail(err);
     }
   },

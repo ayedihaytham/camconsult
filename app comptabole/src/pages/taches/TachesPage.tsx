@@ -6,7 +6,7 @@ import {
   type CSSProperties,
   type RefObject,
   type FormEvent,
-  type ReactNode,
+  type KeyboardEvent,
 } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -15,6 +15,8 @@ import { GestesVisibles } from "@/components/layout/tapis/Cartes";
 import {
   Building2,
   CalendarDays,
+  Plus,
+  SlidersHorizontal,
   Check,
   ChevronDown,
   Pencil,
@@ -28,7 +30,8 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { actionTache, peutChangerStatut } from "@/lib/tachePermissions";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { exportRows, type ExportFormat } from "@/lib/export";
-import { EnteteModule, ExportDouble } from "@/components/layout/tapis/EnteteModule";
+import { ExportDouble } from "@/components/layout/tapis/EnteteModule";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import {
   chercherFiches,
@@ -74,10 +77,12 @@ const REMETTRE = {
 /** Les trois piles, dans l'ordre du travail. */
 const PILES: TacheStatut[] = ["a_faire", "en_cours", "termine"];
 const LIBELLE_PILE: Record<TacheStatut, string> = {
-  a_faire: "à faire",
-  en_cours: "en cours",
-  termine: "terminées",
+  a_faire: "À faire",
+  en_cours: "En cours",
+  termine: "Terminées",
 };
+/** « Exporter en Excel » masqué à la demande de l'utilisateur (28/12/2026) ; repasser à true pour le réafficher. */
+const EXPORT_EXCEL: boolean = false;
 /** Tâches terminées visibles avant « Afficher les autres ». */
 const TERMINEES_VISIBLES = 12;
 const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) =>
@@ -109,8 +114,9 @@ const initiales = (nom: string) =>
     .toLocaleUpperCase("fr-FR");
 
 /**
- * « Mes tâches » (docs/taches-boite-a-fiches.md), sur la table de l'accueil : une ligne d'ajout, trois piles (À faire, En cours,
- * Terminées) et une carte par tâche, qui porte son geste (Commencer, Terminer, Rouvrir). La carte se suffit : le reste est dans son menu « ⋯ ».
+ * « Tâches » (docs/taches-boite-a-fiches.md), version simplifiée validée le 28/12/2026 : une ligne pour ajouter, trois onglets
+ * (À faire, En cours, Terminées), les filtres derrière « Filtrer ». Sur ordinateur, une carte par tâche ; sur téléphone, une ligne
+ * par tâche qu'on touche pour la déplier, et « + Nouvelle tâche » ouvre la saisie en bas de l'écran.
  * Droits inchangés : le serveur reste seul juge (`PATCH /api/taches/:id`), et la page n'offre que les gestes que `peutChangerStatut`
  * autorise.
  */
@@ -300,16 +306,19 @@ export function TachesPage() {
     }
   }
 
-  const [ajoutDeplie, setAjoutDeplie] = useState(false);
+  const telephone = useMediaQuery("(max-width: 767px)");
+  const [saisie, setSaisie] = useState(false);
+  const [filtresOuverts, setFiltresOuverts] = useState(false);
+  const [depliee, setDepliee] = useState<string | null>(null);
   const champAjout = useRef<HTMLInputElement>(null);
   // Tâche préparée ailleurs (messagerie : depuis un message) : société, titre et précisions déjà remplis.
   const [prepa, setPrepa] = useState<{ societe: string | null; titre: string; description: string } | null>(null);
   function openCreate() {
-    setAjoutDeplie(true);
-    requestAnimationFrame(() => champAjout.current?.focus());
+    if (telephone) setSaisie(true);
+    else requestAnimationFrame(() => champAjout.current?.focus());
   }
 
-  // « Nouvelle tâche » d'un autre écran : /taches?nouvelle=1 déplie la ligne d'ajout et place le curseur sur le titre.
+  // « Nouvelle tâche » d'un autre écran : /taches?nouvelle=1 place le curseur dans la ligne d'ajout (téléphone : ouvre la saisie).
   // /taches?personne=<id> (charge de l'équipe, tableau de bord) : les tâches de cette personne seulement.
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
@@ -323,7 +332,10 @@ export function TachesPage() {
       if (titre || description || societe) setPrepa({ societe, titre, description });
       openCreate();
     }
-    if (personne && canManageCollaborateurs) setPersonneFiltre(personne);
+    if (personne && canManageCollaborateurs) {
+      setPersonneFiltre(personne);
+      setFiltresOuverts(true);
+    }
     const next = new URLSearchParams(searchParams);
     for (const k of ["nouvelle", "personne", "titre", "description", "societe"]) next.delete(k);
     setSearchParams(next, { replace: true });
@@ -359,11 +371,7 @@ export function TachesPage() {
     );
   }
 
-  const titre = canManageCollaborateurs
-    ? "Les tâches de l'équipe"
-    : isResponsableSociete
-      ? "Les tâches de vos délégués"
-      : "Mes tâches";
+  const titre = isManager ? "Tâches" : "Mes tâches";
   const vider = () => {
     setRecherche("");
     setSocieteFiltre(TOUS);
@@ -376,188 +384,177 @@ export function TachesPage() {
       ? piles.termine.slice(0, TERMINEES_VISIBLES)
       : piles[pile];
   const cachees = piles[pile].length - liste.length;
+  const nbFiltres = filtresActifs - (recherche.trim() ? 1 : 0);
+  const aujourdHui = jourLocal(new Date());
+
+  // Les onglets se parcourent aux flèches, comme des onglets.
+  function fleches(e: KeyboardEvent<HTMLButtonElement>, i: number) {
+    const pas = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!pas) return;
+    e.preventDefault();
+    const s = PILES[(i + pas + PILES.length) % PILES.length];
+    setPile(s);
+    document.getElementById(`kt-pile-${s}`)?.focus();
+  }
+
+  /** Les gestes d'une tâche, les mêmes sur une carte et sur une ligne. */
+  const gestesDe = (f: Fiche) => ({
+    geste: peutStatut(f.tache, actionTache(f.tache.statut).vers) ? actionTache(f.tache.statut) : null,
+    retour: f.tache.statut === "en_cours" && peutStatut(f.tache, "a_faire") ? REMETTRE : null,
+    modifiable: peutModifier(f.tache),
+    enAttente: enAttente.has(f.tache.id),
+    onStatut: (g: Geste) => void changerStatut(f.tache, g.vers, g.message),
+    onModifier: () => setEditing(f.tache),
+    onSupprimer: () => setToDelete(f.tache),
+  });
+
+  const ajout = (empile: boolean) => (
+    <AjoutLigne
+      key={prepa ? `${prepa.societe}-${prepa.titre}` : "ajout"}
+      empile={empile}
+      prepa={prepa}
+      societeParDefaut={ownSocieteId ?? prepa?.societe ?? societeActive?.id ?? (societeFiltre !== TOUS ? societeFiltre : null)}
+      verrouillee={Boolean(ownSocieteId)}
+      personnes={isResponsableSociete ? delegues : equipe}
+      champ={champAjout}
+      onCreer={async (v) => {
+        await addTache(v);
+        setSaisie(false);
+      }}
+    />
+  );
 
   return (
     <div className="tt kt">
       <div className="tt__large">
         <CoinTable />
-        <EnteteModule
-          dataTour="page-identity"
-          titre={titre}
-          phrase={
-            <>
-              {societeActive && <>Pour {societeActive.raisonSociale}. </>}Une tâche avance d'un clic.
-            </>
-          }
-          libelleTotaux="Statut des tâches"
-          tours={{ totaux: "tasks-board", outils: "page-search-mobile" }}
-          onglets={{ controle: "kt-cartes" }}
-          totaux={PILES.map((s) => ({
-            cle: s,
-            id: `kt-pile-${s}`,
-            valeur: piles[s].length,
-            libelle: LIBELLE_PILE[s],
-            actif: pile === s,
-            onChoisir: () => setPile(s),
-          }))}
-          outils={
-            <>
-              {canManageCollaborateurs && (
-                <ChoixTable
-                  ton="sombre"
-                  aria-label="Filtrer par collaborateur"
-                  icone={<Users aria-hidden="true" />}
-                  className="kt-filtre"
-                  value={personneFiltre}
-                  onChange={setPersonneFiltre}
-                  options={[
-                    { value: TOUS, label: "Toute l'équipe" },
-                    { value: "personne", label: "Sans personne" },
-                    ...collaborateurs.map((c) => ({
-                      value: c.id,
-                      label: `${c.prenom} ${c.nom}`,
-                    })),
-                  ]}
-                />
-              )}
-              {!societeActive && !ownSocieteId && (
-                <ChoixTable
-                  ton="sombre"
-                  aria-label="Filtrer par société"
-                  icone={<Building2 aria-hidden="true" />}
-                  className="kt-filtre"
-                  value={societeFiltre}
-                  onChange={setSocieteFiltre}
-                  options={[
-                    { value: TOUS, label: "Toutes les sociétés" },
-                    ...societes.map((x) => ({
-                      value: x.id,
-                      label: x.raisonSociale,
-                    })),
-                  ]}
-                />
-              )}
-              {voitOrigines && (
-                <ChoixTable
-                  ton="sombre"
-                  aria-label="Filtrer par origine"
-                  className="kt-filtre"
-                  value={origineFiltre}
-                  onChange={setOrigineFiltre}
-                  options={[
-                    { value: TOUS, label: "Cabinet et sociétés" },
-                    { value: "cabinet", label: "Tâches du cabinet" },
-                    { value: "societe", label: "Tâches des sociétés" },
-                  ]}
-                />
-              )}
-              <ChoixTable
-                ton="sombre"
-                aria-label="Filtrer par échéance"
-                className="kt-filtre"
-                value={echeanceFiltre}
-                onChange={setEcheanceFiltre}
-                options={[
-                  { value: TOUS, label: "Toutes les échéances" },
-                  { value: "avec", label: "Avec échéance" },
-                  { value: "sans", label: "Sans échéance" },
-                ]}
-              />
-              <ChoixTable
-                ton="sombre"
-                aria-label="Trier les tâches"
-                className="kt-filtre"
-                value={tri}
-                onChange={(v) => setTri(v as TriFiches)}
-                options={TRIS_FICHES}
-              />
-              <label
-                className="tt-recherche kt-recherche"
-                data-tour="page-search-desktop"
-              >
-                <Search aria-hidden="true" />
-                <span className="sr-only">Chercher une tâche</span>
-                <input
-                  type="search"
-                  value={recherche}
-                  onChange={(e) => setRecherche(e.target.value)}
-                  placeholder="Chercher"
-                  autoComplete="off"
-                />
-              </label>
-              {filtresActifs > 0 && (
-                <button
-                  type="button"
-                  className="tt-lien kt-vider"
-                  onClick={vider}
-                >
-                  Tout afficher
-                </button>
-              )}
-            </>
-          }
-          actions={<ExportDouble desactive={filtrees.length === 0} onExporter={exporter} />}
-        />
+        <header className="kt-tete" data-tour="page-identity">
+          <h1>{titre}</h1>
+          {societeActive && <span className="sr-only">Pour {societeActive.raisonSociale}.</span>}
+          {EXPORT_EXCEL && <ExportDouble desactive={filtrees.length === 0} onExporter={exporter} />}
+          <button type="button" className="kt-bouton" aria-expanded={filtresOuverts} aria-controls="kt-filtres" onClick={() => setFiltresOuverts((o) => !o)}>
+            <SlidersHorizontal aria-hidden="true" />
+            Filtrer
+            {nbFiltres > 0 && <span className="kt-nb">{nbFiltres}</span>}
+          </button>
+        </header>
 
-        {isManager && (
-          <AjoutRapide
-            key={prepa ? `${prepa.societe}-${prepa.titre}` : "ajout"}
-            prepa={prepa}
-            societeParDefaut={
-              ownSocieteId ??
-              prepa?.societe ??
-              societeActive?.id ??
-              (societeFiltre !== TOUS ? societeFiltre : null)
-            }
-            verrouillee={Boolean(ownSocieteId)}
-            personnes={isResponsableSociete ? delegues : equipe}
-            deplie={ajoutDeplie}
-            onDeplie={setAjoutDeplie}
-            champ={champAjout}
-            onCreer={addTache}
+        <div id="kt-filtres" className="kt-filtres" hidden={!filtresOuverts}>
+          {canManageCollaborateurs && (
+            <ChoixTable
+              ton="sombre"
+              aria-label="Filtrer par collaborateur"
+              icone={<Users aria-hidden="true" />}
+              className="kt-filtre"
+              value={personneFiltre}
+              onChange={setPersonneFiltre}
+              options={[
+                { value: TOUS, label: "Toute l'équipe" },
+                { value: "personne", label: "Sans personne" },
+                ...collaborateurs.map((c) => ({ value: c.id, label: `${c.prenom} ${c.nom}` })),
+              ]}
+            />
+          )}
+          {!societeActive && !ownSocieteId && (
+            <ChoixTable
+              ton="sombre"
+              aria-label="Filtrer par société"
+              icone={<Building2 aria-hidden="true" />}
+              className="kt-filtre"
+              value={societeFiltre}
+              onChange={setSocieteFiltre}
+              options={[{ value: TOUS, label: "Toutes les sociétés" }, ...societes.map((x) => ({ value: x.id, label: x.raisonSociale }))]}
+            />
+          )}
+          {voitOrigines && (
+            <ChoixTable
+              ton="sombre"
+              aria-label="Filtrer par origine"
+              className="kt-filtre"
+              value={origineFiltre}
+              onChange={setOrigineFiltre}
+              options={[
+                { value: TOUS, label: "Cabinet et sociétés" },
+                { value: "cabinet", label: "Tâches du cabinet" },
+                { value: "societe", label: "Tâches des sociétés" },
+              ]}
+            />
+          )}
+          <ChoixTable
+            ton="sombre"
+            aria-label="Filtrer par échéance"
+            className="kt-filtre"
+            value={echeanceFiltre}
+            onChange={setEcheanceFiltre}
+            options={[
+              { value: TOUS, label: "Toutes les échéances" },
+              { value: "avec", label: "Avec échéance" },
+              { value: "sans", label: "Sans échéance" },
+            ]}
           />
-        )}
+          <ChoixTable ton="sombre" aria-label="Trier les tâches" className="kt-filtre" value={tri} onChange={(v) => setTri(v as TriFiches)} options={TRIS_FICHES} />
+        </div>
+
+        {isManager && !telephone && ajout(false)}
+
+        <div className="kt-barre">
+          <div className="kt-onglets" role="tablist" aria-label="Statut des tâches" data-tour="tasks-board">
+            {PILES.map((s, i) => (
+              <button
+                key={s}
+                id={`kt-pile-${s}`}
+                type="button"
+                role="tab"
+                aria-selected={pile === s}
+                aria-controls="kt-cartes"
+                tabIndex={pile === s ? 0 : -1}
+                onClick={() => setPile(s)}
+                onKeyDown={(e) => fleches(e, i)}
+              >
+                <b>{piles[s].length}</b>
+                {telephone && s === "termine" ? "Finies" : LIBELLE_PILE[s]}
+              </button>
+            ))}
+          </div>
+          <label className="kt-chercher" data-tour={telephone ? "page-search-mobile" : "page-search-desktop"}>
+            <Search aria-hidden="true" />
+            <span className="sr-only">Chercher une tâche</span>
+            <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher" autoComplete="off" />
+          </label>
+          {filtresActifs > 0 && (
+            <button type="button" className="tt-lien kt-vider" onClick={vider}>
+              Tout afficher
+            </button>
+          )}
+        </div>
 
         <div id="kt-cartes" role="tabpanel" aria-labelledby={`kt-pile-${pile}`}>
-          <ul className="kt-cartes">
+          <ul className={telephone ? "kt-rangees" : "kt-cartes"}>
             {liste.map((f, i) => (
-              <li
-                key={f.tache.id}
-                style={{ "--k": Math.min(i, 8) } as CSSProperties}
-              >
-                <CarteTache
-                  fiche={f}
-                  montrerPersonne={isManager}
-                  enAttente={enAttente.has(f.tache.id)}
-                  geste={
-                    peutStatut(f.tache, actionTache(f.tache.statut).vers)
-                      ? actionTache(f.tache.statut)
-                      : null
-                  }
-                  retour={
-                    f.tache.statut === "en_cours" &&
-                    peutStatut(f.tache, "a_faire")
-                      ? REMETTRE
-                      : null
-                  }
-                  modifiable={peutModifier(f.tache)}
-                  onStatut={(g) =>
-                    void changerStatut(f.tache, g.vers, g.message)
-                  }
-                  onModifier={() => {
-                    setEditing(f.tache);
-                  }}
-                  onSupprimer={() => setToDelete(f.tache)}
-                />
+              <li key={f.tache.id} style={{ "--k": Math.min(i, 8) } as CSSProperties}>
+                {telephone ? (
+                  <RangeeTache
+                    fiche={f}
+                    montrerPersonne={isManager}
+                    enRetard={f.tache.statut !== "termine" && Boolean(f.tache.finPrevue) && f.tache.finPrevue! < aujourdHui}
+                    ouverte={depliee === f.tache.id}
+                    onBasculer={() => setDepliee((d) => (d === f.tache.id ? null : f.tache.id))}
+                    {...gestesDe(f)}
+                  />
+                ) : (
+                  <CarteTache fiche={f} montrerPersonne={isManager} {...gestesDe(f)} />
+                )}
               </li>
             ))}
             {liste.length === 0 && (
               <li className="kt-vide">
                 {taches.length === 0 ? (
                   <b>
-                    {isManager
-                      ? "Aucune tâche pour l'instant. Ajoutez la première dans la ligne ci-dessus."
-                      : "Aucune tâche ne vous est confiée pour l'instant."}
+                    {!isManager
+                      ? "Aucune tâche ne vous est confiée pour l'instant."
+                      : telephone
+                        ? "Aucune tâche pour l'instant. Ajoutez la première avec « Nouvelle tâche »."
+                        : "Aucune tâche pour l'instant. Ajoutez la première dans la ligne ci-dessus."}
                   </b>
                 ) : filtrees.length === 0 ? (
                   <>
@@ -573,23 +570,33 @@ export function TachesPage() {
             )}
             {cachees > 0 && (
               <li className="kt-plus">
-                <button
-                  type="button"
-                  className="tt-b kt-sombre"
-                  onClick={() => setToutesTerminees(true)}
-                >
-                  Afficher{" "}
-                  {pluriel(
-                    cachees,
-                    "autre tâche terminée",
-                    "autres tâches terminées",
-                  )}
+                <button type="button" className="kt-bouton" onClick={() => setToutesTerminees(true)}>
+                  Afficher {pluriel(cachees, "autre tâche terminée", "autres tâches terminées")}
                 </button>
               </li>
             )}
           </ul>
         </div>
       </div>
+
+      {isManager && telephone && (
+        <DialogPrimitive.Root open={saisie} onOpenChange={setSaisie}>
+          <DialogPrimitive.Trigger className="kt-bouton is-plein kt-flottant" data-tour="page-primary-action">
+            <Plus aria-hidden="true" />
+            Nouvelle tâche
+          </DialogPrimitive.Trigger>
+          <DialogPrimitive.Portal>
+            <DialogPrimitive.Overlay className="kt-voile" />
+            <DialogPrimitive.Content className="tt-jetons kt-feuille" aria-describedby={undefined}>
+              <DialogPrimitive.Title>Nouvelle tâche</DialogPrimitive.Title>
+              <DialogPrimitive.Close className="kt-feuille__fermer" aria-label="Fermer">
+                ×
+              </DialogPrimitive.Close>
+              {ajout(true)}
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
+      )}
 
       {isManager && (
         <TacheFormSheet
@@ -637,28 +644,25 @@ export function TachesPage() {
 }
 
 /**
- * La carte « Nouvelle tâche », en trois questions numérotées (maquette 12) : 1 Quoi ? (intitulé, précisions), 2 Pour qui ?
- * (société, personne), 3 Quand ? (dates prévues). « Détails » déplie sur place les précisions, la personne et les dates : il n'y a
- * pas d'autre formulaire de création. Le module ne se choisit plus ici : il reste dans la fiche de la tâche (Modifier). Mêmes
- * règles que le serveur : titre et société requis, dates prévues par paire (shared/taskPlanning.js), qui ne sont pas une échéance.
- * Le bouton dit ce qui manque ; l'aperçu montre la carte telle qu'elle apparaîtra dans la liste.
+ * La ligne « Nouvelle tâche » : quoi, société, pour qui, date, « Ajouter ». Entrée suffit dès que l'intitulé et la société sont là.
+ * Les dates et les précisions se déplient à la demande ; le module reste dans la fiche (Modifier). `empile` : la même saisie, les
+ * champs les uns sous les autres, dans le panneau du bas sur téléphone. Mêmes règles que le serveur : titre et société requis, dates
+ * prévues par paire (shared/taskPlanning.js).
  */
-function AjoutRapide({
+function AjoutLigne({
+  empile,
   prepa,
   societeParDefaut,
   verrouillee,
   personnes,
-  deplie,
-  onDeplie,
   champ,
   onCreer,
 }: {
+  empile: boolean;
   prepa?: { titre: string; description: string } | null;
   societeParDefaut: string | null;
   verrouillee: boolean;
   personnes: Employe[];
-  deplie: boolean;
-  onDeplie: (ouvert: boolean) => void;
   champ: RefObject<HTMLInputElement>;
   onCreer: (values: Valeurs) => Promise<unknown>;
 }) {
@@ -670,35 +674,23 @@ function AjoutRapide({
   const [debut, setDebut] = useState("");
   const [fin, setFin] = useState("");
   const [envoi, setEnvoi] = useState(false);
+  const [voirDates, setVoirDates] = useState(false);
+  const [voirPrecisions, setVoirPrecisions] = useState(Boolean(prepa?.description));
   useEffect(() => {
     if (societeParDefaut) setSociete(societeParDefaut);
   }, [societeParDefaut]);
 
   const erreurDates = taskPlanningError(debut, fin);
   const quoiFait = titre.trim().length >= 2;
-  const pourQuiFait = Boolean(societe);
-  const quandFait = Boolean(debut && fin && !erreurDates);
-  const pret = quoiFait && pourQuiFait && !erreurDates && !envoi;
-  const manque = !quoiFait
-    ? "l'intitulé"
-    : !pourQuiFait
-      ? "la société"
-      : erreurDates
-        ? "des dates valides"
-        : null;
-  const nomSociete = societes.find((x) => x.id === societe)?.raisonSociale;
-  const personne = personnes.find((p) => p.id === assigne);
+  const pret = quoiFait && Boolean(societe) && !erreurDates && !envoi;
+  const manque = !quoiFait ? "l'intitulé" : !societe ? "la société" : erreurDates ? "des dates valides" : null;
+  const commence = Boolean(titre || description || assigne || debut || fin);
   const plage = (jours: number) => {
     const d = new Date();
     const f = new Date(d.getFullYear(), d.getMonth(), d.getDate() + jours);
     setDebut(jourLocal(d));
     setFin(jourLocal(f));
   };
-  const complements = [
-    description.trim() && "précisions",
-    assigne && "personne",
-    quandFait && "dates",
-  ].filter(Boolean).length;
 
   function vider() {
     setTitre("");
@@ -706,6 +698,8 @@ function AjoutRapide({
     setAssigne("");
     setDebut("");
     setFin("");
+    setVoirDates(false);
+    setVoirPrecisions(false);
   }
 
   async function creer(e: FormEvent) {
@@ -732,221 +726,168 @@ function AjoutRapide({
     }
   }
 
+  // Sur téléphone, les dates et les précisions s'ouvrent avant « Ajouter », près du bouton qui les demande.
+  const complements = (
+    <>
+      <fieldset id="kt-ajout-dates" className="kt-ajout__dates" hidden={!voirDates}>
+        <legend className="sr-only">Dates prévues</legend>
+        <input type="date" aria-label="Début prévu" value={debut} onChange={(e) => setDebut(e.target.value)} aria-invalid={Boolean(erreurDates)} />
+        <span aria-hidden="true">au</span>
+        <input type="date" aria-label="Fin prévue" value={fin} min={debut || undefined} onChange={(e) => setFin(e.target.value)} aria-invalid={Boolean(erreurDates)} />
+        {RACCOURCIS_DATES.map((r) => (
+          <button key={r.label} type="button" className="kt-bouton is-petit" onClick={() => plage(r.jours)}>
+            {r.label}
+          </button>
+        ))}
+        {(debut || fin) && (
+          <button type="button" className="tt-lien" onClick={() => (setDebut(""), setFin(""))}>
+            Effacer les dates
+          </button>
+        )}
+        {erreurDates && (
+          <p className="kt-ajout__erreur" role="alert">
+            {erreurDates}
+          </p>
+        )}
+      </fieldset>
+
+      {voirPrecisions && (
+        <textarea
+          className="kt-ajout__precisions"
+          aria-label="Précisions"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          rows={3}
+          placeholder="Ce qu'il faut savoir pour la faire : pièces, contact, remarque…"
+        />
+      )}
+    </>
+  );
+
   return (
-    <form
-      className={cn("tt-carte kt-ajout kt-nt", deplie && "is-deplie")}
-      onSubmit={creer}
-      aria-label="Nouvelle tâche"
-      data-tour="page-primary-action"
-    >
-      <div className="kt-nt__carte">
-        <header className="kt-nt__tete">
-          <h2>Nouvelle tâche</h2>
-          <small>Entrée crée la tâche dès que 1 et 2 sont remplis</small>
-          <button
-            type="button"
-            className="kt-ajout__details"
-            aria-expanded={deplie}
-            aria-controls="kt-ajout-details"
-            onClick={() => onDeplie(!deplie)}
-          >
-            Détails
-            {!deplie && complements > 0 && (
-              <span className="kt-ajout__nb">{complements}</span>
-            )}
-            <ChevronDown aria-hidden="true" />
-          </button>
-        </header>
-
-        <Etape n={1} titre="Quoi ?" requis fait={quoiFait} aide="Une phrase qui commence par un verbe : on comprend la tâche sans l'ouvrir.">
-          <label className="kt-ajout__champ">
-            <span>Intitulé de la tâche</span>
-            <input
-              id="kt-nouvelle"
-              ref={champ}
-              className="kt-nt__champ"
-              value={titre}
-              maxLength={TITRE_MAX}
-              onChange={(e) => setTitre(e.target.value)}
-              placeholder="Ex. Relancer les relevés bancaires de novembre"
-              autoComplete="off"
-            />
-          </label>
-          {deplie && (
-            <label className="kt-ajout__champ kt-ajout__precisions">
-              <span>Précisions</span>
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={3}
-                placeholder="Ce qu'il faut savoir pour la faire : pièces, contact, remarque…"
-              />
-            </label>
-          )}
-        </Etape>
-
-        <Etape n={2} titre="Pour qui ?" requis fait={pourQuiFait} aide="La société concernée est obligatoire ; la personne peut être choisie plus tard.">
-          <div className="kt-nt__deux">
-            {verrouillee ? (
-              <p className="kt-ajout__champ">
-                <span>Société</span>
-                <b className="kt-nt__fixe">{nomSociete ?? "Votre société"}</b>
-              </p>
-            ) : (
-              <div className="kt-ajout__champ">
-                <label htmlFor="kt-nouvelle-societe">Société</label>
-                <ChoixTable
-                  id="kt-nouvelle-societe"
-                  value={societe}
-                  onChange={setSociete}
-                  placeholder="Choisir la société"
-                  options={societes.map((x) => ({
-                    value: x.id,
-                    label: x.raisonSociale,
-                  }))}
-                />
-              </div>
-            )}
-            {deplie && (
-              <div className="kt-ajout__champ">
-                <label htmlFor="kt-nouvelle-assigne">Confiée à</label>
-                <ChoixTable
-                  id="kt-nouvelle-assigne"
-                  value={assigne}
-                  onChange={setAssigne}
-                  placeholder="Personne pour l'instant"
-                  options={personnes.map((p) => ({
-                    value: p.id,
-                    label: `${p.prenom} ${p.nom}`,
-                  }))}
-                />
-              </div>
-            )}
-          </div>
-        </Etape>
-
-        <div id="kt-ajout-details" hidden={!deplie}>
-          <Etape n={3} titre="Quand ?" fait={quandFait} aide="Début et fin prévus, les deux ou aucun. Ce n'est pas une échéance.">
-            <fieldset className="kt-ajout__champ kt-ajout__dates">
-              <legend className="sr-only">Dates prévues</legend>
-              <div className="kt-ajout__dates-ligne">
-                <label>
-                  <span className="sr-only">Début prévu</span>
-                  <input
-                    type="date"
-                    value={debut}
-                    onChange={(e) => setDebut(e.target.value)}
-                    aria-invalid={Boolean(erreurDates)}
-                    aria-describedby="kt-ajout-dates-aide"
-                  />
-                </label>
-                <span aria-hidden="true">au</span>
-                <label>
-                  <span className="sr-only">Fin prévue</span>
-                  <input
-                    type="date"
-                    value={fin}
-                    min={debut || undefined}
-                    onChange={(e) => setFin(e.target.value)}
-                    aria-invalid={Boolean(erreurDates)}
-                    aria-describedby="kt-ajout-dates-aide"
-                  />
-                </label>
-              </div>
-              <div className="kt-ajout__dates-ligne">
-                {RACCOURCIS_DATES.map((r) => (
-                  <button
-                    key={r.label}
-                    type="button"
-                    className="kt-pastille is-bouton"
-                    onClick={() => plage(r.jours)}
-                  >
-                    {r.label}
-                  </button>
-                ))}
-                {(debut || fin) && (
-                  <button
-                    type="button"
-                    className="tt-lien kt-ajout__effacer"
-                    onClick={() => (setDebut(""), setFin(""))}
-                  >
-                    Effacer les dates
-                  </button>
-                )}
-              </div>
-              <p
-                id="kt-ajout-dates-aide"
-                className={cn("kt-ajout__aide", erreurDates && "is-erreur")}
-                role={erreurDates ? "alert" : undefined}
-              >
-                {erreurDates ??
-                  (debut && fin
-                    ? resumePrevu(debut, fin)
-                    : "Un début et une fin, ou rien.")}
-              </p>
-            </fieldset>
-          </Etape>
-        </div>
-
-        <footer className="kt-nt__pied">
-          <span className={cn("kt-nt__etat", pret && "is-pret")} aria-live="polite">
-            {envoi ? "Création…" : manque ? `Il manque : ${manque}` : "✓ Prête à créer"}
-          </span>
-          {(titre || description || assigne || debut || fin) && (
-            <button type="button" className="tt-b" onClick={vider}>
-              Annuler
-            </button>
-          )}
-          <button type="submit" className="tt-b is-plein kt-nt__creer" disabled={!pret}>
-            {envoi ? "Création…" : "Créer la tâche"}
-          </button>
-        </footer>
+    <form className={cn("kt-ajout", empile && "is-empile")} onSubmit={creer} aria-label="Nouvelle tâche" data-tour={empile ? undefined : "page-primary-action"}>
+      <div className="kt-ajout__ligne">
+        <input
+          ref={champ}
+          className="kt-champ"
+          aria-label="Intitulé de la tâche"
+          value={titre}
+          maxLength={TITRE_MAX}
+          onChange={(e) => setTitre(e.target.value)}
+          placeholder="Que faut-il faire ?"
+          autoComplete="off"
+        />
+        {verrouillee ? (
+          <b className="kt-champ kt-champ--fixe">{societes.find((x) => x.id === societe)?.raisonSociale ?? "Votre société"}</b>
+        ) : (
+          <ChoixTable
+            aria-label="Société"
+            className="kt-ajout__societe"
+            value={societe}
+            onChange={setSociete}
+            placeholder="Société"
+            options={societes.map((x) => ({ value: x.id, label: x.raisonSociale }))}
+          />
+        )}
+        <ChoixTable
+          aria-label="Pour qui"
+          className="kt-ajout__personne"
+          value={assigne}
+          onChange={setAssigne}
+          placeholder="Pour qui"
+          options={personnes.map((p) => ({ value: p.id, label: `${p.prenom} ${p.nom}` }))}
+        />
+        <button type="button" className="kt-champ kt-ajout__date" aria-expanded={voirDates} aria-controls="kt-ajout-dates" onClick={() => setVoirDates((o) => !o)}>
+          {debut && fin && !erreurDates ? resumePrevu(debut, fin) : empile ? "Date (facultative)" : "Date"}
+          <ChevronDown aria-hidden="true" />
+        </button>
+        {empile && complements}
+        <button type="submit" className="kt-bouton is-plein" disabled={!pret}>
+          {envoi ? "Ajout…" : "Ajouter"}
+        </button>
       </div>
 
-      <aside className="kt-nt__apercu" aria-label="Aperçu dans la liste">
-        <small>Aperçu dans la liste</small>
-        <div className="kt-nt__apercu-haut">
-          <b className={cn(!titre.trim() && "is-vide")}>{titre.trim() || "L'intitulé de la tâche"}</b>
-          <span>À faire</span>
-        </div>
-        <p>
-          <span>{nomSociete ?? "Société à choisir"}</span>
-          {personne && <span>· Confiée à {personne.prenom} {personne.nom}</span>}
-          {quandFait && <span>· {resumePrevu(debut, fin)}</span>}
-        </p>
-      </aside>
+      {!empile && complements}
+
+      <p className="kt-ajout__pied">
+        <span aria-live="polite">{commence && manque ? `Il manque : ${manque}` : "Écrivez, choisissez la société, appuyez sur Entrée."}</span>
+        {!voirPrecisions && (
+          <button type="button" className="tt-lien" onClick={() => setVoirPrecisions(true)}>
+            Ajouter des précisions
+          </button>
+        )}
+        {commence && (
+          <button type="button" className="tt-lien" onClick={vider}>
+            Annuler
+          </button>
+        )}
+      </p>
     </form>
   );
 }
 
-/** Une question de la carte : son numéro (✓ une fois remplie), obligatoire ou facultative, une phrase d'aide, puis ses champs. */
-function Etape({
-  n,
-  titre,
-  aide,
-  requis = false,
-  fait,
-  children,
+/**
+ * Une tâche sur une ligne (téléphone) : l'intitulé, « société, personne, date », et son geste. Toucher la ligne la déplie : les
+ * précisions en entier, le module, les dates, le dossier, puis « Remettre à faire », « Modifier » et « Supprimer ».
+ */
+function RangeeTache({
+  fiche,
+  montrerPersonne,
+  enRetard,
+  ouverte,
+  onBasculer,
+  ...actions
 }: {
-  n: number;
-  titre: string;
-  aide: string;
-  requis?: boolean;
-  fait: boolean;
-  children: ReactNode;
-}) {
+  fiche: Fiche;
+  montrerPersonne: boolean;
+  enRetard: boolean;
+  ouverte: boolean;
+  onBasculer: () => void;
+} & ActionsTache) {
+  const t = fiche.tache;
+  const fin = t.finPrevue
+    ? new Date(`${t.finPrevue}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
+    : null;
   return (
-    <section className={cn("kt-nt__etape", fait && "is-fait", requis && "is-requis")} aria-label={`${n}. ${titre}`}>
-      <div className="kt-nt__etape-tete">
-        <span className="kt-nt__num" aria-hidden="true">
-          {fait ? <Check /> : n}
+    <article className={cn("kt-rangee", `is-${t.statut}`)} aria-labelledby={`kt-t-${t.id}`}>
+      <button type="button" className="kt-rangee__tete" aria-expanded={ouverte} onClick={onBasculer}>
+        <h3 id={`kt-t-${t.id}`} className="kt-carte__titre">
+          {t.titre}
+        </h3>
+        <span className="kt-rangee__sous">
+          {fiche.societe}
+          {montrerPersonne && `, ${fiche.personne ? fiche.personne.nom.split(" ")[0] : "Personne"}`}
+          {fin && (
+            <>
+              , <span className={cn(enRetard && "is-retard")}>jusqu'au {fin}</span>
+            </>
+          )}
+          {fiche.deLaSociete && <span className="kt-origine">Tâche de la société</span>}
         </span>
-        <b>{titre}</b>
-        <span className="kt-nt__etiquette">{requis ? "obligatoire" : "facultatif"}</span>
-        <small>{aide}</small>
-      </div>
-      <div className="kt-nt__etape-corps">{children}</div>
-    </section>
+      </button>
+      {ouverte && (
+        <div className="kt-rangee__plus">
+          {t.description && <p className="kt-carte__desc">{t.description}</p>}
+          <span className="kt-carte__meta">
+            {fiche.module && <span className="kt-module">{fiche.module}</span>}
+            {fiche.prevue && (
+              <span>
+                <CalendarDays aria-hidden="true" />
+                {fiche.prevue}
+              </span>
+            )}
+            <span>{fiche.activite}</span>
+          </span>
+          <PastilleTemps tache={t} />
+          <Link className="kt-carte__societe" to={lienSociete(t.societeId)}>
+            <Building2 aria-hidden="true" />
+            <span>Ouvrir le dossier</span>
+          </Link>
+          <GestesTache titre={t.titre} {...actions} />
+        </div>
+      )}
+      <BoutonGeste tache={t} {...actions} />
+    </article>
   );
 }
 
@@ -996,24 +937,7 @@ function Personne({
 }
 
 type Geste = { vers: TacheStatut; libelle: string; message: string };
-
-/**
- * Une tâche, entière sur sa carte : le dossier (lien), le titre, les précisions, qui la porte, et ses gestes. Le geste principal
- * (Commencer, Terminer, Rouvrir) est un bouton ; « Remettre à faire », « Modifier » et « Supprimer » sont dans le menu « ⋯ ».
- */
-function CarteTache({
-  fiche,
-  montrerPersonne,
-  enAttente,
-  geste,
-  retour,
-  modifiable,
-  onStatut,
-  onModifier,
-  onSupprimer,
-}: {
-  fiche: Fiche;
-  montrerPersonne: boolean;
+type ActionsTache = {
   enAttente: boolean;
   geste: Geste | null;
   retour: Geste | null;
@@ -1021,9 +945,48 @@ function CarteTache({
   onStatut: (g: Geste) => void;
   onModifier: () => void;
   onSupprimer: () => void;
-}) {
+};
+
+/** « Remettre à faire », « Modifier » et « Supprimer », selon les droits ; rien si aucun n'est permis. */
+function GestesTache({ titre, enAttente, retour, modifiable, onStatut, onModifier, onSupprimer }: ActionsTache & { titre: string }) {
+  if (!retour && !modifiable) return null;
+  return (
+    <GestesVisibles
+      className="kt-carte__gestes"
+      libelle={`Actions : ${titre}`}
+      gestes={[
+        ...(retour ? [{ libelle: retour.libelle, icone: RotateCcw, onChoisir: () => onStatut(retour), desactive: enAttente }] : []),
+        ...(modifiable
+          ? [
+              { libelle: "Modifier", icone: Pencil, onChoisir: onModifier },
+              { libelle: "Supprimer", icone: Trash2, rouge: true, onChoisir: onSupprimer },
+            ]
+          : []),
+      ]}
+    />
+  );
+}
+
+/** Le geste principal d'une tâche : Commencer, Terminer ou Rouvrir. */
+function BoutonGeste({ tache, geste, enAttente, onStatut }: ActionsTache & { tache: Tache }) {
+  if (!geste) return null;
+  return (
+    <button
+      type="button"
+      className={cn("tt-b is-petit", tache.statut === "en_cours" && "is-plein")}
+      disabled={enAttente}
+      onClick={() => onStatut(geste)}
+      aria-label={`${geste.libelle} : ${tache.titre}`}
+    >
+      {geste.vers === "termine" ? <Check aria-hidden="true" /> : geste.vers === "en_cours" ? <Play aria-hidden="true" /> : <RotateCcw aria-hidden="true" />}
+      {enAttente ? "…" : geste.libelle}
+    </button>
+  );
+}
+
+/** Une tâche, entière sur sa carte : le dossier (lien), le titre, les précisions, qui la porte, et ses gestes. */
+function CarteTache({ fiche, montrerPersonne, ...actions }: { fiche: Fiche; montrerPersonne: boolean } & ActionsTache) {
   const t = fiche.tache;
-  const menu = Boolean(retour) || modifiable;
   return (
     <article
       className={cn("tt-carte kt-carte", `is-${t.statut}`)}
@@ -1058,45 +1021,11 @@ function CarteTache({
         </span>
       )}
       <PastilleTemps tache={t} />
-      {menu && (
-        <GestesVisibles
-          className="kt-carte__gestes"
-          libelle={`Actions : ${t.titre}`}
-          gestes={[
-            ...(retour ? [{ libelle: retour.libelle, icone: RotateCcw, onChoisir: () => onStatut(retour), desactive: enAttente }] : []),
-            ...(modifiable
-              ? [
-                  { libelle: "Modifier", icone: Pencil, onChoisir: onModifier },
-                  { libelle: "Supprimer", icone: Trash2, rouge: true, onChoisir: onSupprimer },
-                ]
-              : []),
-          ]}
-        />
-      )}
+      <GestesTache titre={t.titre} {...actions} />
       <footer>
         {montrerPersonne && <Personne personne={fiche.personne} court />}
         <span className="kt-carte__activite">{fiche.activite}</span>
-        {geste && (
-          <button
-            type="button"
-            className={cn(
-              "tt-b is-petit",
-              t.statut === "en_cours" && "is-plein",
-            )}
-            disabled={enAttente}
-            onClick={() => onStatut(geste)}
-            aria-label={`${geste.libelle} : ${t.titre}`}
-          >
-            {geste.vers === "termine" ? (
-              <Check aria-hidden="true" />
-            ) : geste.vers === "en_cours" ? (
-              <Play aria-hidden="true" />
-            ) : (
-              <RotateCcw aria-hidden="true" />
-            )}
-            {enAttente ? "…" : geste.libelle}
-          </button>
-        )}
+        <BoutonGeste tache={t} {...actions} />
       </footer>
     </article>
   );

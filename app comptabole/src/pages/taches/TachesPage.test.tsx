@@ -32,6 +32,8 @@ const collaborateur = { isAdmin: false, employeId: "e1", isResponsableSociete: f
 let droits: typeof cabinet | typeof collaborateur = cabinet;
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => droits }));
 vi.mock("@/hooks/useSocieteActive", () => ({ useSocieteActive: () => null }));
+let telephone = false;
+vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: () => telephone }));
 vi.mock("./TacheFormSheet", async (original) => ({ ...(await original<typeof import("./TacheFormSheet")>()), TacheFormSheet: () => null }));
 vi.mock("@/components/layout/casier/OutilsCasier", () => ({ OutilsCasier: () => null }));
 vi.mock("@/store/auth", () => ({ useAuth: (choisir: (s: unknown) => unknown) => choisir({ session: { poste: null } }) }));
@@ -61,13 +63,14 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   droits = cabinet;
+  telephone = false;
   setTacheStatut.mockClear();
 });
 
 describe("Mes tâches, sur la table de l'accueil", () => {
   it("range les tâches en trois piles et ouvre d'abord celle en cours", () => {
     monter();
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["2à faire", "1en cours", "1terminées"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["2À faire", "1En cours", "1Terminées"]);
     expect(pile("En cours").getAttribute("aria-selected")).toBe("true");
     expect(titres()).toEqual(["Rapprochement bancaire"]);
     expect(screen.getByText("Prévue du 5 au 17 déc.")).toBeTruthy();
@@ -134,36 +137,38 @@ describe("Mes tâches, sur la table de l'accueil", () => {
     expect(screen.getByRole("button", { name: "Commencer : Contrôle TVA" })).toBeTruthy();
   });
 
-  it("crée une tâche depuis la carte en trois questions", async () => {
+  it("crée une tâche depuis la ligne d'ajout, qui dit ce qui manque", async () => {
     etat.addTache.mockResolvedValue(undefined);
     monter();
     const ajout = screen.getByRole("form", { name: "Nouvelle tâche" });
-    expect(within(ajout).getByText("Il manque : l'intitulé")).toBeTruthy();
+    expect(within(ajout).getByText("Écrivez, choisissez la société, appuyez sur Entrée.")).toBeTruthy();
+    expect((within(ajout).getByRole("button", { name: "Ajouter" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(within(ajout).getByLabelText("Intitulé de la tâche"), { target: { value: "Lettrage clients" } });
     expect(within(ajout).getByText("Il manque : la société")).toBeTruthy();
     await choisir(within(ajout).getByLabelText("Société"), "Delta SARL");
-    fireEvent.click(within(ajout).getByRole("button", { name: "Créer la tâche" }));
+    fireEvent.click(within(ajout).getByRole("button", { name: "Ajouter" }));
     await waitFor(() => expect(etat.addTache).toHaveBeenCalledWith(expect.objectContaining({ titre: "Lettrage clients", societeId: "s2", assigneId: null })));
   });
 
-  it("déplie la ligne d'ajout avec tous les détails de la tâche, sans autre formulaire", async () => {
+  it("déplie à la demande les dates et les précisions, sans autre formulaire", async () => {
     etat.addTache.mockClear();
     monter();
     const ajout = screen.getByRole("form", { name: "Nouvelle tâche" });
-    const details = within(ajout).getByRole("button", { name: "Détails" });
-    expect(details.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(details);
-    expect(details.getAttribute("aria-expanded")).toBe("true");
+    const date = within(ajout).getByRole("button", { name: "Date" });
+    expect(date.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(date);
+    expect(date.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(within(ajout).getByRole("button", { name: "Ajouter des précisions" }));
     fireEvent.change(within(ajout).getByLabelText("Intitulé de la tâche"), { target: { value: "Inventaire de fin d'année" } });
     await choisir(within(ajout).getByLabelText("Société"), "Atlas Conseil");
     fireEvent.change(within(ajout).getByLabelText("Précisions"), { target: { value: "Compter le stock du dépôt." } });
-    await choisir(within(ajout).getByLabelText("Confiée à"), "Karim Trabelsi");
+    await choisir(within(ajout).getByLabelText("Pour qui"), "Karim Trabelsi");
     fireEvent.change(within(ajout).getByLabelText("Fin prévue"), { target: { value: "2026-12-20" } });
     expect(within(ajout).getByRole("alert")).toBeTruthy();
-    expect((within(ajout).getByRole("button", { name: "Créer la tâche" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(ajout).getByRole("button", { name: "Ajouter" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(within(ajout).getByLabelText("Début prévu"), { target: { value: "2026-12-14" } });
-    expect((within(ajout).getByRole("button", { name: "Créer la tâche" }) as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(within(ajout).getByRole("button", { name: "Créer la tâche" }));
+    expect((within(ajout).getByRole("button", { name: "Ajouter" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(within(ajout).getByRole("button", { name: "Ajouter" }));
     await waitFor(() =>
       expect(etat.addTache).toHaveBeenCalledWith({
         titre: "Inventaire de fin d'année",
@@ -179,25 +184,57 @@ describe("Mes tâches, sur la table de l'accueil", () => {
 
   it("filtre par collaborateur avec la liste de la table", async () => {
     monter();
+    expect(screen.queryByRole("combobox", { name: "Filtrer par collaborateur" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
     await choisir(screen.getByRole("combobox", { name: "Filtrer par collaborateur" }), "Amira Ben Salah");
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["1à faire", "0en cours", "1terminées"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["1À faire", "0En cours", "1Terminées"]);
     expect(screen.getByRole("combobox", { name: "Filtrer par collaborateur" }).textContent).toContain("Amira Ben Salah");
   });
 
   it("ouvre les tâches d'une personne depuis la charge de l'équipe (?personne=)", () => {
     monter("/taches?personne=e1");
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["1à faire", "0en cours", "1terminées"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["1À faire", "0En cours", "1Terminées"]);
     expect(screen.getByRole("combobox", { name: "Filtrer par collaborateur" }).textContent).toContain("Amira Ben Salah");
   });
 
   it("cherche sans accents et propose de tout afficher", () => {
     monter();
     fireEvent.change(screen.getByLabelText("Chercher une tâche"), { target: { value: "declaration" } });
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["0à faire", "0en cours", "1terminées"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["0À faire", "0En cours", "1Terminées"]);
     fireEvent.change(screen.getByLabelText("Chercher une tâche"), { target: { value: "introuvable" } });
     expect(screen.getByText("Aucune tâche ne correspond.")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Tout afficher" })[0]);
     expect(titres()).toEqual(["Rapprochement bancaire"]);
+  });
+
+  it("sur téléphone, montre une ligne par tâche, qu'on touche pour voir le reste et agir", async () => {
+    telephone = true;
+    monter();
+    const ligne = screen.getByRole("article", { name: "Rapprochement bancaire" });
+    expect(ligne.textContent).toContain("Delta SARL, Karim, jusqu'au 17 déc.");
+    expect(within(ligne).queryByRole("button", { name: "Modifier" })).toBeNull();
+    fireEvent.click(within(ligne).getByRole("button", { name: /Rapprochement bancaire.*Delta/ }));
+    expect(within(ligne).getByRole("link", { name: "Ouvrir le dossier" }).getAttribute("href")).toBe("/?societe=s2");
+    const gestes = within(ligne).getByRole("group", { name: "Actions : Rapprochement bancaire" });
+    expect(within(gestes).getAllByRole("button").map((m) => m.textContent)).toEqual(["Remettre à faire", "Modifier", "Supprimer"]);
+    fireEvent.click(within(ligne).getByRole("button", { name: "Terminer : Rapprochement bancaire" }));
+    await waitFor(() => expect(setTacheStatut).toHaveBeenCalledWith("t2", "termine"));
+    expect(await violationsAxe(document.body)).toEqual([]);
+  });
+
+  it("sur téléphone, « Nouvelle tâche » ouvre la saisie en bas de l'écran", async () => {
+    telephone = true;
+    etat.addTache.mockClear();
+    etat.addTache.mockResolvedValue(undefined);
+    monter();
+    expect(screen.queryByRole("form", { name: "Nouvelle tâche" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Nouvelle tâche" }));
+    const ajout = screen.getByRole("form", { name: "Nouvelle tâche" });
+    fireEvent.change(within(ajout).getByLabelText("Intitulé de la tâche"), { target: { value: "Lettrage clients" } });
+    await choisir(within(ajout).getByLabelText("Société"), "Delta SARL");
+    fireEvent.click(within(ajout).getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(etat.addTache).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Nouvelle tâche" })).toBeNull());
   });
 
   it("reste accessible, boutons de carte compris", async () => {

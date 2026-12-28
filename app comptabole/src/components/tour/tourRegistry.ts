@@ -97,13 +97,13 @@ const TOURS = {
   },
   taches: {
     id: "taches",
-    version: 7,
+    version: 8,
     title: "Tâches",
     steps: [
-      { target: "page-identity", title: "Tâches", body: "Le nombre de tâches à faire, en cours et terminées. Les tâches n'ont pas de date limite." },
-      { target: "page-primary-action", title: "Ajouter une tâche", body: "Si vous y avez accès, tapez un titre, choisissez la société et appuyez sur Entrée. « Détails » déplie la ligne pour les précisions, la personne, le module et les dates prévues." },
-      { target: "tasks-board", title: "Trois piles", body: "À faire, En cours, Terminées : choisissez une pile pour voir ses tâches. Chaque carte porte son geste (Commencer, Terminer, Rouvrir) ; votre rôle détermine les gestes proposés." },
-      { target: responsiveSearch, title: "Trouver une tâche", body: "La recherche et les filtres ne laissent dans les piles que les tâches qui correspondent. Le menu « ⋯ » d'une carte propose de la modifier ou de la supprimer." },
+      { target: "page-identity", title: "Tâches", body: "« Filtrer » ouvre les filtres par personne, société et échéance, et le tri. Les tâches n'ont pas de date limite." },
+      { target: "page-primary-action", title: "Ajouter une tâche", body: "Si vous y avez accès, écrivez ce qu'il faut faire, choisissez la société et appuyez sur Entrée. La personne, la date et les précisions sont facultatives." },
+      { target: "tasks-board", title: "Trois piles", body: "À faire, En cours, Terminées : choisissez une pile. Chaque tâche porte son geste (Commencer, Terminer, Rouvrir) ; votre rôle détermine les gestes proposés." },
+      { target: responsiveSearch, title: "Trouver une tâche", body: "La recherche et les filtres ne laissent dans les piles que les tâches qui correspondent. Sur téléphone, touchez une ligne pour la modifier ou la supprimer." },
     ],
   },
   collecteList: {

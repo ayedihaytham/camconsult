@@ -78,3 +78,12 @@ no per-company fetch. Planned dates are validated by
 valid with finish on or after start. The server
 ([taches.js](../server/routes/taches.js)) remains the only authority on origin,
 scope and status transitions; the page only hides gestures it would refuse.
+- L'export Excel est masqué depuis le 28/12/2026 (`EXPORT_EXCEL` dans `TachesPage.tsx`).
+
+## Version simplifiée (28/12/2026, fait foi sur ce qui précède)
+
+- En-tête : le titre et « Filtrer » (collaborateur, société, origine, échéance, tri). Plus de bandeau de totaux ni de carte en trois étapes.
+- Ajout sur une ligne : intitulé, société, « Pour qui », « Date », « Ajouter » ; « Ajouter des précisions » à la demande.
+- Trois onglets avec leur nombre, et la recherche.
+- Ordinateur : une carte par tâche. Téléphone (< 768 px) : une ligne par tâche, qu'on touche pour la déplier ; « Nouvelle tâche » ouvre la
+  saisie dans un panneau en bas de l'écran.

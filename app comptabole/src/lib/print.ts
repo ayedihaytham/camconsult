@@ -61,7 +61,7 @@ export function printTable<T>(opts: {
   body { font: 12px/1.5 "Familjen Grotesk", -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-variant-numeric: lining-nums tabular-nums; color: #1b2129; margin: 32px; }
   header { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
   .capsule { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; padding: 7px 18px 7px 7px; border: 1px solid #e4e7ec; border-radius: 99px; background: #f4f6f9; }
-  .pastille { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 99px; background: #1b2129; color: #7389f5; }
+  .pastille { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 99px; background: #2f4fb8; color: #fff; }
   .brand { font: 800 19px/1 "Big Shoulders Display", sans-serif; color: #1b2129; white-space: nowrap; }
   h1 { margin: 0; font: 800 25px/1 "Big Shoulders Display", sans-serif; overflow-wrap: anywhere; }
   .meta { color: #5f6672; font-size: 11px; }

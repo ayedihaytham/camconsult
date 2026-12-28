@@ -8,7 +8,7 @@ import type { SoucheCheque } from "@/types";
 import { ENTETES, DEVISES, totauxParDevise } from "./model";
 import { safeName } from "./pdf";
 
-const BLEU = "FF1F4E79";
+const BLEU = "FF2F4FB8";
 const GRIS_BORD = "FFBFBFBF";
 const MONTANT = "#,##0.000";
 

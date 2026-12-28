@@ -5,7 +5,7 @@ import type { jsPDF as JsPDF } from "jspdf";
 import qrcode from "qrcode-generator";
 import type { Facture, FactureCabinet } from "@/types";
 import { contenuQrControle, formatTnd, montantEnLettres } from "./facturation";
-import { CORAIL, ENCRE, FILET, GRIS, PALE, VERT, VIF, capsule, piedDePage } from "./pdfModele";
+import { BLEU, BLEU_FONCE, BLEU_PALE, CORAIL, ENCRE, FILET, GRIS, PALE, VERT, VIF, capsule, piedDePage } from "./pdfModele";
 import { chargerPolicesPdf, familleTexte, police } from "./pdfPolices";
 
 const MARGE = 38;
@@ -210,14 +210,17 @@ export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet |
     ecrire(v, xf, yd + 10, { taille: 9, gras: true, align: "right" });
     yd += 15;
   }
-  doc.setFillColor(...ENCRE);
-  doc.roundedRect(xd + 6, yd + 4, largeurDroite - 12, 30, 15, 15, "F");
-  ecrire("Net à payer", xd + 18, yd + 23, { taille: 9.5, gras: true, couleur: [255, 255, 255] });
+  // Comme le net à payer du bulletin de paie : boîte bleu pâle, liseré bleu à gauche.
+  doc.setFillColor(...BLEU);
+  doc.roundedRect(xd + 6, yd + 4, 14, 30, 6, 6, "F");
+  doc.setFillColor(...BLEU_PALE);
+  doc.roundedRect(xd + 9, yd + 4, largeurDroite - 15, 30, 6, 6, "F");
+  ecrire("Net à payer", xd + 18, yd + 23, { taille: 9.5, gras: true, couleur: BLEU_FONCE });
   police(doc, "fort");
   doc.setFontSize(9);
   const largeurDevise = doc.getTextWidth("TND");
-  ecrire("TND", xf - 6, yd + 23, { taille: 9, gras: true, couleur: VIF, align: "right" });
-  ecrire(nombre(f.netAPayer), xf - 10 - largeurDevise, yd + 24.5, { taille: 17, titre: true, couleur: [255, 255, 255], align: "right" });
+  ecrire("TND", xf - 6, yd + 23, { taille: 9, gras: true, couleur: BLEU, align: "right" });
+  ecrire(nombre(f.netAPayer), xf - 10 - largeurDevise, yd + 24.5, { taille: 17, titre: true, couleur: BLEU_FONCE, align: "right" });
   yd += 50;
   etiquette("Taux TVA", xi, yd);
   etiquette("Base HT", xi + 112, yd, { aDroite: true });

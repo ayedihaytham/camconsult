@@ -3,7 +3,7 @@
 // d'impression. Charte : maquette AR (26), capsule en tête, tableau dans un cadre arrondi, en-têtes pâles, total en bande encre, montants
 // « 1 200,500 » jamais coupés. jsPDF est chargé à la demande.
 import type { jsPDF as JsPDF } from "jspdf";
-import { CORAIL, COULEURS_GROUPES, ENCRE, ENTETE_COURANT, FILET, GRIS, MARGE, PALE, VIF_T, dessinerEntete, dessinerPages, type CabinetPdf } from "./pdfModele";
+import { BLEU, BLEU_FONCE, BLEU_PALE, CORAIL, COULEURS_GROUPES, ENCRE, ENTETE_COURANT, FILET, GRIS, MARGE, PALE, VIF_T, dessinerEntete, dessinerPages, type CabinetPdf } from "./pdfModele";
 import { chargerPolicesPdf, familleTexte, police } from "./pdfPolices";
 
 export type PdfCell = string | number;
@@ -14,6 +14,8 @@ export interface PdfSheet {
   rows: PdfCell[][];
   /** la 1re ligne est une ligne d'en-têtes */
   headerRow?: boolean;
+  /** Nombre de lignes du début (titre et intitulés des colonnes) répétées en tête de chaque page ; par défaut 1 avec `headerRow`. */
+  lignesTete?: number;
   /** Nombre de lignes finales à styler comme totaux (gras, fond gris) même en
    * mode `plain` — pour les tableaux dont la 1re colonne peut être en
    * MAJUSCULES sans être un total (ex. noms de banque). */
@@ -66,6 +68,8 @@ interface TablesPdfOpts {
   cabinet?: CabinetPdf | null;
   /** Mention sous le nom du cabinet, en haut à droite (ex. « Document converti ») ; aucune par défaut. */
   mention?: string;
+  /** Document d'un client : pas le logo du cabinet en tête (ses coordonnées restent au pied). */
+  sansLogo?: boolean;
   /** Document d'une société (états financiers) : ni logo ni coordonnées du cabinet, seulement le numéro de page au pied. */
   sansCabinet?: boolean;
   /** Plusieurs parties à la suite les unes des autres, sans saut de page entre elles (défaut : une partie par page). */
@@ -111,7 +115,7 @@ export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
   // Le modèle du cabinet dès qu'il y a un en-tête : sans identité connue, le nom par défaut et la date suffisent.
   const complet = entete;
   const hautPages = complet ? ENTETE_COURANT : MARGE;
-  const modele = { titre: opts.title, sousTitre: opts.subtitle, logo: opts.logo, cabinet: opts.cabinet, mention: opts.mention, sansCabinet: opts.sansCabinet };
+  const modele = { titre: opts.title, sousTitre: opts.subtitle, logo: opts.logo, cabinet: opts.cabinet, mention: opts.mention, sansCabinet: opts.sansCabinet, sansLogo: opts.sansLogo };
 
   let y = MARGE;
   if (complet) {
@@ -133,7 +137,8 @@ export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
       y += 22;
     }
     const cols = Math.max(1, ...sheet.rows.map((r) => r.length));
-    const numeros = Array.from({ length: cols }, (_, i) => Boolean(sheet.headerRow) && estColonneNumero(sheet.rows[0]?.[i]));
+    const nTete = sheet.lignesTete ?? (sheet.headerRow ? 1 : 0);
+    const numeros = Array.from({ length: cols }, (_, i) => nTete > 0 && estColonneNumero(sheet.rows[nTete - 1]?.[i]));
     const pad = (r: PdfCell[]) => {
       const textes = sheet.textes?.[sheet.rows.indexOf(r)];
       return Array.from({ length: cols }, (_, i) => {
@@ -144,7 +149,14 @@ export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
         return numeros[i] && Number.isInteger(v) ? String(v) : fmt(v);
       });
     };
-    const src = sheet.headerRow ? sheet.rows.slice(1) : sheet.rows;
+    const src = sheet.rows.slice(nTete);
+    // Un libellé seul sur sa ligne (titre, mention) s'étend jusqu'au bord droit.
+    const etale = (r: PdfCell[]) => {
+      const filled = r.filter((v) => v !== "" && v != null);
+      const seule = sheet.etalerLignesSeules && filled.length === 1 && typeof filled[0] === "string" ? r.indexOf(filled[0]) : -1;
+      return seule >= 0 ? [...Array<string>(seule).fill(""), { content: clean(String(filled[0])), colSpan: cols - seule }] : pad(r);
+    };
+    const tete = sheet.rows.slice(0, nTete).filter((r, i) => nTete === 1 || i === nTete - 1 || r.some((v) => v !== "" && v != null));
 
     // Styles de ligne déduits du contenu (mêmes tableaux que l'Excel) :
     // une seule cellule en MAJUSCULES = bandeau de section ; « EXERCICE … » =
@@ -161,8 +173,7 @@ export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
       if (filled.length === 0) return;
       if (opts.plain) {
         kinds.push(i >= src.length - (sheet.totalRows ?? 0) ? "total" : "normal");
-        const seule = sheet.etalerLignesSeules && filled.length === 1 && typeof filled[0] === "string" ? r.indexOf(filled[0]) : -1;
-        body.push(seule >= 0 ? [...Array<string>(seule).fill(""), { content: clean(String(filled[0])), colSpan: cols - seule }] : pad(r));
+        body.push(etale(r));
         return;
       }
       const first = String(r[0] ?? "");
@@ -193,7 +204,7 @@ export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
     autoTable(doc, {
       startY: y,
       margin: { ...(complet ? { top: hautPages } : {}), left: MARGE, right: MARGE, bottom: complet ? MARGE + 24 : MARGE + 14 },
-      head: sheet.headerRow ? [...(sheet.groupes?.length ? [ligneGroupes(sheet.groupes, cols)] : []), pad(sheet.rows[0] ?? [])] : undefined,
+      head: nTete ? [...(sheet.groupes?.length ? [ligneGroupes(sheet.groupes, cols)] : []), ...(tete.length ? tete.map(etale) : [pad([])])] : undefined,
       body: body.length ? (body as never) : [[{ content: "Aucune donnée.", colSpan: cols }]],
       styles: { font: familleTexte(doc), fontSize: 8, cellPadding: { top: 4, bottom: 4, left: 4, right: 4 }, lineColor: FILET, lineWidth: { top: 0, right: 0, bottom: 0.5, left: 0 }, textColor: ENCRE, valign: "top" },
       headStyles: { fillColor: PALE, textColor: GRIS, fontStyle: "bold", fontSize: 7.5, valign: "bottom" },
@@ -212,7 +223,7 @@ export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
           return;
         }
         if (d.section === "head") {
-          d.cell.styles.halign = numericCol[d.column.index] && !numeros[d.column.index] ? "right" : "left";
+          d.cell.styles.halign = d.cell.colSpan === 1 && numericCol[d.column.index] && !numeros[d.column.index] ? "right" : "left";
           return;
         }
         if (d.section !== "body") return;
@@ -223,17 +234,17 @@ export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
           d.cell.styles.textColor = ENCRE;
         } else if (k === "exercice") {
           d.cell.styles.fontStyle = "bold";
-          d.cell.styles.fillColor = ENCRE;
-          d.cell.styles.textColor = 255;
+          d.cell.styles.fillColor = BLEU_PALE;
+          d.cell.styles.textColor = BLEU_FONCE;
         } else if (k === "line") {
           d.cell.styles.fontStyle = String(d.cell.raw ?? "").length <= 80 ? "bold" : "normal";
           d.cell.styles.halign = "left";
         } else if (k === "total") {
           d.cell.styles.fontStyle = "bold";
-          d.cell.styles.fillColor = ENCRE;
-          d.cell.styles.textColor = 255;
-          d.cell.styles.lineColor = ENCRE;
-          d.cell.styles.lineWidth = 0.5;
+          d.cell.styles.fillColor = BLEU_PALE;
+          d.cell.styles.textColor = BLEU_FONCE;
+          d.cell.styles.lineColor = BLEU;
+          d.cell.styles.lineWidth = { top: 0.75, right: 0, bottom: 0.75, left: 0 };
         } else if (k === "subhead") {
           d.cell.styles.fontStyle = "bold";
           d.cell.styles.textColor = VIF_T;
@@ -244,7 +255,13 @@ export async function buildTablesPdf(input: TablesPdfOpts): Promise<JsPDF> {
         }
       },
       didDrawCell: (d) => {
-        releve(d.pageNumber, d.cell.y, d.cell.y + d.cell.height);
+        // La page du document : d.pageNumber repart à 1 à chaque tableau, les cadres des parties suivantes tombaient sur la page 1.
+        releve(doc.getCurrentPageInfo().pageNumber, d.cell.y, d.cell.y + d.cell.height);
+        // Le liseré bleu à gauche des totaux, comme la barre du net à payer du bulletin.
+        if (d.section === "body" && d.column.index === 0 && (kinds[d.row.index] === "total" || kinds[d.row.index] === "exercice")) {
+          doc.setFillColor(...BLEU);
+          doc.rect(d.cell.x, d.cell.y, 3, d.cell.height, "F");
+        }
         if (d.section === "head" && sheet.groupes?.length && d.row.index === 0) {
           const g = sheet.groupes.findIndex((x) => x.de === d.column.index);
           if (g < 0) return;

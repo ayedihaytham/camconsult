@@ -27,11 +27,11 @@ describe("classeur Excel au modèle du cabinet", () => {
     const wb = await lire([releve], { titre: "Releve_compte_mensuel1-2026" });
     const ws = wb.getWorksheet("Releve")!;
     expect(ws.getCell("A1").value).toBe("Releve_compte_mensuel1-2026");
-    expect(ws.getCell("A1").font).toMatchObject({ bold: true, size: 16, color: { argb: "FF1F4E79" } });
+    expect(ws.getCell("A1").font).toMatchObject({ bold: true, size: 16, color: { argb: "FF2F4FB8" } });
     expect(String(ws.getCell("A2").value)).toMatch(/Converti le .* · 4 lignes/);
     for (let j = 1; j <= 5; j++) {
       const c = ws.getRow(LIGNE_ENTETES).getCell(j);
-      expect(couleur(c)).toBe("FF1F4E79");
+      expect(couleur(c)).toBe("FF2F4FB8");
       expect(c.font).toMatchObject({ bold: true, color: { argb: "FFFFFFFF" } });
     }
     expect(ws.getCell(LIGNE_ENTETES, 2).value).toBe("Libellé de l'opération");

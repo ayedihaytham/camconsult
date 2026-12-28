@@ -58,15 +58,20 @@
 .hb-solde.is-du { color:var(--rouge); }
 .hb-table tfoot th, .hb-table tfoot td { padding-top:10px; border-top:2px solid var(--encre); border-bottom:0; font-weight:800; }
 .hb-table tfoot .hb-solde { font:800 19px var(--titre); }
-.hb-gestes { width:84px; text-align:right; white-space:nowrap; }
+.hb-gestes { width:1%; text-align:right; white-space:nowrap; }
 .hb-gestes > * { display:inline-flex; vertical-align:middle; }
+.hb-gestes .ct-gestes { flex-wrap:nowrap; }
+/* Les gestes toujours visibles (PDF, import, modifier, supprimer) : les mêmes pastilles que les autres boutons de l'application. */
+.hb-gestes-compte > .ct-gestes { display:contents; }
+.tt .hb-compte :is(.hb-gestes-compte, .hb-gestes) .ct-geste { min-height:32px; padding:0 12px; border-color:rgba(255, 255, 255, .14); border-radius:99px; background:rgba(255, 255, 255, .06); color:var(--tt-fort, #fff); }
+.tt .hb-compte .hb-gestes .ct-geste.is-rouge, .tt .hb-compte .hb-gestes .ct-geste.is-rouge svg { color:#ff9a85; }
 .hb-edit > td { padding:10px !important; background:var(--pale); }
 
 /* Saisies sur place. */
 .hb-saisie { display:grid; gap:12px; padding:14px 16px; border:2px dashed var(--ligne); border-radius:14px; background:var(--carte); color:var(--encre); animation:q-pose .22s ease-out; }
 .hb-saisie h4 { margin:0; font:800 22px/1.05 var(--titre); }
 .hb-saisie__champs { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px 14px; }
-.hb-nature { display:flex; flex-wrap:wrap; gap:6px; }
+.hb-nature { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .hb-nature input { width:110px; height:38px; padding:0 10px; border:1px solid var(--ligne); border-radius:9px; background:var(--carte); color:var(--encre); font:inherit; }
 .hb-nature input:focus, .hb-envoi textarea:focus { border-color:var(--encre); outline:2px solid var(--bleu-pale); }
 .hb-piece { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; font-size:14px; }
@@ -136,7 +141,7 @@
   .hb-table tbody tr.is-regl td:nth-child(6)::before { content:"Reçu "; color:var(--gris); font-weight:500; }
   .hb-table tbody td:nth-child(7) { grid-column:2; grid-row:1; }
   .hb-table tbody td:nth-child(7)::before { content:"Solde "; color:var(--gris); font-size:12px; font-weight:500; }
-  .hb-table tbody td:nth-child(8) { display:flex; gap:4px; grid-column:2; grid-row:2 / 4; width:auto; justify-self:end; }
+  .hb-table tbody td:nth-child(8) { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; grid-column:1 / -1; grid-row:4; width:auto; }
   .hb-table tfoot tr { border-top:2px solid var(--encre); border-bottom:0; }
   .hb-table tfoot tr > :nth-child(2), .hb-table tfoot tr > :nth-child(3), .hb-table tfoot tr > :nth-child(4), .hb-table tfoot tr > :nth-child(6) { display:none; }
   .hb-table tr.hb-edit { display:block; }

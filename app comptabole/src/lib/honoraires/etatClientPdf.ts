@@ -98,6 +98,10 @@ export async function buildEtatClientPdf(list: HonoraireLigne[], societeNom: str
     title: `État client — ${societeNom}`,
     subtitle: `Solde actuel : ${fmt3(t.solde)} TND · Total honoraires : ${fmt3(t.honoraires)} TND · Total règlements reçus : ${fmt3(t.reglements)} TND`,
     sheets: etatClientSheets(list),
+    // Récapitulatif, détails et registre à la suite : pas une page presque vide par tableau.
+    enchainer: true,
+    // L'état est celui du client : le logo du cabinet reste sur les factures.
+    sansLogo: true,
     fileName,
   });
   return { doc, fileName };

@@ -8,12 +8,12 @@ import { TAB_BY_KEY, cellNumber, ordonnerTableaux, titreDocument } from "./tabs"
 import { checklistRows } from "./checklist";
 import { colonnesDocument, lignesDocument } from "./exportXlsx";
 
-const BLEU = "FF1F4E79";
+const BLEU = "FF2F4FB8";
 const JAUNE = "FFFFFF00";
 const GRIS_BORD = "FFC8C8C8";
 /** Lignes en alternance et ligne TOTAL, comme le PDF. */
 const GRIS_LIGNE = "FFF7F8FA";
-const FOND_TOTAL = "FFE8EEF5";
+const FOND_TOTAL = "FFEEF2FB";
 const MONTANT = "#,##0.000";
 /** Lignes de saisie proposées même si le client en a rempli moins (comme le modèle). */
 const LIGNES_MIN = 25;

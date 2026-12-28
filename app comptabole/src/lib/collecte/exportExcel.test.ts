@@ -36,7 +36,7 @@ describe("Excel d'un tableau : même présentation que le PDF", () => {
     expect(ws.getCell("A1").value).toBe("DÉTAIL DES VIREMENTS REÇUS");
     expect(ws.getCell("A2").value).toBe("I CARGO LINE · Période : Octobre 2026 · Devise : TND");
     expect(texte(ws, 4)).toEqual(["Date", "Émetteur du virement", "Référence / Motif", "Montant (TND)", "Compte bancaire", "Observations"]);
-    expect(couleur(ws.getCell("A4"))).toBe("FF1F4E79");
+    expect(couleur(ws.getCell("A4"))).toBe("FF2F4FB8");
   });
 
   it("n'a que les lignes saisies, sans cases jaunes ni lignes vides", () => {
@@ -55,7 +55,7 @@ describe("Excel d'un tableau : même présentation que le PDF", () => {
   it("met la ligne TOTAL juste sous les lignes, en gras sur fond bleu pâle, avec une formule", () => {
     expect(ws.getCell("A7").value).toBe("TOTAL");
     expect(ws.getCell("A7").font?.bold).toBe(true);
-    expect(couleur(ws.getCell("A7"))).toBe("FFE8EEF5");
+    expect(couleur(ws.getCell("A7"))).toBe("FFEEF2FB");
     expect(ws.getCell("D7").value).toEqual({ formula: "SUM(D5:D6)", result: 3000500 });
   });
 
@@ -129,7 +129,7 @@ describe("Excel de la checklist : en-têtes et valeurs dans les mêmes colonnes"
   it("met le résumé sous le tableau, dans les mêmes colonnes", () => {
     expect([ws.getCell("A8").value, ws.getCell("B8").value]).toEqual(["Nb de pièces reçues", 1]);
     expect([ws.getCell("A9").value, ws.getCell("B9").value]).toEqual(["Nb de pièces en attente", 2]);
-    expect(couleur(ws.getCell("A8"))).toBe("FFE8EEF5");
+    expect(couleur(ws.getCell("A8"))).toBe("FFEEF2FB");
   });
 
   it("le PDF de la checklist a les mêmes libellés", () => {

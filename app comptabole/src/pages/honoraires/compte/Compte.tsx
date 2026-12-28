@@ -501,7 +501,7 @@ export function Compte({
                         <MenuEtats
                           libelle={`Gestes sur la ligne ${l.libelle || "sans libellé"}`}
                           choix={[
-                            { libelle: l.aPiece ? "Modifier" : "Modifier ou joindre une pièce", icone: Pencil, onChoisir: () => setEdition(l.id) },
+                            { libelle: "Modifier", icone: Pencil, onChoisir: () => setEdition(l.id) },
                             { libelle: "Supprimer", icone: Trash2, rouge: true, onChoisir: () => setASupprimer(l) },
                           ]}
                         />

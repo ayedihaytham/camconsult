@@ -16,8 +16,11 @@ export const FILET: Rvb = [228, 231, 236];
 export const PALE: Rvb = [244, 246, 249];
 /** Couleurs des groupes de colonnes (Vente, Achat, Contrôle…), dans l'ordre. */
 export const COULEURS_GROUPES: Rvb[] = [VIF, CORAIL, AMBRE, VERT];
-/** Anciennes couleurs (bleu marine, or) : gardées pour les appelants qui les importent encore. */
-export const BLEU: Rvb = ENCRE;
+/** Le bleu du bulletin de paie : totaux, pastille et numéro de page de tous les PDF. */
+export const BLEU: Rvb = [47, 79, 184];
+export const BLEU_PALE: Rvb = [238, 242, 251];
+export const BLEU_FONCE: Rvb = [29, 52, 134];
+/** Ancienne couleur (or) : gardée pour les appelants qui l'importent encore. */
 export const DORE: Rvb = FILET;
 export const MARGE = 36;
 /** Hauteur réservée en haut des pages suivantes pour l'en-tête courant (capsule réduite). */
@@ -44,6 +47,8 @@ export interface ModelePdf {
   mention?: string;
   /** Document d'une société (états financiers) : ni logo ni coordonnées du cabinet ; au pied, seulement le numéro de page. */
   sansCabinet?: boolean;
+  /** Document d'un client : pas le logo du cabinet en tête (ses coordonnées restent au pied). */
+  sansLogo?: boolean;
 }
 
 const nomDuCabinet = (m: ModelePdf) => nettoyer((m.cabinet?.nom ?? "").trim()) || "CAMCONSULT";
@@ -64,7 +69,7 @@ function poserLogo(doc: JsPDF, logo: string | null | undefined, hauteur: number,
 
 /** La marque à droite : le logo, ou le nom du cabinet en Big Shoulders. */
 function poserMarque(doc: JsPDF, m: ModelePdf, hauteur: number, droite: number, haut: number, taille: number) {
-  if (m.sansCabinet) return;
+  if (m.sansCabinet || m.sansLogo) return;
   if (poserLogo(doc, m.logo, hauteur, droite, haut) > 0) return;
   police(doc, "titre");
   doc.setFontSize(taille);
@@ -80,10 +85,10 @@ const enUnite = (doc: JsPDF) => {
 
 /** La pastille encre et son icône (un document), au centre (cx, cy), rayon r dans l'unité du document. */
 export function pastille(doc: JsPDF, cx: number, cy: number, r: number) {
-  doc.setFillColor(...ENCRE);
+  doc.setFillColor(...BLEU);
   doc.circle(cx, cy, r, "F");
   const k = r / 16;
-  doc.setDrawColor(...VIF);
+  doc.setDrawColor(255, 255, 255);
   doc.setLineWidth(1.3 * k);
   doc.roundedRect(cx - 5.5 * k, cy - 7 * k, 11 * k, 14 * k, 1.6 * k, 1.6 * k, "S");
   doc.line(cx - 3 * k, cy - 1 * k, cx + 3 * k, cy - 1 * k);
@@ -131,7 +136,7 @@ export function dessinerEntete(doc: JsPDF, m: ModelePdf): number {
   const largeur = doc.internal.pageSize.getWidth();
   const utile = largeur - 2 * MARGE;
   const ligne = [m.mention, m.sousTitre].filter((v) => v && v.trim()).join(" · ");
-  const bas = capsule(doc, MARGE, MARGE, m.sansCabinet ? utile : utile - 176, m.titre, ligne, false);
+  const bas = capsule(doc, MARGE, MARGE, m.sansCabinet || m.sansLogo ? utile : utile - 176, m.titre, ligne, false);
   poserMarque(doc, m, 34, largeur - MARGE, MARGE + (bas - MARGE - 34) / 2, 15);
   return Math.max(m.sousTitre ? MARGE + 90 : MARGE + 74, bas + 24);
 }
@@ -153,7 +158,7 @@ export function dessinerPages(doc: JsPDF, m: ModelePdf): void {
     doc.setPage(p);
     if (p > 1) {
       const haut = MARGE - 14;
-      const bas = capsule(doc, MARGE, haut, m.sansCabinet ? utile : utile - 136, m.titre, "", true);
+      const bas = capsule(doc, MARGE, haut, m.sansCabinet || m.sansLogo ? utile : utile - 136, m.titre, "", true);
       poserMarque(doc, m, 20, largeur - MARGE, haut + (bas - haut - 20) / 2, 11);
     }
     piedDePage(doc, pied, `Page ${p} / ${pages}`);
@@ -169,7 +174,7 @@ export function piedDePage(doc: JsPDF, texte: string, page: string, marge = MARG
   police(doc, "fort");
   doc.setFontSize(7.5);
   const lp = doc.getTextWidth(page) + u(18);
-  doc.setFillColor(...ENCRE);
+  doc.setFillColor(...BLEU);
   doc.roundedRect(largeur - marge - lp, hauteur - u(31), lp, u(15), u(7.5), u(7.5), "F");
   doc.setTextColor(255, 255, 255);
   doc.text(page, largeur - marge - lp / 2, hauteur - u(21), { align: "center" });

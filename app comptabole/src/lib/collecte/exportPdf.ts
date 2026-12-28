@@ -3,7 +3,7 @@
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import { identiteCabinetPdf } from "../pdfIdentite";
-import { ENCRE, ENTETE_COURANT, FILET, GRIS, MARGE, PALE, dessinerEntete, dessinerPages } from "../pdfModele";
+import { BLEU, BLEU_FONCE, BLEU_PALE, ENCRE, ENTETE_COURANT, FILET, GRIS, MARGE, PALE, dessinerEntete, dessinerPages } from "../pdfModele";
 import { chargerPolicesPdf, familleTexte } from "../pdfPolices";
 import type { SectionReport } from "./exportXlsx";
 
@@ -35,9 +35,9 @@ async function construirePdf(rep: SectionReport) {
       if (d.section === "head") d.cell.styles.halign = rep.align[d.column.index] ?? "left";
       if (rep.totalRow && d.section === "body" && d.row.index === dernier) {
         d.cell.styles.fontStyle = "bold";
-        d.cell.styles.fillColor = ENCRE;
-        d.cell.styles.textColor = 255;
-        d.cell.styles.lineColor = ENCRE;
+        d.cell.styles.fillColor = BLEU_PALE;
+        d.cell.styles.textColor = BLEU_FONCE;
+        d.cell.styles.lineColor = BLEU;
       }
     },
     didDrawCell: (d) => {

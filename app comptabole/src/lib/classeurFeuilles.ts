@@ -51,12 +51,17 @@ export async function feuillesDeClasseur(buf: ArrayBuffer | Uint8Array): Promise
     const rows = lues.slice(premiere, fin).map((r) => colonnes.map((c) => r[c] ?? ""));
     // la 1re ligne sert d'en-tête seulement si elle en a l'air : plusieurs intitulés, aucun montant
     const tete = rows[0].filter(remplie);
+    const intitules = (r: (string | number)[]) => r.filter(remplie).length >= 2 && r.filter(remplie).every((v) => typeof v === "string");
+    // Sous un titre, la ligne des intitulés (suivie de chiffres) est répétée avec lui sur chaque page du PDF : sans cela la page suivante
+    // commence sur une ligne de chiffres, qu'une relecture prend pour des en-têtes.
+    const entetes = rows.slice(0, 8).findIndex((r, i) => intitules(r) && (rows[i + 1] ?? []).some((v) => typeof v === "number"));
     return [{
       name,
       headerRow: tete.length >= 2 && tete.every((v) => typeof v === "string"),
       rows,
       textes: rows.map((_, i) => colonnes.map((c) => textes[premiere + i]?.[c] ?? "")),
       etalerLignesSeules: true,
+      ...(entetes > 0 ? { lignesTete: entetes + 1 } : {}),
     }];
   });
 }

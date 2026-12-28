@@ -6,7 +6,7 @@ import type { Cell, Worksheet } from "exceljs";
 import type { PdfSheet } from "@/lib/pdfTables";
 import { nomsDeFeuilles } from "@/lib/pdfToTables";
 
-const BLEU = "FF1F4E79";
+const BLEU = "FF2F4FB8";
 const GRIS_BORD = "FFC8C8C8";
 const GRIS_LIGNE = "FFF7F8FA";
 const MONTANT = "#,##0.000";
@@ -79,7 +79,7 @@ function habillerFeuille(ws: Worksheet, f: PdfSheet, options: OptionsModele, ave
       const c = ws.getCell(LIGNE_ENTETES - 1, g.de + 1);
       c.value = g.titre;
       c.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 12 };
-      c.fill = fill(i % 2 === 0 ? BLEU : "FF2E75B6");
+      c.fill = fill(i % 2 === 0 ? BLEU : "FF1D3486");
       c.alignment = { horizontal: "center", vertical: "middle" };
       c.border = bordure;
     });
@@ -106,7 +106,7 @@ function habillerFeuille(ws: Worksheet, f: PdfSheet, options: OptionsModele, ave
       }
       c.border = bordure;
       const total = i >= donnees.length - (f.totalRows ?? 0);
-      c.fill = fill(total ? "FFE8EEF5" : i % 2 === 1 ? GRIS_LIGNE : "FFFFFFFF");
+      c.fill = fill(total ? "FFEEF2FB" : i % 2 === 1 ? GRIS_LIGNE : "FFFFFFFF");
       if (total) c.font = { bold: true, color: { argb: BLEU } };
     }
   });

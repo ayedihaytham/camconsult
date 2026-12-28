@@ -13,7 +13,7 @@ Demandée par l'utilisateur le 2026-12-18 (« une messagerie simple, plus facile
    Les personnes sans aucun échange se rangent à part, en bas, derrière « Afficher ».
 2. **Un clic ouvre la conversation à droite** (fil, pièces jointes, classement dans le dossier du client, menu « … » : fichiers échangés, groupe).
    Pour un client, le seul lien vers son dossier est « Ouvrir la structuration » (décision du 2026-12-18 : ni société, ni tâches, ni collecte).
-   Sur grand écran (≥ 900 px), la plus récente s'ouvre d'elle-même ; sur téléphone, la conversation prend tout l'écran, avec un bouton de retour.
+   Sur grand écran (≥ 900 px), la plus récente s'ouvre d'elle-même, sans passer à « lu » : il faut un clic, une saisie ou une réponse ; sur téléphone, la conversation prend tout l'écran, avec un bouton de retour.
 3. **Recherche et filtres** : une personne, un client ou un mot d'un message ; Tout, Non lus, Clients, Cabinet, Groupes (Tout et Non lus côté société).
 4. **« Nouveau message »** (administrateur) : les clients par société (une société sans compte client renvoie vers Sociétés), l'équipe du cabinet, les groupes
    (et « Créer un groupe »). « Écrire » ouvre la conversation.

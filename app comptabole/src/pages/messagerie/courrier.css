@@ -12,7 +12,8 @@
 .sc-grande__tete { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 18px 14px 22px; border-bottom: 1px solid var(--tt-filet); }
 .sc-retour { display: none; width: 40px; height: 40px; flex: none; place-items: center; border: 0; border-radius: 10px; background: var(--tt-pale); color: var(--tt-encre); cursor: pointer; }
 .sc-retour svg { width: 19px; height: 19px; }
-.sc-grande__tete > div { display: grid; min-width: 0; flex: 1; }
+.sc-grande__tete > div:not(.ct-gestes) { display: grid; min-width: 0; flex: 1 1 200px; }
+.sc-grande__tete > .ct-gestes { flex: none; max-width: 100%; margin-left: auto; }
 .sc-grande__tete h2 { margin: 0; font: 800 28px/1.05 var(--cs-titre); overflow-wrap: anywhere; }
 .sc-grande__tete small { color: var(--tt-gris); }
 .sc-etiquette { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px; border-radius: 9px; background: color-mix(in srgb, var(--cs-kraft) 28%, var(--tt-carte)); color: #5c3d00; font-size: 13.5px; font-weight: 700; text-decoration: none; white-space: nowrap; }
@@ -266,5 +267,12 @@
 /* Téléphone : le nom garde toute la première ligne, les boutons de la conversation passent dessous. */
 @media (max-width: 767px) {
   .tt.sc .sc-grande__tete { display: flex; flex-wrap: wrap; }
-  .tt.sc .sc-grande__tete > div { flex: 1 1 calc(100% - 110px); }
+  .tt.sc .sc-grande__tete > div:not(.ct-gestes) { flex: 1 1 calc(100% - 110px); }
+}
+
+/* Ordinateur à écran bas : le ruban des non-lus (déjà compté sur le filtre « Non lus ») laisse sa place aux messages. */
+@media (min-width: 900px) and (max-height: 850px) {
+  .tt.sc .em-ruban { display: none; }
+  .tt.sc .sc-grande__tete { padding-top: 10px; padding-bottom: 10px; }
+  .tt.sc .sc-grande__tete h2 { font-size: 22px; }
 }

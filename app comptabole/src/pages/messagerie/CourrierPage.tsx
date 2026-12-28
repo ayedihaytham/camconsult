@@ -93,6 +93,8 @@ export function CourrierPage() {
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState<Filtre>("tout");
   const [ouverte, setOuverte] = useState<string | null>(null);
+  // Une conversation ouverte d'elle-même n'est pas « lue » : il faut un clic, une saisie ou une réponse.
+  const [consultee, setConsultee] = useState(false);
   const [brouillon, setBrouillon] = useState("");
   const [nouveauGroupe, setNouveauGroupe] = useState(false);
   const [voirSansEchange, setVoirSansEchange] = useState(false);
@@ -103,6 +105,7 @@ export function CourrierPage() {
     const cible = params.get("conversation");
     if (!cible || !conversations.some((c) => c.id === cible)) return;
     setOuverte(cible);
+    setConsultee(true);
     setBrouillon(params.get("brouillon") ?? "");
     setParams({}, { replace: true });
   }, [params, conversations, setParams]);
@@ -111,7 +114,7 @@ export function CourrierPage() {
   const genre = (c: Conversation): Genre =>
     c.type === "groupe" ? "groupe" : isAdmin && empById(c.employeId)?.role === "societe_employe" ? "client" : "equipe";
   const nomDe = (c: Conversation) => {
-    if (c.type === "groupe") return toTitleCase(c.titre ?? "Groupe");
+    if (c.type === "groupe") return c.titre ?? "Groupe";
     if (!isAdmin) return cabinetNom;
     const e = empById(c.employeId);
     return e ? `${e.prenom} ${e.nom}` : "—";
@@ -179,7 +182,7 @@ export function CourrierPage() {
   for (const g of groupesTous)
     lignes.push({
       id: g.conversation.id,
-      nom: toTitleCase(g.conversation.titre ?? "Groupe"),
+      nom: g.conversation.titre ?? "Groupe",
       genre: "groupe",
       etiquette: `Groupe · ${pluriel(g.conversation.membreIds?.length ?? 0, "membre")}`,
       apercu: apercu(g.dernier, g.dernier ? auteurDe(g.dernier) : null),
@@ -209,7 +212,10 @@ export function CourrierPage() {
   // Sur un grand écran, la conversation la plus récente s'ouvre d'elle-même : le volet de droite n'est jamais vide.
   const premiere = recentes[0]?.id ?? null;
   useEffect(() => {
-    if (large && !ouverte && premiere && !params.get("conversation")) setOuverte(premiere);
+    if (large && !ouverte && premiere && !params.get("conversation")) {
+      setOuverte(premiere);
+      setConsultee(false);
+    }
   }, [large, ouverte, premiere, params]);
 
   if (!(isAdmin || can("messagerie")))
@@ -237,6 +243,7 @@ export function CourrierPage() {
   const ouvrir = (id: string) => {
     setBrouillon("");
     setOuverte(id);
+    setConsultee(true);
   };
   const rangee = (l: Ligne) => (
     <li key={l.id}>
@@ -324,10 +331,16 @@ export function CourrierPage() {
             </ul>
           </section>
 
-          <section className="sc-volet" aria-label={choisie ? `Conversation avec ${nomDe(choisie)}` : "Conversation"}>
+          <section
+            className="sc-volet"
+            aria-label={choisie ? `Conversation avec ${nomDe(choisie)}` : "Conversation"}
+            onPointerDown={() => setConsultee(true)}
+            onKeyDown={() => setConsultee(true)}
+          >
             {choisie ? (
               <Lettre
                 key={choisie.id}
+                lire={consultee}
                 c={choisie}
                 nom={nomDe(choisie)}
                 qui={quiDe(choisie)}
@@ -394,6 +407,7 @@ function Lettre({
   auteurDe,
   brouillonInitial,
   focus,
+  lire,
   peutJoindreDuDossier,
   onRetour,
   onFermee,
@@ -411,6 +425,8 @@ function Lettre({
   brouillonInitial: string;
   /** Mettre le curseur dans la ligne pour répondre (grand écran) ; sur téléphone, le clavier ne s'ouvre pas tout seul. */
   focus: boolean;
+  /** La personne a choisi ou touché la conversation : ses messages peuvent passer à « lu ». */
+  lire: boolean;
   peutJoindreDuDossier: boolean;
   onRetour: () => void;
   onFermee: () => void;
@@ -436,15 +452,21 @@ function Lettre({
   const fil = useMemo(() => messages.filter((m) => m.conversationId === c.id).sort((a, b) => a.envoyeLe.localeCompare(b.envoyeLe)), [messages, c.id]);
   const cleReaction = admin ? (monAdminId ? `admin:${monAdminId}` : null) : moi;
   // Mentions et fichiers échangés ; la seule ouverture vers le dossier du client est sa structuration (décision du 18/12/2026).
-  const mentionnables = cabinet ? employes.filter((e) => e.role !== "societe_employe" && e.statut === "actif").map((e) => `${e.prenom} ${e.nom}`) : [];
+  const equipe = cabinet ? employes.filter((e) => e.role !== "societe_employe" && e.statut === "actif") : [];
+  // Deux personnes de même nom se distinguent par leur identifiant ; la mention écrite reste le nom.
+  const mentionnables = equipe.map((e) => {
+    const nomComplet = `${e.prenom} ${e.nom}`;
+    const homonyme = equipe.some((x) => x.id !== e.id && `${x.prenom} ${x.nom}` === nomComplet);
+    return { id: e.id, nom: nomComplet, libelle: homonyme ? `${nomComplet} (${e.identifiant})` : nomComplet };
+  });
   const fichiers = fil.filter((m) => m.pieceJointe);
   const ajouter = (bout: string) => setTexte((t) => (t && !t.endsWith(" ") ? `${t} ${bout}` : `${t}${bout}`));
 
 
-  // Ouvrir la carte, c'est lire : y compris un message arrivé pendant qu'elle est ouverte.
+  // Choisir la conversation, c'est la lire : y compris un message arrivé pendant qu'elle est ouverte.
   useEffect(() => {
-    marquerLu(c.id, moi);
-  }, [c.id, fil.length, marquerLu, moi]);
+    if (lire) marquerLu(c.id, moi);
+  }, [lire, c.id, fil.length, marquerLu, moi]);
   useEffect(() => {
     bas.current?.scrollIntoView({ block: "end" });
   }, [fil.length]);
@@ -471,9 +493,15 @@ function Lettre({
   function envoyer(e?: FormEvent) {
     e?.preventDefault();
     if (!texte.trim() && !piece) return;
-    void addMessage({ conversationId: c.id, auteurId: moi, contenu: texte.trim(), envoyeLe: new Date().toISOString(), statut: "envoye", pieceJointe: piece ?? undefined });
+    const saisi = texte;
+    const jointe = piece;
     setTexte("");
     setPiece(null);
+    // Le magasin affiche l'erreur ; la saisie revient dans la zone, devant ce qui a été écrit entre-temps.
+    addMessage({ conversationId: c.id, auteurId: moi, contenu: saisi.trim(), envoyeLe: new Date().toISOString(), statut: "envoye", pieceJointe: jointe ?? undefined }).catch(() => {
+      setTexte((t) => (t ? `${saisi}\n${t}` : saisi));
+      setPiece((p) => p ?? jointe);
+    });
   }
 
   const actions: ActionCarte[] = [
@@ -604,9 +632,9 @@ function Lettre({
                   aria-label="Mentionner une personne"
                   value=""
                   placeholder="Mentionner une personne du cabinet"
-                  options={mentionnables.map((n) => ({ value: n, label: n }))}
-                  onChange={(n) => {
-                    ajouter(`@${n} `);
+                  options={mentionnables.map((m) => ({ value: m.id, label: m.libelle }))}
+                  onChange={(id) => {
+                    ajouter(`@${mentionnables.find((m) => m.id === id)?.nom} `);
                     setMention(false);
                   }}
                 />

@@ -32,15 +32,17 @@
 .ac-nom { margin: 0; color: hsl(var(--sidebar-foreground)); font: 800 clamp(64px, 7.6vw, 124px) / 0.86 var(--cs-titre); }
 .ac-devise { margin: 14px 0 0; color: hsl(var(--sidebar-muted)); font-size: 18px; }
 .ac-reperes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 0; padding: 22px 0 0; border-top: 1px solid hsl(var(--sidebar-border)); list-style: none; }
-.ac-reperes li { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
+.ac-reperes li { display: grid; grid-template-columns: auto 1fr; align-content: start; gap: 2px 12px; }
 .ac-reperes svg { grid-row: span 2; width: 20px; height: 20px; margin-top: 2px; color: var(--cs-kraft); }
 .ac-reperes b { color: hsl(var(--sidebar-foreground)); font-weight: 600; }
 .ac-reperes span { color: hsl(var(--sidebar-muted)); font-size: 14px; }
 .ac-copy { margin: 0; color: hsl(var(--sidebar-muted)); font-size: 12.5px; }
+.ac-copy.is-bas { display: none; }
 
 /* ---------- Le panneau et la carte ---------- */
 .ac-panneau { display: flex; flex-direction: column; justify-content: center; gap: 26px; padding: 40px clamp(28px, 4vw, 72px); border-left: 1px solid hsl(var(--sidebar-border)); background: linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.015)); }
 .ac-date { margin: 0; color: hsl(var(--sidebar-muted)); font-size: 14px; }
+.ac-date.is-carte { display: none; }
 .ac-aide-acces { margin: 0; color: hsl(var(--sidebar-muted)); font-size: 13.5px; }
 .ac-pile { position: relative; }
 .ac-pile__dos { position: absolute; inset: 0; border: 1px solid hsl(var(--sidebar-border)); border-radius: 16px; background: hsl(var(--sidebar-accent)); transform: rotate(-4deg) translate(-10px, 8px); animation: ac-fondu 500ms ease 350ms both; }
@@ -99,23 +101,35 @@
 .ac-bienvenue { margin: 0; color: hsl(var(--success)); font-weight: 600; }
 
 @media (max-width: 1023px) {
-  .ac { grid-template-columns: minmax(0, 1fr); }
-  .ac-marque { gap: 28px; padding-bottom: 12px; }
-  .ac-heros { margin: 0; }
+  .ac { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  /* Une seule marque, centrée : le logo du cabinet. Le nom de l'application, la phrase et les quatre touches le répétaient. */
+  .ac-marque { align-items: center; padding: 32px 20px 24px; }
+  .ac-logo { height: 68px; align-self: center; }
+  .ac-heros { display: none; }
   .ac-reperes { display: none; }
-  .ac-copy { order: 9; }
-  .ac-panneau { justify-content: flex-start; border-top: 1px solid hsl(var(--sidebar-border)); border-left: 0; }
+  .ac-copy { display: none; }
+  .ac-copy.is-bas { display: block; margin-top: auto; text-align: center; }
+  .ac-panneau { justify-content: flex-start; border-left: 0; background: none; }
+  /* La date rejoint la carte : seule au-dessus, elle paraissait détachée. */
+  .ac-panneau > .ac-date { display: none; }
+  .ac-date.is-carte { display: block; margin-bottom: -6px; color: hsl(var(--muted-foreground)); font-size: 13.5px; }
 }
-@media (max-width: 767px) {
-  .ac-marque { padding: 24px 20px 8px; }
-  .ac-logo { height: 40px; }
-  .ac-heros { flex-direction: column; align-items: flex-start; gap: 18px; }
-  .ac-touches { grid-template-columns: repeat(2, 44px); gap: 6px; }
-  .ac-touches span { height: 44px; border-radius: 9px; font-size: 24px; }
-  .ac-nom { font-size: 54px; }
-  .ac-devise { font-size: 16px; }
-  .ac-panneau { padding: 24px 16px 40px; }
-  .ac-carte { padding: 26px 20px 22px; }
+/* Téléphone, debout ou couché : le formulaire d'abord. Les champs à 16 px évitent le zoom automatique de l'iPhone. */
+@media (max-width: 767px), (max-width: 1023px) and (max-height: 500px) {
+  .ac-marque { padding: 28px 20px 18px; }
+  .ac-logo { height: 62px; }
+  .ac-panneau { gap: 16px; padding: 4px 16px max(20px, env(safe-area-inset-bottom)); }
+  /* Les feuilles derrière la carte, peu inclinées pour rester dans l'écran ; celle du dessus est en kraft, comme les dossiers. */
+  .ac-pile { margin: 6px 2px 8px; }
+  .ac-pile__dos { transform: rotate(-2.4deg); background: var(--cs-kraft); border-color: transparent; }
+  .ac-pile__dos.is-2 { transform: rotate(1.6deg); background: hsl(var(--sidebar-accent)); border-color: hsl(var(--sidebar-border)); }
+  .ac-carte { gap: 12px; padding: 22px 18px 14px; }
+  .ac-carte h1 { font-size: 30px; }
+  .lc-champ input { height: 48px; font-size: 16px; }
+  .lc-entrer { height: 48px; }
+  .lc-mdp button { width: 40px; height: 40px; }
+  .lc-lien { min-height: 44px; padding: 0 12px; }
+  .ac-aide-acces { text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ac-touches span, .ac-carte, .ac-pile__dos { animation: none; }

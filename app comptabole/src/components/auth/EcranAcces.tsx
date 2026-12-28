@@ -46,16 +46,20 @@ export function EcranAcces({ children, date }: { children: ReactNode; date?: str
             <span>Les échanges restent rangés avec le dossier.</span>
           </li>
         </ul>
-        <p className="ac-copy">© {annee} Cabinet AYEDI Mohamed</p>
+        <p className="ac-copy">© {annee} Cabinet AYADI Mohamed</p>
       </section>
       <main className="ac-panneau">
         {date && <p className="ac-date">{date}</p>}
         <div className="ac-pile">
           <span className="ac-pile__dos" aria-hidden="true" />
           <span className="ac-pile__dos is-2" aria-hidden="true" />
-          <div className="ac-carte">{children}</div>
+          <div className="ac-carte">
+            {date && <p className="ac-date is-carte">{date}</p>}
+            {children}
+          </div>
         </div>
         <p className="ac-aide-acces">Un souci de connexion ? Écrivez au cabinet, qui réinitialise votre accès.</p>
+        <p className="ac-copy is-bas">© {annee} Cabinet AYADI Mohamed</p>
       </main>
     </div>
   );

@@ -13,7 +13,18 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  */
 export async function ensureSchema() {
   const schema = readFileSync(join(__dirname, "schema.sql"), "utf8");
+  const lusEmployeAbsents = !(await query("select to_regclass('messages_lus_employe') as t")).rows[0].t;
   await query(schema); // toutes les instructions sont `create ... if not exists`
+  // Une seule fois, à la création de la table : un message de groupe déjà marqué « lu » le reste pour tous les membres.
+  if (lusEmployeAbsents)
+    await query(
+      `insert into messages_lus_employe (message_id, employe_id)
+       select m.id, e.id from messages m
+         join conversations c on c.id::text = m.conversation_id and c.type = 'groupe'
+         join employes e on c.membre_ids @> to_jsonb(e.id::text)
+        where m.statut = 'lu' and m.auteur_id <> e.id::text
+       on conflict do nothing`,
+    );
   await query(readFileSync(join(__dirname, "apurement", "schema.sql"), "utf8"));
 
   // Structuration : <société> › Comptabilité générale [année] (et non plus

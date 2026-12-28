@@ -127,7 +127,7 @@ messagesRouter.get("/", requireMessagerie, async (req, res) => {
     return res.json((await lireMessages({ adminId: req.session.adminId })).map(messageDtoLeger));
   }
   const convIds = await visibleConversationIds(req);
-  res.json((await lireMessages({ conversationIds: convIds })).map(messageDtoLeger));
+  res.json((await lireMessages({ employeId: req.session.employeId, conversationIds: convIds })).map(messageDtoLeger));
 });
 
 /** Contenu de la pièce jointe d'un message — mêmes droits que la conversation. */
@@ -283,7 +283,14 @@ messagesRouter.post("/mark-read", requireMessagerie, async (req, res) => {
        select id, $2 from messages where conversation_id = $1 and auteur_id <> 'me' on conflict do nothing`,
       [conversationId, req.session.adminId],
     );
-  // Coches de l'expéditeur : « lu » dès qu'une personne du cabinet a ouvert la conversation.
+  // Employé dans un groupe : la lecture est enregistrée à son nom (les autres membres gardent le message non lu).
+  else if (!conversationId.startsWith("conv-"))
+    await query(
+      `insert into messages_lus_employe (message_id, employe_id)
+       select id, $2 from messages where conversation_id = $1 and auteur_id <> $3 on conflict do nothing`,
+      [conversationId, req.session.employeId, req.session.employeId],
+    );
+  // Coches de l'expéditeur : « lu » dès qu'une autre personne a ouvert la conversation.
   const { rows } = await query(
     `update messages set statut = 'lu'
       where conversation_id = $1 and auteur_id <> $2 and statut <> 'lu'
@@ -294,7 +301,7 @@ messagesRouter.post("/mark-read", requireMessagerie, async (req, res) => {
   // ait besoin de recharger la page.
   const authors = new Set(rows.map((r) => (r.auteur_id === "me" ? "admin" : r.auteur_id)));
   for (const key of authors) pushToUser(key, "message");
-  // Les autres onglets de cet administrateur mettent à jour leurs compteurs.
-  if (admin) pushToUser(notifKey(req.session), "message");
+  // Les autres onglets de la même personne mettent à jour leurs compteurs.
+  pushToUser(notifKey(req.session), "message");
   res.json({ ok: true });
 });

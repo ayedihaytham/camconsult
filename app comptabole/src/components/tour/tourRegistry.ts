@@ -320,10 +320,10 @@ const TOURS = {
   },
   messagerie: {
     id: "messagerie",
-    version: 4,
+    version: 5,
     title: "Messagerie",
     steps: [
-      { target: "page-identity", title: "Messagerie", body: "Toutes vos conversations, la plus récente en haut. « Nouveau message » choisit un client, une personne de l'équipe ou un groupe." },
+      { target: "page-identity", title: "Messagerie", body: "Toutes vos conversations, la plus récente en haut. L'administrateur crée un groupe depuis le filtre « Groupes »." },
       { target: "page-recherche", title: "Chercher", body: "Retrouvez une personne, un client ou un mot d’un message ; les filtres montrent les non-lus, les clients, le cabinet ou les groupes." },
       { target: "page-primary-action", title: "Lire et répondre", body: "Un clic sur une conversation l’ouvre à côté de la liste (en plein écran sur téléphone)." },
     ],

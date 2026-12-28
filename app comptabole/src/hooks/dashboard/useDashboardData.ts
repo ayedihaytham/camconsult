@@ -27,7 +27,12 @@ export function useDashboardData(selectedEmployeeId: string | null = null) {
   const noeuds = useNoeuds();
   const taches = useTaches();
   const notifications = useNotifications();
-  const conversations = useConversations(isAdmin ? "me" : (employeId ?? "me"));
+  const toutesConversations = useConversations(isAdmin ? "me" : (employeId ?? "me"));
+  // Comme la Messagerie et le menu : hors administrateur, ses groupes et sa conversation avec le cabinet.
+  const conversations = useMemo(
+    () => (isAdmin ? toutesConversations : toutesConversations.filter((c) => c.type === "groupe" || c.employeId === employeId)),
+    [toutesConversations, isAdmin, employeId],
+  );
 
   const collectes = useCollectes((state) => state.list);
   const fetchCollectes = useCollectes((state) => state.fetchList);

@@ -73,6 +73,14 @@ conversationsRouter.patch("/:id", requireAdmin, async (req, res) => {
   const added = (Array.isArray(membreIds) ? membreIds : []).filter(
     (id) => !before.has(id),
   );
+  // Un membre ajouté ne démarre pas avec tout l'historique du groupe « non lu ».
+  if (added.length > 0)
+    await query(
+      `insert into messages_lus_employe (message_id, employe_id)
+       select m.id, e.id from messages m, employes e where m.conversation_id = $1 and e.id::text = any($2::text[])
+       on conflict do nothing`,
+      [req.params.id, added],
+    );
   notifyMany(
     added,
     "message",

@@ -102,7 +102,7 @@ dataRouter.get("/bootstrap", async (req, res) => {
       ...perimetre.map((e) => `conv-${e.id}`),
       ...groupIds,
     ];
-    messages = (await lireMessages({ conversationIds: convIds })).map(messageDtoLeger);
+    messages = (await lireMessages({ employeId: s.employeId, conversationIds: convIds })).map(messageDtoLeger);
     taches = (await tachesVisibles(s)).map(tacheDto);
   }
 

@@ -135,8 +135,9 @@ export const messageDto = (r) => ({
   statut: r.statut,
   pieceJointe: r.piece_jointe || undefined,
   reactions: r.reactions && typeof r.reactions === "object" ? r.reactions : {},
-  // Message du cabinet : l'administrateur qui l'a écrit (absent pour un message d'employé).
-  ...(r.admin_id ? { adminId: r.admin_id, auteurNom: r.auteur_nom ?? undefined } : {}),
+  // Message du cabinet : l'administrateur qui l'a écrit (absent pour un message d'employé). Le nom de l'auteur est joint quand il est connu.
+  ...(r.admin_id ? { adminId: r.admin_id } : {}),
+  ...(r.auteur_nom ? { auteurNom: r.auteur_nom } : {}),
 });
 
 /** Message sans le contenu de sa pièce jointe (base64) — même principe que

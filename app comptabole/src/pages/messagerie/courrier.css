@@ -102,7 +102,10 @@
 }
 
 /* La boîte de réception : la liste à gauche, la conversation à droite ; sur téléphone, la conversation prend tout l'écran. */
-.sc-boite { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); height: clamp(540px, calc(100dvh - 300px), 860px); margin-top: 18px; overflow: hidden; border-radius: 16px; background: var(--tt-carte); color: var(--tt-encre); box-shadow: var(--tt-ombre); }
+/* Sur grand écran, le fil d'Ariane nomme déjà la page : le titre reste pour les lecteurs d'écran. Il s'affiche sur téléphone. */
+.sc-tete { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sc-tete h1 { margin: 0; color: #fff; font: 800 28px/1.1 var(--cs-titre); }
+.sc-boite { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); height: clamp(480px, calc(100dvh - 124px), 940px); margin-top: 10px; overflow: hidden; border-radius: 16px; background: var(--tt-carte); color: var(--tt-encre); box-shadow: var(--tt-ombre); }
 .sc-boite__liste { display: flex; min-height: 0; flex-direction: column; border-right: 1px solid var(--tt-filet); }
 .sc-boite__outils { display: grid; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--tt-filet); }
 .sc-chercher { display: flex; height: 42px; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--tt-filet); border-radius: 10px; background: var(--tt-pale); color: var(--tt-gris); }
@@ -164,7 +167,11 @@
 .sc-choix__creer svg { width: 15px; height: 15px; }
 
 @media (max-width: 899px) {
+  .sc-tete { position: static; width: auto; height: auto; overflow: visible; clip-path: none; margin: 10px 4px 0; }
   .sc-boite { display: block; height: auto; overflow: visible; }
+  /* Les cinq filtres sur une seule ligne ; ils ne passent à la ligne que si l'écran est vraiment trop étroit. */
+  .tt.sc .sc-filtres { gap: 4px; }
+  .tt.sc .sc-filtres button { flex: 1 0 auto; justify-content: center; padding: 0 7px; }
   .sc-boite__liste { border-right: 0; }
   .sc-boite__outils { position: sticky; top: 0; z-index: 1; border-radius: 16px 16px 0 0; background: var(--tt-carte); }
   .sc-lignes { overflow: visible; }
@@ -184,9 +191,6 @@
 .tt.sc { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 20px; }
 .tt.sc > .tt__large { display: flex; min-height: 0; flex: 1; flex-direction: column; }
 .tt.sc .sc-boite { min-height: 0; flex: 1; height: auto; margin-top: 14px; }
-.sc-creer-groupe { padding: 12px 16px; border-bottom: 1px solid var(--tt-filet); }
-.sc-creer-groupe .tt-b { display: inline-flex; align-items: center; gap: 6px; }
-.sc-creer-groupe svg { width: 15px; height: 15px; }
 @media (max-width: 899px) {
   .tt.sc { padding-bottom: 12px; }
   .tt.sc .sc-boite { display: flex; flex-direction: column; overflow: hidden; }
@@ -226,7 +230,6 @@
 .tt.sc .sc-tag.is-groupe { background: rgba(177, 140, 242, .16); color: #d3bff8; }
 .tt.sc .sc-muettes { border-radius: 16px; background: rgba(255, 255, 255, .03); }
 .tt.sc .sc-muettes b { color: #fff; }
-.tt.sc .sc-creer-groupe { padding: 0 0 6px; border-bottom: 0; }
 .tt.sc :is(.sc-boite, .sc-volet) .tt-b { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; }
 .tt.sc :is(.sc-boite, .sc-volet) .tt-b.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; }
 .tt.sc .tt-lien { color: #9fb0ff; }
@@ -271,8 +274,11 @@
 }
 
 /* Ordinateur à écran bas : le ruban des non-lus (déjà compté sur le filtre « Non lus ») laisse sa place aux messages. */
+.sc-creer-groupe { padding: 12px 16px; border-bottom: 1px solid var(--tt-filet); }
+.sc-creer-groupe .tt-b { display: inline-flex; align-items: center; gap: 6px; }
+.sc-creer-groupe svg { width: 15px; height: 15px; }
+.tt.sc .sc-creer-groupe { padding: 0 0 6px; border-bottom: 0; }
 @media (min-width: 900px) and (max-height: 850px) {
-  .tt.sc .em-ruban { display: none; }
   .tt.sc .sc-grande__tete { padding-top: 10px; padding-bottom: 10px; }
   .tt.sc .sc-grande__tete h2 { font-size: 22px; }
 }

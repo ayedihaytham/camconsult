@@ -1765,3 +1765,12 @@ alter table fournisseur_reglements add column if not exists automatique boolean 
 alter table suivi_devise_mouvements add column if not exists automatique boolean not null default false;
 -- Rapprochement automatique défait par l'utilisateur : la ligne du relevé n'est plus rapprochée seule.
 alter table mouvements_bancaires add column if not exists rapprochement_auto_refuse boolean not null default false;
+
+-- Messagerie : « lu » d'un message de groupe propre à chaque employé (un membre qui lit ne le marque pas lu pour les autres).
+create table if not exists messages_lus_employe (
+  message_id uuid not null references messages(id) on delete cascade,
+  employe_id uuid not null references employes(id) on delete cascade,
+  lu_le      timestamptz not null default now(),
+  primary key (message_id, employe_id)
+);
+create index if not exists messages_lus_employe_employe on messages_lus_employe (employe_id);

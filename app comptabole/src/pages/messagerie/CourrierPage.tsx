@@ -136,7 +136,7 @@ export function CourrierPage() {
   const auteurDe = (m: Message) => {
     if (m.auteurId === "me") return m.auteurNom || cabinetNom;
     const e = empById(m.auteurId);
-    return e ? `${e.prenom} ${e.nom}` : "—";
+    return e ? `${e.prenom} ${e.nom}` : (m.auteurNom ?? "—");
   };
   const apercu = (m: Message | null, deQui: string | null) =>
     m ? `${estDeMoi(m, moi, isAdmin, monAdminId) ? "Vous : " : deQui ? `${deQui.split(" ")[0]} : ` : ""}${m.contenu || m.pieceJointe?.libelle || ""}` : null;
@@ -276,16 +276,11 @@ export function CourrierPage() {
     <div className="tt sc">
       <div className="tt__large">
         <CoinTable />
-        <EnteteModule
-          dataTour="page-identity"
-          leger
-          titre="Messagerie"
-          phrase={isAdmin ? "Vos conversations, la plus récente en haut. Cliquez pour lire et répondre." : "Écrivez au cabinet, ou à un groupe dont vous faites partie."}
-          libelleTotaux="Messages"
-          totaux={[{ cle: "nonlus", valeur: nonLus, libelle: nonLus > 1 ? "messages non lus" : "message non lu", alerte: nonLus > 0 }]}
-        />
+        <header className="sc-tete">
+          <h1>Messagerie</h1>
+        </header>
 
-        <div className={cn("sc-boite", choisie && "is-ouverte")}>
+        <div className={cn("sc-boite", choisie && "is-ouverte")} data-tour="page-identity">
           <section className="sc-boite__liste" aria-label="Conversations">
             <div className="sc-boite__outils">
               <label className="sc-chercher" data-tour="page-recherche">
@@ -353,7 +348,7 @@ export function CourrierPage() {
                 auteurDe={auteurDe}
                 brouillonInitial={brouillon}
                 focus={large}
-                peutJoindreDuDossier={Boolean(choisie.societeId && (isAdmin ? empById(choisie.employeId)?.role === "societe_employe" : true))}
+                peutJoindreDuDossier={Boolean(choisie.societeId && empById(choisie.employeId)?.role === "societe_employe")}
                 onRetour={() => setOuverte(null)}
                 onFermee={() => setOuverte(null)}
               />

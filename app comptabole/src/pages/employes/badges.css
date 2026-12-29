@@ -35,16 +35,8 @@
 .bd-explique { margin: 0 0 16px; }
 
 /* Badge ouvert */
-.bd-grand__corps { display: grid; grid-template-columns: 120px minmax(0, 1fr); padding-left: 20px; }
-.bd-grand__visage { display: grid; width: 96px; height: 96px; margin: 24px 0 0 10px; place-items: center; border-radius: 22px; background: var(--ct-teinte); color: #fff; font: 800 42px var(--cs-titre); transform: rotate(-3deg); box-shadow: 4px 5px 0 var(--cs-kraft); }
-.bd-grand .ct-face { padding-left: 16px; }
-.bd-grand__nom { font: 800 clamp(32px, 4vw, 46px)/1 var(--cs-titre); }
 .bd-resp { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--tt-gris); font-size: 14px; }
 .bd-resp input { width: 16px; height: 16px; accent-color: hsl(var(--primary)); }
-.bd-infos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--tt-filet); }
-.bd-infos dt { color: var(--tt-gris); font-size: 13px; }
-.bd-infos dd { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
-.bd-infos dd svg { width: 15px; height: 15px; color: var(--tt-gris); }
 .bd-doux { margin: 0; color: var(--tt-gris); font-size: 14px; }
 .bd-chercher { display: flex; height: 40px; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--tt-filet); border-radius: 10px; color: var(--tt-gris); }
 .bd-chercher input { min-width: 0; flex: 1; border: 0; background: none; color: var(--tt-encre); outline: none; }
@@ -104,9 +96,7 @@
   .bd-badge { min-height: 240px; }
   .bd-badge__visage { width: 56px; height: 56px; font-size: 24px; }
   .bd-badge__nom { font-size: 19px; }
-  .bd-grand__corps { grid-template-columns: minmax(0, 1fr); padding-left: 0; }
-  .bd-grand__visage { display: none; }
-  .bd-infos, .bd-coches, .bd-nouveau__champs, .bd-trousseaux { grid-template-columns: minmax(0, 1fr); }
+  .bd-coches, .bd-nouveau__champs, .bd-trousseaux { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .bd-badge { animation: none; transition: none; }

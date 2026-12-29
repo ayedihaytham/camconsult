@@ -116,3 +116,68 @@ button.ct-ed:hover { background: hsl(var(--primary) / 0.08); box-shadow: inset 0
 /* Les faces passent à la ligne entre elles ; la croix reste en haut à droite. */
 .ct-grande__tete > .ct-faces { flex: 1 1 0; min-width: 0; }
 .ct-grande__tete > .ct-fermer { flex: none; align-self: flex-start; }
+
+/* Sociétés et Équipe (maquette du 29/12/2026) : gestes sous « ⋯ », onglets seuls sous l'en-tête, en-tête court sur téléphone. */
+.ct-points { display: grid; width: 36px; height: 36px; flex: none; align-self: flex-start; place-items: center; border: 0; border-radius: 9px; background: var(--tt-pale); color: var(--tt-encre); cursor: pointer; }
+.ct-points__liste { z-index: 70; min-width: 250px; padding: 6px; border: 1px solid var(--tt-filet); border-radius: 12px; background: var(--tt-carte); color: var(--tt-encre); box-shadow: 0 14px 34px hsl(var(--sidebar-deep) / 0.28); }
+.ct-points__geste { min-height: 42px; gap: 10px; padding: 0 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ct-points__geste svg { width: 16px; height: 16px; flex: none; }
+.ct-points__geste.is-rouge { margin-top: 4px; border-top: 1px solid var(--tt-filet); border-radius: 0 0 6px 6px; color: var(--tt-rouge); }
+.ct-points__geste.is-rouge:focus { color: var(--tt-rouge); }
+.ct-court { display: none; }
+
+.ct-onglets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
+.ct-onglet { display: inline-flex; min-height: 40px; align-items: center; gap: 10px; padding: 0 16px; border: 1px solid var(--tt-trait); border-radius: 99px; background: none; color: var(--tt-texte); font: 600 14px var(--cs-texte, inherit); white-space: nowrap; cursor: pointer; }
+.ct-onglet b { padding: 1px 9px; border-radius: 99px; background: color-mix(in srgb, var(--tt-texte) 12%, transparent); font-size: 12px; font-variant-numeric: lining-nums tabular-nums; }
+.ct-onglet:hover { border-color: var(--tt-doux); }
+.ct-onglet.is-actif { border-color: var(--tt-carte); background: var(--tt-carte); color: var(--tt-encre); }
+.ct-onglet.is-actif b { background: color-mix(in srgb, var(--tt-vif) 16%, white); color: color-mix(in srgb, var(--tt-vif) 70%, black); }
+
+@media (max-width: 640px) {
+  .ct-grande__tete.is-points { row-gap: 8px; }
+  .ct-grande__tete.is-points > .ct-points { order: 1; margin-left: auto; }
+  .ct-grande__tete.is-points > .ct-fermer { order: 2; margin-left: auto; }
+  .ct-grande__tete.is-points > .ct-points + .ct-fermer { margin-left: 0; }
+  .ct-grande__tete.is-points > .ct-faces { order: 3; flex: 1 1 100%; flex-wrap: nowrap; }
+  .ct-grande__tete.is-points > .ct-faces button { flex: 1 1 auto; padding: 0 6px; white-space: nowrap; }
+  .ct-long { display: none; }
+  .ct-court { display: inline; }
+  .ct-onglets { gap: 6px; }
+  .ct-onglet { flex: 1 1 auto; justify-content: center; gap: 6px; padding: 0 8px; font-size: 13px; }
+}
+@media (max-width: 374px) {
+  .ct-onglets { gap: 4px; }
+  .ct-onglet { gap: 4px; padding: 0 5px; font-size: 12px; }
+  .ct-onglet b { padding: 1px 6px; }
+}
+@media (max-width: 767px) {
+  .tt.cv .em, .tt.bd .em { display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; align-items: center; gap: 8px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tt.cv .em__icone, .tt.bd .em__icone { grid-area: 1 / 1; width: 36px; height: 36px; }
+  .tt.cv .em__texte, .tt.bd .em__texte { grid-area: 1 / 2; }
+  .tt.cv .em h1, .tt.bd .em h1 { font-size: 23px; line-height: 1.1; }
+  .tt.cv .em-outils, .tt.bd .em-outils { display: contents; }
+  .tt.cv .em-outils .tt-recherche, .tt.bd .em-outils .tt-recherche { grid-area: 2 / 1 / 3 / 4; width: 100%; }
+  /* Le filtre par type se réduit à son icône ; son cadre passe en couleur quand un type est choisi. */
+  .tt.cv .em-outils .tt-choix, .tt.bd .em-outils .tt-choix { grid-area: 1 / 3; width: 44px; height: 44px; justify-content: center; gap: 0; padding: 0; }
+  .tt.cv .em-outils .tt-choix__valeur, .tt.cv .em-outils .tt-choix__fleche, .tt.bd .em-outils .tt-choix__valeur, .tt.bd .em-outils .tt-choix__fleche { display: none; }
+  .tt.cv .em-outils .tt-choix.is-filtre, .tt.bd .em-outils .tt-choix.is-filtre { border-color: var(--tt-vif); box-shadow: inset 0 0 0 1px var(--tt-vif); }
+}
+
+/* Le corps d'une fiche à portrait (Équipe et Sociétés) : le carré incliné à gauche, le grand nom, des informations étiquetées. */
+.ct-corps { display: grid; grid-template-columns: 120px minmax(0, 1fr); padding-left: 20px; }
+.ct-visage { display: grid; width: 96px; height: 96px; margin: 24px 0 0 10px; place-items: center; border-radius: 22px; background: var(--ct-teinte); color: #fff; font: 800 42px var(--cs-titre); transform: rotate(-3deg); box-shadow: 4px 5px 0 var(--cs-kraft); }
+.ct-corps .ct-face { padding-left: 16px; }
+.ct-nom { font: 800 clamp(32px, 4vw, 46px)/1 var(--cs-titre); }
+.ct-infos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--tt-filet); }
+.ct-infos .is-large { grid-column: 1 / -1; }
+.ct-infos dt { color: var(--tt-gris); font-size: 13px; }
+.ct-infos dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.ct-infos dd svg { width: 15px; height: 15px; color: var(--tt-gris); }
+/* La pastille choisie garde son point visible, même sur une teinte sombre. */
+.ct-pastilles button[aria-checked="true"] i { box-shadow: 0 0 0 1.5px var(--tt-carte); }
+@media (max-width: 767px) {
+  .ct-corps { grid-template-columns: minmax(0, 1fr); padding-left: 0; }
+  .ct-corps > .ct-visage { display: none; }
+  .ct-corps .ct-face { padding-left: 26px; }
+  .ct-infos { grid-template-columns: minmax(0, 1fr); }
+}

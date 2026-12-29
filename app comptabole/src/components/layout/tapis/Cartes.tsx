@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X, type LucideIcon } from "lucide-react";
+import { MoreHorizontal, X, type LucideIcon } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import "./cartes.css";
 
@@ -59,6 +60,8 @@ export function ReposerCarte({ libelle }: { libelle: string }) {
 export interface Face {
   id: string;
   libelle: string;
+  /** Nom court, montré sur téléphone pour que les faces tiennent sur une ligne. */
+  court?: string;
 }
 
 /** Les faces d'une carte, en onglets ; la face choisie se retourne à l'écran. */
@@ -84,8 +87,16 @@ export function FacesCarte({
           aria-selected={face === f.id}
           aria-controls="ct-face"
           onClick={() => onFace(f.id)}
+          aria-label={f.court ? f.libelle : undefined}
         >
-          {f.libelle}
+          {f.court ? (
+            <>
+              <span className="ct-long">{f.libelle}</span>
+              <span className="ct-court">{f.court}</span>
+            </>
+          ) : (
+            f.libelle
+          )}
         </button>
       ))}
     </div>
@@ -226,6 +237,47 @@ export function GestesVisibles({ libelle, gestes, sombre, className }: { libelle
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * Les gestes d'une carte rangés sous « ⋯ », à côté de la croix (Sociétés et Équipe, maquette validée le 29/12/2026) ;
+ * le geste rouge est à part, en bas. L'en-tête de la carte porte alors la classe « is-points ».
+ */
+export function MenuPoints({ libelle, actions }: { libelle: string; actions: ActionCarte[] }) {
+  // Le geste part une fois le menu refermé : la confirmation qu'il ouvre peut alors prendre le curseur (« Annuler »).
+  const choisi = useRef<(() => void) | null>(null);
+  if (actions.length === 0) return null;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="ct-points" aria-label={libelle}>
+        <MoreHorizontal aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        className="ct-points__liste tt-jetons"
+        onCloseAutoFocus={(e) => {
+          const geste = choisi.current;
+          choisi.current = null;
+          if (!geste) return;
+          e.preventDefault();
+          geste();
+        }}
+      >
+        {actions.map((a) => (
+          <DropdownMenuItem
+            key={a.libelle}
+            className={cn("ct-points__geste", a.rouge && "is-rouge")}
+            onSelect={() => {
+              choisi.current = a.onChoisir;
+            }}
+          >
+            <a.icone aria-hidden="true" />
+            {a.libelle}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

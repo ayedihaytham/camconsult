@@ -46,20 +46,12 @@
 .cv-ton.is-client { background: var(--tt-pale); color: var(--tt-gris); }
 
 /* Carte ouverte */
-.cv-grande__code { font: 800 44px/1 var(--cs-titre); letter-spacing: 0.08em; }
-.cv-grande__nom { font: 800 clamp(32px, 4vw, 50px)/1 var(--cs-titre); }
 .cv-grande__depuis { margin: 0; color: var(--tt-gris); }
-.cv-grande__coord { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--tt-filet); font-size: 16px; }
-.cv-grande__coord span { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.cv-grande__coord .is-large { grid-column: 1 / -1; flex-wrap: wrap; column-gap: 14px; }
-.cv-grande__coord svg { color: var(--tt-gris); }
-.cv-grande__suivi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0 0; }
 .cv-rouge { color: var(--tt-rouge); }
 .cv-fiscal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; margin: 0; }
 .cv-fiscal .is-large { grid-column: 1 / -1; }
 .cv-fiscal dt { color: var(--tt-gris); font-size: 13px; }
 .cv-fiscal dd { margin: 4px 0 0; font-size: 21px; font-weight: 700; }
-.cv-fiscal dd.ct-pastilles { font-size: inherit; font-weight: inherit; }
 .cv-comptes { display: grid; gap: 12px; }
 .cv-comptes ul { display: grid; margin: 0; padding: 0; list-style: none; }
 .cv-comptes li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--tt-filet); }
@@ -82,7 +74,7 @@
   .cv-carte { min-height: 240px; }
   .cv-carte__visage { width: 56px; height: 56px; font-size: 24px; }
   .cv-carte__nom { font-size: 19px; }
-  .cv-grande__coord, .cv-fiscal, .cv-ajout { grid-template-columns: minmax(0, 1fr); }
+  .cv-fiscal, .cv-ajout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .cv-carte { animation: none; transition: none; }
@@ -91,28 +83,22 @@
 /* Page fixe : en-tête, onglets des rangées, puis seules les cartes défilent. */
 .tt.cv { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 16px; }
 .tt.cv > .tt__large { display: flex; min-height: 0; flex: 1; flex-direction: column; }
-.cv-onglets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px 0 12px; }
-.cv-onglet {
-  display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 16px; border: 1px solid var(--tt-trait); border-radius: 99px;
-  background: none; color: var(--tt-texte); font: 700 15px var(--cs-corps, inherit); cursor: pointer; white-space: nowrap;
-}
-.cv-onglet b { display: inline-grid; min-width: 26px; height: 22px; padding: 0 7px; place-items: center; border-radius: 99px; background: color-mix(in srgb, var(--tt-texte) 12%, transparent); font-size: 13px; font-variant-numeric: lining-nums tabular-nums; }
-.cv-onglet:hover { border-color: var(--tt-doux); }
-.cv-onglet.is-actif { border-color: var(--tt-carte); background: var(--tt-carte); color: var(--tt-encre); }
-.cv-onglet.is-actif b { background: var(--tt-pale); }
-.cv-onglet.is-alerte b { background: hsl(var(--warning) / 0.18); color: hsl(var(--warning)); }
-.cv-onglets__aide { margin-left: 6px; color: var(--tt-doux); font-size: 14px; }
 .cv-zone { min-height: 0; flex: 1; overflow: auto; margin: 0 -8px; padding: 8px 8px 12px; overscroll-behavior: contain; }
 .cv-zone:focus-visible { outline-offset: -2px; }
 @media (max-width: 767px) {
-  .cv-onglets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0 10px; }
-  .cv-onglet { min-height: 44px; justify-content: center; gap: 6px; padding: 4px 8px; border-radius: 12px; font-size: 13px; line-height: 1.15; text-align: center; white-space: normal; }
-  .cv-onglet b { min-width: 22px; height: 20px; padding: 0 5px; font-size: 12px; }
-  .cv-onglets__aide { display: none; }
   .cv-cartes { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 }
 /* Téléphone : l'en-tête prend presque tout l'écran ; la page entière défile au lieu d'enfermer les cartes dans une fenêtre de 250 px. */
 @media (max-width: 767px) {
   .tt.cv { height: auto; min-height: 100dvh; overflow: visible; }
   .cv-zone { flex: none; overflow: visible; overscroll-behavior: auto; }
+}
+
+/* Fiche ouverte : sur téléphone, un petit portrait à côté du nom, le code et l'ancienneté côte à côte. */
+.cv-grande__petit { display: none; }
+@media (max-width: 767px) {
+  .cv-grande__tete { display: flex; align-items: center; gap: 14px; }
+  .cv-grande__petit { display: grid; width: 58px; height: 58px; flex: none; place-items: center; border-radius: 15px; background: var(--ct-teinte); color: #fff; font: 800 25px var(--cs-titre); transform: rotate(-3deg); box-shadow: 3px 4px 0 var(--cs-kraft); }
+  .cv-infos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cv-infos > div:nth-child(n + 3) { grid-column: 1 / -1; }
 }

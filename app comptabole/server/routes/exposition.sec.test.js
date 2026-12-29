@@ -148,6 +148,14 @@ describe("FIN-02 : suppression d'une société portant des écritures à conserv
     expect(etat.query.mock.calls.some(([sql]) => sql.startsWith("delete from societes"))).toBe(false);
   });
 
+  it("refuse tout autre que l'administrateur, même avec le droit « supprimer » sur la société", async () => {
+    etat.session = { role: "employe", poste: "collaborateur", nom: "Comptable", societeIds: ["8b5e1c52-0000-4000-8000-000000000001"], employeId: "e1", permissions: { supprimer: true } };
+    const corps = { ids: ["8b5e1c52-0000-4000-8000-000000000001"], confirmationDefinitive: "SUPPRIMER DEFINITIVEMENT" };
+    expect((await appel("POST", "/societes/impact", corps)).status).toBe(403);
+    expect((await appel("POST", "/societes/bulk-delete", corps)).status).toBe(403);
+    expect(etat.query.mock.calls.some(([sql]) => sql.startsWith("delete from societes"))).toBe(false);
+  });
+
   it("supprime avec la confirmation définitive", async () => {
     const r = await appel("POST", "/societes/bulk-delete", { ids: ["8b5e1c52-0000-4000-8000-000000000001"], confirmationDefinitive: "SUPPRIMER DEFINITIVEMENT" });
     expect(r.status).toBe(200);

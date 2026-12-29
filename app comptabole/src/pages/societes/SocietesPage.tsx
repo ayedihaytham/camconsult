@@ -10,7 +10,7 @@ import {
   FaceCarte,
   FacesCarte,
   GrandeCarte,
-  MenuCarte,
+  MenuPoints,
   ReposerCarte,
   TexteModifiable,
   type ActionCarte,
@@ -58,7 +58,7 @@ export function SocietesPage() {
   const droits = {
     modifier: isAdmin || can("modifierSocietes"),
     creer: isAdmin,
-    supprimer: isAdmin || can("supprimer"),
+    supprimer: isAdmin,
     comptes: isAdmin || canManageCollaborateurs,
   };
   const voitCollectes = isAdmin || isCollaborateur;
@@ -93,12 +93,11 @@ export function SocietesPage() {
   const titre = isAdmin || canManageCollaborateurs ? "Les clients du cabinet" : "Mes clients";
   const actives = aCompleter.length + completes.length;
   const rangee: Rangee = rangeeChoisie ?? (aCompleter.length > 0 ? "completer" : "completes");
-  const onglets: { cle: Rangee; libelle: string; nombre: number; aide: string }[] = [
-    { cle: "completer", libelle: "À compléter", nombre: aCompleter.length, aide: "Un clic sur la carte, un clic sur ce qui manque." },
-    { cle: "completes", libelle: "Fiches complètes", nombre: completes.length, aide: "Les fiches à jour, coordonnées comprises." },
-    { cle: "sommeil", libelle: "Désactivées", nombre: sommeil.length, aide: "Plus suivies, gardées pour l'historique." },
+  const onglets: { cle: Rangee; libelle: string; court?: string; nombre: number }[] = [
+    { cle: "completer", libelle: "À compléter", nombre: aCompleter.length },
+    { cle: "completes", libelle: "Fiches complètes", court: "Complètes", nombre: completes.length },
+    { cle: "sommeil", libelle: "Désactivées", nombre: sommeil.length },
   ];
-  const ongletActif = onglets.find((o) => o.cle === rangee)!;
   const carte = (c: CarteVisite, k: number) => (
     <li key={c.societe.id} style={{ "--k": k, "--ct-teinte": TEINTE_TYPE[c.societe.theme] } as CSSProperties}>
       <button
@@ -163,15 +162,7 @@ export function SocietesPage() {
         <EnteteModule
           dataTour="page-identity"
           titre={titre}
-          phrase={chargement ? "Les cartes arrivent sur la table…" : "Un clic sur la carte ouvre la fiche ; un clic sur un total mène à sa rangée."}
-          libelleTotaux="Les clients, par rangée"
-          chargement={chargement}
-          totaux={[
-                  { cle: "completer", valeur: aCompleter.length, libelle: "à compléter", alerte: aCompleter.length > 0, onChoisir: () => setRangeeChoisie("completer") },
-                  { cle: "completes", valeur: completes.length, libelle: "fiches complètes", onChoisir: () => setRangeeChoisie("completes") },
-                  { cle: "sommeil", valeur: sommeil.length, libelle: "désactivées", onChoisir: () => setRangeeChoisie("sommeil") },
-                ]
-          }
+          phrase={chargement ? "Les cartes arrivent sur la table…" : "Un clic sur la carte ouvre la fiche."}
           outils={
             <>
             <label className="tt-recherche cv-recherche" data-tour="page-recherche">
@@ -183,7 +174,7 @@ export function SocietesPage() {
               ton="sombre"
               aria-label="Filtrer par type de structure"
               icone={<Building2 aria-hidden="true" />}
-              className="cv-filtre"
+              className={cn("cv-filtre", typeFiltre !== "tous" && "is-filtre")}
               value={typeFiltre}
               onChange={setTypeFiltre}
               options={[{ value: "tous", label: "Tous les types" }, ...THEME_OPTIONS.filter((t) => visibles.some((s) => s.theme === t)).map((t) => ({ value: t, label: t }))]}
@@ -192,7 +183,7 @@ export function SocietesPage() {
           }
         />
 
-        <div className="cv-onglets" role="tablist" aria-label="Les clients, par rangée">
+        <div className="ct-onglets" role="tablist" aria-label="Les clients, par rangée">
           {onglets.map((o) => (
             <button
               key={o.cle}
@@ -201,14 +192,21 @@ export function SocietesPage() {
               id={`cv-onglet-${o.cle}`}
               aria-selected={rangee === o.cle}
               aria-controls="cv-rangee"
-              className={cn("cv-onglet", rangee === o.cle && "is-actif", o.cle === "completer" && o.nombre > 0 && "is-alerte")}
+              className={cn("ct-onglet", rangee === o.cle && "is-actif")}
+              aria-label={`${o.libelle} ${o.nombre}`}
               onClick={() => setRangeeChoisie(o.cle)}
             >
-              {o.libelle}
-              <b>{o.nombre}</b>
+              {o.court ? (
+                <>
+                  <span className="ct-long">{o.libelle}</span>
+                  <span className="ct-court">{o.court}</span>
+                </>
+              ) : (
+                o.libelle
+              )}
+              <b>{chargement ? "–" : o.nombre}</b>
             </button>
           ))}
-          <span className="cv-onglets__aide">{ongletActif.aide}</span>
         </div>
 
         <div className="cv-zone" id="cv-rangee" role="tabpanel" aria-labelledby={`cv-onglet-${rangee}`} tabIndex={0}>
@@ -343,18 +341,18 @@ function CarteOuverte({
   const depuis = new Date(s.creeLe).getFullYear();
   return (
     <>
-      <header className="ct-grande__tete">
+      <header className="ct-grande__tete is-points">
         <FacesCarte
           libelle="Faces de la carte"
           face={face}
           onFace={setFace}
           faces={[
-            { id: "carte", libelle: "La carte" },
-            { id: "fiscal", libelle: "Le fiscal" },
-            { id: "acces", libelle: `Les accès (${comptes.length})` },
+            { id: "carte", libelle: "La carte", court: "Carte" },
+            { id: "fiscal", libelle: "Le fiscal", court: "Fiscal" },
+            { id: "acces", libelle: `Les accès (${comptes.length})`, court: `Accès (${comptes.length})` },
           ]}
         />
-        <MenuCarte libelle={`Autres actions : ${s.raisonSociale}`} actions={actions} />
+        <MenuPoints libelle={`Autres actions : ${s.raisonSociale}`} actions={actions} />
         <ReposerCarte libelle="Reposer la carte" />
       </header>
       {supprimer && (
@@ -370,63 +368,106 @@ function CarteOuverte({
           {m && s.statut !== "inactif" && <p>Pour la garder sans la suivre, désactivez-la plutôt.</p>}
         </ConfirmationCarte>
       )}
-      <FaceCarte face={face}>
+      <div className="ct-corps">
+        <span className="ct-visage" aria-hidden="true">
+          {monogramme(s.raisonSociale)}
+        </span>
+        <FaceCarte face={face}>
         {face === "carte" && (
           <>
-            <TexteModifiable
-              className="cv-grande__code"
-              valeur={s.code}
-              onEnregistrer={(v) => enregistrer({ code: v })}
-              libelle="Code"
-              vide="CODE"
-              modifiable={m}
-              verifier={(v) => (v.length < 2 ? "Le code compte au moins 2 caractères." : null)}
-            />
-            <TexteModifiable
-              className="cv-grande__nom"
-              valeur={s.raisonSociale}
-              onEnregistrer={(v) => enregistrer({ raisonSociale: v })}
-              libelle="Raison sociale"
-              modifiable={m}
-              verifier={(v) => (v.length < 2 ? "La raison sociale compte au moins 2 caractères." : null)}
-            />
-            <p className="cv-grande__depuis">
-              {s.theme}, cliente depuis {depuis}
-              {s.statut === "inactif" && ", désactivée"}
-            </p>
-            <div className="cv-grande__coord">
-              <span>
-                <Phone aria-hidden="true" />
-                <TexteModifiable valeur={s.telephone} onEnregistrer={(v) => enregistrer({ telephone: v })} libelle="Téléphone" modifiable={m} type="tel" />
+            <div className="cv-grande__tete">
+              <span className="cv-grande__petit" aria-hidden="true">
+                {monogramme(s.raisonSociale)}
               </span>
-              <span>
-                <Mail aria-hidden="true" />
-                <TexteModifiable
-                  valeur={s.email}
-                  onEnregistrer={(v) => enregistrer({ email: v })}
-                  libelle="E-mail"
-                  modifiable={m}
-                  type="email"
-                  verifier={(v) => (v && !EMAIL_RE.test(v) ? "Cette adresse e-mail n'est pas valide." : null)}
-                />
-              </span>
-              <span className="is-large">
-                <MapPin aria-hidden="true" />
-                <TexteModifiable valeur={s.adresseRue || (s.ville || s.codePostal ? "" : s.adresse)} onEnregistrer={adresse("adresseRue")} libelle="Adresse" vide="Adresse à compléter" modifiable={m} />
-                <TexteModifiable valeur={s.codePostal ?? ""} onEnregistrer={adresse("codePostal")} libelle="Code postal" vide="code postal" modifiable={m} />
-                <TexteModifiable valeur={s.ville ?? ""} onEnregistrer={adresse("ville")} libelle="Ville" vide="ville" modifiable={m} />
-              </span>
+              <TexteModifiable
+                className="ct-nom"
+                valeur={s.raisonSociale}
+                onEnregistrer={(v) => enregistrer({ raisonSociale: v })}
+                libelle="Raison sociale"
+                modifiable={m}
+                verifier={(v) => (v.length < 2 ? "La raison sociale compte au moins 2 caractères." : null)}
+              />
             </div>
-            <p className="cv-grande__suivi">
-              {suivie.length > 0 ? (
-                <>
-                  Suivie par <b>{suivie.map((e) => `${e.prenom} ${e.nom}`).join(", ")}</b>
-                </>
-              ) : (
-                <b className="cv-rouge">Aucun collaborateur ne la suit encore</b>
+            {s.statut === "inactif" && <p className="cv-grande__depuis">Société désactivée</p>}
+            <div className="ct-pastilles" role="radiogroup" aria-label="Type de structure">
+              {THEME_OPTIONS.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="radio"
+                  aria-checked={s.theme === t}
+                  disabled={!m}
+                  onClick={() => s.theme !== t && void enregistrer({ theme: t })}
+                  style={{ "--ct-teinte": TEINTE_TYPE[t] } as CSSProperties}
+                >
+                  <i aria-hidden="true" />
+                  {t}
+                </button>
+              ))}
+            </div>
+            <dl className="ct-infos cv-infos">
+              <div>
+                <dt>Code client</dt>
+                <dd>
+                  <TexteModifiable
+                    valeur={s.code}
+                    onEnregistrer={(v) => enregistrer({ code: v })}
+                    libelle="Code"
+                    vide="CODE"
+                    modifiable={m}
+                    verifier={(v) => (v.length < 2 ? "Le code compte au moins 2 caractères." : null)}
+                  />
+                </dd>
+              </div>
+              <div>
+                <dt>Cliente depuis</dt>
+                <dd>{depuis}</dd>
+              </div>
+              <div>
+                <dt>Téléphone</dt>
+                <dd>
+                  <Phone aria-hidden="true" />
+                  <TexteModifiable valeur={s.telephone} onEnregistrer={(v) => enregistrer({ telephone: v })} libelle="Téléphone" modifiable={m} type="tel" />
+                </dd>
+              </div>
+              <div>
+                <dt>E-mail</dt>
+                <dd>
+                  <Mail aria-hidden="true" />
+                  <TexteModifiable
+                    valeur={s.email}
+                    onEnregistrer={(v) => enregistrer({ email: v })}
+                    libelle="E-mail"
+                    modifiable={m}
+                    type="email"
+                    verifier={(v) => (v && !EMAIL_RE.test(v) ? "Cette adresse e-mail n'est pas valide." : null)}
+                  />
+                </dd>
+              </div>
+              <div className="is-large">
+                <dt>Adresse</dt>
+                <dd>
+                  <MapPin aria-hidden="true" />
+                  <TexteModifiable valeur={s.adresseRue || (s.ville || s.codePostal ? "" : s.adresse)} onEnregistrer={adresse("adresseRue")} libelle="Adresse" vide="Adresse à compléter" modifiable={m} />
+                  <TexteModifiable valeur={s.codePostal ?? ""} onEnregistrer={adresse("codePostal")} libelle="Code postal" vide="code postal" modifiable={m} />
+                  <TexteModifiable valeur={s.ville ?? ""} onEnregistrer={adresse("ville")} libelle="Ville" vide="ville" modifiable={m} />
+                </dd>
+              </div>
+              <div className="is-large">
+                <dt>Suivie par</dt>
+                <dd>
+                  {suivie.length > 0 ? suivie.map((e) => `${e.prenom} ${e.nom}`).join(", ") : <b className="cv-rouge">Aucun collaborateur ne la suit encore</b>}
+                </dd>
+              </div>
+              {collecte && (
+                <div className="is-large">
+                  <dt>Collecte du mois</dt>
+                  <dd>
+                    <span className={cn("cv-ton", `is-${collecte.ton}`)}>{collecte.libelle}</span>
+                  </dd>
+                </div>
               )}
-              {collecte && <span className={cn("cv-ton", `is-${collecte.ton}`)}>Collecte : {collecte.libelle}</span>}
-            </p>
+            </dl>
           </>
         )}
         {face === "fiscal" && (
@@ -449,25 +490,6 @@ function CarteOuverte({
                 />
               </dd>
             </div>
-            <div className="is-large">
-              <dt id="cv-type">Type de structure</dt>
-              <dd className="ct-pastilles" role="radiogroup" aria-labelledby="cv-type">
-                {THEME_OPTIONS.map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    role="radio"
-                    aria-checked={s.theme === t}
-                    disabled={!m}
-                    onClick={() => s.theme !== t && void enregistrer({ theme: t })}
-                    style={{ "--ct-teinte": TEINTE_TYPE[t] } as CSSProperties}
-                  >
-                    <i aria-hidden="true" />
-                    {t}
-                  </button>
-                ))}
-              </dd>
-            </div>
             <div>
               <dt>Pays</dt>
               <dd>
@@ -483,7 +505,8 @@ function CarteOuverte({
           </dl>
         )}
         {face === "acces" && <ComptesClient societeId={s.id} comptes={comptes} gere={droits.comptes} />}
-      </FaceCarte>
+        </FaceCarte>
+      </div>
       <footer className="ct-grande__pied">
         <small>
           {m ? "Cliquez sur un texte pour le corriger ; il s'enregistre en sortant du champ." : "Lecture seule : la fiche se modifie par un responsable."}

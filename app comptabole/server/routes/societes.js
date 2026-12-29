@@ -43,13 +43,10 @@ function requireEdit(req, res, next) {
     return next();
   res.status(403).json({ error: "Droit « modifier les sociétés » requis" });
 }
-function requireDelete(req, res, next) {
-  // Le responsable des collaborateurs n'a plus accès aux Sociétés (20/12/2026), quels que soient ses droits.
-  if (req.session.role !== "admin" && req.session.poste === "responsable_collaborateurs")
-    return res.status(403).json({ error: "Accès réservé" });
-  if (req.session.role === "admin" || can(req.session, "supprimer"))
-    return next();
-  res.status(403).json({ error: "Droit « supprimer » requis" });
+// Supprimer une société (et tout son dossier) est réservé à l'administrateur, quels que soient les droits de la personne.
+function requireAdminSuppression(req, res, next) {
+  if (req.session.role === "admin") return next();
+  res.status(403).json({ error: "Seul l'administrateur peut supprimer une société" });
 }
 
 societesRouter.get("/", async (req, res) => {
@@ -161,16 +158,10 @@ const PROTEGEES_SQL = `
   where s.id = any($1::uuid[])
     and (f.n + h.n + r.n + b.n + w.n + m.n + l.n + c.n + d.n + a.n) > 0`;
 
-/** Le droit « supprimer » ne vaut que dans le périmètre de la personne : jamais sur la société d'un autre portefeuille. */
-function toutesDansLePerimetre(session, ids) {
-  return ids.every((id) => canSeeSociete(session, id));
-}
-
 // Ce qu'une suppression définitive effacerait avec les sociétés choisies (factures, honoraires, banque…), pour l'afficher avant de confirmer.
-societesRouter.post("/impact", requireDelete, async (req, res) => {
+societesRouter.post("/impact", requireAdminSuppression, async (req, res) => {
   const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((i) => typeof i === "string") : [];
   if (ids.length === 0) return res.json([]);
-  if (!toutesDansLePerimetre(req.session, ids)) return res.status(403).json({ error: "Société hors périmètre" });
   const { rows } = await query(PROTEGEES_SQL, [ids]);
   res.json(rows.map((r) => ({ id: r.id, raisonSociale: r.raison_sociale, elements: r.elements })));
 });
@@ -193,10 +184,9 @@ async function purgerApurement(client, ids) {
   await client.query("delete from apurement_preuves where hash not in (select preuve_hash from apurement_pieces_liens)");
 }
 
-societesRouter.post("/bulk-delete", requireDelete, async (req, res) => {
+societesRouter.post("/bulk-delete", requireAdminSuppression, async (req, res) => {
   const ids = Array.isArray(req.body?.ids) ? req.body.ids : [];
   if (ids.length === 0) return res.json({ deleted: 0 });
-  if (!toutesDansLePerimetre(req.session, ids)) return res.status(403).json({ error: "Société hors périmètre" });
   // La suppression efface en cascade tout le dossier. Une société qui porte des factures, honoraires, règlements, opérations
   // bancaires, virements SWIFT, stock, balances, souches ou suivis en devise est à archiver (statut inactif) ; sa suppression
   // définitive exige une confirmation explicite.

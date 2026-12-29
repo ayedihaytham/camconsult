@@ -122,16 +122,16 @@
 .fa-souche:last-child { border-bottom:0; }
 .fa-souche:first-child { border-radius:16px 16px 0 0; }
 .fa-souche.is-ouvert { background:linear-gradient(var(--pale), var(--carte) 160px); }
-.fa-souche__ligne { position:relative; display:grid; grid-template-columns:72px minmax(150px, 1fr) minmax(0, 1.4fr) 120px auto 150px 22px; align-items:center; gap:14px; padding:12px 18px 12px 0; }
-.fa-num { align-self:stretch; display:grid; place-items:center; border-right:2px dotted var(--ligne); color:var(--kraft-2); font:800 24px var(--titre); font-variant-numeric:tabular-nums; }
+.fa-souche__ligne { position:relative; display:grid; grid-template-columns:72px minmax(150px, 1fr) minmax(0, 1.4fr) 120px auto 150px 22px; align-items:center; gap:12px; padding:7px 14px 7px 0; }
+.fa-num { align-self:stretch; display:grid; place-items:center; border-right:2px dotted var(--ligne); color:var(--kraft-2); font:800 18px var(--titre); font-variant-numeric:tabular-nums; }
 .fa-souche h3 { min-width:0; margin:0; font:inherit; }
-.fa-souche h3 button { padding:0; border:0; background:none; color:inherit; font:800 20px/1.1 var(--titre); text-align:left; overflow-wrap:anywhere; }
+.fa-souche h3 button { padding:0; border:0; background:none; color:inherit; font:800 16px/1.15 var(--titre); text-align:left; overflow-wrap:anywhere; }
 .fa-souche h3 button::after { content:""; position:absolute; inset:0; }
 .fa-souche h3 button:focus-visible { outline:none; }
 .fa-souche h3 button:focus-visible::after { outline:2px solid var(--bleu); outline-offset:-3px; border-radius:12px; }
 .fa-souche__ligne:hover h3 button { text-decoration:underline; text-underline-offset:3px; }
-.fa-souche__objet { overflow:hidden; color:var(--gris); font-size:14px; text-overflow:ellipsis; white-space:nowrap; }
-.fa-souche__mt { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+.fa-souche__objet { overflow:hidden; color:var(--gris); font-size:12.5px; text-overflow:ellipsis; white-space:nowrap; }
+.fa-souche__mt { text-align:right; font-size:13.5px; font-weight:700; font-variant-numeric:tabular-nums; }
 .fa-souche.is-annulee .fa-souche__ligne h3, .fa-souche.is-annulee .fa-souche__objet, .fa-souche.is-annulee .fa-souche__mt { color:var(--gris); text-decoration:line-through; }
 .fa-souche.is-ouvert .fa-fleche { transform:rotate(180deg); }
 .fa-souche__corps { padding:4px 18px 20px 86px; animation:q-fondu .18s ease-out; }
@@ -141,11 +141,11 @@
 .fa-chaine > span { padding:2px 8px; border-radius:4px; background:var(--pale); color:var(--gris); font-size:12px; font-weight:600; }
 .fa-chaine > span.is-fait { background:var(--bleu-pale); color:var(--bleu); }
 .fa-chaine > span.is-rejet { background:var(--rouge); color:var(--sur-encre, var(--carte)); }
-.fa-chaine.is-compacte > span { width:14px; height:14px; padding:0; border-radius:3px; background:var(--filet); }
+.fa-chaine.is-compacte > span { width:12px; height:4px; padding:0; border-radius:3px; background:var(--filet); }
 .fa-chaine.is-compacte > span.is-fait { background:var(--bleu); }
 .fa-chaine.is-compacte > span.is-rejet { background:var(--rouge); }
-.fa-chaine.is-compacte > em { grid-column:1 / -1; color:var(--gris); font-size:12px; font-style:normal; font-weight:600; white-space:nowrap; }
-.fa-tampon { display:inline-flex; justify-self:start; padding:2px 9px; border:2px solid currentColor; border-radius:6px; font:800 15px/1.15 var(--titre); white-space:nowrap; transform:rotate(-2deg); }
+.fa-chaine.is-compacte > em { grid-column:1 / -1; color:var(--gris); font-size:11px; font-style:normal; font-weight:600; white-space:nowrap; }
+.fa-tampon { display:inline-flex; justify-self:start; padding:1px 7px; border:1.5px solid currentColor; border-radius:5px; font:800 13px/1.15 var(--titre); white-space:nowrap; transform:rotate(-2deg); }
 .fa-tampon.is-vert { color:var(--vert); }
 .fa-tampon.is-rouge { color:var(--rouge); }
 .fa-tampon.is-bleu { color:var(--bleu); }
@@ -291,6 +291,6 @@
   .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-route { margin-top: 14px; }
   .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-carnet { --pagine: 1; display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; margin-top: 14px; overflow: hidden; }
   .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-mois h2 { margin-bottom: 6px; font-size: 24px; }
-  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-souche__ligne { min-height: 56px; padding-top: 8px; padding-bottom: 8px; }
+  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-souche__ligne { min-height: 42px; padding-top: 5px; padding-bottom: 5px; }
   .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-carnet > .rg-pages { flex: none; margin-top: auto; }
 }

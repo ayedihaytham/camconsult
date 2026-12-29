@@ -440,8 +440,8 @@ button.em-total.is-actif > small { color: var(--tt-fort); font-weight: 700; }
 
 /* Honoraires d'une société : une rangée de verre par client, total en pointillés. */
 .tt .hb-feuille-clients { border-radius: 0; background: none; }
-.tt .hb-clients { display: grid; gap: 8px; }
-.tt .hb-client, .tt .hb-client:first-child { border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: rgba(255, 255, 255, .045); }
+.tt .hb-clients { display: grid; gap: 6px; }
+.tt .hb-client, .tt .hb-client:first-child { border: 1px solid rgba(255, 255, 255, .08); border-radius: 12px; background: rgba(255, 255, 255, .045); }
 .tt .hb-client.is-ouvert { border-color: color-mix(in srgb, #7389f5 45%, transparent); background: linear-gradient(rgba(115, 137, 245, .08), rgba(255, 255, 255, .045) 160px); }
 .tt .hb-sans { border-color: rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .045); }
 .tt .hb-noms button:not(:hover) { border-color: rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .06); }

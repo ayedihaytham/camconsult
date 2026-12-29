@@ -56,7 +56,10 @@ describe("l'établi des conversions", () => {
     expect(screen.getByRole("button", { name: /balance\.xlsx/ })).toBeTruthy();
     const ouverte = await screen.findByRole("button", { name: /releve\.pdf/, expanded: true });
     expect(ouverte).toBeTruthy();
-    // Les réglages sont des choix nommés, pas des interrupteurs.
+    // Les réglages sont repliés sur une ligne, puis s'ouvrent sur des choix nommés, pas des interrupteurs.
+    expect(screen.queryByRole("group", { name: "Ce qui passe dans l'Excel" })).toBeNull();
+    expect(screen.getByText(/les tableaux, une feuille par page, montants en nombres/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Modifier les réglages" }));
     const contenu = screen.getByRole("group", { name: "Ce qui passe dans l'Excel" });
     expect(within(contenu).getByRole("button", { name: "Les tableaux" }).getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector('[role="switch"]')).toBeNull();

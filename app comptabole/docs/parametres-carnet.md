@@ -2,32 +2,31 @@
 
 Choisi le 2026-12-11 (prototype `prototypes/za-parametres.html`, direction 2), posé sur la table de l'accueil.
 
-`/parametres` (administrateurs seulement) : `src/pages/parametres/carnet/CarnetPage.tsx`. AppLayout ne pose pas la barre du casier (`PAGES_TABLE`).
+`/parametres` (administrateur et responsable des collaborateurs) : `src/pages/parametres/carnet/CarnetPage.tsx`. AppLayout ne pose pas la barre du casier (`PAGES_TABLE`).
+
+Simplifié le 2026-12-29 : l'index à gauche est remplacé par des onglets nommés et une ligne par réglage.
 
 ## Principe
 
-- **Un index, une page.** À gauche, l'index des sujets ; à droite, la page du sujet ouvert. Le sujet est dans l'adresse (`?sujet=`), le retour du navigateur le suit.
-- L'index sépare **« Votre compte »** (profil, connexion, double authentification) et **« Le cabinet »** (administrateurs, données). La **zone sensible** est rangée à part, en bas.
-- Chaque entrée porte un résumé lu sur le serveur une seule fois pour la page : état de la double authentification (« À faire » quand elle est inactive), nombre d'administrateurs actifs, volume des données.
-- **Tout se fait sur place.** Les formulaires, confirmations et étapes s'ouvrent dans la page ou sous la ligne concernée, jamais dans une fenêtre par-dessus.
-- **Le carnet se verrouille** quand une information ne sera montrée qu'une fois (codes de secours, mot de passe provisoire) : les autres entrées de l'index sont désactivées jusqu'à la case « conservé » / « transmis ».
+- **Des onglets** : Mon compte, Administrateurs, Sauvegarde, Paie (qui mène à `/paie/parametres`). L'onglet est dans l'adresse (`?sujet=`) ; les anciennes valeurs (`profil`, `connexion`, `double-authentification`, `donnees`, `zone-sensible`) mènent à l'onglet et à la ligne correspondants.
+- **Une ligne par réglage** (`Ligne.tsx`) : son nom, sa valeur actuelle, un seul bouton. Le formulaire s'ouvre dessous, un seul à la fois.
+- **La page se verrouille** quand une information ne sera montrée qu'une fois (codes de secours, mot de passe provisoire) : les autres onglets et lignes sont désactivés.
+- Le responsable des collaborateurs n'a que « Mon compte » (identifiant en lecture seule, mot de passe) et « Paie ».
 
-## Sujets
+## Onglets
 
-- **Profil** : nom et fonction affichés.
-- **Connexion** : nouvel identifiant, nouveau mot de passe (montrer, générer, force), confirmation, mot de passe actuel exigé.
-- **Double authentification** : activer (mot de passe, QR code et clé, code à 6 chiffres, codes de secours), régénérer les codes, désactiver (mot de passe et code). Le QR reste noir sur blanc quelle que soit la palette.
-- **Administrateurs** : la liste avec ses repères (Principal, Vous, Désactivé, double authentification). Un menu « Gérer » par collègue : réinitialiser le mot de passe, désactiver ou réactiver, appareils connectés. Chaque geste se confirme par votre mot de passe, sous la ligne. La création montre le mot de passe provisoire une seule fois.
-- **Données** : volumes, sauvegarde téléchargée, restauration confirmée sur place. Fermée quand le serveur n'autorise pas les modifications.
-- **Zone sensible** : tout réinitialiser, en tapant « RÉINITIALISER ».
+- **Mon compte** : nom et fonction ; identifiant ; mot de passe (actuel, nouveau, confirmation, générer, force) ; code sur téléphone, c'est-à-dire la double authentification (« À faire » quand elle est inactive ou qu'il reste 3 codes de secours ou moins). L'identifiant et le mot de passe se changent séparément.
+- **Administrateurs** : la liste avec ses repères ; réinitialiser le mot de passe, désactiver ou réactiver, appareils connectés, chaque geste confirmé par votre mot de passe.
+- **Sauvegarde** : sauvegarder, restaurer (confirmée sur place), et « Tout effacer », replié, qui demande toujours de taper « RÉINITIALISER ». Restaurer et effacer sont fermés quand le serveur n'autorise pas les modifications.
 
 Les autorisations restent celles du serveur (`requireAdmin`, mot de passe actuel sur les gestes sensibles) ; l'écran ne fait que les refléter.
 
 ## Code
 
-- `CarnetPage.tsx` : index, sujet, verrou, lectures de la page.
-- `compte.tsx` : `Profil`, `Connexion`, `DoubleAuth`, `ChampMotDePasse`.
-- `cabinet.tsx` : `Administrateurs`, `Donnees`, `Sensible`.
+- `CarnetPage.tsx` : onglets, lignes de « Mon compte », verrou, lectures de la page.
+- `Ligne.tsx` : une ligne de réglage.
+- `compte.tsx` : `Profil`, `Identifiant`, `MotDePasse`, `DoubleAuth`, `ChampMotDePasse`.
+- `cabinet.tsx` : `Administrateurs`, `Sauvegarde`.
 - `carnet.css` : préfixe `pm-`, sur les jetons de la table (`.ef`).
-- `carnet.test.tsx` : parcours d'activation, création d'un administrateur, gestes sous la ligne, zone sensible, accessibilité (axe).
+- `carnet.test.tsx` : parcours d'activation, création d'un administrateur, gestes sous la ligne, effacement, vue du responsable, accessibilité (axe).
 - Visite guidée : `parametres` (version 3) dans `src/components/tour/tourRegistry.ts`.

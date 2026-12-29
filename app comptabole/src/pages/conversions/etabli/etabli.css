@@ -268,3 +268,35 @@
 @media (prefers-reduced-motion: reduce) {
   .cv-sait__carte { transition:none; }
 }
+
+/* La classe cv sert aussi aux cartes des Sociétés : leur colonne de 44 px coupait les boutons écrits de cet en-tête. */
+@media (max-width:767px) {
+  .tt.ef.cv .em-actions { grid-column:1 / -1; justify-content:flex-end; }
+}
+
+/* Le téléchargement en tête de fiche, à côté du nom ; les réglages repliés sur une ligne (maquette du 29/12/2026). */
+.tt.cv .cv-fiche.is-ouverte { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; }
+.tt.cv .cv-fiche.is-ouverte > .cv-corps { grid-column:1 / -1; }
+.tt.cv .cv-principal { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; padding-right:20px; }
+.tt.cv .cv-principal .efq-b { height:44px; justify-content:center; }
+.tt.cv .cv-bande { display:grid; gap:10px; min-width:0; }
+.tt.cv .cv-resume { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; padding:10px 14px; border:1px solid rgba(255,255,255,.08); border-radius:16px; }
+.tt.cv .cv-resume p { flex:1 1 260px; margin:0; color:var(--gris); font-size:13.5px; }
+.tt.cv .cv-resume b { color:#fff; }
+@media (max-width:767px) {
+  .tt.cv .cv-fiche.is-ouverte { grid-template-columns:minmax(0, 1fr); }
+  .tt.cv .cv-principal { display:grid; grid-template-columns:minmax(0, 1fr); padding:0 16px 14px; }
+  .tt.cv .cv-principal .efq-menu, .tt.cv .cv-principal .efq-b { width:100%; }
+  .tt.cv .cv-resume { display:grid; }
+  .tt.cv .cv-resume p { flex:none; }
+  .tt.cv .cv-resume .efq-b { width:100%; justify-content:center; }
+  .tt.cv .cv-gestes { display:flex; }
+}
+
+/* Sur téléphone, les quatre colonnes d'un relevé tiennent sans défilement de côté : le numéro de ligne s'efface. */
+@media (max-width:767px) {
+  .tt.cv .cv-apercu .is-rang { display:none; }
+  .tt.cv .cv-apercu .cv-table { font-size:12.5px; }
+  .tt.cv .cv-apercu .cv-table th, .tt.cv .cv-apercu .cv-table td { padding:8px 5px; }
+  .tt.cv .cv-apercu .cv-table td:nth-child(2) { border-left:1px solid rgba(255,255,255,.08); border-radius:12px 0 0 12px; }
+}

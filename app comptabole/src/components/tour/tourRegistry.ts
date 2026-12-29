@@ -335,7 +335,7 @@ const TOURS = {
     steps: [
       { target: "page-identity", title: "L'établi", body: "Un PDF devient un classeur Excel, un classeur devient un PDF. Rien ne quitte votre navigateur." },
       { target: "conversions-upload", title: "Déposer", body: "Glissez des PDF ou des classeurs, ensemble si vous voulez : chacun devient une fiche." },
-      { target: "conversions-results", title: "Régler et télécharger", body: "Une fiche ouverte montre ses réglages, l'aperçu du résultat à côté de l'original, et le téléchargement." },
+      { target: "conversions-results", title: "Régler et télécharger", body: "Une fiche ouverte montre le téléchargement, le contrôle et l'aperçu ; les réglages s'ouvrent avec « Modifier les réglages »." },
     ],
   },
   journal: {
@@ -357,18 +357,18 @@ const TOURS = {
     steps: [
       {
         target: "page-identity",
-        title: "Le carnet des paramètres",
-        body: "Les réglages du cabinet, réservés à l’administration, tenus comme un carnet : un sujet à la fois.",
+        title: "Les paramètres",
+        body: "Les réglages du cabinet, réservés à l’administration : un onglet à la fois.",
       },
       {
         target: "parametres-account",
-        title: "Votre compte, puis le cabinet",
-        body: "L’index sépare ce qui vous concerne (profil, connexion, double authentification) de ce qui concerne le cabinet (administrateurs, données). La zone sensible est rangée à part, en bas.",
+        title: "Quatre onglets nommés",
+        body: "Mon compte, Administrateurs, Sauvegarde et Paie. L’effacement des données est replié en bas de Sauvegarde.",
       },
       {
         target: "parametres-content",
         title: "Tout se fait sur place",
-        body: "Le sujet choisi s’ouvre ici, avec une seule action par formulaire. Les gestes sensibles demandent votre mot de passe ; la visite n’en lance aucun.",
+        body: "Chaque ligne dit la valeur actuelle et ouvre son formulaire à la demande. Les gestes sensibles demandent votre mot de passe ; la visite n’en lance aucun.",
       },
     ],
   },

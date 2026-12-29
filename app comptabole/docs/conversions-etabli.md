@@ -9,11 +9,12 @@ Choisi le 2026-12-11 (prototype `prototypes/z-conversions.html`, direction 1), p
 - **Un seul dépôt.** Le sens se déduit du fichier : un PDF devient un classeur Excel, un classeur (.xlsx, .xls) devient un PDF.
   On peut déposer les deux à la fois ; un autre format est laissé de côté avec un message. 20 fichiers au plus par dépôt.
 - **Une fiche par fichier.** Sa tête dit le nom, la taille, ce qu'il devient et l'état de la lecture.
-  La première fiche lue s'ouvre **sur place**, avec ses réglages, l'aperçu et les téléchargements. Une fiche en erreur s'ouvre sur la cause et la marche à suivre.
+  La première fiche lue s'ouvre **sur place** : les téléchargements à côté du nom (sous le nom sur téléphone), le contrôle, les réglages repliés, puis l'aperçu. Une fiche en erreur s'ouvre sur la cause et la marche à suivre.
 - **Tout est local** : aucun fichier n'est envoyé au serveur.
 
 ## Réglages
 
+Les réglages tiennent sur une ligne qui les résume ; « Modifier les réglages » les ouvre (maquette du 29/12/2026).
 Chaque réglage est une question et ses réponses (`Reglage`, boutons `aria-pressed`), la réponse choisie expliquée dessous. Il n'y a pas d'interrupteur.
 Les réglages valent pour tous les fichiers du même sens.
 

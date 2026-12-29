@@ -24,7 +24,7 @@
 .efq-lien-sombre { display:inline-flex; align-items:center; gap:6px; padding:0; border:0; background:none; color:var(--clair); font-weight:600; text-decoration:underline; text-underline-offset:3px; }
 .efq-lien-sombre svg { width:15px; height:15px; }
 .efq-doux { margin:0; color:var(--gris); font-size:14px; }
-.is-rouge { color:var(--rouge) !important; }
+.is-rouge:not(.efq-b) { color:var(--rouge) !important; }
 .efq-ini { display:inline-grid; width:32px; height:32px; flex:none; place-items:center; border-radius:50%; background:var(--pale); color:var(--encre-2); font-size:12px; font-weight:700; }
 .efq-ini.is-petit { width:28px; height:28px; font-size:11px; }
 .efq-ini.is-carre { width:44px; height:44px; border-radius:12px; background:var(--clair); color:var(--sur-clair, var(--encre)); font:800 19px var(--titre); }

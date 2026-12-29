@@ -40,7 +40,7 @@ export function ChampMotDePasse({ id, libelle, valeur, onChange, autoComplete, g
   );
 }
 
-export function Profil() {
+export function Profil({ onFait }: { onFait: () => void }) {
   const session = useAuth((s) => s.session);
   const updateAdminProfile = useAuth((s) => s.updateAdminProfile);
   const [nom, setNom] = useState(session?.nom ?? "");
@@ -53,13 +53,13 @@ export function Profil() {
     setEnCours(true);
     const r = await updateAdminProfile({ nom: nom.trim(), role: fonction.trim() });
     setEnCours(false);
-    if (r.ok) toast.success("Profil enregistré");
-    else toast.error(r.error ?? "Le profil n'a pas pu être enregistré");
+    if (!r.ok) return void toast.error(r.error ?? "Le profil n'a pas pu être enregistré");
+    toast.success("Profil enregistré");
+    onFait();
   }
 
   return (
     <form className="pm-form" onSubmit={enregistrer}>
-      <p className="pm-intro">Votre nom et votre fonction tels que l'équipe les voit, dans la messagerie et sur les fiches.</p>
       <div className="ef5-grille">
         <label className="ef5-champ">
           <span>Nom affiché</span>
@@ -74,69 +74,88 @@ export function Profil() {
         <span className="efq-doux">{modifie ? "Modifications à enregistrer" : "Rien à enregistrer"}</span>
         <button type="submit" className="efq-b is-plein" disabled={!modifie || !nom.trim() || enCours}>
           {enCours ? <Loader2 className="pm-tourne" aria-hidden="true" /> : <Check aria-hidden="true" />}
-          Enregistrer le profil
+          Enregistrer
         </button>
       </footer>
     </form>
   );
 }
 
-export function Connexion() {
-  const session = useAuth((s) => s.session);
+/** Le nouvel identifiant (administrateur seulement), confirmé par le mot de passe actuel. */
+export function Identifiant({ onFait }: { onFait: () => void }) {
+  const changeCredentials = useAuth((s) => s.changeCredentials);
+  const [identifiant, setIdentifiant] = useState("");
+  const [actuel, setActuel] = useState("");
+  const [erreur, setErreur] = useState("");
+  const [enCours, setEnCours] = useState(false);
+
+  async function enregistrer(e: React.FormEvent) {
+    e.preventDefault();
+    setEnCours(true);
+    setErreur("");
+    const r = await changeCredentials(actuel, { identifiant: identifiant.trim() });
+    setEnCours(false);
+    if (!r.ok) return setErreur(r.error ?? "L'identifiant n'a pas pu être changé.");
+    toast.success("Identifiant changé");
+    onFait();
+  }
+
+  return (
+    <form className="pm-form" onSubmit={enregistrer}>
+      <div className="ef5-grille">
+        <label className="ef5-champ">
+          <span>Nouvel identifiant</span>
+          <input value={identifiant} onChange={(e) => setIdentifiant(e.target.value)} autoComplete="username" />
+        </label>
+        <ChampMotDePasse id="pm-actuel-id" libelle="Mot de passe actuel" valeur={actuel} onChange={setActuel} autoComplete="current-password" />
+      </div>
+      {erreur && <p className="pm-erreur" role="alert">{erreur}</p>}
+      <footer className="pm-pied">
+        <button type="submit" className="efq-b is-plein" disabled={!actuel || !identifiant.trim() || enCours}>
+          {enCours ? <Loader2 className="pm-tourne" aria-hidden="true" /> : <Check aria-hidden="true" />}
+          Enregistrer
+        </button>
+      </footer>
+    </form>
+  );
+}
+
+export function MotDePasse({ onFait }: { onFait: () => void }) {
+  // Un employé (responsable des collaborateurs) passe par la route des employés, l'administrateur par la sienne.
+  const admin = useAuth((s) => s.session?.role === "admin");
   const changeCredentials = useAuth((s) => s.changeCredentials);
   const changePassword = useAuth((s) => s.changePassword);
-  // Un employé (responsable des collaborateurs) change son mot de passe ; son identifiant reste géré par l'administrateur.
-  const admin = session?.role === "admin";
-  const [identifiant, setIdentifiant] = useState("");
   const [nouveau, setNouveau] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [actuel, setActuel] = useState("");
   const [erreur, setErreur] = useState("");
   const [enCours, setEnCours] = useState(false);
   const differents = nouveau.length > 0 && confirmation.length > 0 && nouveau !== confirmation;
-  const rien = !identifiant.trim() && !nouveau;
 
   async function enregistrer(e: React.FormEvent) {
     e.preventDefault();
-    if (nouveau && nouveau !== confirmation) return setErreur("Le nouveau mot de passe et sa confirmation sont différents.");
+    if (nouveau !== confirmation) return setErreur("Le nouveau mot de passe et sa confirmation sont différents.");
     setEnCours(true);
     setErreur("");
-    const r = admin
-      ? await changeCredentials(actuel, { identifiant: identifiant.trim() || undefined, motDePasse: nouveau || undefined })
-      : await changePassword(nouveau, actuel);
+    const r = admin ? await changeCredentials(actuel, { motDePasse: nouveau }) : await changePassword(nouveau, actuel);
     setEnCours(false);
-    if (!r.ok) return setErreur(r.error ?? (admin ? "Les identifiants n'ont pas pu être changés." : "Le mot de passe n'a pas pu être changé."));
-    toast.success(admin ? "Identifiants changés" : "Mot de passe changé");
-    setIdentifiant("");
-    setNouveau("");
-    setConfirmation("");
-    setActuel("");
+    if (!r.ok) return setErreur(r.error ?? "Le mot de passe n'a pas pu être changé.");
+    toast.success("Mot de passe changé");
+    onFait();
   }
 
   return (
     <form className="pm-form" onSubmit={enregistrer}>
-      <p className="pm-intro">
-        {admin ? "Changez l'identifiant, le mot de passe, ou les deux." : "Changez votre mot de passe."}
-        {session?.identifiant && <> Identifiant actuel : <b className="pm-code">{session.identifiant}</b>.</>}
-      </p>
-      {admin && (
-        <label className="ef5-champ">
-          <span>Nouvel identifiant</span>
-          <input value={identifiant} onChange={(e) => setIdentifiant(e.target.value)} autoComplete="username" placeholder="Vide : l'identifiant ne change pas" />
-        </label>
-      )}
-      <div className="ef5-grille">
-        <ChampMotDePasse id="pm-nouveau" libelle="Nouveau mot de passe" valeur={nouveau} onChange={setNouveau} autoComplete="new-password" generer force aide={admin ? "Vide : le mot de passe ne change pas." : undefined} />
+      <div className="pm-trois">
+        <ChampMotDePasse id="pm-actuel" libelle="Mot de passe actuel" valeur={actuel} onChange={setActuel} autoComplete="current-password" />
+        <ChampMotDePasse id="pm-nouveau" libelle="Nouveau mot de passe" valeur={nouveau} onChange={setNouveau} autoComplete="new-password" generer force />
         <ChampMotDePasse id="pm-confirmation" libelle="Le même, une seconde fois" valeur={confirmation} onChange={setConfirmation} autoComplete="new-password" aide={differents ? "Les deux mots de passe sont différents." : undefined} />
-      </div>
-      <div className="pm-garde">
-        <ChampMotDePasse id="pm-actuel" libelle="Mot de passe actuel" valeur={actuel} onChange={setActuel} autoComplete="current-password" aide="Il confirme que c'est bien vous qui demandez le changement." />
       </div>
       {erreur && <p className="pm-erreur" role="alert">{erreur}</p>}
       <footer className="pm-pied">
-        <button type="submit" className="efq-b is-plein" disabled={!actuel || rien || differents || enCours}>
+        <button type="submit" className="efq-b is-plein" disabled={!actuel || !nouveau || differents || enCours}>
           {enCours ? <Loader2 className="pm-tourne" aria-hidden="true" /> : <KeyRound aria-hidden="true" />}
-          {admin ? "Changer les identifiants" : "Changer le mot de passe"}
+          Enregistrer
         </button>
       </footer>
     </form>
@@ -147,8 +166,9 @@ type Etape = null | "motdepasse" | "scan" | "codes" | "desactiver" | "regenerer"
 
 /** La double authentification, chaque étape sur place. Les codes de secours ne se revoient jamais : la page reste bloquée tant
  * qu'ils ne sont pas confirmés conservés. */
-export function DoubleAuth({ statut, erreurStatut, recharger, verrouiller }: { statut: Statut2fa | null; erreurStatut: boolean; recharger: () => void; verrouiller: (raison: string | null) => void }) {
-  const [etape, setEtapeBrute] = useState<Etape>(null);
+export function DoubleAuth({ statut, erreurStatut, recharger, verrouiller, onFermer }: { statut: Statut2fa | null; erreurStatut: boolean; recharger: () => void; verrouiller: (raison: string | null) => void; onFermer: () => void }) {
+  // Inactive : le bouton « Activer » de la ligne mène droit à la confirmation du mot de passe.
+  const [etape, setEtapeBrute] = useState<Etape>(statut && !statut.actif ? "motdepasse" : null);
   const [motDePasse, setMotDePasse] = useState("");
   const [code, setCode] = useState("");
   const [secret, setSecret] = useState("");
@@ -175,6 +195,7 @@ export function DoubleAuth({ statut, erreurStatut, recharger, verrouiller }: { s
     setCodes([]);
     setEtape(null);
     recharger();
+    onFermer();
   };
   async function faire<T>(appel: () => Promise<({ ok: true } & T) | { ok: false; error: string }>, ensuite: (r: T) => void) {
     setOccupe(true);

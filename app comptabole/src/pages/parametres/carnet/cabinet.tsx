@@ -17,6 +17,7 @@ import { useConfig } from "@/store/config";
 import { useData } from "@/store/data";
 import { MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { ChampMotDePasse } from "./compte";
+import { Ligne } from "./Ligne";
 
 /* Paramètres, « le carnet » (docs/parametres-carnet.md) : les pages du « Cabinet » et la zone sensible. */
 
@@ -318,12 +319,13 @@ function Appareils({ admin, onFermer }: { admin: Administrateur; onFermer: () =>
 type Restauration = Parameters<ReturnType<typeof useData.getState>["importAll"]>[0];
 
 /** Les données du cabinet : ce qu'il contient, la sauvegarde et la restauration (confirmée sur place). */
-export function Donnees() {
+export function Sauvegarde({ effacerOuvert }: { effacerOuvert?: boolean }) {
   const data = useData();
   const modifiables = useConfig((s) => s.donneesModifiables);
   const fichier = useRef<HTMLInputElement>(null);
   const [aRestaurer, setARestaurer] = useState<{ nom: string; contenu: Restauration } | null>(null);
   const [enCours, setEnCours] = useState(false);
+  const [effacer, setEffacer] = useState(effacerOuvert ?? false);
   const contenu = [
     ["Sociétés", data.societes.length],
     ["Employés", data.employes.length],
@@ -367,25 +369,24 @@ export function Donnees() {
   }
 
   return (
-    <div className="pm-form">
-      <p className="pm-intro">Les données sont enregistrées sur le serveur du cabinet, pas dans ce navigateur.</p>
-      <dl className="pm-contenu">
-        {contenu.map(([l, n]) => (
-          <div key={l}><dt>{l}</dt><dd>{formatNumber(n)}</dd></div>
-        ))}
-      </dl>
-      <div className="pm-action">
-        <span><b>Télécharger une sauvegarde</b><small>Un fichier JSON complet, à garder hors de l'application.</small></span>
-        <button type="button" className="efq-b" onClick={() => void sauvegarder()}><Download aria-hidden="true" />Télécharger</button>
-      </div>
-      <div className="pm-action">
-        <span>
-          <b>Restaurer une sauvegarde</b>
-          <small>{modifiables ? "Remplace les données actuelles par celles du fichier." : "Fermée sur ce serveur : la restauration est réservée à l'exploitation."}</small>
-        </span>
-        <button type="button" className="efq-b" disabled={!modifiables || aRestaurer !== null} onClick={() => fichier.current?.click()}><Upload aria-hidden="true" />Choisir le fichier</button>
-        <input ref={fichier} type="file" accept="application/json,.json" hidden onChange={lire} />
-      </div>
+    <>
+      <Ligne
+        titre="Sauvegarder"
+        valeur="Télécharger tout le cabinet dans un fichier."
+        aide={`${contenu.map(([l, n]) => `${formatNumber(n)} ${l.toLowerCase()}`).join(", ")}. À garder hors de l'application.`}
+        bouton={<button type="button" className="efq-b is-plein" onClick={() => void sauvegarder()}><Download aria-hidden="true" />Télécharger</button>}
+      />
+      <Ligne
+        titre="Restaurer"
+        valeur="Remplacer les données actuelles par un fichier de sauvegarde."
+        aide={modifiables ? undefined : "Fermée sur ce serveur : la restauration est réservée à l'exploitation."}
+        bouton={
+          <>
+            <button type="button" className="efq-b" disabled={!modifiables || aRestaurer !== null} onClick={() => fichier.current?.click()}><Upload aria-hidden="true" />Choisir le fichier</button>
+            <input ref={fichier} type="file" accept="application/json,.json" hidden onChange={lire} />
+          </>
+        }
+      />
       {aRestaurer && (
         <section className="pm-etape is-garde" aria-label="Restaurer cette sauvegarde">
           <h3>Restaurer « {aRestaurer.nom} » ?</h3>
@@ -417,14 +418,17 @@ export function Donnees() {
           </footer>
         </section>
       )}
-    </div>
+      <Ligne titre="Tout effacer" valeur="Supprime toutes les données du cabinet." aide="La confirmation reste demandée avant d'effacer." geste="Afficher" ouvert={effacer} onBasculer={() => setEffacer((x) => !x)}>
+        <Sensible />
+      </Ligne>
+    </>
   );
 }
 
 const PHRASE = "RÉINITIALISER";
 
 /** La zone sensible : tout effacer, après avoir tapé la phrase de confirmation. */
-export function Sensible() {
+function Sensible() {
   const resetAll = useData((s) => s.resetAll);
   const modifiables = useConfig((s) => s.donneesModifiables);
   const [ouvert, setOuvert] = useState(false);

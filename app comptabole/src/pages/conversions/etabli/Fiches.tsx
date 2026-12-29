@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronDown, Columns3, Copy, Download, FileSpreadsheet, FileText, Loader2, Printer, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
 import { download } from "@/lib/export";
 import { modeDePdf } from "@/lib/pdfToTables";
@@ -34,6 +34,22 @@ export function Fiche({ f, e }: { f: Fichier; e: Etabli }) {
       </button>
       {ouverte && (f.status === "erreur" ? <Probleme f={f} e={e} /> : f.sorte === "pdf" ? <CorpsPdf f={f} e={e} /> : <CorpsClasseur f={f} e={e} />)}
     </li>
+  );
+}
+
+/** Les réglages tiennent sur une ligne ; les questions s'ouvrent à la demande. */
+function Reglages({ resume, children }: { resume: string; children: ReactNode }) {
+  const [ouvert, setOuvert] = useState(false);
+  return (
+    <div className="cv-bande">
+      <div className="cv-resume">
+        <p><b>Réglages :</b> {resume}.</p>
+        <button type="button" className="efq-b is-petit" aria-expanded={ouvert} onClick={() => setOuvert((o) => !o)}>
+          {ouvert ? "Masquer les réglages" : "Modifier les réglages"}
+        </button>
+      </div>
+      {ouvert && children}
+    </div>
   );
 }
 
@@ -88,61 +104,34 @@ function CorpsPdf({ f, e }: { f: FichierPdf; e: Etabli }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const ecritures = useMemo(() => (r.tableauSeul ? e.ecrituresPdf(f) : null), [f, r.tableauSeul, r.nombres, r.compte, colonnes]);
 
+  const resume = [
+    r.tableauSeul ? "les tableaux" : "tout le document",
+    r.uneSeuleFeuille ? "toutes les pages dans une feuille" : "une feuille par page",
+    r.nombres ? "montants en nombres" : "montants tels qu'imprimés",
+    r.modele ? "présentation du cabinet" : "sans présentation",
+    r.compte.trim() && `compte ${r.compte.trim()}`,
+  ].filter(Boolean).join(", ");
+
   return (
-    <div className="cv-corps">
-      <div className="cv-reglages">
-        <p className="cv-reglages__note">Ces réglages valent pour tous les PDF déposés.</p>
-        <Reglage titre="Ce qui passe dans l'Excel" valeur={r.tableauSeul} onChange={(v) => set({ tableauSeul: v })} reponses={[
-          { v: true, texte: "Les tableaux", aide: "Titres, adresses et pieds de page restent sur le PDF." },
-          { v: false, texte: "Tout le document", aide: "Chaque ligne du PDF est reprise, texte compris." },
-        ]} />
-        <Reglage titre="Les pages" valeur={r.uneSeuleFeuille} onChange={(v) => set({ uneSeuleFeuille: v })} reponses={[
-          { v: false, texte: "Une feuille chacune", aide: "Le classeur a autant de feuilles que le PDF a de pages." },
-          { v: true, texte: "Toutes dans une feuille", aide: "Les pages se suivent dans une seule feuille." },
-        ]} />
-        <Reglage titre="Les montants" valeur={r.nombres} onChange={(v) => set({ nombres: v })} reponses={[
-          { v: true, texte: "Des nombres", aide: "« 1 234,500 » devient un nombre qu'Excel additionne." },
-          { v: false, texte: "Tels qu'imprimés", aide: "Gardés en texte, à l'identique du PDF." },
-        ]} />
-        <Reglage titre="La présentation" valeur={r.modele} onChange={(v) => set({ modele: v })} reponses={[
-          { v: true, texte: "Celle du cabinet", aide: "Titre, en-têtes, dates et montants mis en forme." },
-          { v: false, texte: "Aucune", aide: "Les données commencent en A1, sans mise en forme." },
-        ]} />
-        <label className="ef5-champ cv-compte">
-          <span>Compte des écritures</span>
-          <input value={r.compte} inputMode="numeric" placeholder="Facultatif" onChange={(ev) => set({ compte: ev.target.value })} />
-        </label>
+    <>
+      <div className="cv-principal">
+        <button type="button" className="efq-b is-petit is-plein" onClick={() => void e.telechargerPdf(f, "xlsx")}>
+          <Download aria-hidden="true" />
+          Télécharger l'Excel
+        </button>
+        <MenuEtats
+          libelle={`Autres formats pour ${f.name}`}
+          texte="Autres formats"
+          icone={ChevronDown}
+          inverse
+          choix={[
+            { libelle: "En PDF du cabinet", icone: FileText, onChoisir: () => void e.telechargerPdf(f, "pdf") },
+            { libelle: "En texte brut (.txt)", icone: FileText, onChoisir: () => void e.telechargerPdf(f, "txt") },
+            { libelle: "Écritures du relevé (.txt)", icone: FileText, onChoisir: () => void e.telechargerPdf(f, "ecritures") },
+          ]}
+        />
       </div>
-
-      <div className="cv-resultat" data-tour="conversions-results">
-        <div className="cv-barre">
-          <ChoixVue vue={vue} onVue={setVue} resultat="L'Excel" origine="Le PDF" />
-          {vue !== "origine" && <ChoixFeuille feuilles={feuilles} index={index} onChoisir={setIndex} />}
-          <span className="cv-reste" />
-          {r.tableauSeul && !colonnesOuvertes && (
-            <button type="button" className="efq-lien" onClick={() => setColonnesOuvertes(true)}>
-              <Columns3 aria-hidden="true" />
-              {colonnes ? "Changer les colonnes" : "Colonnes mal rangées ?"}
-            </button>
-          )}
-          {colonnes && !colonnesOuvertes && (
-            <button type="button" className="efq-lien" onClick={() => e.setColonnes((c) => Object.fromEntries(Object.entries(c).filter(([id]) => id !== f.id)))}>
-              Revenir à la lecture automatique
-            </button>
-          )}
-        </div>
-
-        {colonnesOuvertes && (
-          <Colonnes
-            pages={f.pages}
-            onFermer={() => setColonnesOuvertes(false)}
-            onValider={(choix) => {
-              e.setColonnes((c) => ({ ...c, [f.id]: choix }));
-              setColonnesOuvertes(false);
-            }}
-          />
-        )}
-
+    <div className="cv-corps">
         <div className="cv-alertes">
           {controle && (
             <div className={cn("cv-alerte", controleOk ? "is-ok" : "is-rouge")} role="status">
@@ -176,6 +165,61 @@ function CorpsPdf({ f, e }: { f: FichierPdf; e: Etabli }) {
           {mode === "complet" && <p className="cv-alerte is-rouge" role="alert">Aucun tableau reconnu : le document passe en entier. Choisissez « Tout le document » si c'est voulu.</p>}
         </div>
 
+      <Reglages resume={resume}>
+      <div className="cv-reglages">
+        <p className="cv-reglages__note">Ces réglages valent pour tous les PDF déposés.</p>
+        <Reglage titre="Ce qui passe dans l'Excel" valeur={r.tableauSeul} onChange={(v) => set({ tableauSeul: v })} reponses={[
+          { v: true, texte: "Les tableaux", aide: "Titres, adresses et pieds de page restent sur le PDF." },
+          { v: false, texte: "Tout le document", aide: "Chaque ligne du PDF est reprise, texte compris." },
+        ]} />
+        <Reglage titre="Les pages" valeur={r.uneSeuleFeuille} onChange={(v) => set({ uneSeuleFeuille: v })} reponses={[
+          { v: false, texte: "Une feuille chacune", aide: "Le classeur a autant de feuilles que le PDF a de pages." },
+          { v: true, texte: "Toutes dans une feuille", aide: "Les pages se suivent dans une seule feuille." },
+        ]} />
+        <Reglage titre="Les montants" valeur={r.nombres} onChange={(v) => set({ nombres: v })} reponses={[
+          { v: true, texte: "Des nombres", aide: "« 1 234,500 » devient un nombre qu'Excel additionne." },
+          { v: false, texte: "Tels qu'imprimés", aide: "Gardés en texte, à l'identique du PDF." },
+        ]} />
+        <Reglage titre="La présentation" valeur={r.modele} onChange={(v) => set({ modele: v })} reponses={[
+          { v: true, texte: "Celle du cabinet", aide: "Titre, en-têtes, dates et montants mis en forme." },
+          { v: false, texte: "Aucune", aide: "Les données commencent en A1, sans mise en forme." },
+        ]} />
+        <label className="ef5-champ cv-compte">
+          <span>Compte des écritures</span>
+          <input value={r.compte} inputMode="numeric" placeholder="Facultatif" onChange={(ev) => set({ compte: ev.target.value })} />
+        </label>
+      </div>
+      </Reglages>
+
+      <div className="cv-resultat" data-tour="conversions-results">
+        <div className="cv-barre">
+          <ChoixVue vue={vue} onVue={setVue} resultat="L'Excel" origine="Le PDF" />
+          {vue !== "origine" && <ChoixFeuille feuilles={feuilles} index={index} onChoisir={setIndex} />}
+          <span className="cv-reste" />
+          {r.tableauSeul && !colonnesOuvertes && (
+            <button type="button" className="efq-lien" onClick={() => setColonnesOuvertes(true)}>
+              <Columns3 aria-hidden="true" />
+              {colonnes ? "Changer les colonnes" : "Colonnes mal rangées ?"}
+            </button>
+          )}
+          {colonnes && !colonnesOuvertes && (
+            <button type="button" className="efq-lien" onClick={() => e.setColonnes((c) => Object.fromEntries(Object.entries(c).filter(([id]) => id !== f.id)))}>
+              Revenir à la lecture automatique
+            </button>
+          )}
+        </div>
+
+        {colonnesOuvertes && (
+          <Colonnes
+            pages={f.pages}
+            onFermer={() => setColonnesOuvertes(false)}
+            onValider={(choix) => {
+              e.setColonnes((c) => ({ ...c, [f.id]: choix }));
+              setColonnesOuvertes(false);
+            }}
+          />
+        )}
+
         <div className={cn("cv-vues", vue === "deux" && "is-deux")}>
           {vue !== "origine" && <ApercuFeuille feuille={feuille} />}
           {vue !== "resultat" && <Origine url={f.pdfUrl} titre={f.name} onTelecharger={() => download(f.file, f.name)} />}
@@ -194,24 +238,9 @@ function CorpsPdf({ f, e }: { f: FichierPdf; e: Etabli }) {
 
       <div className="cv-gestes">
         <button type="button" className="efq-b is-petit" onClick={() => e.retirer(f.id)}><Trash2 aria-hidden="true" />Retirer</button>
-        <span className="cv-reste" />
-        <MenuEtats
-          libelle={`Autres formats pour ${f.name}`}
-          texte="Autres formats"
-          icone={ChevronDown}
-          inverse
-          choix={[
-            { libelle: "En PDF du cabinet", icone: FileText, onChoisir: () => void e.telechargerPdf(f, "pdf") },
-            { libelle: "En texte brut (.txt)", icone: FileText, onChoisir: () => void e.telechargerPdf(f, "txt") },
-            { libelle: "Écritures du relevé (.txt)", icone: FileText, onChoisir: () => void e.telechargerPdf(f, "ecritures") },
-          ]}
-        />
-        <button type="button" className="efq-b is-petit is-plein" onClick={() => void e.telechargerPdf(f, "xlsx")}>
-          <Download aria-hidden="true" />
-          Télécharger l'Excel
-        </button>
       </div>
     </div>
+    </>
   );
 }
 
@@ -247,8 +276,35 @@ function CorpsClasseur({ f, e }: { f: FichierClasseur; e: Etabli }) {
     };
   }, [f, vue, pdfDeClasseurs]);
 
+  const tableaux = r.seulementTableaux && !aucunTableau;
+  const resume = [
+    tableaux ? "les tableaux" : "les feuilles entières",
+    gardees.length < unites.length && `${gardees.length} sur ${unites.length} ${tableaux ? "tableaux gardés" : "feuilles gardées"}`,
+    r.modele ? "Excel à la présentation du cabinet" : "Excel sans présentation",
+  ].filter(Boolean).join(", ");
+
   return (
+    <>
+      <div className="cv-principal">
+        <button type="button" className="efq-b is-petit is-plein" disabled={gardees.length === 0} onClick={() => void e.telechargerClasseur(f, "pdf")}>
+          <Download aria-hidden="true" />
+          Télécharger le PDF
+        </button>
+        <MenuEtats
+          libelle={`Autres formats pour ${f.name}`}
+          texte="Autres formats"
+          icone={ChevronDown}
+          inverse
+          choix={[
+            { libelle: "En Excel", icone: FileSpreadsheet, onChoisir: () => void e.telechargerClasseur(f, "xlsx") },
+            { libelle: "En texte brut (.txt)", icone: FileText, onChoisir: () => void e.telechargerClasseur(f, "txt") },
+          ]}
+        />
+      </div>
     <div className="cv-corps">
+      {aucunTableau && <p className="cv-alerte is-ambre" role="status">Aucun tableau repéré dans ce classeur : les feuilles entières passent dans le PDF.</p>}
+
+      <Reglages resume={resume}>
       <div className="cv-reglages">
         <p className="cv-reglages__note">Ces réglages valent pour tous les classeurs déposés.</p>
         <Reglage titre="Ce qui passe dans le PDF" valeur={r.seulementTableaux} onChange={(v) => set({ seulementTableaux: v })} reponses={[
@@ -270,8 +326,8 @@ function CorpsClasseur({ f, e }: { f: FichierClasseur; e: Etabli }) {
           { v: true, texte: "Présentation du cabinet", aide: "Titre, en-têtes, dates et montants mis en forme." },
           { v: false, texte: "Sans présentation", aide: "Les données commencent en A1." },
         ]} />
-        {aucunTableau && <p className="cv-alerte is-ambre" role="status">Aucun tableau repéré dans ce classeur : les feuilles entières passent dans le PDF.</p>}
       </div>
+      </Reglages>
 
       <div className="cv-resultat" data-tour="conversions-results">
         <div className="cv-barre">
@@ -293,23 +349,9 @@ function CorpsClasseur({ f, e }: { f: FichierClasseur; e: Etabli }) {
 
       <div className="cv-gestes">
         <button type="button" className="efq-b is-petit" onClick={() => e.retirer(f.id)}><Trash2 aria-hidden="true" />Retirer</button>
-        <span className="cv-reste" />
-        <MenuEtats
-          libelle={`Autres formats pour ${f.name}`}
-          texte="Autres formats"
-          icone={ChevronDown}
-          inverse
-          choix={[
-            { libelle: "En Excel", icone: FileSpreadsheet, onChoisir: () => void e.telechargerClasseur(f, "xlsx") },
-            { libelle: "En texte brut (.txt)", icone: FileText, onChoisir: () => void e.telechargerClasseur(f, "txt") },
-          ]}
-        />
-        <button type="button" className="efq-b is-petit is-plein" disabled={gardees.length === 0} onClick={() => void e.telechargerClasseur(f, "pdf")}>
-          <Download aria-hidden="true" />
-          Télécharger le PDF
-        </button>
       </div>
     </div>
+    </>
   );
 }
 

@@ -65,32 +65,47 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("le carnet des paramètres", () => {
-  it("l'index sépare votre compte et le cabinet, la zone sensible à part ; le sujet ouvert se lit à droite", async () => {
+describe("les onglets des paramètres", () => {
+  it("quatre sujets nommés ; « Mon compte » montre une ligne par réglage, sans formulaire ouvert", async () => {
     serveur(base());
     ouvrir();
-    const index = screen.getByRole("navigation", { name: "Sujets des paramètres" });
-    expect(within(index).getByRole("heading", { name: "Votre compte" })).toBeTruthy();
-    expect(within(index).getByRole("heading", { name: "Le cabinet" })).toBeTruthy();
-    expect(within(index).getByRole("button", { name: /Profil/ }).getAttribute("aria-current")).toBe("page");
-    expect(await within(index).findByText("2 actifs sur 3")).toBeTruthy();
-    expect(within(index).getByRole("button", { name: /Double authentification.*À faire/ })).toBeTruthy();
-    fireEvent.click(within(index).getByRole("button", { name: /Zone sensible/ }));
-    expect(screen.getByRole("heading", { level: 2, name: "Zone sensible" })).toBeTruthy();
+    const onglets = screen.getByRole("navigation", { name: "Sujets des paramètres" });
+    expect(within(onglets).getByRole("button", { name: "Mon compte" }).getAttribute("aria-current")).toBe("page");
+    for (const titre of ["Nom et fonction", "Identifiant", "Mot de passe", /Code sur téléphone/]) expect(screen.getByRole("heading", { level: 2, name: titre })).toBeTruthy();
+    expect(await screen.findByText("À faire")).toBeTruthy();
+    expect(document.querySelector("input")).toBeNull();
+    expect(await violationsAxe(document.body)).toEqual([]);
+    fireEvent.click(within(onglets).getByRole("button", { name: "Sauvegarde" }));
+    expect(screen.getByRole("button", { name: /Télécharger/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Tout réinitialiser/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Afficher : Tout effacer" }));
+    expect(screen.getByRole("button", { name: /Tout réinitialiser/ })).toBeTruthy();
     expect(await violationsAxe(document.body)).toEqual([]);
   });
 
-  it("connexion : le mot de passe actuel est exigé, et deux mots de passe différents sont refusés", async () => {
+  it("mot de passe : l'actuel est exigé, et deux mots de passe différents sont refusés", async () => {
     serveur(base());
-    ouvrir("connexion");
-    const changer = screen.getByRole("button", { name: "Changer les identifiants" }) as HTMLButtonElement;
+    ouvrir();
+    fireEvent.click(screen.getByRole("button", { name: "Changer : Mot de passe" }));
+    const enregistrer = screen.getByRole("button", { name: "Enregistrer" }) as HTMLButtonElement;
     fireEvent.change(screen.getByLabelText("Nouveau mot de passe"), { target: { value: "Un-Essai-Long-1" } });
     fireEvent.change(screen.getByLabelText("Le même, une seconde fois"), { target: { value: "Un-Autre-Long-2" } });
     expect(screen.getByText("Les deux mots de passe sont différents.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Mot de passe actuel"), { target: { value: "Mon-Mdp" } });
-    expect(changer.disabled).toBe(true);
+    expect(enregistrer.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Le même, une seconde fois"), { target: { value: "Un-Essai-Long-1" } });
-    expect(changer.disabled).toBe(false);
+    expect(enregistrer.disabled).toBe(false);
+  });
+
+  it("le responsable des collaborateurs n'a que son mot de passe", () => {
+    useAuth.setState({ session: { nom: "Resp", identifiant: "id.r", role: "collaborateur", poste: "responsable_collaborateurs" } as never });
+    serveur(base());
+    ouvrir("sauvegarde");
+    expect(screen.queryByRole("button", { name: "Sauvegarde" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Administrateurs" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Changer : Mot de passe" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Changer : Identifiant" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Nom et fonction/ })).toBeNull();
   });
 });
 
@@ -110,8 +125,9 @@ describe("double authentification, sur place", () => {
       "POST /auth/2fa/preparer": [reponse(200, { secret: "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567", uri: URI })],
       "POST /auth/2fa/activer": [reponse(200, { codesSecours: CODES, token: "jeton-apres-activation" })],
     });
-    ouvrir("double-authentification");
-    fireEvent.click(await screen.findByRole("button", { name: /Activer la double authentification/ }));
+    ouvrir();
+    await screen.findByText("À faire");
+    fireEvent.click(screen.getByRole("button", { name: "Activer : Code sur téléphone" }));
     fireEvent.change(screen.getByLabelText("Mot de passe actuel"), { target: { value: "Mon-Mdp-Admin-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
 
@@ -125,19 +141,20 @@ describe("double authentification, sur place", () => {
     expect(within(liste).getAllByRole("listitem")).toHaveLength(10);
     expect(getToken()).toBe("jeton-apres-activation");
     // Le carnet est bloqué : on ne quitte pas la page sans avoir conservé les codes.
-    expect((screen.getByRole("button", { name: /Profil/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Administrateurs" }) as HTMLButtonElement).disabled).toBe(true);
     const terminer = screen.getByRole("button", { name: "Terminer" }) as HTMLButtonElement;
     expect(terminer.disabled).toBe(true);
     fireEvent.click(screen.getByRole("checkbox", { name: /J'ai conservé ces codes/ }));
     fireEvent.click(terminer);
     expect(await screen.findByText(/10 codes de secours restants/)).toBeTruthy();
-    expect((screen.getByRole("button", { name: /Profil/ }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "Administrateurs" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("un mot de passe refusé affiche l'erreur et reste sur l'étape", async () => {
     serveur({ ...base(), "POST /auth/2fa/preparer": [reponse(400, { error: "Mot de passe incorrect." })] });
-    ouvrir("double-authentification");
-    fireEvent.click(await screen.findByRole("button", { name: /Activer la double authentification/ }));
+    ouvrir();
+    await screen.findByText("À faire");
+    fireEvent.click(screen.getByRole("button", { name: "Activer : Code sur téléphone" }));
     fireEvent.change(screen.getByLabelText("Mot de passe actuel"), { target: { value: "mauvais" } });
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Mot de passe incorrect.");
@@ -155,7 +172,7 @@ describe("double authentification, sur place", () => {
     fireEvent.change(screen.getByLabelText("Mot de passe actuel"), { target: { value: "Mon-Mdp-Admin-1" } });
     fireEvent.change(screen.getByLabelText("Code de l'application ou code de secours"), { target: { value: "654321" } });
     fireEvent.click(screen.getByRole("button", { name: "Désactiver" }));
-    expect(await screen.findByText(/Inactive : seul le mot de passe/)).toBeTruthy();
+    expect(await screen.findByText(/Désactivé : seul le mot de passe/)).toBeTruthy();
     expect(appels.find((a) => a.cle === "POST /auth/2fa/desactiver")?.corps).toEqual({ motDePasse: "Mon-Mdp-Admin-1", code: "654321" });
     expect(getToken()).toBe("jeton-apres-desactivation");
   });
@@ -192,7 +209,7 @@ describe("administrateurs, sur place", () => {
     fireEvent.click(creer);
     expect((await screen.findByTestId("mdp-provisoire")).textContent).toContain("Abcd-Efgh-Jkmn");
     expect(appels.find((a) => a.cle === "POST /administrateurs")?.corps).toEqual({ nom: "Nadia Ben Ali", fonction: "", identifiant: "nadia.b", motDePasse: "Mon-Mdp" });
-    expect((screen.getByRole("button", { name: /Profil/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Mon compte" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("checkbox", { name: /J'ai transmis/ }));
     fireEvent.click(screen.getByRole("button", { name: "Terminer" }));
     await waitFor(() => expect(screen.queryByTestId("mdp-provisoire")).toBeNull());

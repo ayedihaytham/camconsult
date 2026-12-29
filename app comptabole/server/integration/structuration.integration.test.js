@@ -127,7 +127,8 @@ describe.skipIf(!actif)("intégration PostgreSQL : Structuration par rôle", () 
     const p = (await dossier(sA, "A supprimer")).json.id;
     const e = (await dossier(sA, "Sous-dossier", p)).json.id;
     const autre = (await dossier(sA, "A garder")).json.id;
-    expect((await comptable("POST", "/api/noeuds/bulk-delete", { ids: [p] })).json.deleted).toBe(1);
+    expect((await comptable("POST", "/api/noeuds/bulk-delete", { ids: [p] })).status).toBe(403);
+    expect((await admin("POST", "/api/noeuds/bulk-delete", { ids: [p] })).json.deleted).toBe(1);
     const ids = (await admin("GET", "/api/noeuds")).json.map((n) => n.id);
     expect(ids).not.toContain(p);
     expect(ids).not.toContain(e);

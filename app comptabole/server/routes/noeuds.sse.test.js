@@ -2,7 +2,7 @@ import express from "express";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Base simulée, sessions fictives : aucun accès réseau ni base réelle.
-const etat = vi.hoisted(() => ({ push: [], societe: "soc-1", noeud: null }));
+const etat = vi.hoisted(() => ({ push: [], societe: "soc-1", noeud: null, session: null }));
 
 vi.mock("../db.js", () => {
   const query = vi.fn(async (sql) => {
@@ -19,7 +19,7 @@ vi.mock("../db.js", () => {
 vi.mock("../auth.js", async (importOriginal) => ({
   ...(await importOriginal()),
   requireAuth: (req, _res, next) => {
-    req.session = { role: "admin", poste: null, nom: "Admin", societeIds: null };
+    req.session = etat.session;
     next();
   },
 }));
@@ -48,6 +48,7 @@ afterAll(() => new Promise((resolve) => server.close(resolve)));
 
 beforeEach(() => {
   etat.push.length = 0;
+  etat.session = { role: "admin", poste: null, nom: "Admin", societeIds: null };
   etat.noeud = { id: "n1", libelle: "f.pdf", description: "", type: "fichier", societe_id: etat.societe, parent_id: null, format: "pdf", taille: "1 Ko", maj_le: "2026-10-16", cree_le: "2026-10-16", data_url: null };
 });
 
@@ -90,5 +91,22 @@ describe("structuration : signal temps réel « noeuds »", () => {
     expect(r.status).toBe(400);
     await attendre();
     expect(etat.push).toEqual([]);
+  });
+});
+
+describe("structuration : qui peut supprimer", () => {
+  const supprimer = async (session) => {
+    etat.session = { nom: "X", societeIds: ["soc-1"], ...session };
+    return (await envoyer("/bulk-delete", "POST", { ids: ["n1"] })).status;
+  };
+
+  it("administrateur et responsable des collaborateurs : oui", async () => {
+    expect(await supprimer({ role: "admin", poste: null, societeIds: null })).toBe(200);
+    expect(await supprimer({ role: "collaborateur", poste: "responsable_collaborateurs" })).toBe(200);
+  });
+
+  it("simple collaborateur (même avec le droit « supprimer ») et compte société : non", async () => {
+    expect(await supprimer({ role: "collaborateur", poste: "collaborateur", permissions: { supprimer: true } })).toBe(403);
+    expect(await supprimer({ role: "collaborateur", poste: "societe_employe", permissions: { supprimer: true } })).toBe(403);
   });
 });

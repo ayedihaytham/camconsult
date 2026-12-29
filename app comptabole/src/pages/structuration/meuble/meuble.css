@@ -154,3 +154,26 @@
 .mb-fichiers > li.is-choisi { background: color-mix(in srgb, #7389f5 10%, transparent); }
 .mb-fichiers > li > .mb-fichiers__case { margin-left: 4px; }
 .mb-fichier b { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+
+/* Gestes d'une pièce et du tiroir : en boutons sur ordinateur, sous « ⋯ » sur téléphone (les boutons écrasaient le nom). */
+.mb-grande .ct-points { display: none; }
+/* Ordinateur : les gestes restent nommés, sur une seule ligne, sans cadre. */
+.mb-grande .ct-gestes { flex-wrap: nowrap; gap: 0; }
+.mb-grande .ct-geste { gap: 5px; min-height: 34px; padding: 0 8px; border-color: transparent; background: none; font-size: 13px; font-weight: 600; }
+.mb-grande .ct-geste svg { width: 15px; height: 15px; }
+.mb-grande .ct-geste:hover:not(:disabled) { border-color: transparent; background: var(--tt-pale); }
+.mb-grande .ct-geste.is-rouge:hover:not(:disabled) { border-color: transparent; }
+/* Tablette : la place manque à côté du nom, la ligne de gestes passe entière dessous. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .mb-grande .mb-carte__tete.is-tiroir { flex-wrap: wrap; }
+  .mb-carte__tete.is-tiroir > .ct-gestes { order: 3; flex-basis: 100%; justify-content: flex-start; }
+  .mb-grande .mb-fichiers > li { flex-wrap: wrap; }
+  .mb-grande .mb-fichier { flex-basis: 100%; }
+  .mb-grande .mb-fichiers .ct-gestes { flex-basis: 100%; justify-content: flex-start; padding-bottom: 6px; }
+}
+@media (max-width: 767px) {
+  .mb-grande .ct-gestes { display: none; }
+  .mb-grande .ct-points { display: grid; }
+  .mb-grande .mb-fichiers .ct-points { align-self: center; }
+  .mb-fichier small { white-space: normal; overflow-wrap: anywhere; }
+}

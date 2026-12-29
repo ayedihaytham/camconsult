@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { FileSpreadsheet, FileText, FolderOpen, Layers, Search } from "lucide-react";
+import { FolderOpen, Layers, Search } from "lucide-react";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
 import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
-import { GrandeCarte, MenuCarte, ReposerCarte } from "@/components/layout/tapis/Cartes";
+import { GrandeCarte, ReposerCarte } from "@/components/layout/tapis/Cartes";
 import { usePermissions } from "@/hooks/usePermissions";
 import { provisionnerArborescenceSociete } from "@/lib/classement";
-import { exportRows } from "@/lib/export";
-import { cheminDe, contenuTiroir, correspond, descendance, estExercice, majuscule, moisEcoules, moisSansPiece, plaqueExercice, sigle } from "@/lib/structuration/meuble";
+import { cheminDe, contenuTiroir, correspond, estExercice, majuscule, moisEcoules, moisSansPiece, plaqueExercice, sigle } from "@/lib/structuration/meuble";
 import { anneeDuLibelle, comptesParMois, MOIS_COMPLETS } from "@/lib/structurationMois";
-import { formatDate } from "@/lib/utils";
 import { logJournal } from "@/store/journal";
 import { useData, useNoeuds, useSocietes } from "@/store/data";
 import { useSocieteActiveStore } from "@/store/societeActive";
@@ -30,13 +28,13 @@ const pluriel = (n: number, un: string, plusieurs = `${un}s`) => `${n} ${n > 1 ?
  * Les dossiers sans année (dossier permanent) sont des chemises à part.
  */
 export function MeublePage() {
-  const { isAdmin, can, canSeeSociete, poste } = usePermissions();
+  const { isAdmin, can, canSeeSociete, canManageCollaborateurs, poste } = usePermissions();
   const client = poste === "societe_employe";
   const droits: DroitsMeuble = {
     creer: isAdmin || can("deposerFichiers"),
     deposer: isAdmin || can("deposerFichiers") || client,
     modifier: isAdmin || can("modifierSocietes"),
-    supprimer: isAdmin || can("supprimer"),
+    supprimer: canManageCollaborateurs, // administrateur et responsable seulement
   };
   const tous = useNoeuds();
   const societes = useSocietes();
@@ -56,7 +54,11 @@ export function MeublePage() {
   // Les armoires de l'année : celles qui portent une année sont des meubles ; les autres (dossier permanent…) des chemises.
   const armoires = useMemo(() => armoiresDe(groupe, nodes, annee), [groupe, nodes, annee]);
   const meubles = armoires.filter((a) => estExercice(a.annuel));
-  const chemises = armoires.filter((a) => !estExercice(a.annuel)).map((a) => a.annuel);
+  // Le dossier « Apurement TVA » est créé dès qu'on ouvre la fenêtre des justificatifs : vide, il ne s'affiche pas.
+  const chemises = armoires
+    .filter((a) => !estExercice(a.annuel))
+    .map((a) => a.annuel)
+    .filter((c) => c.libelle.trim().toLowerCase() !== "apurement tva" || fichiersDe(c, nodes).length > 0);
   const ecoules = moisEcoules(annee);
   const nbDocuments = meubles.reduce((t, a) => t + a.tiroirs.reduce((u, x) => u + x.fichiers.length, 0), 0);
   const nbTrous = meubles.reduce((t, a) => t + a.tiroirs.filter((x) => moisSansPiece(x.dossier.libelle, comptesParMois(x.dossier.id, nodes, annee), ecoules).length > 0).length, 0);
@@ -102,32 +104,6 @@ export function MeublePage() {
     const ex = cheminDe(tiroirTire.id, parId).find(estExercice);
     return ex ? anneeDuLibelle(ex.libelle) : null;
   })() : null;
-
-  function exporter(format: "xlsx" | "pdf") {
-    if (!groupe) return;
-    const lignes = groupe.roots.flatMap((r) => descendance(r.id, nodes)).map((id) => parId.get(id)!).filter(Boolean);
-    const chemin = (n: Noeud) => cheminDe(n.id, parId).slice(0, -1).map((x) => x.libelle).join(" › ");
-    const nom = societe?.raisonSociale ?? groupe.label;
-    if (format === "xlsx") {
-      exportRows("structuration", lignes, [
-        { header: "Libellé", value: (n) => n.libelle },
-        { header: "Rangé dans", value: chemin },
-        { header: "Type", value: (n) => (n.type === "dossier" ? "Dossier" : (n.format ?? "Fichier").toUpperCase()) },
-        { header: "Déposé le", value: (n) => formatDate(n.creeLe) },
-      ], "xlsx");
-      toast.success(`Archives de ${nom} exportées en Excel`);
-      return;
-    }
-    void import("@/lib/pdfTables")
-      .then(({ downloadTablesPdf }) => downloadTablesPdf({
-        title: "Archives",
-        subtitle: nom,
-        sheets: [{ name: "Archives", headerRow: true, rows: [["Libellé", "Rangé dans", "Type", "Déposé le"], ...lignes.map((n) => [n.libelle, chemin(n), n.type === "dossier" ? "Dossier" : (n.format ?? "Fichier").toUpperCase(), formatDate(n.creeLe)])] }],
-        fileName: "archives.pdf",
-        plain: true,
-      }))
-      .then(() => toast.success(`Archives de ${nom} exportées en PDF`), () => toast.error("PDF impossible"));
-  }
 
   const phrase = !groupe
     ? selection.sansArborescence
@@ -193,16 +169,6 @@ export function MeublePage() {
           actions={
             !client && (
               <>
-                {groupe && (
-                  <MenuCarte
-                    sombre
-                    libelle="Exporter les archives de la société"
-                    actions={[
-                      { libelle: "Classeur Excel", icone: FileSpreadsheet, onChoisir: () => exporter("xlsx") },
-                      { libelle: "PDF", icone: FileText, onChoisir: () => exporter("pdf") },
-                    ]}
-                  />
-                )}
                 {isAdmin && (
                   <button type="button" className="em-b is-plein" onClick={() => setPreparer(true)}>
                     <Layers aria-hidden="true" />Préparer un exercice

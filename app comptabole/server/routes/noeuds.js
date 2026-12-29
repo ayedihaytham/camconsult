@@ -78,10 +78,11 @@ function requireStructEdit(req, res, next) {
     return next();
   res.status(403).json({ error: "Droit « modifier les sociétés » requis" });
 }
+// Structuration : seuls l'administrateur et le responsable des collaborateurs suppriment (le droit « supprimer » ne suffit pas).
 function requireDelete(req, res, next) {
-  if (req.session.role === "admin" || can(req.session, "supprimer"))
+  if (req.session.role === "admin" || req.session.poste === "responsable_collaborateurs")
     return next();
-  res.status(403).json({ error: "Droit « supprimer » requis" });
+  res.status(403).json({ error: "Suppression réservée à l'administrateur et au responsable" });
 }
 
 // Listes et réponses : sans le contenu des fichiers (noeudDtoLeger).
@@ -235,8 +236,9 @@ noeudsRouter.post("/:id/duplicate", requireStructEdit, async (req, res) => {
     const out = [];
     for (let i = 0; i < subtree.length; i++) {
       const n = subtree[i];
+      // La copie se range à côté de l'original : sans son dossier parent, elle disparaissait de l'écran.
       const newParent =
-        i === 0 ? null : (idMap.get(n.parent_id) ?? null);
+        i === 0 ? root.parent_id : (idMap.get(n.parent_id) ?? null);
       const libelle = i === 0 ? `${n.libelle} (copie)` : n.libelle;
       const { rows } = await client.query(
         `insert into noeuds (libelle, description, type, societe_id, parent_id, format, taille, data_url, maj_le, cabinet_only)

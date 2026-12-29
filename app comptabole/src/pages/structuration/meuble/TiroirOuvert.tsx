@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Boxes, CheckSquare, ChevronRight, Copy, FileImage, FileSpreadsheet, FileText, FolderInput, FolderOpen, Pencil, Trash2 } from "lucide-react";
-import { ConfirmationCarte, MenuCarte, ReposerCarte, type ActionCarte } from "@/components/layout/tapis/Cartes";
+import { ConfirmationCarte, MenuCarte, MenuPoints, ReposerCarte, type ActionCarte } from "@/components/layout/tapis/Cartes";
 import { cheminDe, descendance, majuscule, moisEcoules, moisSansPiece, rangementDuMois } from "@/lib/structuration/meuble";
 import { comptesParMois, MOIS_COMPLETS, MOIS_COURTS } from "@/lib/structurationMois";
 import { formatDate } from "@/lib/utils";
@@ -26,6 +26,9 @@ export interface DepuisStructuration {
   fichiers: string[];
   retour: string;
 }
+
+/** Case « Avant 2027 » (ou « Autre année ») de la rangée des mois. */
+const AUTRE_ANNEE = -1;
 
 type Geste = { quoi: "renommer" | "supprimer" | "ranger"; x: Noeud } | null;
 
@@ -79,9 +82,14 @@ export function TiroirOuvert({ t, depart, nodes, annee, droits, initiaux, onInit
   const comptes = useMemo(() => (annee !== null ? comptesParMois(courant.id, nodes, annee) : []), [annee, courant.id, nodes]);
   const trous = annee !== null ? moisSansPiece(t.libelle, comptes, moisEcoules(annee)) : [];
   // Un mois passé choisi : ce qui est déposé y est rangé (pas de verrou sur les mois précédents).
-  const rangement = rangementDuMois(annee, mois);
+  const rangement = rangementDuMois(annee, mois === AUTRE_ANNEE ? null : mois);
+  // Pièces déposées une autre année que celle de l'exercice (ex. des factures 2027 déposées en décembre 2026) : sans leur case, elles
+  // comptaient dans « Tout » mais dans aucun mois.
+  const autres = annee === null ? [] : tous.filter(({ fichier }) => new Date(fichier.creeLe).getFullYear() !== annee);
+  const nomAutres = autres.every(({ fichier }) => new Date(fichier.creeLe).getFullYear() < (annee ?? 0)) ? `Avant ${annee}` : "Autre année";
+  const periode = mois === null ? "" : mois === AUTRE_ANNEE ? nomAutres.toLowerCase() : `en ${MOIS_COMPLETS[mois].toLowerCase()}`;
   // Les pièces en ordre croissant de nom (« FAC 2 » avant « FAC 10 »).
-  const montres = (mois === null ? tous : tous.filter(({ fichier }) => {
+  const montres = (mois === null ? tous : mois === AUTRE_ANNEE ? autres : tous.filter(({ fichier }) => {
     const d = new Date(fichier.creeLe);
     return d.getMonth() === mois && d.getFullYear() === annee;
   })).slice().sort((a, b) => a.fichier.libelle.localeCompare(b.fichier.libelle, "fr", { numeric: true, sensitivity: "base" }));
@@ -142,7 +150,7 @@ export function TiroirOuvert({ t, depart, nodes, annee, droits, initiaux, onInit
   const contenu = supprime ? descendance(supprime.id, nodes).length - 1 : 0;
   return (
     <>
-      <header className="mb-carte__tete">
+      <header className="mb-carte__tete is-tiroir">
         <div>
           <h2>{majuscule(courant.libelle)}</h2>
           <nav className="mb-fil" aria-label="Chemin dans le tiroir">
@@ -156,6 +164,7 @@ export function TiroirOuvert({ t, depart, nodes, annee, droits, initiaux, onInit
           </nav>
         </div>
         <MenuCarte libelle={`Actions sur ${courant.libelle}`} actions={gestes(courant)} />
+        <MenuPoints libelle={`Menu de ${courant.libelle}`} actions={gestes(courant)} />
         <ReposerCarte libelle="Refermer le tiroir" />
       </header>
 
@@ -187,6 +196,11 @@ export function TiroirOuvert({ t, depart, nodes, annee, droits, initiaux, onInit
       {annee !== null && (
         <div className="mb-mois" role="group" aria-label={`Mois de ${annee}`}>
           <button type="button" aria-pressed={mois === null} onClick={() => setMois(null)}>Tout<small>{tous.length}</small></button>
+          {autres.length > 0 && (
+            <button type="button" aria-pressed={mois === AUTRE_ANNEE} aria-label={`${nomAutres} : ${autres.length} déposé${autres.length > 1 ? "s" : ""}`} onClick={() => setMois(AUTRE_ANNEE)}>
+              {nomAutres}<small>{autres.length}</small>
+            </button>
+          )}
           {MOIS_COURTS.map((m, i) => (
             <button
               key={m}
@@ -264,7 +278,7 @@ export function TiroirOuvert({ t, depart, nodes, annee, droits, initiaux, onInit
           </ConfirmationCarte>
         )}
 
-        <ul className="mb-fichiers" aria-label={mois === null ? "Pièces" : `Pièces déposées en ${MOIS_COMPLETS[mois].toLowerCase()}`}>
+        <ul className="mb-fichiers" aria-label={mois === null ? "Pièces" : `Pièces déposées ${periode}`}>
           {montres.map(({ fichier: f, sous: s }) => (
             <li key={f.id} className={selection?.has(f.id) ? "is-choisi" : undefined}>
               {selection !== null && (
@@ -279,13 +293,18 @@ export function TiroirOuvert({ t, depart, nodes, annee, droits, initiaux, onInit
                   </small>
                 </span>
               </button>
-              {selection === null && <MenuCarte libelle={`Actions sur ${f.libelle}`} actions={gestes(f)} />}
+              {selection === null && (
+                <>
+                  <MenuCarte libelle={`Actions sur ${f.libelle}`} actions={gestes(f)} />
+                  <MenuPoints libelle={`Menu de ${f.libelle}`} actions={gestes(f)} />
+                </>
+              )}
             </li>
           ))}
           {montres.length === 0 && (
             <li className="mb-vide">
               {mois !== null
-                ? `Rien de déposé en ${MOIS_COMPLETS[mois].toLowerCase()} ${annee}.`
+                ? `Rien de déposé ${periode}${mois === AUTRE_ANNEE ? "" : ` ${annee}`}.`
                 : droits.deposer
                   ? "Tiroir vide : déposez-y les premières pièces."
                   : "Tiroir vide."}

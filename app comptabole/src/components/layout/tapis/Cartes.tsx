@@ -37,7 +37,7 @@ export function GrandeCarte({
           aria-describedby={undefined}
           // Échap pendant la correction d'un texte annule la correction ; la carte reste ouverte.
           onEscapeKeyDown={(e) => {
-            if ((e.target as HTMLElement | null)?.classList?.contains("ct-ed__champ")) e.preventDefault();
+            if ((e.target as HTMLElement | null)?.closest?.(".ct-ed__champ, .mb-renommer, .mb-nouveau")) e.preventDefault();
           }}
         >
           <DialogPrimitive.Title className="sr-only">{titre}</DialogPrimitive.Title>

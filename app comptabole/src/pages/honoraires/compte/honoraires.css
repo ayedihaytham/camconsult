@@ -3,7 +3,6 @@
 
 .hb-n { text-align:right; font-variant-numeric:tabular-nums; }
 .hb-rouge { color:var(--rouge) !important; }
-.hb-fleche { flex:none; color:var(--gris); transition:transform .2s var(--courbe); }
 .hb-choix { display:flex; flex-wrap:wrap; gap:4px; justify-self:start; padding:3px; border-radius:10px; background:var(--pale); }
 .hb-choix > button { height:32px; padding:0 12px; border:0; border-radius:7px; background:none; color:var(--gris); font-weight:600; font-size:13.5px; }
 .hb-choix > button[aria-pressed="true"] { background:var(--encre); color:var(--sur-encre, var(--carte)); }
@@ -16,8 +15,7 @@
 .hb-client { border-bottom:1px solid var(--filet); border-left:5px solid transparent; scroll-margin-top:90px; }
 .hb-client:first-child { border-radius:18px 18px 0 0; }
 .hb-client.is-ouvert { border-left-color:var(--encre); background:linear-gradient(var(--pale), var(--carte) 160px); }
-.hb-client.is-ouvert .hb-fleche { transform:rotate(180deg); }
-.hb-client__ligne { position:relative; display:grid; grid-template-columns:64px minmax(0, 1.1fr) minmax(0, 2.6fr) 180px 22px; align-items:center; gap:16px; padding:14px 18px 14px 0; }
+.hb-client__ligne { position:relative; display:grid; grid-template-columns:64px minmax(0, 1.1fr) minmax(0, 2fr) auto; align-items:center; gap:16px; padding:14px 18px 14px 0; }
 .hb-code { align-self:stretch; display:grid; place-items:center; border-right:2px dotted var(--ligne); color:var(--kraft-2); font:800 16px var(--titre); overflow-wrap:anywhere; text-align:center; }
 .hb-client__ligne h2 { min-width:0; margin:0; font:inherit; }
 .hb-client__ligne h2 button { padding:0; border:0; background:none; color:inherit; font:800 23px/1.05 var(--titre); text-align:left; overflow-wrap:anywhere; }
@@ -31,11 +29,21 @@
 .hb-client__ligne dd { max-width:100%; margin:0; overflow:hidden; font-weight:600; font-variant-numeric:tabular-nums; text-overflow:ellipsis; white-space:nowrap; }
 .hb-client__ligne .is-fort dd { font:800 20px/1.1 var(--titre); }
 .hb-client__ligne .is-du dd, .hb-resume .is-du dd { color:var(--rouge); }
-.hb-dernier { color:var(--gris); font-size:13.5px; text-align:right; }
-.hb-dernier.is-ancien { color:var(--rouge); font-weight:600; }
+.hb-nom { display:grid; gap:2px; min-width:0; }
+.hb-dernier { color:var(--gris); font-size:13.5px; }
+.hb-dernier.is-ancien { color:var(--ambre); font-weight:600; }
+.hb-ouvrir { color:var(--bleu); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+.hb-groupe { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:0 0 8px; }
+.hb-groupe h3 { margin:0; font:800 21px/1.15 var(--titre); }
+.hb-groupe > span { color:var(--gris); font-size:13px; }
+.hb-deplier { display:none; margin-left:auto; padding:0 4px; min-height:32px; border:0; background:none; color:var(--bleu); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+.hb-sans { margin-top:14px; padding:14px 16px; border:1px solid var(--filet); border-radius:18px; }
+.hb-noms { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin:0; padding:0; list-style:none; }
+.hb-noms button { width:100%; height:100%; min-height:40px; padding:8px 12px; border:1px solid var(--filet); border-radius:10px; background:var(--pale); color:inherit; font-weight:600; text-align:left; overflow-wrap:anywhere; }
+.hb-noms button:hover { border-color:var(--bleu); }
+.hb-noms button.hb-autres { border-style:dashed; }
+.hb-noms li.is-replie { display:none; }
 .hb-corps { padding:0 18px 20px 69px; animation:q-fondu .18s ease-out; }
-.hb-pied { grid-template-columns:auto 1fr; }
-.hb-pied b { grid-column:2; justify-self:end; }
 
 /* L'état d'une seule société (le responsable, le dossier client). */
 .hb-feuille { display:grid; gap:14px; margin-top:22px; padding:16px 18px 18px; border-radius:6px 18px 18px 18px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); }
@@ -101,24 +109,32 @@
 .hb-depot { width:100%; background:none; color:var(--encre); }
 
 @media (max-width: 1100px) {
-  .hb-client__ligne { grid-template-columns:60px minmax(0, 1fr) 22px; gap:6px 14px; }
-  .hb-code { grid-row:1 / 4; }
+  .hb-client__ligne { grid-template-columns:60px minmax(0, 1fr) auto; gap:8px 14px; }
+  .hb-code { grid-row:1 / 3; }
   .hb-client__ligne dl { grid-column:2 / 4; grid-row:2; }
-  .hb-dernier { grid-column:2 / 4; grid-row:3; text-align:left; }
-  .hb-client__ligne .hb-fleche { grid-column:3; grid-row:1; }
+  .hb-ouvrir { grid-column:3; grid-row:1; }
+  .hb-noms { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   .hb-corps { padding-left:18px; }
   .hb-saisie__champs { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
-  .hb-client__ligne { grid-template-columns:minmax(0, 1fr) 22px; padding:12px; }
-  .hb-code { display:none; }
-  .hb-client__ligne h2 { grid-column:1; }
+  .hb-client__ligne { grid-template-columns:minmax(0, 1fr) auto; padding:12px; }
+  .hb-code, .hb-ouvrir, .hb-large { display:none; }
+  .hb-nom { grid-column:1; grid-row:1; }
   .hb-client__ligne h2 button { font-size:20px; }
-  .hb-client__ligne dl { grid-column:1 / -1; grid-template-columns:repeat(2, minmax(0, 1fr)); }
-  .hb-client__ligne dl > div { justify-items:start; }
-  .hb-client__ligne dd { text-align:left; }
-  .hb-dernier { grid-column:1 / -1; }
-  .hb-client__ligne .hb-fleche { grid-column:2; }
+  .hb-client__ligne dl { grid-column:2; grid-row:1; grid-template-columns:auto; }
+  .hb-client__ligne dl > div:not(.is-fort) { display:none; }
+  .hb-client.is-ouvert .hb-client__ligne dl { grid-column:1 / -1; grid-row:2; grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .hb-client.is-ouvert .hb-client__ligne dl > div { display:grid; justify-items:start; }
+  .hb-client.is-ouvert .hb-client__ligne dd { text-align:left; }
+  .hb-client.is-ouvert .hb-nom { grid-column:1 / -1; }
+  .hb-deplier { display:inline-block; }
+  .hb-sans .hb-groupe { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; margin:0; }
+  .hb-sans .hb-groupe > span { grid-column:1; grid-row:2; }
+  .hb-sans .hb-deplier { grid-column:2; grid-row:1 / 3; }
+  .hb-noms { display:none; }
+  .hb-sans.is-deplie .hb-noms { display:grid; grid-template-columns:minmax(0, 1fr); margin-top:10px; }
+  .hb-noms li.hb-large { display:none; }
   .hb-corps { padding:0 10px 14px; }
   .hb-feuille { padding:12px; }
   .hb-resume { gap:18px; }
@@ -130,7 +146,9 @@
   .hb-compte .ef-defile { overflow:visible; }
   .hb-table thead { display:none; }
   .hb-table, .hb-table tbody, .hb-table tfoot { display:block; }
-  .hb-table tr { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 10px; padding:8px 4px; border-bottom:1px solid var(--filet); }
+  .hb-table tr { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 10px; padding:8px 4px 8px 10px; border-bottom:1px solid var(--filet); }
+  .hb-table tr.is-depuis { box-shadow:inset 4px 0 0 var(--rouge); }
+  .hb-table tr.is-depuis > td:first-child { box-shadow:none; }
   .hb-table tr > * { padding:0 !important; border:0 !important; background:none !important; }
   .hb-table tr.is-regl { background:var(--vert-pale); }
   .hb-table tbody th { grid-column:1; grid-row:1; min-width:0; }
@@ -147,7 +165,6 @@
   .hb-table tr.hb-edit { display:block; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hb-fleche { transition:none; }
   .hb-corps, .hb-saisie, .hb-regl, .hb-envoi { animation:none; }
 }
 

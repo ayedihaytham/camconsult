@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, ChevronDown, Download, Receipt, Search } from "lucide-react";
+import { AlertTriangle, Download, Receipt, Search } from "lucide-react";
 import { exportToXlsx, type ExportColumn } from "@/lib/export";
 import { formatTnd } from "@/lib/facturation";
 import { clientsAffiches, compteursHonoraires, ligneOuverte, sansReglementRecent, totauxCompte, type FiltreHonoraires } from "@/lib/honoraires/compte";
@@ -31,6 +31,18 @@ const COLONNES_RECAP: ExportColumn<HonoraireRecapClient>[] = [
   { header: "Solde", value: (r) => montantXlsx(r.solde) },
   { header: "Dernier règlement", value: (r) => (r.dernierReglement ? formatDate(r.dernierReglement) : "") },
 ];
+
+/** Noms de clients sans ligne montrés avant « Afficher les autres ». */
+const NOMS_VISIBLES = 9;
+
+/** La ligne sous le nom : où en sont les règlements de ce client. */
+function etatReglement(r: HonoraireRecapClient, ancien: boolean): string {
+  if (r.nbLignes === 0) return "Aucune ligne";
+  if (!r.dernierReglement) return "Aucun règlement";
+  if (!ancien) return `Dernier règlement le ${formatDate(r.dernierReglement)}`;
+  const jours = Math.floor((Date.now() - new Date(`${r.dernierReglement}T00:00:00`).getTime()) / 86400000);
+  return `Aucun règlement depuis ${jours} jours`;
+}
 
 /** Charge le compte d'une société (une requête) et le vide en partant. */
 function useCompteSociete(societeId: string | undefined) {
@@ -111,6 +123,7 @@ function ComptesClients({ ouvert }: { ouvert: string | null }) {
   const [aCharge, setACharge] = useState(false);
   const [filtre, setFiltre] = useState<FiltreHonoraires | null>(null);
   const [q, setQ] = useState("");
+  const [deplie, setDeplie] = useState(false);
   useCompteSociete(ouvert ?? undefined);
 
   useEffect(() => {
@@ -123,11 +136,10 @@ function ComptesClients({ ouvert }: { ouvert: string | null }) {
     };
   }, [fetchRecap]);
 
-  // Une fois le récapitulatif arrivé, on mène au client ouvert par l'adresse.
+  // On mène au client ouvert : par l'adresse à l'arrivée, ou depuis son nom parmi les clients sans ligne.
   useEffect(() => {
-    if (aCharge && ouvert) requestAnimationFrame(() => document.getElementById(`hb-${ouvert}`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aCharge]);
+    if (aCharge && ouvert) requestAnimationFrame(() => document.getElementById(`hb-${ouvert}`)?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }));
+  }, [aCharge, ouvert]);
 
   const tries = useMemo(() => trierParSolde(recap), [recap]);
   const c = useMemo(() => compteursHonoraires(recap), [recap]);
@@ -138,6 +150,10 @@ function ComptesClients({ ouvert }: { ouvert: string | null }) {
     return o && !l.includes(o) ? [o, ...l] : l;
   }, [tries, filtre, q, ouvert]);
 
+  // Les clients qui ont des lignes d'abord (et celui qui est ouvert) ; les autres se réduisent à leur nom.
+  const aSuivre = affiches.filter((r) => r.nbLignes > 0 || r.societeId === ouvert);
+  const sansLigne = affiches.filter((r) => r.nbLignes === 0 && r.societeId !== ouvert);
+  const toutVoir = deplie || Boolean(q.trim());
   const ouvrir = (id: string | null) => navigate(id ? `/honoraires/${id}` : "/honoraires", { replace: true });
   const basculer = (f: FiltreHonoraires) => setFiltre(filtre === f ? null : f);
   const totaux: TotalEntete[] = [
@@ -154,7 +170,7 @@ function ComptesClients({ ouvert }: { ouvert: string | null }) {
           dataTour="page-identity"
           surtitre="Cabinet, état des clients"
           titre="Honoraires"
-          phrase="Une ligne par client : ce que le cabinet a déclaré pour lui, ses honoraires, ce qu'il a réglé. Cliquez-le : son compte s'ouvre dessous."
+          phrase="Les clients qui ont des lignes d'abord, le plus gros solde en tête. Cliquez un client : son compte s'ouvre dessous."
           libelleTotaux="Ce que doivent les clients"
           chargement={!aCharge}
           totaux={totaux}
@@ -199,58 +215,101 @@ function ComptesClients({ ouvert }: { ouvert: string | null }) {
             {affiches.length === 0 ? (
               <p className="efq-doux bq-feuille__vide">Aucun client ne répond au filtre.</p>
             ) : (
-              <ol className="hb-clients">
-                {affiches.map((r) => {
-                  const o = ouvert === r.societeId;
-                  const ancien = sansReglementRecent(r);
-                  return (
-                    <li key={r.societeId} id={`hb-${r.societeId}`} className={cn("hb-client", o && "is-ouvert")}>
-                      <div className="hb-client__ligne">
-                        <span className="hb-code" aria-hidden="true">
-                          {r.code || "–"}
-                        </span>
-                        <h2>
-                          <button type="button" aria-expanded={o} aria-controls={`hb-compte-${r.societeId}`} onClick={() => ouvrir(o ? null : r.societeId)}>
+              <>
+                {aSuivre.length > 0 && (
+                  <>
+                    <div className="hb-groupe">
+                      <h3>À suivre</h3>
+                      <span>
+                        {aSuivre.length} client{aSuivre.length > 1 ? "s" : ""}
+                        <span className="hb-large">, le plus gros solde d'abord</span>
+                      </span>
+                    </div>
+                    <ol className="hb-clients">
+                      {aSuivre.map((r) => {
+                        const o = ouvert === r.societeId;
+                        const ancien = sansReglementRecent(r);
+                        return (
+                          <li key={r.societeId} id={`hb-${r.societeId}`} className={cn("hb-client", o && "is-ouvert")}>
+                            <div className="hb-client__ligne">
+                              <span className="hb-code" aria-hidden="true">
+                                {r.code || "–"}
+                              </span>
+                              <div className="hb-nom">
+                                <h2>
+                                  <button type="button" aria-expanded={o} aria-controls={`hb-compte-${r.societeId}`} onClick={() => ouvrir(o ? null : r.societeId)}>
+                                    {r.raisonSociale}
+                                  </button>
+                                </h2>
+                                <small className={cn("hb-dernier", ancien && "is-ancien")}>{etatReglement(r, ancien)}</small>
+                              </div>
+                              <dl>
+                                <div>
+                                  <dt>Déclaré</dt>
+                                  <dd>{formatTnd(r.declare)}</dd>
+                                </div>
+                                <div>
+                                  <dt>Honoraires</dt>
+                                  <dd>{formatTnd(r.honoraires)}</dd>
+                                </div>
+                                <div>
+                                  <dt>Reçu</dt>
+                                  <dd>{formatTnd(r.reglements)}</dd>
+                                </div>
+                                <div className={cn("is-fort", r.solde > 0.0005 && "is-du")}>
+                                  <dt>{r.solde > 0.0005 ? "Solde dû" : r.solde < -0.0005 ? "En avance" : "À jour"}</dt>
+                                  <dd>{formatTnd(Math.abs(r.solde))}</dd>
+                                </div>
+                              </dl>
+                              <span className="hb-ouvrir" aria-hidden="true">
+                                {o ? "Fermer" : "Ouvrir"}
+                              </span>
+                            </div>
+                            {o && (
+                              <div id={`hb-compte-${r.societeId}`} className="hb-corps">
+                                <Compte societeId={r.societeId} societeNom={r.raisonSociale} lecture={false} onChange={() => void fetchRecap().catch(() => undefined)} />
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </>
+                )}
+                {sansLigne.length > 0 && (
+                  <section className={cn("hb-sans", toutVoir && "is-deplie")} aria-label="Clients sans aucune ligne">
+                    <div className="hb-groupe">
+                      <h3>Sans aucune ligne</h3>
+                      <span>
+                        {sansLigne.length} client{sansLigne.length > 1 ? "s" : ""}
+                        <span className="hb-large">, cliquez un nom pour ouvrir son compte</span>
+                      </span>
+                      {!q.trim() && (
+                        <button type="button" className="hb-deplier" aria-expanded={toutVoir} onClick={() => setDeplie(!deplie)}>
+                          {toutVoir ? "Masquer" : "Afficher"}
+                        </button>
+                      )}
+                    </div>
+                    <ul className="hb-noms">
+                      {sansLigne.map((r, i) => (
+                        <li key={r.societeId} className={cn(!toutVoir && i >= NOMS_VISIBLES && "is-replie")}>
+                          <button type="button" onClick={() => ouvrir(r.societeId)}>
                             {r.raisonSociale}
                           </button>
-                        </h2>
-                        <dl>
-                          <div>
-                            <dt>Déclaré</dt>
-                            <dd>{formatTnd(r.declare)}</dd>
-                          </div>
-                          <div>
-                            <dt>Honoraires</dt>
-                            <dd>{formatTnd(r.honoraires)}</dd>
-                          </div>
-                          <div>
-                            <dt>Reçu</dt>
-                            <dd>{formatTnd(r.reglements)}</dd>
-                          </div>
-                          <div className={cn("is-fort", r.solde > 0.0005 && "is-du")}>
-                            <dt>{r.solde < -0.0005 ? "En avance" : "Solde dû"}</dt>
-                            <dd>{formatTnd(Math.abs(r.solde))}</dd>
-                          </div>
-                        </dl>
-                        <small className={cn("hb-dernier", ancien && "is-ancien")}>
-                          {r.nbLignes === 0 ? "Aucune ligne" : r.dernierReglement ? `Dernier règlement le ${formatDate(r.dernierReglement)}` : "Aucun règlement"}
-                        </small>
-                        <ChevronDown className="hb-fleche" aria-hidden="true" />
-                      </div>
-                      {o && (
-                        <div id={`hb-compte-${r.societeId}`} className="hb-corps">
-                          <Compte societeId={r.societeId} societeNom={r.raisonSociale} lecture={false} onChange={() => void fetchRecap().catch(() => undefined)} />
-                        </div>
+                        </li>
+                      ))}
+                      {sansLigne.length > NOMS_VISIBLES && !q.trim() && (
+                        <li className="hb-large">
+                          <button type="button" className="hb-autres" onClick={() => setDeplie(!deplie)}>
+                            {deplie ? "Réduire la liste" : `Afficher les ${sansLigne.length - NOMS_VISIBLES} autres`}
+                          </button>
+                        </li>
                       )}
-                    </li>
-                  );
-                })}
-              </ol>
+                    </ul>
+                  </section>
+                )}
+              </>
             )}
-            <footer className="bq-pied hb-pied">
-              <span>À recevoir des clients</span>
-              <b>{formatTnd(c.aRecevoir)} TND</b>
-            </footer>
           </section>
         )}
       </div>

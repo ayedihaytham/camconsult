@@ -716,3 +716,10 @@
 .pa-plie small { display: block; color: var(--tt-doux); font-size: 13px; }
 .pa-plie__droite { flex: none; text-align: right; }
 .pa-plie__droite u { display: block; color: #9fb0ff; font-weight: 700; text-underline-offset: 3px; }
+
+/* Téléphone : catalogue des primes, les quatre réglages tiennent à l'écran. */
+@media (max-width: 767px) {
+  .pr-catalogue .pr-table th, .pr-catalogue .pr-table td { padding: 6px 3px; }
+  .pr-catalogue .pr-table thead th { font-size: 11px; }
+  .pr-catalogue .pr-table .pr-select { width: 92px; }
+}

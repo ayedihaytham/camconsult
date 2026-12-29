@@ -60,7 +60,7 @@ function poserLogo(doc: JsPDF, logo: string | null | undefined, hauteur: number,
     const p = doc.getImageProperties(logo);
     const l = Math.min(150, (p.width / p.height) * hauteur);
     const h = (l / p.width) * p.height;
-    doc.addImage(logo, "PNG", droite - l, haut + (hauteur - h) / 2, l, h);
+    doc.addImage(logo, "PNG", droite - l, haut + (hauteur - h) / 2, l, h, undefined, "FAST");
     return l;
   } catch {
     return 0;

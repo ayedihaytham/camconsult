@@ -1,7 +1,7 @@
 import { formatMontant } from "@/lib/utils";
 import { buildTablesPdf, type PdfCell, type PdfSheet } from "@/lib/pdfTables";
 import { round3 } from "@/lib/amount";
-import { recapSociete, type RecapGroupe } from "@/lib/honoraires/recap";
+import { REGLEMENTS_SEULS, recapSociete, type RecapGroupe } from "@/lib/honoraires/recap";
 import { HONORAIRE_TYPE_LABELS, type HonoraireLigne } from "@/types";
 
 const fmt3 = (n: number) =>
@@ -52,7 +52,7 @@ export function etatClientRows(list: HonoraireLigne[]): PdfCell[][] {
 /** Tableau d'un détail du récapitulatif (par type ou par année), avec sa ligne de total.
  * Le nombre de lignes est un texte : les nombres du PDF sont toujours écrits avec 3 décimales. */
 function groupesRows(libelle: string, groupes: RecapGroupe[], total: RecapGroupe): PdfCell[][] {
-  const ligne = (g: RecapGroupe): PdfCell[] => [g.libelle, String(g.nbLignes), g.declare, g.honoraires, g.total, g.reglements, g.solde];
+  const ligne = (g: RecapGroupe): PdfCell[] => [g.libelle, String(g.nbLignes), g.declare, g.honoraires, g.total, g.reglements, g.cle === REGLEMENTS_SEULS ? "" : g.solde];
   return [
     [libelle, "Lignes", "Déclaré", "Honoraires", "Total", "Règlements", "Solde"],
     ...groupes.map(ligne),

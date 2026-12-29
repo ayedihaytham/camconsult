@@ -97,7 +97,7 @@ export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet |
       const h = 34;
       const l = Math.min(150, (p.width / p.height) * h);
       const hh = (l / p.width) * p.height;
-      doc.addImage(options.logo, "PNG", L - MARGE - l, MARGE + (basCapsule - MARGE - hh) / 2, l, hh);
+      doc.addImage(options.logo, "PNG", L - MARGE - l, MARGE + (basCapsule - MARGE - hh) / 2, l, hh, undefined, "FAST");
       logoPose = true;
     } catch {
       // logo illisible : le nom du cabinet le remplace

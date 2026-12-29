@@ -6,7 +6,7 @@ Choisi le 2026-12-14 (prototype `prototypes/zg-honoraires.html`, direction 1), p
 
 | Adresse | Qui | Rôle |
 | --- | --- | --- |
-| `/honoraires` | administrateur | Une ligne par client, la plus grosse dette d'abord. |
+| `/honoraires` | administrateur | Les clients qui ont des lignes, la plus grosse dette d'abord ; les autres réduits à leur nom. |
 | `/honoraires/:societeId` | administrateur | La même liste, le compte du client ouvert sur place. |
 | `/honoraires/:societeId` | responsable de la société | « Votre état », en lecture ; un responsable est renvoyé vers sa société. |
 
@@ -15,6 +15,7 @@ Composant unique : `src/pages/honoraires/compte/HonorairesCompte.tsx`.
 ## La liste des clients
 
 - Chaque ligne : code, nom, déclaré, honoraires, reçu, solde dû (ou « En avance »), dernier règlement.
+- « À suivre » ne liste que les clients qui ont des lignes. « Sans aucune ligne » montre neuf noms puis « Afficher les autres » (sur téléphone, une seule ligne « Afficher ») ; un nom ouvre le même compte.
 - **En-tête** : « clients doivent au cabinet » et « sans règlement depuis 60 jours » sont des filtres ; « TND à recevoir » additionne les soldes dus (une avance ne réduit pas la dette d'un autre).
 - Le client ouvert suit l'adresse (`replace`), et reste visible même hors du filtre.
 

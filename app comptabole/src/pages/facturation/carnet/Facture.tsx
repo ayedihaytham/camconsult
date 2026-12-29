@@ -50,6 +50,7 @@ export function Chaine({ f, compacte }: { f: Facture; compacte?: boolean }) {
           </span>
         );
       })}
+      {compacte && <em>{texte.charAt(0).toUpperCase() + texte.slice(1)}</em>}
     </span>
   );
 }
@@ -63,6 +64,12 @@ export function Tampon({ f }: { f: Facture }) {
 }
 
 const OU: Record<EinvoiceProbleme["ou"], string> = { cabinet: "Cabinet", societe: "Client", facture: "Facture" };
+
+/** Le message du serveur répète souvent « Cabinet : » ou « Client : », déjà écrit en gras devant lui. */
+function sansPrefixe(p: EinvoiceProbleme): string {
+  const texte = p.message.replace(new RegExp(`^${OU[p.ou]}\\s*:\\s*`), "");
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
+}
 
 export interface GestesFacture {
   numeros: string[];
@@ -284,7 +291,7 @@ export function FactureOuverte({ f, g }: { f: Facture; g: GestesFacture }) {
                   <li key={`${p.champ}-${i}`}>
                     <AlertTriangle aria-hidden="true" />
                     <span>
-                      <b>{OU[p.ou]} :</b> {p.message}
+                      <b>{OU[p.ou]} :</b> {sansPrefixe(p)}
                     </span>
                   </li>
                 ))}
@@ -322,7 +329,7 @@ export function FactureOuverte({ f, g }: { f: Facture; g: GestesFacture }) {
             <ul className="fa-avert">
               {avertissements.map((p, i) => (
                 <li key={`${p.champ}-${i}`}>
-                  <b>{OU[p.ou]} :</b> {p.message}
+                  <b>{OU[p.ou]} :</b> {sansPrefixe(p)}
                 </li>
               ))}
             </ul>

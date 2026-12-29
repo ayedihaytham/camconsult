@@ -144,6 +144,7 @@
 .fa-chaine.is-compacte > span { width:14px; height:14px; padding:0; border-radius:3px; background:var(--filet); }
 .fa-chaine.is-compacte > span.is-fait { background:var(--bleu); }
 .fa-chaine.is-compacte > span.is-rejet { background:var(--rouge); }
+.fa-chaine.is-compacte > em { grid-column:1 / -1; color:var(--gris); font-size:12px; font-style:normal; font-weight:600; white-space:nowrap; }
 .fa-tampon { display:inline-flex; justify-self:start; padding:2px 9px; border:2px solid currentColor; border-radius:6px; font:800 15px/1.15 var(--titre); white-space:nowrap; transform:rotate(-2deg); }
 .fa-tampon.is-vert { color:var(--vert); }
 .fa-tampon.is-rouge { color:var(--rouge); }

@@ -57,6 +57,10 @@ function grouper(
 }
 
 const ORDRE_TYPES = Object.keys(HONORAIRE_TYPE_LABELS) as HonoraireType[];
+/** Clé du groupe des règlements sans déclaration ni honoraire ; il vient après les types. */
+export const REGLEMENTS_SEULS = "reglements";
+const estReglementSeul = (l: HonoraireLigne) => !l.montantDeclaration && !l.honoraire && Boolean(l.reglement);
+const rang = (k: string) => (k === REGLEMENTS_SEULS ? ORDRE_TYPES.length : ORDRE_TYPES.indexOf(k as HonoraireType));
 
 /** Récapitulatif d'une société : totaux, détail par type de déclaration et par année. */
 export function recapSociete(list: HonoraireLigne[]): RecapSociete {
@@ -75,9 +79,9 @@ export function recapSociete(list: HonoraireLigne[]): RecapSociete {
     dernierReglement: dates.length ? dates.reduce((a, b) => (b > a ? b : a)) : null,
     parType: grouper(
       list,
-      (l) => l.type,
-      (k) => HONORAIRE_TYPE_LABELS[k as HonoraireType] ?? k,
-      (a, b) => ORDRE_TYPES.indexOf(a as HonoraireType) - ORDRE_TYPES.indexOf(b as HonoraireType),
+      (l) => (estReglementSeul(l) ? REGLEMENTS_SEULS : l.type),
+      (k) => (k === REGLEMENTS_SEULS ? "Règlements reçus à part" : (HONORAIRE_TYPE_LABELS[k as HonoraireType] ?? k)),
+      (a, b) => rang(a) - rang(b),
     ),
     // Années les plus récentes d'abord ; « Sans année » en dernier.
     parAnnee: grouper(

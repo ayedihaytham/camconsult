@@ -11,6 +11,7 @@ import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
 import { CoinEtats, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
+import "@/components/layout/tapis/cartes.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "./fiches.css";
 import { parCodeClient } from "@/lib/societes/ordre";
@@ -28,6 +29,8 @@ export function SocietesStock() {
   const fetchSynthese = useStock((s) => s.fetchSynthese);
   const [q, setQ] = useState("");
   const [toutesAffichees, setToutesAffichees] = useState(false);
+  // Une seule section à la fois, choisie par onglet.
+  const [vue, setVue] = useState<"regarder" | "ordre">("regarder");
 
   useEffect(() => {
     void fetchSynthese();
@@ -45,12 +48,12 @@ export function SocietesStock() {
   if (societeActive) return <Navigate to={`/stock/${societeActive.id}`} replace />;
 
   const lots = visibles.reduce((n, s) => n + (synthese[s.id]?.mouvements ?? 0), 0);
-  const avec = visibles.filter((s) => (synthese[s.id]?.mouvements ?? 0) > 0).length;
+  const deux = aRegarder.length > 0 && enOrdre.length > 0;
   const coursManquants = visibles.reduce((n, s) => n + (synthese[s.id]?.coursManquants ?? 0), 0);
 
   const groupe = (id: string, titre: string, g: typeof liste) =>
     g.length > 0 && (
-      <section className="ef5-groupe" aria-labelledby={id}>
+      <section className={cn("ef5-groupe", id === "sk-g-regarder" ? "is-regarder" : "is-ordre")} aria-labelledby={id}>
         <h2 id={id}>
           {titre} <small>{g.length}</small>
         </h2>
@@ -87,7 +90,7 @@ export function SocietesStock() {
     );
 
   return (
-    <div className="tt ef sk">
+    <div className="tt ef sk sk-entree">
       <div className="tt__large">
         <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
         <EnteteModule
@@ -99,14 +102,6 @@ export function SocietesStock() {
               : lots
                 ? "Choisissez la société dont vous suivez les lots."
                 : "Aucun lot pour l'instant. Choisissez une société pour saisir son premier lot."
-          }
-          libelleTotaux="Le stock du cabinet"
-          chargement={chargement}
-          totaux={[
-                  { cle: "lots", valeur: lots, libelle: lots > 1 ? "lots" : "lot" },
-                  { cle: "societes", valeur: avec, libelle: avec > 1 ? "sociétés avec des lots" : "société avec des lots" },
-                  ...(aRegarder.length ? [{ cle: "regarder", valeur: aRegarder.length, libelle: "à regarder", alerte: true, vers: "sk-g-regarder" }] : []),
-                ]
           }
           outils={
             <>
@@ -162,8 +157,19 @@ export function SocietesStock() {
               )}
             </div>
           )}
-          {groupe("sk-g-regarder", "À regarder", aRegarder)}
-          {groupe("sk-g-ordre", aRegarder.length ? "En ordre" : "Sociétés", enOrdre)}
+          {deux && (
+            <div className="ct-onglets" role="group" aria-label="Sociétés à regarder ou en ordre">
+              {([["regarder", "À regarder", aRegarder.length], ["ordre", "En ordre", enOrdre.length]] as const).map(([cle, libelle, nombre]) => (
+                <button key={cle} type="button" className={cn("ct-onglet", vue === cle && "is-actif")} aria-pressed={vue === cle} onClick={() => setVue(cle)}>
+                  {libelle} <b>{nombre}</b>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className={cn("sk-colonnes", deux && "is-deux")} data-vue={vue}>
+            {groupe("sk-g-regarder", "À regarder", aRegarder)}
+            {groupe("sk-g-ordre", aRegarder.length ? "En ordre" : "Sociétés", enOrdre)}
+          </div>
         </div>
       </div>
     </div>

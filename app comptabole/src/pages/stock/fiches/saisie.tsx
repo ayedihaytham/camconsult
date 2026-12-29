@@ -101,7 +101,7 @@ export function EditeurLot({ depart, portee, societeId, titre, onAnnuler, onEnre
   }, []);
 
   const changer = (patch: Partial<StockMouvementInput>) => setV((x) => ({ ...x, ...patch }));
-  const cotes = (["achat", "vente", "douane"] as const).filter((c) => (portee === "tout" ? presents[c] : c === portee));
+  const cotes = (["vente", "achat", "douane"] as const).filter((c) => (portee === "tout" ? presents[c] : c === portee));
 
   async function enregistrer() {
     if (portee === "tout" && !v.natureMarchandise.trim()) {
@@ -155,7 +155,7 @@ export function EditeurLot({ depart, portee, societeId, titre, onAnnuler, onEnre
             <input value={v.note} onChange={(e) => changer({ note: e.target.value })} placeholder="Facultative" />
           </label>
           <div className="sk-editeur__cotes" role="group" aria-label="Pièces du lot">
-            {(["achat", "vente", "douane"] as const).map((c) => (
+            {(["vente", "achat", "douane"] as const).map((c) => (
               <button
                 key={c}
                 type="button"
@@ -390,9 +390,9 @@ function SaisieFacture({ cote, v, changer, setV, auto, tables, societeId, seul }
             <tbody>
               {calculees.map((l, i) => (
                 <tr key={i}>
-                  <td><input className="sk-texte" value={l.designation} aria-label={`Produit ${i + 1}`} onChange={(e) => changerLigne(i, { designation: e.target.value })} /></td>
-                  <td><ChampNombre valeur={l.quantite} libelle={`Quantité ${i + 1}`} onChange={(n) => changerLigne(i, { quantite: n })} /></td>
-                  <td>
+                  <td data-l="Produit"><input className="sk-texte" value={l.designation} aria-label={`Produit ${i + 1}`} onChange={(e) => changerLigne(i, { designation: e.target.value })} /></td>
+                  <td data-l="Quantité"><ChampNombre valeur={l.quantite} libelle={`Quantité ${i + 1}`} onChange={(n) => changerLigne(i, { quantite: n })} /></td>
+                  <td data-l="Unité">
                     <MenuEtats
                       libelle={`Unité ${i + 1}`}
                       texte={l.unite || "u."}
@@ -401,9 +401,9 @@ function SaisieFacture({ cote, v, changer, setV, auto, tables, societeId, seul }
                       choix={UNITES.map(([u, nom]) => ({ libelle: nom, icone: (l.unite ?? "") === u ? Check : ChevronDown, onChoisir: () => changerLigne(i, { unite: u }) }))}
                     />
                   </td>
-                  <td><ChampNombre valeur={l.prixUnitaire} decimales={5} libelle={`Prix unitaire ${i + 1}`} onChange={(n) => changerLigne(i, { prixUnitaire: n })} /></td>
-                  <td className="is-n">{l.prixUnitaire ? fmtMontant(l.montantDevise) : <ChampNombre valeur={l.montantDevise} libelle={`Montant ${i + 1}`} onChange={(n) => changerLigne(i, { montantDevise: n })} />}</td>
-                  <td className="is-n"><b>{l.montantTnd ? fmtMontant(l.montantTnd) : "–"}</b></td>
+                  <td data-l={`P.U. (${devise})`}><ChampNombre valeur={l.prixUnitaire} decimales={5} libelle={`Prix unitaire ${i + 1}`} onChange={(n) => changerLigne(i, { prixUnitaire: n })} /></td>
+                  <td data-l={`Montant (${devise})`} className="is-n">{l.prixUnitaire ? fmtMontant(l.montantDevise) : <ChampNombre valeur={l.montantDevise} libelle={`Montant ${i + 1}`} onChange={(n) => changerLigne(i, { montantDevise: n })} />}</td>
+                  <td data-l="Total TND" className="is-n"><b>{l.montantTnd ? fmtMontant(l.montantTnd) : "–"}</b></td>
                   <td>
                     <button type="button" className="efq-menu__bouton" aria-label={`Retirer le produit ${i + 1}`} onClick={() => setLignes((ls) => (ls.length > 1 ? ls.filter((_, j) => j !== i) : [ligneVide()]))}>
                       <Trash2 aria-hidden="true" />
@@ -415,11 +415,11 @@ function SaisieFacture({ cote, v, changer, setV, auto, tables, societeId, seul }
             <tfoot>
               <tr>
                 <th scope="row">Total</th>
-                <td className="is-n">{fmtQuantiteUnite(t.quantite, unite)}</td>
+                <td data-l="Quantité" className="is-n">{fmtQuantiteUnite(t.quantite, unite)}</td>
                 <td />
                 <td />
-                <td className="is-n">{fmtMontant(t.montantDevise)}</td>
-                <td className="is-n">{t.montantTnd ? fmtMontant(t.montantTnd) : "–"}</td>
+                <td data-l={`Montant (${devise})`} className="is-n">{fmtMontant(t.montantDevise)}</td>
+                <td data-l="Total TND" className="is-n">{t.montantTnd ? fmtMontant(t.montantTnd) : "–"}</td>
                 <td />
               </tr>
             </tfoot>

@@ -6,13 +6,15 @@ Choisi le 2026-12-11 (prototype `prototypes/y-stock.html`, direction 2), posé s
 
 | Adresse | Composant | Rôle |
 | --- | --- | --- |
-| `/stock` | `src/pages/stock/fiches/SocietesStock.tsx` | Une boîte par société ; « À regarder » (cours manquant, lot non soldé) avant « En ordre ». Une société active ouvre directement son stock. |
+| `/stock` | `src/pages/stock/fiches/SocietesStock.tsx` | Une boîte par société ; « À regarder » (cours manquant, lot non soldé) et « En ordre » : une seule à la fois, choisie par onglet ; sans ruban de compteurs. Une société active ouvre directement son stock. |
 | `/stock/:societeId` | `src/pages/stock/fiches/LotsPage.tsx` | Les fiches de lot de la société. |
 
 AppLayout ne pose pas la barre du casier sur `/stock` et `/stock/…` (`estStock`).
 
 ## La page d'une société
 
+- **Un lot ouvert occupe seul l'écran** (29/12/2026) : « Retour à la liste des lots », vente et achat en colonnes alignées (libellés à gauche), douane sur une ligne (détail à la demande), résultat du lot, suppressions en pied. L'onglet « L'argent » est masqué (`ONGLET_ARGENT` dans `FicheLot.tsx`).
+- **Maquette du 29/12/2026** : en haut, à côté du nom, les gestes de création (Depuis des pièces, Nouveau lot) ; dessous, une seule barre avec la vue (« Liste des lots » / « Tableau récapitulatif ») à gauche et les boutons Récapitulatif en Excel / en PDF à droite, filtres nommés, liste en colonnes titrées (cartes à libellés sous 1100 px). Remplace l'en-tête capsule, le menu « Exporter » (et donc « Lots en Excel ») et le tampon « Écart » des lignes.
 - **En tête, ce qui est dû** : reste à payer aux fournisseurs par devise, marge des lots vendus, cours de change à saisir.
   Le reste à payer vient d'une seule lecture `/fournisseurs?societeId=…`, qui donne aussi le statut de règlement de chaque achat et l'avertissement avant suppression.
   Le « reste à encaisser » n'est **pas** en tête : aucune route ne le donne en une fois, et le calculer par lot ferait une requête par lot.
@@ -22,7 +24,7 @@ AppLayout ne pose pas la barre du casier sur `/stock` et `/stock/…` (`estStock
 - **La fiche** : trois cases achat, douane, vente ; un tampon pour l'écart de quantité ; au pied, le premier manque ou la marge.
   Cliquer un manque ouvre la fiche **sur place**, sur l'éditeur du bon côté.
 - **Fiche ouverte** : « Le lot » (trois côtés, note, bilan), « Les pièces » (document, classer dans Structuration), « L'argent » (circuit).
-  « Tout modifier » ouvre l'éditeur complet dans la fiche.
+  « Tout modifier » ouvre l'éditeur complet dans la fiche. Pendant la saisie, la fiche ne montre que le formulaire (vente, puis achat, puis douane) ; sur téléphone, chaque produit devient une petite fiche.
   Le menu de la fiche permet de retirer un côté ou de supprimer le lot, avec l'avertissement sur les règlements.
 - **Fournisseur et client** se choisissent parmi les noms déjà connus dans le stock de la société (liste proposée à la frappe), pour qu'une vente rejoigne toujours la bonne fiche du suivi client devise.
 - **Après chaque saisie**, les ventes facturées rejoignent d'elles-mêmes la fiche du client dans le suivi client devise (`rattacherVentesStock`). Une vente sans n° de facture de vente reste un manque du lot.

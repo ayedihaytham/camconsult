@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  AlertTriangle, ArrowRight, Check, ChevronDown, Coins, Download, FileSpreadsheet, FileText, Layers, Plus, Search, type LucideIcon,
+  AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, Coins, FileSpreadsheet, FileText, Layers, Plus, type LucideIcon,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { classerDansStructuration } from "@/lib/classement";
@@ -23,7 +23,6 @@ import { useIdentiteCabinet } from "@/pages/conversions/useIdentiteCabinet";
 import type { EtatFournisseurs, Noeud, StockMouvement } from "@/types";
 import { contenuNoeud, noeudADuContenu } from "@/lib/contenus";
 import type { DepuisStructuration } from "@/pages/structuration/meuble/TiroirOuvert";
-import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats, Confirmer, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { FicheLot } from "./FicheLot";
 import { ImportPieces } from "./ImportPieces";
@@ -408,15 +407,52 @@ export function LotsPage() {
     ) : null;
   };
 
-  const phrase = "Une fiche par lot : achat, douane, vente. Ce qui manque se voit sur la fiche ; les fiches à compléter passent devant.";
-  const actions = (
-    <>
-      {/* Présentation (fiches ou récapitulatif, colonnes) et monnaie : à gauche de la 2e rangée, les gestes à droite. */}
-      <div className="sk-vues">
-        <div className="ef2-choix is-sombre" role="group" aria-label="Présentation des lots">
-          <button type="button" aria-pressed={vue === "fiches"} onClick={() => setVue("fiches")}>Fiches</button>
-          <button type="button" aria-pressed={vue === "recap"} onClick={() => setVue("recap")}>Récapitulatif</button>
-        </div>
+  const seul = vue === "fiches" && ouvert !== null && affiches.some((x) => x.id === ouvert);
+  /** Un filtre nommé : son titre au-dessus, la valeur choisie dans le bouton. */
+  const champ = (titre: string, menu: React.ReactNode) => (
+    <div className="sk-champ">
+      <span aria-hidden="true">{titre}</span>
+      {menu}
+    </div>
+  );
+  const entete = (
+    <header className="sk-entete" data-tour="page-identity">
+      <div className="sk-entete__titre">
+        <h1>
+          {autres.length > 1 ? (
+            <MenuEtats
+              libelle="Changer de société"
+              texte={societe?.raisonSociale ?? "Société"}
+              icone={ChevronDown}
+              inverse
+              choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/stock/${s.id}`) }))}
+            />
+          ) : (
+            (societe?.raisonSociale ?? "Stock")
+          )}
+        </h1>
+        <p>{societe?.code ? `${societe.code} · ` : ""}stock</p>
+      </div>
+      <div className="sk-actions" data-tour="stock-actions">
+        <button type="button" className="em-b" onClick={() => setImport(true)}>
+          <Layers aria-hidden="true" />
+          Depuis des pièces
+        </button>
+        <button type="button" data-tour="page-primary-action" className="em-b is-plein" onClick={() => (setNouveau(true), setOuvert(null))}>
+          <Plus aria-hidden="true" />
+          Nouveau lot
+        </button>
+      </div>
+    </header>
+  );
+  /* Une seule barre : à gauche la vue affichée, à droite ce qu'on peut en sortir. */
+  const vues = (
+    <div className="sk-barre">
+      <div className="sk-barre__vues" role="group" aria-label="Présentation des lots">
+        <button type="button" aria-pressed={vue === "fiches"} onClick={() => setVue("fiches")}>Liste des lots</button>
+        <button type="button" aria-pressed={vue === "recap"} onClick={() => setVue("recap")}>Tableau récapitulatif</button>
+      </div>
+      <div className="sk-barre__sorties">
         {vue === "recap" && (
           <ChoixColonnesRecap
             colonnes={colonnesRecap}
@@ -428,132 +464,110 @@ export function LotsPage() {
             onRetablir={retablirAffichage}
           />
         )}
-        <div className="ef2-choix is-sombre" role="group" aria-label="Monnaie des montants">
-          {(["TND", "USD"] as const).map((m) => (
-            <button key={m} type="button" aria-pressed={base === m} onClick={() => setBase(m)}>
-              En {m}
-            </button>
-          ))}
-        </div>
-      </div>
-      <button type="button" data-tour="page-primary-action" className="em-b is-plein" onClick={() => (setNouveau(true), setOuvert(null))}>
-        <Plus aria-hidden="true" />
-        Nouveau lot
-      </button>
-      {(
-        <button type="button" className="em-b" onClick={() => setImport(true)}>
-          <Layers aria-hidden="true" />
-          Depuis des pièces
+        <button type="button" className="em-b" onClick={() => exporter("recap-xlsx")}>
+          <FileSpreadsheet aria-hidden="true" />
+          Récapitulatif en Excel
         </button>
-      )}
-      <MenuEtats
-        classe="em-b"
-        libelle="Exporter le stock"
-        texte="Exporter"
-        icone={Download}
-        choix={[
-          { libelle: "Lots en Excel", icone: FileSpreadsheet, onChoisir: () => exporter("xlsx") },
-          { libelle: "Récapitulatif en Excel", icone: FileSpreadsheet, onChoisir: () => exporter("recap-xlsx") },
-          { libelle: "Récapitulatif en PDF", icone: FileText, onChoisir: () => exporter("recap-pdf") },
-        ]}
-      />
-    </>
+        <button type="button" className="em-b" onClick={() => exporter("recap-pdf")}>
+          <FileText aria-hidden="true" />
+          Récapitulatif en PDF
+        </button>
+      </div>
+    </div>
   );
   const filtres = (
-    <>
-      <label className="tt-recherche">
-        <Search aria-hidden="true" />
-        <span className="sr-only">Chercher un lot</span>
+    <div className="sk-filtres" role="search" data-tour="page-recherche">
+      <label className="sk-champ sk-champ--cherche">
+        <span>Chercher un lot</span>
         <input type="search" value={criteres.recherche} onChange={(e) => setCriteres((c) => ({ ...c, recherche: e.target.value }))} placeholder="Marchandise, facture, client, fournisseur" />
       </label>
-      <MenuEtats
+      {champ("Lots affichés", <MenuEtats
         classe="em-b"
         inverse
         libelle="Situation des lots"
         texte={SITUATIONS.find(([k]) => k === criteres.situation)?.[1] ?? "Tous"}
         icone={ChevronDown}
         choix={SITUATIONS.map(([k, t]) => ({ libelle: t, icone: criteres.situation === k ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, situation: k })) }))}
-      />
-      {clients.length > 1 && (
-        <MenuEtats
-          classe="em-b"
-          inverse
-          libelle="Client"
-          texte={criteres.clients.size ? clients.find((x) => criteres.clients.has(x.cle))?.nom ?? "Client" : "Tous les clients"}
-          icone={ChevronDown}
-          choix={[
-            { libelle: "Tous les clients", icone: criteres.clients.size ? ArrowRight : Check, onChoisir: () => setCriteres((c) => ({ ...c, clients: new Set() })) },
-            ...clients.map((x) => ({ libelle: x.nom, icone: criteres.clients.has(x.cle) ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, clients: new Set([x.cle]) })) })),
-          ]}
-        />
-      )}
-      {fournisseurs.length > 1 && (
-        <MenuEtats
-          classe="em-b"
-          inverse
-          libelle="Fournisseur"
-          texte={criteres.fournisseurs.size ? fournisseurs.find((x) => criteres.fournisseurs.has(x.cle))?.nom ?? "Fournisseur" : "Tous les fournisseurs"}
-          icone={ChevronDown}
-          choix={[
-            { libelle: "Tous les fournisseurs", icone: criteres.fournisseurs.size ? ArrowRight : Check, onChoisir: () => setCriteres((c) => ({ ...c, fournisseurs: new Set() })) },
-            ...fournisseurs.map((x) => ({ libelle: x.nom, icone: criteres.fournisseurs.has(x.cle) ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, fournisseurs: new Set([x.cle]) })) })),
-          ]}
-        />
-      )}
+      />)}
+      {clients.length > 1 && champ("Client", <MenuEtats
+        classe="em-b"
+        inverse
+        libelle="Client"
+        texte={criteres.clients.size ? clients.find((x) => criteres.clients.has(x.cle))?.nom ?? "Client" : "Tous"}
+        icone={ChevronDown}
+        choix={[
+          { libelle: "Tous les clients", icone: criteres.clients.size ? ArrowRight : Check, onChoisir: () => setCriteres((c) => ({ ...c, clients: new Set() })) },
+          ...clients.map((x) => ({ libelle: x.nom, icone: criteres.clients.has(x.cle) ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, clients: new Set([x.cle]) })) })),
+        ]}
+      />)}
+      {fournisseurs.length > 1 && champ("Fournisseur", <MenuEtats
+        classe="em-b"
+        inverse
+        libelle="Fournisseur"
+        texte={criteres.fournisseurs.size ? fournisseurs.find((x) => criteres.fournisseurs.has(x.cle))?.nom ?? "Fournisseur" : "Tous"}
+        icone={ChevronDown}
+        choix={[
+          { libelle: "Tous les fournisseurs", icone: criteres.fournisseurs.size ? ArrowRight : Check, onChoisir: () => setCriteres((c) => ({ ...c, fournisseurs: new Set() })) },
+          ...fournisseurs.map((x) => ({ libelle: x.nom, icone: criteres.fournisseurs.has(x.cle) ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, fournisseurs: new Set([x.cle]) })) })),
+        ]}
+      />)}
+      {champ("Montants en", <MenuEtats
+        classe="em-b"
+        inverse
+        libelle="Monnaie des montants"
+        texte={base}
+        icone={ChevronDown}
+        choix={(["TND", "USD"] as const).map((m) => ({ libelle: `En ${m}`, icone: base === m ? Check : ArrowRight, onChoisir: () => setBase(m) }))}
+      />)}
       {filtre && (
         <button type="button" className="efq-lien-sombre" onClick={() => setCriteres(CRITERES_VIDES)}>
           Tout afficher
         </button>
       )}
-    </>
+    </div>
+  );
+  /** Les titres des colonnes, au-dessus de chaque pile (les cellules portent aussi leur libellé pour les lecteurs d'écran et le téléphone). */
+  const colonnesListe = (
+    <div className="sk-colonnes-titres" aria-hidden="true">
+      {["Facture", "Marchandise", "Fournisseur", "Client", "Quantité achetée", "Quantité vendue", "Reste en stock", "À faire"].map((t) => <span key={t}>{t}</span>)}
+    </div>
   );
 
   return (
     <div className="tt ef sk">
       <div className="tt__large">
         <CoinEtats retour={{ libelle: "Stock", to: "/stock" }} />
-        <EnteteModule
-          dataTour="page-identity"
-          leger
-          surtitre={`${societe?.code ? `${societe.code} · ` : ""}stock`}
-          titre={
-            autres.length > 1 ? (
-                <MenuEtats
-                  libelle="Changer de société"
-                  texte={societe?.raisonSociale ?? "Société"}
-                  icone={ChevronDown}
-                  inverse
-                  choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/stock/${s.id}`) }))}
-                />
-            ) : (
-              (societe?.raisonSociale ?? "Stock")
-            )
-          }
-          titreReplie={societe?.raisonSociale ?? "Stock"}
-          phrase={phrase}
-          tours={{ outils: "page-recherche", actions: "stock-actions" }}
-          outils={filtres}
-          actions={actions}
-        />
+        {/* Un lot ouvert occupe seul l'écran : le reste de la page attend le retour à la liste. */}
+        {seul && (
+          <button type="button" className="sk-retour" onClick={() => setOuvert(null)}>
+            <ArrowLeft aria-hidden="true" />
+            Retour à la liste des lots
+          </button>
+        )}
+        {!seul && entete}
+        {!seul && vues}
+        {!seul && filtres}
 
-        <dl className="sk-dus" data-tour="stock-summary">
-          <Du icone={Coins} libelle="Reste à payer aux fournisseurs">
-            {resteAPayer === null ? <span className="efq-doux">Suivi fournisseur indisponible</span> : resteAPayer.length === 0 ? "Rien" : resteAPayer.map((r) => <span key={r.devise}>{fmtMontant(r.montant)} <small>{r.devise}</small></span>)}
-          </Du>
-          <Du icone={Check} libelle="Marge des lots vendus">
-            <span>{marge.marge > 0 ? "+" : ""}{fmtMontant(marge.marge)} <small>{base}</small></span>
-            {marge.inconnus > 0 && <small className="sk-dus__note">{marge.inconnus} lot{marge.inconnus > 1 ? "s" : ""} sans cours, non compté{marge.inconnus > 1 ? "s" : ""}</small>}
-          </Du>
-          <Du icone={AlertTriangle} libelle="Cours de change" alerte={coursManquants > 0}>
-            {coursManquants > 0 ? <span>{coursManquants} <small>à saisir</small></span> : <span>À jour</span>}
-            {completables.length > 0 && (
-              <button type="button" className="sk-dus__lien" onClick={() => setACompleterCours(true)}>
-                Appliquer à {completables.length} lot{completables.length > 1 ? "s" : ""}
-              </button>
-            )}
-            <Link className="sk-dus__lien" to="/cours-change">Cours de change<ArrowRight aria-hidden="true" /></Link>
-          </Du>
-        </dl>
+        {!seul && (
+          <dl className="sk-dus" data-tour="stock-summary">
+            <Du icone={Coins} libelle="Reste à payer aux fournisseurs">
+              {resteAPayer === null ? <span className="efq-doux">Suivi fournisseur indisponible</span> : resteAPayer.length === 0 ? "Rien" : resteAPayer.map((r) => <span key={r.devise}>{fmtMontant(r.montant)} <small>{r.devise}</small></span>)}
+            </Du>
+            <Du icone={Check} libelle="Marge des lots vendus">
+              <span>{marge.marge > 0 ? "+" : ""}{fmtMontant(marge.marge)} <small>{base}</small></span>
+              {marge.inconnus > 0 && <small className="sk-dus__note">{marge.inconnus} lot{marge.inconnus > 1 ? "s" : ""} sans cours, non compté{marge.inconnus > 1 ? "s" : ""}</small>}
+            </Du>
+            <Du icone={AlertTriangle} libelle="Cours de change" alerte={coursManquants > 0}>
+              {coursManquants > 0 ? <span>{coursManquants} <small>à saisir</small></span> : <span>À jour</span>}
+              {completables.length > 0 && (
+                <button type="button" className="sk-dus__lien" onClick={() => setACompleterCours(true)}>
+                  Appliquer à {completables.length} lot{completables.length > 1 ? "s" : ""}
+                </button>
+              )}
+              <Link className="sk-dus__lien" to="/cours-change">Cours de change<ArrowRight aria-hidden="true" /></Link>
+            </Du>
+          </dl>
+        )}
 
 
         {nouveau && (
@@ -601,16 +615,18 @@ export function LotsPage() {
             </section>
           ) : (
             <>
-              {aCompleter.length > 0 && (
+              {aCompleter.length > 0 && (!seul || aCompleter.some((x) => x.id === ouvert)) && (
                 <section className="sk-pile" aria-labelledby="sk-a-completer">
-                  <h2 id="sk-a-completer">À compléter <small>{aCompleter.length}</small></h2>
-                  <ul className="sk-fiches">{aCompleter.map(fiche)}</ul>
+                  <h2 id="sk-a-completer" className={seul ? "sr-only" : undefined}>À compléter <small>{aCompleter.length}</small></h2>
+                  {!seul && colonnesListe}
+                  <ul className="sk-fiches">{aCompleter.filter((x) => !seul || x.id === ouvert).map(fiche)}</ul>
                 </section>
               )}
-              {complets.length > 0 && (
+              {complets.length > 0 && (!seul || complets.some((x) => x.id === ouvert)) && (
                 <section className="sk-pile" aria-labelledby="sk-complets">
-                  <h2 id="sk-complets">Complets <small>{complets.length}</small></h2>
-                  <ul className="sk-fiches">{complets.map(fiche)}</ul>
+                  <h2 id="sk-complets" className={seul ? "sr-only" : undefined}>Complets <small>{complets.length}</small></h2>
+                  {!seul && colonnesListe}
+                  <ul className="sk-fiches">{complets.filter((x) => !seul || x.id === ouvert).map(fiche)}</ul>
                 </section>
               )}
             </>

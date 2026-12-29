@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
   AlertTriangle, ArrowRight, Check, ChevronDown, FileText, FolderInput, Loader2, Pencil, Receipt, Ship, ShoppingCart, Trash2, Truck, type LucideIcon,
+  Plus,
 } from "lucide-react";
 import { origineCours } from "@/lib/coursStock";
 import type { StatutFacture } from "@/lib/fournisseurs";
-import { coteRenseigne, type CoteMouvement } from "@/lib/stockLot";
+import { coteRenseigne, mouvementVide, type CoteMouvement } from "@/lib/stockLot";
 import { changeDe, fmtMontant, fmtQuantite, fmtQuantiteUnite, totauxCote } from "@/lib/stockRecap";
 import { bilanLot, manquesLot, margeUsd, nomDuLot, sansCoursUsd, NOM_COTE, PIECE_COTE, versSaisie, type Manque } from "@/lib/stock/fiches";
 import { cn, formatDate } from "@/lib/utils";
@@ -12,6 +14,7 @@ import type { StockMouvementInput } from "@/store/stock";
 import type { StockLigne, StockMouvement } from "@/types";
 import { MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { Circuit, Document } from "./pieces";
+import { Replis, TableAchats, VenteResume } from "./Achats";
 import { EditeurLot, useTables } from "./saisie";
 
 /* Une fiche de lot (docs/stock-fiches.md) : achat, douane, vente en trois cases ; ce qui manque au pied ; la fiche s'ouvre sur place. */
@@ -46,6 +49,9 @@ export interface FicheLotProps {
   onApurement: (m: StockMouvement) => void;
   /** Le n° de facture de vente saisi sur la ligne (section 11) ; absent en lecture seule. */
   onNumeroVente?: (m: StockMouvement, numero: string) => Promise<void>;
+  /** Statut de paiement de chaque facture d'achat (lot à plusieurs achats). */
+  reglements: ReadonlyMap<string, StatutFacture>;
+  onAjouterAchat: (saisie: StockMouvementInput) => Promise<void>;
 }
 
 type Vue = "lot" | "pieces" | "argent";
@@ -63,7 +69,12 @@ export function FicheLot(p: FicheLotProps) {
   // Vente, puis achat ; la douane tient en une ligne, son détail s'ouvre à la demande.
   const douanePresente = coteRenseigne(m, "douane");
   const [voirDouane, setVoirDouane] = useState(false);
-  const [edition, setEdition] = useState<CoteMouvement | "tout" | null>(null);
+  // « lot » : l'éditeur complet d'un lot à plusieurs achats, ouvert depuis ses replis.
+  const [edition, setEdition] = useState<CoteMouvement | "tout" | "lot" | null>(null);
+  // La facture d'achat rattachée en cours de saisie (« nouveau » : une facture de plus).
+  const [achatSaisi, setAchatSaisi] = useState<StockMouvement | "nouveau" | null>(null);
+  // Le lot tel qu'il est enregistré : m réunit les achats pour l'affichage et ne s'enregistre jamais.
+  const brut = m.brut ?? m;
   // « Pièce jointe » d'un côté : ouvre l'onglet des pièces sur ce document.
   const [pieceVoulue, setPieceVoulue] = useState<CoteMouvement | null>(null);
   const [saisieNumero, setSaisieNumero] = useState(false);
@@ -72,6 +83,7 @@ export function FicheLot(p: FicheLotProps) {
   useEffect(() => {
     if (!ouverte) {
       setEdition(null);
+      setAchatSaisi(null);
       setVue("lot");
     }
   }, [ouverte]);
@@ -83,7 +95,36 @@ export function FicheLot(p: FicheLotProps) {
   const completer = (x: Manque) => {
     p.onOuvrir(true);
     setVue("lot");
-    setEdition(x.cote ?? "tout");
+    setAchatSaisi(null);
+    const rattache = x.mouvementId ? m.achats?.find((a) => a.id === x.mouvementId) : undefined;
+    if (rattache) {
+      setEdition(null);
+      setAchatSaisi(rattache);
+    } else if (x.cle === "couverture") {
+      setEdition(null);
+      setAchatSaisi("nouveau");
+    } else setEdition(x.cote ?? (m.achats ? "lot" : "tout"));
+  };
+
+  /** Une facture d'achat de ce lot : la sienne se modifie sur le lot, les autres sur leur propre écriture. */
+  const modifierAchat = (a: StockMouvement) => (a.id === brut.id ? (setAchatSaisi(null), setEdition("achat")) : (setEdition(null), setAchatSaisi(a)));
+  const retirerAchat = (a: StockMouvement) => (a.id === brut.id ? p.onRetirerCote(brut, "achat") : p.onSupprimer(a));
+  const ajouterAchat = () => {
+    setVue("lot");
+    if (!coteRenseigne(brut, "achat")) return setEdition("achat");
+    setEdition(null);
+    setAchatSaisi("nouveau");
+  };
+  const nouvelAchat = (): StockMouvementInput => {
+    const dernier = m.achats?.[m.achats.length - 1] ?? brut;
+    const ligne = m.venteLignes[0] ?? dernier.achatLignes[0];
+    return {
+      ...mouvementVide(p.societeId),
+      lotId: brut.id,
+      natureMarchandise: brut.natureMarchandise,
+      achatDevise: dernier.achatDevise || brut.venteDevise,
+      achatLignes: [{ designation: ligne?.designation ?? "", quantite: 0, prixUnitaire: 0, montantDevise: 0, montantTnd: 0, unite: ligne?.unite ?? "" }],
+    };
   };
   // La date affichée en tête du lot est celle de la vente (comme le n° de facture), à défaut celle de l'achat puis de la douane.
   const date = m.venteDate ?? m.achatDate ?? m.douaneDate;
@@ -93,7 +134,7 @@ export function FicheLot(p: FicheLotProps) {
     if (!numero.trim() || !p.onNumeroVente) return;
     setEnvoi(true);
     try {
-      await p.onNumeroVente(m, numero.trim());
+      await p.onNumeroVente(brut, numero.trim());
       setSaisieNumero(false);
       setNumero("");
     } finally {
@@ -173,7 +214,8 @@ export function FicheLot(p: FicheLotProps) {
     );
 
   // Pendant la saisie, la fiche ne montre que le formulaire : ni rappel, ni onglets, ni suppressions.
-  const enSaisie = vue === "lot" && edition !== null;
+  const enSaisie = vue === "lot" && (edition !== null || achatSaisi !== null);
+  const fermerSaisie = () => (setEdition(null), setAchatSaisi(null));
 
   return (
     <li ref={racine} id={`lot-${m.id}`} className={cn("sk-fiche", "is-ouverte", manques.length > 0 && "is-a-completer", p.nouveau && "is-nouveau")}>
@@ -208,7 +250,7 @@ export function FicheLot(p: FicheLotProps) {
           {!enSaisie && <div className="sk-ouverte__barre">
             <div className="ef2-choix" role="group" aria-label="Contenu du lot">
               {([["lot", "Le lot"], ["pieces", "Les pièces"], ["argent", "L'argent"]] as const).filter(([k]) => k !== "argent" || ONGLET_ARGENT).map(([k, t]) => (
-                <button key={k} type="button" aria-pressed={vue === k} onClick={() => (setVue(k), setEdition(null), setPieceVoulue(null))}>
+                <button key={k} type="button" aria-pressed={vue === k} onClick={() => (setVue(k), fermerSaisie(), setPieceVoulue(null))}>
                   {t}
                 </button>
               ))}
@@ -221,28 +263,65 @@ export function FicheLot(p: FicheLotProps) {
           </div>}
 
           {vue === "lot" &&
-            (edition ? (
+            (achatSaisi ? (
               <EditeurLot
-                depart={versSaisie(m)}
-                portee={edition}
+                key={achatSaisi === "nouveau" ? "nouveau" : achatSaisi.id}
+                depart={achatSaisi === "nouveau" ? nouvelAchat() : versSaisie(achatSaisi)}
+                portee="achat"
                 societeId={p.societeId}
-                titre={edition === "tout" ? "Modifier le lot" : `Modifier ${edition === "douane" ? "la déclaration" : edition === "achat" ? "l'achat" : "la vente"}`}
-                onAnnuler={() => setEdition(null)}
+                titre={achatSaisi === "nouveau" ? "Ajouter une facture d'achat" : `Modifier la facture d'achat ${achatSaisi.achatNumFacture}`}
+                onAnnuler={fermerSaisie}
                 onEnregistrer={async (saisie) => {
-                  await p.onEnregistrer(m, saisie);
+                  if (achatSaisi !== "nouveau") await p.onEnregistrer(achatSaisi, saisie);
+                  else {
+                    if (!saisie.fournisseur.trim() && !saisie.achatNumFacture.trim() && !saisie.achatLignes.some((l) => l.quantite || l.montantDevise)) {
+                      toast.error("Indiquez au moins le fournisseur, le numéro ou la quantité de la facture.");
+                      return;
+                    }
+                    await p.onAjouterAchat(saisie);
+                  }
+                  setAchatSaisi(null);
+                }}
+              />
+            ) : edition === "tout" && m.achats ? (
+              <Replis m={m} onLot={() => setEdition("lot")} onVente={() => setEdition("vente")} onAchat={modifierAchat} onRetirer={retirerAchat} onAjouter={ajouterAchat} onDouane={() => setEdition("douane")} onFermer={fermerSaisie} />
+            ) : edition ? (
+              <EditeurLot
+                depart={versSaisie(brut)}
+                portee={edition === "lot" ? "tout" : edition}
+                societeId={p.societeId}
+                titre={edition === "tout" || edition === "lot" ? "Modifier le lot" : `Modifier ${edition === "douane" ? "la déclaration" : edition === "achat" ? "l'achat" : "la vente"}`}
+                onAnnuler={fermerSaisie}
+                onEnregistrer={async (saisie) => {
+                  await p.onEnregistrer(brut, saisie);
                   setEdition(null);
                 }}
               />
             ) : (
               <>
-                <div className="sk-compare">
-                  <div className="sk-compare__libelles" aria-hidden="true">
-                    {["", "Client ou fournisseur", "N° de facture", "Date", "Quantité × prix", "Montant total", "Cours de change", "Document"].map((t, i) => <span key={i}>{t}</span>)}
-                  </div>
-                  {(["vente", "achat"] as const).map((c) => (
-                    <Cote key={c} m={m} cote={c} base={p.base} reglement={c === "achat" ? p.reglement : undefined} onModifier={() => setEdition(c)} onVoirPiece={() => (setPieceVoulue(c), setVue("pieces"))} />
-                  ))}
-                </div>
+                {m.achats ? (
+                  <>
+                    <VenteResume m={brut} base={p.base} onModifier={() => setEdition("vente")} onVoirPiece={() => (setPieceVoulue("vente"), setVue("pieces"))} />
+                    <TableAchats m={m} base={p.base} reglements={p.reglements} onAjouter={ajouterAchat} onModifier={modifierAchat} onRetirer={retirerAchat} />
+                  </>
+                ) : (
+                  <>
+                    <div className="sk-compare">
+                      <div className="sk-compare__libelles" aria-hidden="true">
+                        {["", "Client ou fournisseur", "N° de facture", "Date", "Quantité × prix", "Montant total", "Cours de change", "Document"].map((t, i) => <span key={i}>{t}</span>)}
+                      </div>
+                      {(["vente", "achat"] as const).map((c) => (
+                        <Cote key={c} m={m} cote={c} base={p.base} reglement={c === "achat" ? p.reglement : undefined} onModifier={() => setEdition(c)} onVoirPiece={() => (setPieceVoulue(c), setVue("pieces"))} />
+                      ))}
+                    </div>
+                    {coteRenseigne(m, "achat") && (
+                      <button type="button" className="sk-ajout" onClick={ajouterAchat}>
+                        <Plus aria-hidden="true" />
+                        Ajouter une facture d'achat
+                      </button>
+                    )}
+                  </>
+                )}
                 <div className={cn("sk-douane", !douanePresente && "is-vide")}>
                   <Ship aria-hidden="true" />
                   <p>
@@ -268,15 +347,15 @@ export function FicheLot(p: FicheLotProps) {
               </>
             ))}
 
-          {vue === "pieces" && <Pieces key={pieceVoulue ?? "toutes"} m={m} initiale={pieceVoulue} classing={p.classing} onClasser={(c) => p.onClasser(m, c)} />}
+          {vue === "pieces" && <Pieces key={pieceVoulue ?? "toutes"} m={brut} initiale={pieceVoulue} classing={p.classing} onClasser={(c) => p.onClasser(brut, c)} />}
           {vue === "argent" && <Circuit mouvementId={m.id} societeId={p.societeId} />}
           {!enSaisie && <div className="sk-suppressions">
             <MenuEtats
               libelle={`Plus d'actions sur le lot ${nomDuLot(m)}`}
               choix={[
-                LIEN_APUREMENT_TVA && m.achatDate ? { libelle: "Voir dans l'apurement TVA", icone: Receipt, onChoisir: () => p.onApurement(m) } : null,
-                ...(["achat", "vente", "douane"] as const).map((c) => coteRenseigne(m, c) && { libelle: `Supprimer ${c === "douane" ? "la déclaration" : c === "achat" ? "l'achat" : "la vente"}`, icone: Trash2, rouge: true, onChoisir: () => p.onRetirerCote(m, c) }),
-                { libelle: "Supprimer le lot", icone: Trash2, rouge: true, onChoisir: () => p.onSupprimer(m) },
+                LIEN_APUREMENT_TVA && m.achatDate ? { libelle: "Voir dans l'apurement TVA", icone: Receipt, onChoisir: () => p.onApurement(brut) } : null,
+                ...(["achat", "vente", "douane"] as const).map((c) => coteRenseigne(brut, c) && !(c === "achat" && m.achats) && { libelle: `Supprimer ${c === "douane" ? "la déclaration" : c === "achat" ? "l'achat" : "la vente"}`, icone: Trash2, rouge: true, onChoisir: () => p.onRetirerCote(brut, c) }),
+                { libelle: "Supprimer le lot", icone: Trash2, rouge: true, onChoisir: () => p.onSupprimer(brut) },
               ]}
             />
           </div>}

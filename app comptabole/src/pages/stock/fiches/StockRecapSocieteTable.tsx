@@ -23,7 +23,7 @@ const LARGEUR_RANG = 30;
 /** Place minimale d'une colonne de texte avant que le tableau ne défile. */
 const TEXTE_MINIMUM = 44;
 /** Avec la douane, les textes gardent plus de place : le tableau défile plutôt que de les écraser. */
-const TEXTE_MINIMUM_DOUANE = 90;
+const TEXTE_MINIMUM_DOUANE = 108;
 
 const TITRE_COURT: Record<string, string> = { Quantité: "Qté", "Taux de change": "Taux", "N° déclaration": "N° décl.", Fournisseur: "Fourn.", "Valeur (TND)": "Valeur TND" };
 
@@ -38,16 +38,34 @@ function Texte({ valeur, className }: { valeur: string; className?: string }) {
   return valeur ? <span className={cn("break-words", className)}>{valeur}</span> : vide;
 }
 
+/** Plusieurs produits sur une facture : le premier et leur nombre ; la liste entière s'ouvre à la demande (l'Excel et le PDF la gardent). */
+function Nature({ valeur }: { valeur: string }) {
+  const produits = valeur.split(" ; ");
+  if (produits.length <= 2) return <Texte valeur={valeur} />;
+  return (
+    <details>
+      <summary className="cursor-pointer break-words">
+        {produits[0]} <span className="whitespace-nowrap font-semibold text-primary">+ {produits.length - 1} produits</span>
+      </summary>
+      <ul className="mt-1 list-disc pl-3">
+        {produits.slice(1).map((x, i) => (
+          <li key={i}>{x}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function Cote({ c, nature, achat, td, voir, monnaie }: { c: CoteRecap; nature: string; achat: boolean; td: string; voir: (colonne: string) => boolean; monnaie?: "TND" | "USD" }) {
   return (
     <>
       <td className={cn(td, "tabular-nums", achat && bloc)}>{dateJourMoisAnnee(c.date) || vide}</td>
       <td className={cn(td, "break-all font-mono text-[0.6875rem]")}>{c.numFacture || vide}</td>
-      <td className={td}>{c.present ? <Texte valeur={nature} /> : vide}</td>
+      <td className={td}>{c.present ? <Nature valeur={nature} /> : vide}</td>
       <td className={td}><Texte valeur={c.tiers} /></td>
       <td className={cn(td, num)}>{c.present ? fmtQuantite(c.quantite) : vide}</td>
       {voir("devise-montant") && <td className={cn(td, num)}>{c.present ? fmtMontant(c.enDevise) : vide}</td>}
-      {voir("devise") && <td className={td}>{c.devise || vide}</td>}
+      {voir("devise") && <td className={td}>{(c.present && c.devise) || vide}</td>}
       {achat && voir("cours") && <td className={cn(td, num)}>{c.cours ? c.cours.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 6 }) : vide}</td>}
       {voir("mt-tnd") && <td className={cn(td, num, "font-medium")}>{!c.present ? vide : sansCoursTnd(c) ? <span className="text-muted-foreground/60" title={monnaie === "USD" ? "Pas de cours en dollars : le montant en dollars n'est pas calculé" : "Cours non saisi : le montant en dinars n'est pas calculé"}>—</span> : fmtMontant(c.mtTnd)}</td>}
     </>

@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Check, ChevronDown, Copy, Eye, FileSearch, Loader2, Plus, Trash2, Upload, X } from "lucide-react";
 import type { CoursAuto } from "@/lib/coursStock";
 import { coursDuMois, coursParUnite } from "@/lib/coursChange";
-import { formatAmountInput, parseAmount } from "@/lib/amount";
+import { formatAmountInput, parseAmount, sanitizeAmountInput } from "@/lib/amount";
 import { readFileAsDataUrl } from "@/lib/file";
 import { alleger } from "@/lib/image";
 import { coteRenseigne, type CoteMouvement } from "@/lib/stockLot";
@@ -39,8 +39,10 @@ const DOC: Record<CoteMouvement, "achatDocDataUrl" | "venteDocDataUrl" | "douane
 /** Un nombre saisi au clavier : « , » ou « . », texte libre pendant la frappe, nombre propre remonté à chaque frappe. */
 export function ChampNombre({ valeur, onChange, decimales = 3, libelle, desactive, className }: { valeur: number; onChange: (n: number) => void; decimales?: number; libelle: string; desactive?: boolean; className?: string }) {
   const [texte, setTexte] = useState(() => formatAmountInput(valeur, decimales));
+  // La virgule est le séparateur décimal saisi ici : normalisée avant d'être lue (sinon « 2,99 » vaudrait 2).
+  const lire = (t: string) => parseAmount(sanitizeAmountInput(t, { decimals: decimales }));
   useEffect(() => {
-    setTexte((t) => (parseAmount(t) === valeur ? t : formatAmountInput(valeur, decimales)));
+    setTexte((t) => (lire(t) === valeur ? t : formatAmountInput(valeur, decimales)));
   }, [valeur, decimales]);
   return (
     <input
@@ -52,7 +54,7 @@ export function ChampNombre({ valeur, onChange, decimales = 3, libelle, desactiv
       onFocus={(e) => e.target.select()}
       onChange={(e) => {
         setTexte(e.target.value);
-        onChange(parseAmount(e.target.value));
+        onChange(lire(e.target.value));
       }}
       onBlur={() => setTexte(formatAmountInput(valeur, decimales))}
     />

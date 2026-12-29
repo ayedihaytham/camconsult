@@ -32,9 +32,14 @@ export function syntheseStock(mouvements, lignes, peutVoir = () => true) {
   const parMouvement = new Map();
   for (const l of lignes) parMouvement.set(l.mouvement_id, [...(parMouvement.get(l.mouvement_id) ?? []), l]);
   const synthese = {};
+  // Les factures d'achat rattachées à un lot comptent avec lui : un seul mouvement, des quantités additionnées.
+  const lots = new Set(mouvements.map((m) => m.id));
+  const rattaches = new Map();
+  for (const m of mouvements) if (m.lot_id && lots.has(m.lot_id)) rattaches.set(m.lot_id, [...(rattaches.get(m.lot_id) ?? []), m]);
   for (const m of mouvements) {
-    if (!peutVoir(m.societe_id)) continue;
-    const dto = stockMouvementDto(m, parMouvement.get(m.id) ?? []);
+    if (!peutVoir(m.societe_id) || (m.lot_id && lots.has(m.lot_id))) continue;
+    const achats = rattaches.get(m.id) ?? [];
+    const dto = stockMouvementDto(m, [m, ...achats].flatMap((x) => parMouvement.get(x.id) ?? []));
     const s = (synthese[m.societe_id] ??= { mouvements: 0, dernierLe: null, valeur: 0, alertes: 0, coursManquants: 0, enDevise: 0, reste: 0, resteUnite: null });
     s.mouvements += 1;
     if (dto.majLe && (!s.dernierLe || dto.majLe > s.dernierLe)) s.dernierLe = dto.majLe;
@@ -43,7 +48,8 @@ export function syntheseStock(mouvements, lignes, peutVoir = () => true) {
     s.reste = r3(s.reste + (dto.ecart || 0));
     const unite = dto.ecartUnite || "";
     s.resteUnite = s.resteUnite === null || s.resteUnite === unite ? unite : "mixte";
-    s.coursManquants += coursASaisir(dto);
+    s.coursManquants += coursASaisir(achats.length ? stockMouvementDto(m, parMouvement.get(m.id) ?? []) : dto);
+    for (const a of achats) s.coursManquants += coursASaisir(stockMouvementDto(a, parMouvement.get(a.id) ?? []));
     s.enDevise += Number((estDevise(dto.achatDevise) && dto.achatLignes.length > 0) || (estDevise(dto.venteDevise) && dto.venteLignes.length > 0));
   }
   return synthese;

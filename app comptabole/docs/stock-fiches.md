@@ -53,3 +53,11 @@ Depuis le 19/12/2026 (maquettes, section 11) :
 - un plateau « À traiter » en haut (`components/layout/tapis/Plateau.tsx`) : une ligne, une phrase, une action ;
 - une seule action par ligne (l'étape suivante) ; les autres gestes n'apparaissent que sur la ligne ouverte, en barre fine dessous.
 - Un lot fermé est une ligne (date et n°, marchandise, achat, vente, ce qui manque) dans une seule feuille ; ouvert, il reprend sa carte. Quand le premier manque est le n° de facture de vente, « Saisir » l'enregistre sur la ligne.
+
+## Plusieurs factures d'achat pour une vente
+
+- Un lot garde une vente et une déclaration en douane, et peut avoir plusieurs factures d'achat. Une facture d'achat sert à un seul lot.
+- En base, le premier achat reste sur le lot ; chaque achat de plus est un mouvement « achat seul » rattaché par `stock_mouvements.lot_id` (colonne ajoutée). Suivi fournisseur, règlements, banque et Apurement le lisent comme un achat ordinaire.
+- `src/lib/stock/groupes.ts` réunit un lot et ses achats pour l'affichage. L'objet réuni ne s'enregistre jamais : on modifie `brut`.
+- Supprimer le lot ne supprime pas ses achats rattachés : chacun redevient un lot à part.
+- La production, qui partage la base, ignore `lot_id` : un achat rattaché y apparaît comme un lot d'achat à part.

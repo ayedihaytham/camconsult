@@ -408,6 +408,7 @@ export const stockMouvementDto = (r, lignes = []) => {
     douaneDocDataUrl: r.douane_doc_data_url ?? null,
 
     note: r.note ?? "",
+    lotId: r.lot_id ?? null,
     ecart: Math.round((sumQ(achatLignes) - sumQ(venteLignes)) * 1000) / 1000,
     ecartUnite: unite,
     ecartParDesignation: ecartParDesignation(achatLignes, venteLignes, unite),

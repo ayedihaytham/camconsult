@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, Coins, FileSpreadsheet, FileText, Layers, Plus, type LucideIcon,
@@ -26,6 +26,7 @@ import type { DepuisStructuration } from "@/pages/structuration/meuble/TiroirOuv
 import { CoinEtats, Confirmer, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { FicheLot } from "./FicheLot";
 import { ImportPieces } from "./ImportPieces";
+import { ecartsParLot, grouperLots } from "@/lib/stock/groupes";
 import { EditeurLot } from "./saisie";
 import { exporterLots, exporterRecap } from "./exports";
 import { StockRecapSocieteTable } from "./StockRecapSocieteTable";
@@ -62,7 +63,9 @@ export function LotsPage() {
   const location = useLocation();
   const societe = useSocieteById(societeId);
   const toutes = useSocietes();
-  const { canSeeSociete, lectureSeule } = usePermissions();
+  const { canSeeSociete, lectureSeule, poste } = usePermissions();
+  // Société hors du périmètre du compte (adresse tapée à la main) : retour à la liste, sans rien demander au serveur.
+  const interdit = !canSeeSociete(societeId);
   const autres = useMemo(() => toutes.filter((s) => canSeeSociete(s.id)).sort((a, b) => parCodeClient(a, b)), [toutes, canSeeSociete]);
 
   const liste = useStock((s) => s.list);
@@ -145,12 +148,13 @@ export function LotsPage() {
   };
 
   useEffect(() => {
+    if (interdit) return;
     void fetchList(societeId).catch(() => undefined);
     setOuvert(null);
     setCriteres(CRITERES_VIDES);
     setFiltresRecap(FILTRES_RECAP_VIDES);
     return () => clear();
-  }, [societeId, fetchList, clear]);
+  }, [societeId, interdit, fetchList, clear]);
   useEffect(() => {
     void fetchSynthese();
   }, [fetchSynthese, liste]);
@@ -215,6 +219,7 @@ export function LotsPage() {
 
   // Règlements des factures d'achat (Suivi fournisseur), en une lecture : statut par lot, reste à payer, et avertissement avant suppression.
   useEffect(() => {
+    if (interdit) return;
     let actif = true;
     api
       .get<EtatFournisseurs>(`/fournisseurs?societeId=${societeId}`)
@@ -242,17 +247,25 @@ export function LotsPage() {
     return () => {
       actif = false;
     };
-  }, [societeId, liste]);
+  }, [societeId, interdit, liste]);
 
   const doublons = useMemo(() => {
     const d = doublonsStock(lots);
     return { achat: new Set(d.achat.keys()), vente: new Set(d.vente.keys()) };
   }, [lots]);
-  const affiches = useMemo(() => filtrerMouvements(lots, criteres), [lots, criteres]);
+  // Un lot et ses factures d'achat rattachées n'en font qu'un à l'écran.
+  const groupes = useMemo(() => grouperLots(lots), [lots]);
+  // Un lot répond à la recherche par lui-même ou par l'une de ses factures d'achat.
+  const affiches = useMemo(
+    () => groupes.filter((g) => filtrerMouvements([g, ...(g.achats ?? []).map((a) => ({ ...g, fournisseur: a.fournisseur, achatNumFacture: a.achatNumFacture }))], criteres).length > 0),
+    [groupes, criteres],
+  );
+  // Récapitulatif et exports : une ligne par facture, les achats rattachés sous leur lot.
+  const lignesRecap = useMemo(() => ecartsParLot(affiches.flatMap((g) => (g.achats ? [g.brut!, ...g.achats.filter((a) => a.id !== g.id)] : [g]))), [affiches]);
   const { aCompleter, complets } = useMemo(() => piles(affiches, doublons, base), [affiches, doublons, base]);
-  const recapBase = useMemo(() => recapSociete(affiches, base), [affiches, base]);
+  const recapBase = useMemo(() => recapSociete(lignesRecap, base), [lignesRecap, base]);
   const recapAffiche = useMemo(() => appliquerFiltresRecap(recapBase, filtresRecap), [recapBase, filtresRecap]);
-  const marge = useMemo(() => margeTotale(lots, base), [lots, base]);
+  const marge = useMemo(() => margeTotale(groupes, base), [groupes, base]);
   const clients = useMemo(() => valeursTiers(lots, "client"), [lots]);
   const fournisseurs = useMemo(() => valeursTiers(lots, "fournisseur"), [lots]);
   // En USD, le compte vient des lots eux-mêmes (cours en dollars manquants) ; en TND, de la synthèse du serveur.
@@ -333,6 +346,12 @@ export function LotsPage() {
     void fetchCounts();
   }
 
+  async function ajouterAchat(saisie: StockMouvementInput) {
+    await create(saisie);
+    toast.success("Facture d'achat ajoutée au lot");
+    void fetchCounts();
+  }
+
   async function classer(m: StockMouvement, cote: CoteMouvement) {
     const dataUrl = cote === "achat" ? m.achatDocDataUrl : cote === "vente" ? m.venteDocDataUrl : m.douaneDocDataUrl;
     if (!dataUrl) return;
@@ -373,7 +392,7 @@ export function LotsPage() {
   const exporter = (format: "xlsx" | "recap-xlsx" | "recap-pdf") => {
     const nom = societe?.raisonSociale ?? "Société";
     const code = societe?.code || "societe";
-    const tache = format === "xlsx" ? exporterLots(lots, nom) : exporterRecap(affiches, lots.length, { nom, code, logo, cabinet }, format === "recap-xlsx" ? "xlsx" : "pdf", vue === "recap" ? { recap: recapAffiche, douane } : { recap: recapBase, douane: true });
+    const tache = format === "xlsx" ? exporterLots(lots, nom) : exporterRecap(lignesRecap, lots.length, { nom, code, logo, cabinet }, format === "recap-xlsx" ? "xlsx" : "pdf", vue === "recap" ? { recap: recapAffiche, douane } : { recap: recapBase, douane: true });
     void tache.catch(() => toast.error("Export impossible"));
   };
 
@@ -387,6 +406,8 @@ export function LotsPage() {
       base={base}
       doublons={doublons}
       reglement={reglements.get(m.id)}
+      reglements={reglements}
+      onAjouterAchat={ajouterAchat}
       nouveau={recent === m.id}
       onNumeroVente={lectureSeule ? undefined : numeroVente}
       classing={classing}
@@ -533,6 +554,8 @@ export function LotsPage() {
     </div>
   );
 
+  if (interdit) return <Navigate to="/stock" replace />;
+
   return (
     <div className="tt ef sk">
       <div className="tt__large">
@@ -564,7 +587,8 @@ export function LotsPage() {
                   Appliquer à {completables.length} lot{completables.length > 1 ? "s" : ""}
                 </button>
               )}
-              <Link className="sk-dus__lien" to="/cours-change">Cours de change<ArrowRight aria-hidden="true" /></Link>
+              {/* La page des cours est réservée à l'équipe du cabinet. */}
+              {poste !== "societe_employe" && <Link className="sk-dus__lien" to="/cours-change">Cours de change<ArrowRight aria-hidden="true" /></Link>}
             </Du>
           </dl>
         )}
@@ -607,9 +631,10 @@ export function LotsPage() {
                 filtres={filtresRecap}
                 onFiltres={setFiltresRecap}
                 onOuvrir={(id) => {
+                  const lot = lots.find((x) => x.id === id)?.lotId || id;
                   setVue("fiches");
-                  setOuvert(id);
-                  setRecent(id);
+                  setOuvert(lot);
+                  setRecent(lot);
                 }}
               />
             </section>
@@ -676,18 +701,21 @@ export function LotsPage() {
       )}
       {aSupprimer && (
         <Confirmer
-          titre={`Supprimer le lot « ${nomDuLot(aSupprimer) || "sans marchandise"} » ?`}
-          action={reglesInfo.has(aSupprimer.id) ? "Supprimer avec les règlements" : "Supprimer le lot"}
+          titre={aSupprimer.lotId ? `Retirer la facture d'achat ${aSupprimer.achatNumFacture || aSupprimer.fournisseur || "sans numéro"} du lot ?` : `Supprimer le lot « ${nomDuLot(aSupprimer) || "sans marchandise"} » ?`}
+          action={reglesInfo.has(aSupprimer.id) ? "Supprimer avec les règlements" : aSupprimer.lotId ? "Supprimer la facture" : "Supprimer le lot"}
           onFermer={() => setASupprimer(null)}
           onOui={async () => {
             await remove(aSupprimer.id, { supprimerReglements: reglesInfo.has(aSupprimer.id) });
             if (ouvert === aSupprimer.id) setOuvert(null);
-            toast.success("Lot supprimé");
+            toast.success(aSupprimer.lotId ? "Facture d'achat retirée" : "Lot supprimé");
+            // Ses factures d'achat rattachées redeviennent des lots à part : la liste est relue.
+            if (lots.some((x) => x.lotId === aSupprimer.id)) await fetchList(societeId);
             void fetchCounts();
           }}
           texte={
             <>
-              L'achat, la vente, la déclaration et leurs pièces jointes sont supprimés définitivement.
+              {lots.some((x) => x.lotId === aSupprimer.id) && <span className="sk-avertissement">Ses autres factures d'achat restent dans le stock, chacune sur son propre lot. </span>}
+              {aSupprimer.lotId ? "Cette facture d'achat et sa pièce jointe sont supprimées définitivement." : "L'achat, la vente, la déclaration et leurs pièces jointes sont supprimés définitivement."}
               {avertissement(aSupprimer.id)}
             </>
           }

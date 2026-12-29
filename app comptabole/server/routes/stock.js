@@ -80,6 +80,9 @@ const schema = z.object({
   douaneDocDataUrl: z.string().nullish(),
 
   note: z.string().default(""),
+
+  // Facture d'achat de plus d'un lot (voir verifierRattachement).
+  lotId: z.string().uuid().nullish(),
 });
 
 // Colonnes "en-tête" de stock_mouvements — le détail produit (quantité, PU,
@@ -91,7 +94,7 @@ const COL_NAMES = [
   "douane_num_declaration", "douane_date", "douane_regime", "douane_type_declaration", "douane_reference",
   "douane_taux_change", "douane_valeur_tnd", "douane_ptfn", "douane_exportateur", "douane_importateur",
   "achat_doc_data_url", "vente_doc_data_url", "douane_doc_data_url",
-  "note",
+  "note", "lot_id",
 ];
 
 function values(v) {
@@ -102,8 +105,21 @@ function values(v) {
     v.douaneNumDeclaration, v.douaneDate || null, v.douaneRegime, v.douaneTypeDeclaration, v.douaneReference,
     v.douaneTauxChange, v.douaneValeurTnd, v.douanePtfn, v.douaneExportateur, v.douaneImportateur,
     v.achatDocDataUrl || null, v.venteDocDataUrl || null, v.douaneDocDataUrl || null,
-    v.note,
+    v.note, v.lotId || null,
   ];
+}
+
+/** Un achat rattaché à un lot : le lot est de la même société et n'est pas lui-même rattaché, et l'écriture ne porte que l'achat. */
+async function verifierRattachement(v, id) {
+  if (!v.lotId) return null;
+  if (v.lotId === id) return "Un lot ne peut pas être rattaché à lui-même";
+  const lot = (await query("select societe_id, lot_id from stock_mouvements where id = $1", [v.lotId])).rows[0];
+  if (!lot || lot.societe_id !== v.societeId) return "Lot introuvable";
+  if (lot.lot_id) return "Ce lot est lui-même une facture d'achat rattachée";
+  if (v.venteLignes.length || v.venteNumFacture || v.client || v.douaneNumDeclaration || v.venteDocDataUrl || v.douaneDocDataUrl)
+    return "Une facture d'achat rattachée à un lot ne porte ni vente ni déclaration";
+  if (id && (await query("select 1 from stock_mouvements where lot_id = $1 limit 1", [id])).rows[0]) return "Ce lot a déjà des factures d'achat rattachées";
+  return null;
 }
 
 async function lignesOf(mouvementId) {
@@ -117,7 +133,7 @@ async function lignesOf(mouvementId) {
 // Nombre de mouvements par société accessible (liste des sociétés du module).
 stockRouter.get("/compteurs", async (req, res) => {
   const { rows } = await query(
-    "select societe_id, count(*)::int as n from stock_mouvements group by societe_id",
+    "select societe_id, count(*)::int as n from stock_mouvements where lot_id is null group by societe_id",
   );
   const counts = {};
   for (const r of rows) if (canAccess(req.session, r.societe_id)) counts[r.societe_id] = r.n;
@@ -128,7 +144,7 @@ stockRouter.get("/compteurs", async (req, res) => {
 // Deux requêtes pour toutes les sociétés, sans les documents joints.
 stockRouter.get("/synthese", async (req, res) => {
   const { rows: mouvements } = await query(
-    `select id, societe_id, ordre, achat_devise, achat_cours, achat_cours_usd, vente_devise, vente_cours, vente_cours_usd, cree_le, maj_le
+    `select id, societe_id, ordre, lot_id, achat_devise, achat_cours, achat_cours_usd, vente_devise, vente_cours, vente_cours_usd, cree_le, maj_le
        from stock_mouvements`,
   );
   const visibles = mouvements.filter((m) => canAccess(req.session, m.societe_id));
@@ -174,6 +190,8 @@ stockRouter.post("/mouvements", async (req, res) => {
     await query("select raison_sociale from societes where id = $1", [v.societeId])
   ).rows[0];
   if (!soc) return res.status(400).json({ error: "Société introuvable" });
+  const refus = await verifierRattachement(v, null);
+  if (refus) return res.status(400).json({ error: refus });
 
   const allCols = [...COL_NAMES, "ordre"];
   // Le numéro d'ordre est pris sous le verrou de la société : deux créations simultanées (double clic) ne reçoivent jamais le même.
@@ -222,6 +240,10 @@ stockRouter.patch("/mouvements/:id", async (req, res) => {
     return res.status(400).json({ error: merged.error.issues[0].message });
   const existingDto = stockMouvementDto(existing, await lignesOf(existing.id));
   const v = { ...existingDto, societeId: existing.societe_id, ...merged.data };
+  // L'écriture reste dans sa société : un rattachement se vérifie contre elle.
+  v.societeId = existing.societe_id;
+  const refus = await verifierRattachement(v, existing.id);
+  if (refus) return res.status(400).json({ error: refus });
 
   const updCols = COL_NAMES.filter((c) => c !== "societe_id");
   const resume = {};

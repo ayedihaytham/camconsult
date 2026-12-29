@@ -1,6 +1,6 @@
 import { completerCours, coursPerimes, montantCote, type CoursAuto } from "@/lib/coursStock";
 import { coteRenseigne, type CoteMouvement } from "@/lib/stockLot";
-import { changeDe, totauxCote, uniteCommune } from "@/lib/stockRecap";
+import { changeDe, fmtQuantiteUnite, totauxCote, uniteCommune } from "@/lib/stockRecap";
 import type { StockMouvementInput } from "@/store/stock";
 import type { CoursChange, DeviseChange, StockChamps, StockDocType, StockLigne, StockMouvement } from "@/types";
 
@@ -94,7 +94,7 @@ export function appliquerChamps<T extends StockMouvementInput>(prev: T, type: St
 
 /** Champs d'un lot que l'on renvoie au serveur (le reste est calculé par lui). */
 export function versSaisie(m: StockMouvement): StockMouvementInput {
-  const { id: _id, ordre: _ordre, ecart: _ecart, ecartUnite: _ecartUnite, ecartParDesignation: _parDesignation, creeLe: _creeLe, majLe: _majLe, ...saisie } = m;
+  const { achats: _achats, brut: _brut, id: _id, ordre: _ordre, ecart: _ecart, ecartUnite: _ecartUnite, ecartParDesignation: _parDesignation, creeLe: _creeLe, majLe: _majLe, ...saisie } = m;
   return saisie;
 }
 
@@ -130,7 +130,12 @@ export interface Manque {
   cle: string;
   cote: CoteMouvement | null;
   libelle: string;
+  /** Facture d'achat rattachée concernée : c'est elle qu'on ouvre. */
+  mouvementId?: string;
 }
+
+/** Les factures d'achat d'un lot : la sienne, et celles rattachées. */
+export const achatsDe = (m: StockMouvement): StockMouvement[] => m.achats ?? (coteRenseigne(m, "achat") ? [m] : []);
 
 const enDevise = (devise: string) => Boolean(devise) && devise.trim().toUpperCase() !== "TND";
 const pieceDe = (m: StockMouvement, c: CoteMouvement) => (c === "achat" ? m.achatDocDataUrl : c === "vente" ? m.venteDocDataUrl : m.douaneDocDataUrl);
@@ -138,27 +143,37 @@ const pieceDe = (m: StockMouvement, c: CoteMouvement) => (c === "achat" ? m.acha
 /** Ce qui manque à un lot, dans l'ordre où on le complète. Un lot acheté et pas encore vendu n'est pas incomplet : il attend. */
 export function manquesLot(m: StockMouvement, doublons?: { achat: ReadonlySet<string>; vente: ReadonlySet<string> }, base: Monnaie = "TND"): Manque[] {
   const manques: Manque[] = [];
-  const achat = coteRenseigne(m, "achat");
   const vente = coteRenseigne(m, "vente");
   const douane = coteRenseigne(m, "douane");
   if (!m.natureMarchandise.trim()) manques.push({ cle: "nature", cote: null, libelle: "Marchandise à nommer" });
-  if (!achat && vente) manques.push({ cle: "achat", cote: "achat", libelle: "Achat à saisir" });
-  for (const c of ["achat", "vente"] as const) {
-    if (c === "achat" ? !achat : !vente) continue;
-    const numero = c === "achat" ? m.achatNumFacture : m.venteNumFacture;
-    const devise = c === "achat" ? m.achatDevise : m.venteDevise;
-    const cours = c === "achat" ? m.achatCours : m.venteCours;
-    const lignes = c === "achat" ? m.achatLignes : m.venteLignes;
-    if (!numero.trim()) manques.push({ cle: `numero-${c}`, cote: c, libelle: `N° de la facture ${c === "achat" ? "d'achat" : "de vente"} manquant` });
-    else if (doublons?.[c].has(numero.trim())) manques.push({ cle: `doublon-${c}`, cote: c, libelle: `Facture ${c === "achat" ? "d'achat" : "de vente"} ${numero} en double` });
-    if (lignes.length === 0) manques.push({ cle: `produits-${c}`, cote: c, libelle: `Produits ${c === "achat" ? "de l'achat" : "de la vente"} à saisir` });
+  const achats = achatsDe(m);
+  if (achats.length === 0 && vente) manques.push({ cle: "achat", cote: "achat", libelle: "Achat à saisir" });
+  // Vendu plus qu'acheté : il reste une facture d'achat à ajouter. Sous 1 %, c'est un écart de pesée, pas une facture oubliée.
+  const b = bilanLot(m);
+  if (b.ecart !== null && b.vente && -b.ecart > b.vente.quantite * 0.01)
+    manques.push({ cle: "couverture", cote: "achat", libelle: `Ajouter l'achat de ${fmtQuantiteUnite(-b.ecart, b.unite || "u.")} sans facture` });
+  const controler = (x: StockMouvement, c: "achat" | "vente", quelle: string) => {
+    const numero = c === "achat" ? x.achatNumFacture : x.venteNumFacture;
+    const devise = c === "achat" ? x.achatDevise : x.venteDevise;
+    const cours = c === "achat" ? x.achatCours : x.venteCours;
+    const lignes = c === "achat" ? x.achatLignes : x.venteLignes;
+    const rattache = Boolean(m.achats && x.lotId);
+    const cible = rattache ? { mouvementId: x.id } : {};
+    const suffixe = rattache ? `-${x.id}` : "";
+    if (!numero.trim()) manques.push({ cle: `numero-${c}${suffixe}`, cote: c, libelle: `N° de la facture ${quelle} manquant`, ...cible });
+    else if (doublons?.[c].has(numero.trim())) manques.push({ cle: `doublon-${c}${suffixe}`, cote: c, libelle: `Facture ${c === "achat" ? "d'achat" : "de vente"} ${numero} en double`, ...cible });
+    if (lignes.length === 0) manques.push({ cle: `produits-${c}${suffixe}`, cote: c, libelle: `Produits ${x.lotId && m.achats ? `de la facture ${quelle}` : c === "achat" ? "de l'achat" : "de la vente"} à saisir`, ...cible });
     // Le cours qui manque est celui de la monnaie choisie (En TND : cours en dinars ; En USD : cours en dollars).
-    const coursUsd = c === "achat" ? m.achatCoursUsd : m.venteCoursUsd;
+    const coursUsd = c === "achat" ? x.achatCoursUsd : x.venteCoursUsd;
     if (base === "USD" ? sansCoursUsd(devise, coursUsd) : enDevise(devise) && !cours)
-      manques.push({ cle: `cours-${c}`, cote: c, libelle: `Cours ${base === "USD" ? `${devise || "?"} en dollars` : devise} ${c === "achat" ? "de l'achat" : "de la vente"} manquant` });
-  }
+      manques.push({ cle: `cours-${c}${suffixe}`, cote: c, libelle: `Cours ${base === "USD" ? `${devise || "?"} en dollars` : devise} ${x.lotId && m.achats ? `de la facture ${quelle}` : c === "achat" ? "de l'achat" : "de la vente"} manquant`, ...cible });
+  };
+  for (const a of achats) controler(a, "achat", achats.length > 1 ? `d'achat ${a.achatNumFacture || a.fournisseur}`.trim() : "d'achat");
+  if (vente) controler(m, "vente", "de vente");
   if (douane && !m.douaneNumDeclaration.trim()) manques.push({ cle: "numero-douane", cote: "douane", libelle: "N° de déclaration manquant" });
-  const sans = (["achat", "vente", "douane"] as const).filter((c) => coteRenseigne(m, c) && !pieceDe(m, c));
+  // Factures d'achat rattachées : leur document manque sur leur propre ligne.
+  for (const a of achats) if (m.achats && a.lotId && !a.achatDocDataUrl) manques.push({ cle: `piece-${a.id}`, cote: "achat", libelle: `Joindre la facture ${a.achatNumFacture || a.fournisseur || "d'achat"}`, mouvementId: a.id });
+  const sans = (["achat", "vente", "douane"] as const).filter((c) => coteRenseigne(m.brut ?? m, c) && !pieceDe(m.brut ?? m, c));
   if (sans.length) manques.push({ cle: "pieces", cote: sans[0], libelle: `Pièce ${sans.map((c) => NOM_COTE[c].toLowerCase()).join(", ")} à joindre` });
   return manques;
 }
@@ -174,9 +189,11 @@ export interface BilanLot {
 }
 
 export function bilanLot(m: StockMouvement): BilanLot {
-  const a = coteRenseigne(m, "achat") ? totauxCote(m.achatLignes, undefined, changeDe(m, "achat")) : null;
-  const v = coteRenseigne(m, "vente") ? totauxCote(m.venteLignes, undefined, changeDe(m, "vente")) : null;
   const unite = m.ecartUnite || uniteCommune([...m.achatLignes, ...m.venteLignes]);
+  // Plusieurs achats : chaque facture est chiffrée avec son propre cours, puis on additionne.
+  const parts = achatsDe(m).map((x) => totauxCote(x.achatLignes, m.achats ? unite : undefined, changeDe(x, "achat")));
+  const a = parts.length ? { quantite: arrondi3(parts.reduce((s, x) => s + x.quantite, 0)), montantTnd: parts.every((x) => x.montantTnd) || parts.length === 1 ? arrondi3(parts.reduce((s, x) => s + x.montantTnd, 0)) : 0 } : null;
+  const v = coteRenseigne(m, "vente") ? totauxCote(m.venteLignes, m.achats ? unite : undefined, changeDe(m, "vente")) : null;
   return {
     achat: a && { quantite: a.quantite, montantTnd: a.montantTnd },
     vente: v && { quantite: v.quantite, montantTnd: v.montantTnd },
@@ -201,8 +218,10 @@ export const sansCoursUsd = (devise: string, coursUsd: number | undefined) => de
 
 /** Marge en dollars d'un lot : seulement si les deux factures ont un cours en dollars ; sinon null (jamais tiré du tableau en dinars). */
 export function margeUsd(m: StockMouvement): number | null {
-  if (!m.achatLignes.length || !m.venteLignes.length || sansCoursUsd(m.achatDevise, m.achatCoursUsd) || sansCoursUsd(m.venteDevise, m.venteCoursUsd)) return null;
-  return arrondi3(montantCote(m.venteLignes, m.venteCoursUsd, "USD", changeDe(m, "vente")) - montantCote(m.achatLignes, m.achatCoursUsd, "USD", changeDe(m, "achat")));
+  const achats = achatsDe(m);
+  if (!achats.length || achats.some((a) => !a.achatLignes.length || sansCoursUsd(a.achatDevise, a.achatCoursUsd)) || !m.venteLignes.length || sansCoursUsd(m.venteDevise, m.venteCoursUsd)) return null;
+  const achete = achats.reduce((s, a) => s + montantCote(a.achatLignes, a.achatCoursUsd, "USD", changeDe(a, "achat")), 0);
+  return arrondi3(montantCote(m.venteLignes, m.venteCoursUsd, "USD", changeDe(m, "vente")) - achete);
 }
 
 /** Marge des lots dont l'achat et la vente sont chiffrés dans la monnaie choisie, et nombre de lots dont la marge reste inconnue. */
@@ -221,5 +240,7 @@ export function margeTotale(lots: StockMouvement[], base: Monnaie = "TND"): { ma
 /** Nom affiché d'un lot : les produits de ses factures (vente, puis achat), tels que corrigés sur la fiche ; à défaut, la marchandise du lot. */
 export function nomDuLot(m: Pick<StockMouvement, "natureMarchandise" | "venteLignes" | "achatLignes">): string {
   const produits = [...new Set([...m.venteLignes, ...m.achatLignes].map((l) => (l.designation ?? "").trim()).filter(Boolean))];
+  // Au-delà de deux produits, le titre les compte : la liste complète est dans le lot ouvert.
+  if (produits.length > 2) return `${produits[0]} et ${produits.length - 1} autres produits`;
   return produits.join(" ; ") || m.natureMarchandise.trim();
 }

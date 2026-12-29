@@ -554,6 +554,12 @@ export interface StockEcartLigne {
 
 export interface StockMouvement {
   id: string;
+  /** Facture d'achat de plus rattachée au lot `lotId` (plusieurs achats pour une vente). */
+  lotId?: string | null;
+  /** Lot à plusieurs achats, tel qu'affiché (voir lib/stock/groupes.ts) : une entrée par facture d'achat. Jamais envoyé au serveur. */
+  achats?: StockMouvement[];
+  /** Le lot tel qu'il est enregistré : c'est lui qu'on modifie. */
+  brut?: StockMouvement;
   /** Optimistic revision; optional for legacy responses. */
   apurementRevision?: string;
   societeId: string;

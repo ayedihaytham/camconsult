@@ -223,7 +223,7 @@ requests and out-of-scope society IDs.
 ## Délégué de société et gestion de stock
 
 - Le délégué de société a exactement les mêmes accès et les mêmes vues que le responsable de société (`isResponsableSociete` côté client, `isSocieteSide` côté serveur) ; seul son libellé change.
-- Gestion de stock : admin et responsable des collaborateurs (toutes les sociétés), collaborateurs sur leurs sociétés — `canAccess` dans `server/routes/stock.js`. Jamais le client.
+- Gestion de stock : admin et responsable des collaborateurs (toutes les sociétés), collaborateurs sur leurs sociétés, et le compte de société (responsable ou délégué) sur sa société seulement, avec les mêmes gestes (ouvert le 15/12/2026) — `canAccess` dans `server/routes/stock.js`. La table des cours de change reste fermée au client.
 
 ## Souche de chèques de la société
 

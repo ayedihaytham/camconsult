@@ -294,6 +294,11 @@ create table if not exists stock_lignes (
 );
 create index if not exists stock_lignes_mouvement_idx on stock_lignes(mouvement_id, categorie, ordre);
 
+-- Plusieurs factures d'achat pour une vente : chaque achat de plus est un mouvement (achat seul) rattaché au lot. Le suivi
+-- fournisseur, les règlements, la banque et Apurement continuent de le lire comme un achat ordinaire. Ajout seulement.
+alter table stock_mouvements add column if not exists lot_id uuid references stock_mouvements(id) on delete set null;
+create index if not exists stock_mouvements_lot_idx on stock_mouvements(lot_id) where lot_id is not null;
+
 -- Migration ponctuelle et idempotente : reprend, pour les mouvements déjà
 -- saisis avant l'introduction de stock_lignes, les anciennes colonnes
 -- scalaires achat_*/vente_* de stock_mouvements en une ligne stock_lignes —

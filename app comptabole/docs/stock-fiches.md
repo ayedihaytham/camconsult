@@ -61,3 +61,7 @@ Depuis le 19/12/2026 (maquettes, section 11) :
 - `src/lib/stock/groupes.ts` réunit un lot et ses achats pour l'affichage. L'objet réuni ne s'enregistre jamais : on modifie `brut`.
 - Supprimer le lot ne supprime pas ses achats rattachés : chacun redevient un lot à part.
 - La production, qui partage la base, ignore `lot_id` : un achat rattaché y apparaît comme un lot d'achat à part.
+
+## Contrôle du total à la lecture (29/12/2026)
+
+Le moteur Claude rend aussi le total des marchandises imprimé sur la facture (`totalLignes`, avant transport et taxes). La somme des lignes lues lui est comparée (tolérance 0,05 ou 0,01 %) ; un écart ajoute une alerte à la lecture, sans rien corriger. Pas de second appel. Sans total imprimé, pas de contrôle. Le moteur RUSPINA n'est pas concerné.

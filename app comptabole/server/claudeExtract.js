@@ -57,6 +57,8 @@ export const ExtractionSchema = z.object({
   // Une ligne par marchandise/quantité distincte du tableau — une facture liste
   // souvent plusieurs produits, jamais un seul champ par facture.
   lignes: z.array(LigneSchema),
+  // Total des marchandises imprimé sous le tableau (0 si absent) : recoupe la somme des lignes lues.
+  totalLignes: z.number(),
   devise: z.string(),
   // Poids net imprimé sur la facture, en TONNES (0 si absent) : sert seulement à recouper la quantité lue.
   poidsNet: z.number(),
@@ -73,7 +75,7 @@ export const ExtractionSchema = z.object({
 /** Valeur d'un champ absent. */
 const VIDES = {
   date: "", numFacture: "", partie: "", emetteur: "", client: "", devise: "", numDeclaration: "",
-  typeDeclaration: "", exportateur: "", importateur: "", tauxChange: 0, valeurTnd: 0, ptfn: 0, poidsNet: 0, lignes: [],
+  typeDeclaration: "", exportateur: "", importateur: "", tauxChange: 0, valeurTnd: 0, ptfn: 0, poidsNet: 0, totalLignes: 0, lignes: [],
 };
 
 /** Réponse d'un service compatible : champs absents ou null remplacés par leur valeur vide. */
@@ -119,6 +121,7 @@ Decide an invoice's type by WHO ISSUED it, never by the mere presence of a name 
   - "unite": the unit of the Quantity column, normalized: "T" for tonnes (T, To, MT, Ton, Tonne, Tonnes), "KG" for kilograms (kg, kgs, kilo, kilos), "" for anything else (bags, pieces, m3) or when no unit is printed. The unit is the one printed in the HEADER of the Quantity column (e.g. "Quantity(T)", "Qté(T)", "Qty (KG)") and applies to every row: a footer that also quotes weights in KGS (gross weight, net weight) does NOT change the unit of the column.
   These are NEVER product rows: "HS CODE" lines, "conform to the proforma", "Total including all taxes", "Total", subtotals, VAT, stamp duty, shipping costs, amounts written in words.
   An empty or unreadable cell is null. If the quantity and the row total are readable but not the unit price, leave prixUnitaire null (do not compute it).
+- "totalLignes": the PRINTED total of the product rows alone, before freight, transport, VAT, stamp duty or discount (e.g. "TOTAL 1", "Total HT", "Subtotal"). Copy it as printed, never add the rows yourself. Null when it is not printed, or when this page shows only part of the rows of the table.
 - "poidsNet": the NET WEIGHT printed on the invoice ("Net weight", "Poids net", "N.W."), converted to TONNES (kilograms divided by 1000: "41973 KGS" -> 41.973, "61.392 T" -> 61.392). Null when no net weight is printed. It is only a cross-check of the quantity: never use it instead of reading the table.
 - For a customs declaration, "emetteur" and "client" are null. Customs fields (numDeclaration, typeDeclaration, tauxChange, valeurTnd, ptfn, exportateur, importateur): null for an invoice.
 
@@ -428,6 +431,16 @@ export function validerAvecPoidsNet(lignesLues, poidsNet) {
   return { lignes, avertissements: [`Quantité lue (${fmt(Math.round(total * 1000) / 1000)} T) différente du poids net imprimé (${fmt(net)} T)`] };
 }
 
+/** Recoupe la somme des lignes lues avec le total imprimé : une ligne mal lue (« $5.04 » lu 55,04) ou oubliée se voit. Rien n'est corrigé. */
+export function alerteTotal(lignes, totalImprime) {
+  const total = Number(totalImprime) || 0;
+  if (total <= 0 || lignes.length === 0) return [];
+  const somme = lignes.reduce((t, l) => t + (Number(l.montantDevise) || 0), 0);
+  if (Math.abs(somme - total) <= Math.max(0.05, total * 0.0001)) return [];
+  const fmt = (n) => n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+  return [`Les lignes lues totalisent ${fmt(Math.round(somme * 1000) / 1000)}, la facture imprime ${fmt(total)} : comparez chaque quantité et chaque prix à la pièce`];
+}
+
 /** Code d'unité normalisé : "T", "KG" ou "". */
 export function uniteNormalisee(brut) {
   const u = String(brut || "").trim().toUpperCase().replace(/\./g, "");
@@ -459,7 +472,8 @@ function normaliserLignes(lignes) {
 /** Une devise non lue reste vide : la fenêtre d'import la signale au lieu de supposer l'euro. */
 export function champsByTypeFromClaude(out) {
   const { lignes, avertissements } = validerAvecPoidsNet(normaliserLignes(out.lignes), out.poidsNet);
-  const alertes = avertissements.length > 0 ? { avertissements } : {};
+  const toutes = [...avertissements, ...alerteTotal(lignes, out.totalLignes)];
+  const alertes = toutes.length > 0 ? { avertissements: toutes } : {};
   return {
     achat: {
       date: out.date || "",

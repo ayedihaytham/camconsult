@@ -318,3 +318,23 @@ describe("recoupement de la quantité avec le poids net imprimé", () => {
     expect(champs.douane.avertissements).toBeUndefined();
   });
 });
+
+describe("total imprimé de la facture", () => {
+  const lignes = [
+    { designation: "Filtre", quantite: 100, prixUnitaire: 39.9, montantDevise: 3990, unite: "" },
+    { designation: "Séparateur", quantite: 4236, prixUnitaire: 5.04, montantDevise: 21349.44, unite: "" },
+  ];
+  const lire = (l, totalLignes) => champsByTypeFromClaude({ lignes: l, totalLignes, poidsNet: 0 }).achat.avertissements ?? [];
+
+  it("ne dit rien quand les lignes font le total, ou qu'aucun total n'est imprimé", () => {
+    expect(lire(lignes, 25339.44)).toEqual([]);
+    expect(lire(lignes, 0)).toEqual([]);
+  });
+
+  it("alerte quand un prix a été mal lu, sans rien corriger", () => {
+    const fausses = [lignes[0], { ...lignes[1], prixUnitaire: 55.04, montantDevise: 233137.44 }];
+    const alertes = lire(fausses, 25339.44);
+    expect(alertes).toHaveLength(1);
+    expect(alertes[0]).toMatch(/la facture imprime 25\s339,44/);
+  });
+});

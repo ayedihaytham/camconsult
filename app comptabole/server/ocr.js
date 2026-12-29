@@ -300,6 +300,8 @@ const toPngUrl = (png) => `data:image/png;base64,${png.toString("base64")}`;
  * lue, lignes de produits = celles de toutes les pages. */
 function fusionner(lectures) {
   const premier = (champ) => lectures.map((l) => l[champ]).find((v) => v) ?? null;
+  // Le total des marchandises est au bas de la dernière page du tableau.
+  const dernier = (champ) => lectures.map((l) => l[champ]).findLast((v) => v) ?? null;
   return {
     type: lectures[0].type,
     confidence: lectures[0].confidence,
@@ -315,6 +317,7 @@ function fusionner(lectures) {
     exportateur: premier("exportateur"),
     importateur: premier("importateur"),
     lignes: lectures.flatMap((l) => l.lignes ?? []),
+    totalLignes: dernier("totalLignes"),
   };
 }
 
@@ -441,6 +444,7 @@ const lectureVide = () => ({
   numFacture: null,
   partie: null,
   lignes: [],
+  totalLignes: null,
   devise: null,
   poidsNet: null,
   numDeclaration: null,

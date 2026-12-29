@@ -237,7 +237,7 @@ function PieceCote({ cote, v, setV, auto, tables, societeId, onVoir, vue }: Omit
     try {
       const { champs, source: moteur } = await extract(cote, source, societeId);
       setV((x) => appliquerChamps(x, cote, champs, auto.current, tables));
-      for (const a of champs.avertissements ?? []) toast.warning(a);
+      for (const a of champs.avertissements ?? []) toast.warning(a, { duration: 20_000 });
       toast.success(`${PIECE_COTE[cote]} lue par ${moteur === "ruspina" ? "le moteur RUSPINA" : "l'IA"} : comparez avec la pièce avant d'enregistrer.`);
     } catch {
       // Le store affiche déjà l'erreur.

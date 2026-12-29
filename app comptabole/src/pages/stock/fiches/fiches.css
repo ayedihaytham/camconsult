@@ -490,10 +490,7 @@ a.sk-ton-vert:hover { text-decoration:underline; }
 }
 
 /* Un lot seul à l'écran : vente et achat en colonnes alignées ligne à ligne, la douane, le résultat (29/12/2026). */
-.sk-retour { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 14px; padding: 0 16px; border: 1px solid var(--trait); border-radius: 99px; background: none; color: var(--clair); font: 700 14px var(--corps); cursor: pointer; }
-.sk-retour svg { width: 16px; height: 16px; }
-.sk-retour + .sk-pile { margin-top: 12px; }
-.sk-retour ~ div .sk-fiche__fleche { display: none; }
+.sk.is-seul .sk-fiche__fleche { display: none; }
 .sk-compare { display: grid; grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(8, auto); border: 1px solid var(--filet); border-radius: 14px; overflow: hidden; }
 .sk-compare > * { display: grid; grid-row: 1 / span 8; grid-template-rows: subgrid; min-width: 0; }
 .sk-compare__libelles { background: var(--pale); }

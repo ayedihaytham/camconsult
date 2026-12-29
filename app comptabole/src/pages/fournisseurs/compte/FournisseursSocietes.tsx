@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useSocieteActive } from "@/hooks/useSocieteActive";
+import { useSocieteAOuvrir } from "@/hooks/useSocieteAOuvrir";
 import { aFaire, etatSociete, listerSocietes, totauxCabinet } from "@/lib/fournisseursSocietes";
 import { fmtMontant } from "@/lib/stockRecap";
 import { useFournisseurs } from "@/store/fournisseurs";
@@ -19,7 +19,7 @@ import "./fournisseurs.css";
 /** Fournisseurs, l'entrée : une chemise par société, ses principaux fournisseurs et leur solde dû ; celles qui ont du travail d'abord (docs/fournisseurs-compte.md). */
 export function FournisseursSocietes() {
   const { canSeeSociete } = usePermissions();
-  const societeActive = useSocieteActive();
+  const societeActive = useSocieteAOuvrir();
   const toutes = useSocietes();
   const hydrate = useData((s) => s.hydrated);
   const synthese = useFournisseurs((s) => s.synthese);

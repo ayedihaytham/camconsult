@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useSocieteActive } from "@/hooks/useSocieteActive";
+import { useSocieteAOuvrir } from "@/hooks/useSocieteAOuvrir";
 import { aFaireDevise, etatSocieteDevise, montantDevise } from "@/lib/suiviDeviseReleve";
 import { useData, useSocietes } from "@/store/data";
 import { useSuiviDevise } from "@/store/suiviDevise";
@@ -22,7 +22,7 @@ const sansAccents = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu,
  * d'abord (docs/suivi-devise-releve.md). Une seule lecture pour toutes les sociétés. */
 export function DeviseSocietes() {
   const { canSeeSociete } = usePermissions();
-  const societeActive = useSocieteActive();
+  const societeActive = useSocieteAOuvrir();
   const toutes = useSocietes();
   const hydrate = useData((s) => s.hydrated);
   const synthese = useSuiviDevise((s) => s.synthese);

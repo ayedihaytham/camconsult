@@ -1,3 +1,4 @@
+import { noterNavigation } from "@/hooks/useSocieteAOuvrir";
 import { useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { CommandPalette } from "./CommandPalette";
@@ -31,7 +32,8 @@ const estModuleTable = (pathname: string) => MODULES_TABLE.some((r) => pathname 
  * porte-étiquette, ruban de recherche, outils) ; l'accueil du cabinet n'a pas de barre. La poignée et Échap ramènent à l'accueil (tous les modules), pour le cabinet comme pour un compte de société. Ctrl K ouvre « Aller à… ».
  */
 export function AppLayout() {
-  const { pathname, search } = useLocation();
+  const { pathname, search, key } = useLocation();
+  useEffect(() => noterNavigation(key), [key]);
   const noterPage = useUi((state) => state.noterPage);
   // Retient la page précédente (bouton « Retour à … » des pages de détail).
   useEffect(() => noterPage(pathname, search), [pathname, search, noterPage]);

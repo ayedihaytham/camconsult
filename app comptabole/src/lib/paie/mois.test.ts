@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BAREMES } from "./baremes";
 import { VARIABLES_VIDES } from "./bulletin";
 import type { DossierPaie, Salarie } from "./donnees";
-import { actifDansMois, calculerMois, construireDonnees, controlerMois, decalerMois, libelleMois } from "./mois";
+import { actifDansMois, calculerMois, construireDonnees, controlerMois, decalerMois, joursPresence, libelleMois } from "./mois";
 
 const sami: Salarie = {
   id: "s1",
@@ -99,5 +99,41 @@ describe("paie du mois", () => {
     const c = controlerMois(bas, [], [], "2026-11");
     expect(c.points.map((p) => p.type)).toEqual(["complement"]);
     expect(c.aVoir).toBe(1);
+  });
+});
+
+describe("mois incomplet (entrée ou sortie)", () => {
+  const s = (dateEntree: string | null, dateSortie: string | null = null, regime: 40 | 48 = 48) => ({ dateEntree, dateSortie, regime });
+
+  it("propose le mois complet à qui est là du début à la fin", () => {
+    expect(joursPresence(s("2021-03-01"), "2027-01")).toBe(26);
+    expect(joursPresence(s("2027-02-01"), "2027-02")).toBe(26);
+    expect(joursPresence(s(null, "2027-01-31", 40), "2027-01")).toBe(22);
+  });
+
+  it("ramène les jours ouvrables de présence au mois complet du régime", () => {
+    expect(joursPresence(s("2027-01-15"), "2027-01")).toBe(14);
+    expect(joursPresence(s("2027-01-15", null, 40), "2027-01")).toBe(12);
+    expect(joursPresence(s(null, "2027-01-09"), "2027-01")).toBe(8);
+    // Février n'a que 24 jours ouvrables : en manquer un n'en retire qu'un.
+    expect(joursPresence(s("2027-02-02"), "2027-02")).toBe(25);
+  });
+
+  const entrant: Salarie = { ...sami, dateEntree: "2027-01-15" };
+  const janvier = (variables: DossierPaie["variables"]) =>
+    calculerMois(dossier({ salaries: [entrant], variables, mois: { mois: "2027-01", statut: "ouvert", publie: false, confirmations: [], clotureLe: null, cloturePar: null } }), "2027-01", BAREMES);
+
+  it("ne paie pas le mois entier à un entrant sans variables saisies", () => {
+    const m = janvier([]);
+    expect(m.lignes[0].donnees.variables.jours).toBe(14);
+    expect(m.lignes[0].donnees.bulletin.salaireBase).toBeLessThan(entrant.base);
+    expect(controlerMois(m, [], [], "2026-12").points.filter((p) => p.type === "presence")).toEqual([]);
+  });
+
+  it("signale au contrôle des jours saisis au-delà de la présence", () => {
+    const m = janvier([{ ...VARIABLES_VIDES, salarieId: "s1", mois: "2027-01" }]);
+    const points = controlerMois(m, [], [], "2026-12").points.filter((p) => p.type === "presence");
+    expect(points).toHaveLength(1);
+    expect(points[0].texte).toBe("entré le 15/01/2027, 26 jours payés pour 14 jours de présence");
   });
 });

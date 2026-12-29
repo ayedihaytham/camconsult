@@ -35,10 +35,12 @@ const dans = (iso: string) => {
 };
 const ordinal = (t: number) => `${t}${t === 1 ? "er" : "e"}`;
 
-function Pastille({ depot, prete }: { depot: Declaration | undefined; prete: boolean }) {
+function Pastille({ depot, prete, attente = "Après clôture" }: { depot: Declaration | undefined; prete: boolean; attente?: string }) {
   if (depot) return <span className="pa-pastille is-vert">Déposée le {dateFr(depot.deposeeLe)}</span>;
-  return prete ? <span className="pa-pastille is-ambre">À déposer</span> : <span className="pa-pastille is-gris">Après clôture</span>;
+  return prete ? <span className="pa-pastille is-ambre">À déposer</span> : <span className="pa-pastille is-gris">{attente}</span>;
 }
+
+type Bloc = "cnss" | "mensuelle" | "annuelle" | "annee";
 
 /** Déclarations de la paie : CNSS du trimestre (fichier DS), déclaration mensuelle, déclaration annuelle de l'employeur. */
 export function VueDeclarations({ ctx }: { ctx: ContextePaie }) {
@@ -50,6 +52,9 @@ export function VueDeclarations({ ctx }: { ctx: ContextePaie }) {
   useEffect(() => setTrimestre(trimestreDuMois(mois)), [mois]);
   const moisT = moisDuTrimestre(annee, trimestre);
   const [annuel, setAnnuel] = useState<{ mois: EtatMois[]; bulletins: BulletinFige[] } | null>(null);
+  // La déclaration ouverte ; par défaut, celle dont l'échéance est la plus proche.
+  const [ouvert, setOuvert] = useState<Bloc | null>(null);
+  useEffect(() => setOuvert(null), [mois]);
   const [depot, setDepot] = useState<{ type: Declaration["type"]; periode: string; titre: string } | null>(null);
 
   useEffect(() => {
@@ -126,12 +131,53 @@ export function VueDeclarations({ ctx }: { ctx: ContextePaie }) {
     return { q, clos: moisQ.filter((m) => clotures.has(m)).length, salaries: new Set(bulls.map((b) => b.salarieId)).size, c, depot: depotDe("cnss", `${annee}-T${q}`), echeance: echeanceCnss(annee, q) };
   });
 
+  // Le trimestre choisi remonte en haut de page, dans la carte détaillée.
+  const ouvrirTrimestre = (q: number) => {
+    setTrimestre(q);
+    setOuvert("cnss");
+  };
+  const etatTrimestre = (l: (typeof cnssAnnee)[number]) => {
+    const deposer = () => setDepot({ type: "cnss", periode: `${annee}-T${l.q}`, titre: `CNSS, ${ordinal(l.q)} trimestre ${annee}` });
+    if (l.depot)
+      return (
+        <button type="button" className="pa-lien" onClick={deposer}>
+          <span className="pa-pastille is-vert">Déposée le {dateFr(l.depot.deposeeLe)}</span>
+        </button>
+      );
+    if (l.clos === 3)
+      return (
+        <button type="button" className="pa-lien" onClick={deposer}>
+          <span className="pa-pastille is-ambre">À déposer</span>
+        </button>
+      );
+    return <span className="pa-pastille is-gris">{l.clos ? "En cours" : "Aucun mois clôturé"}</span>;
+  };
+
   const echeances = [
     { cle: "cnss", date: echeanceCnss(annee, trimestre), titre: `CNSS, ${ordinal(trimestre)} trimestre ${annee}`, fait: Boolean(depotDe("cnss", periodeCnss)) },
     { cle: "mensuelle", date: echeanceMensuelle(mois, p.echeanceMensuelle), titre: `Déclaration mensuelle de ${libelleMois(mois, false)}`, fait: Boolean(depotDe("mensuelle", mois)) },
     { cle: "annuelle", date: echeanceAnnuelle(annee), titre: `Déclaration annuelle de l'employeur ${annee}`, fait: Boolean(depotDe("annuelle", String(annee))) },
   ];
   const prochaine = echeances.filter((e) => !e.fait).sort((a, b) => a.date.localeCompare(b.date))[0]?.cle;
+  const affiche = ouvert ?? prochaine ?? "mensuelle";
+  const delai = (type: Declaration["type"], periode: string, date: string) => {
+    const d = depotDe(type, periode);
+    return d ? `Déposée le ${dateFr(d.deposeeLe)}` : `Avant le ${dateFr(date)}${dans(date)}`;
+  };
+  const totalAnnee = cnssAnnee.reduce((n, l) => n + l.c.total, 0);
+  const maintenant = (cle: string) => (affiche === cle && prochaine === cle ? "À faire maintenant : " : "");
+  const plie = (cle: Bloc, titre: string, detail: string, montant?: number) => (
+    <button type="button" className="pa-plie" style={{ order: 1 }} aria-expanded={false} onClick={() => setOuvert(cle)}>
+      <span>
+        <b>{titre}</b>
+        <small>{detail}</small>
+      </span>
+      <span className="pa-plie__droite">
+        {montant === undefined ? null : <b>{enDinars(montant)}</b>}
+        <u>Ouvrir</u>
+      </span>
+    </button>
+  );
 
   function telechargerDs() {
     if (erreurs.length) return;
@@ -155,25 +201,16 @@ export function VueDeclarations({ ctx }: { ctx: ContextePaie }) {
         <SelecteurMois mois={mois} onMois={ctx.allerMois} />
       </header>
 
-      <ol className="pa-echeances pa-verre-cartes" aria-label="Prochaines échéances">
-        {echeances.map((e) => (
-          <li key={e.cle}>
-            <span className={cn(prochaine === e.cle && jours(e.date) <= 31 && "is-proche")}>
-              {dateFr(e.date)}
-              {e.fait ? " · déposée" : dans(e.date)}
-            </span>
-            <b>{e.titre}</b>
-          </li>
-        ))}
-      </ol>
-
-      <div className="pa-decl pa-verre-cartes">
+      <div className="pa-decl is-pile pa-verre-cartes">
+        {affiche !== "cnss" ? (
+          plie("cnss", `CNSS, ${ordinal(trimestre)} trimestre ${annee}`, delai("cnss", periodeCnss, echeanceCnss(annee, trimestre)), cnss.total)
+        ) : (
         <section id="pa-cnss-trimestre" className="pa-carte" aria-label={`CNSS du ${ordinal(trimestre)} trimestre`}>
           <header className="pa-decl__tete">
             <h2>
-              CNSS · {ordinal(trimestre)} trimestre {annee}
+              {maintenant("cnss")}CNSS, {ordinal(trimestre)} trimestre {annee}
             </h2>
-            <Pastille depot={depotDe("cnss", periodeCnss)} prete={trimestrePret} />
+            <Pastille depot={depotDe("cnss", periodeCnss)} prete={trimestrePret} attente="Après clôture du trimestre" />
           </header>
           <table className="pa-table is-compact">
             <thead>
@@ -279,11 +316,16 @@ export function VueDeclarations({ ctx }: { ctx: ContextePaie }) {
             </ul>
           ) : null}
         </section>
+        )}
 
-        <div className="pa-decl__col">
+        {affiche !== "mensuelle" ? (
+          plie("mensuelle", `Mensuelle de ${libelleMois(mois, false)}`, delai("mensuelle", mois, echeanceMensuelle(mois, p.echeanceMensuelle)), mensuelle.total)
+        ) : (
           <section className="pa-carte" aria-label="Déclaration mensuelle">
             <header className="pa-decl__tete">
-              <h2>Mensuelle · {libelleMois(mois)}</h2>
+              <h2>
+                {maintenant("mensuelle")}Mensuelle de {libelleMois(mois)}
+              </h2>
               <Pastille depot={depotDe("mensuelle", mois)} prete={moisPret} />
             </header>
             <table className="pa-table is-compact">
@@ -340,7 +382,11 @@ export function VueDeclarations({ ctx }: { ctx: ContextePaie }) {
             </div>
             {!moisPret ? <p className="pa-note mt-2.5">Montants provisoires : le mois n'est pas clôturé.</p> : null}
           </section>
+        )}
 
+        {affiche !== "annuelle" ? (
+          plie("annuelle", `Annuelle de l'employeur ${annee}`, `${delai("annuelle", String(annee), echeanceAnnuelle(annee))} · ${moisClosAnnee} mois clôturé${moisClosAnnee > 1 ? "s" : ""} sur 12`)
+        ) : (
           <section className="pa-sombre" aria-label="Déclaration annuelle">
             <h2>Annuelle {annee} · TEJ</h2>
             <p className="m-0 text-sm">
@@ -357,15 +403,17 @@ export function VueDeclarations({ ctx }: { ctx: ContextePaie }) {
             </div>
             <p className="pa-note mt-2.5">Le fichier XML de la plateforme TEJ n'est pas encore produit : son format officiel reste à intégrer. Les montants se reportent depuis le récapitulatif.</p>
           </section>
-        </div>
-      </div>
+        )}
 
-      <section className="pa-carte pa-verre-cartes" aria-label={`CNSS de l'année ${annee}`}>
+        {affiche !== "annee" ? (
+          plie("annee", `CNSS, les 4 trimestres de ${annee}`, "Total des mois clôturés", totalAnnee)
+        ) : (
+      <section className="pa-carte" aria-label={`CNSS de l'année ${annee}`}>
         <header className="pa-carte__tete">
           <h2>CNSS de l'année {annee}</h2>
           <span className="pa-note">Quatre déclarations trimestrielles ; seuls les mois clôturés sont comptés. Cliquez sur un trimestre pour ouvrir son détail.</span>
         </header>
-        <div className="pa-defile">
+        <div className="pa-defile pa-large">
           <table className="pa-table">
             <thead>
               <tr>
@@ -391,10 +439,7 @@ export function VueDeclarations({ ctx }: { ctx: ContextePaie }) {
                       type="button"
                       className="pa-trimestre__lien"
                       aria-pressed={l.q === trimestre}
-                      onClick={() => {
-                        setTrimestre(l.q);
-                        document.getElementById("pa-cnss-trimestre")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                      }}
+                      onClick={() => ouvrirTrimestre(l.q)}
                     >
                       {ordinal(l.q)} trimestre
                       {l.q === trimestre ? <span className="pa-trimestre__vu"> · affiché</span> : null}
@@ -407,19 +452,7 @@ export function VueDeclarations({ ctx }: { ctx: ContextePaie }) {
                   <td>{enDinars(l.c.securiteSociale)}</td>
                   <td>{enDinars(l.c.accidentTravail)}</td>
                   <td className="is-fort">{enDinars(l.c.total)}</td>
-                  <td className="is-g">
-                    {l.depot ? (
-                      <button type="button" className="pa-lien" onClick={() => setDepot({ type: "cnss", periode: `${annee}-T${l.q}`, titre: `CNSS, ${ordinal(l.q)} trimestre ${annee}` })}>
-                        <span className="pa-pastille is-vert">Déposée le {dateFr(l.depot.deposeeLe)}</span>
-                      </button>
-                    ) : l.clos === 3 ? (
-                      <button type="button" className="pa-lien" onClick={() => setDepot({ type: "cnss", periode: `${annee}-T${l.q}`, titre: `CNSS, ${ordinal(l.q)} trimestre ${annee}` })}>
-                        <span className="pa-pastille is-ambre">À déposer</span>
-                      </button>
-                    ) : (
-                      <span className="pa-pastille is-gris">{l.clos ? "En cours" : "Aucun mois clôturé"}</span>
-                    )}
-                  </td>
+                  <td className="is-g">{etatTrimestre(l)}</td>
                 </tr>
               ))}
             </tbody>
@@ -439,7 +472,39 @@ export function VueDeclarations({ ctx }: { ctx: ContextePaie }) {
             </tfoot>
           </table>
         </div>
+        {/* Téléphone : un bloc par trimestre, tous les montants à l'écran. */}
+        <ul className="pa-trimestres pa-mobile">
+          {cnssAnnee.map((l) => (
+            <li key={l.q} className={cn(l.q === trimestre && "is-choisie")}>
+              <div className="pa-trimestres__tete">
+                <button type="button" className="pa-trimestre__lien" aria-pressed={l.q === trimestre} onClick={() => ouvrirTrimestre(l.q)}>
+                  {ordinal(l.q)} trimestre{l.q === trimestre ? " · affiché" : ""}
+                </button>
+                {etatTrimestre(l)}
+              </div>
+              <small>
+                {l.clos} mois clôturé{l.clos > 1 ? "s" : ""} sur 3 · {l.salaries} salarié{l.salaries > 1 ? "s" : ""} · avant le {dateFr(l.echeance)}
+              </small>
+              <dl className="pa-trimestres__montants">
+                <dt>Salaires déclarés</dt>
+                <dd>{enDinars(l.c.brut)}</dd>
+                <dt>Sécurité sociale</dt>
+                <dd>{enDinars(l.c.securiteSociale)}</dd>
+                <dt>Accident du travail</dt>
+                <dd>{enDinars(l.c.accidentTravail)}</dd>
+                <dt className="is-fort">Total à payer</dt>
+                <dd className="is-fort">{enDinars(l.c.total)}</dd>
+              </dl>
+            </li>
+          ))}
+          <li className="pa-trimestres__annee">
+            <span>Total à payer en {annee}</span>
+            <b>{enDinars(cnssAnnee.reduce((n, l) => n + l.c.total, 0))}</b>
+          </li>
+        </ul>
       </section>
+        )}
+      </div>
 
       {depot ? (
         <DialogueDepot

@@ -32,7 +32,9 @@ const texte = (max = 200) => z.string().trim().max(max).default("");
 const dateOuNull = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish().or(z.literal("").transform(() => null));
 
 const num = (v) => (v === null || v === undefined ? 0 : Number(v));
-const jour = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null);
+// Colonne « date » : le pilote la rend à minuit, heure locale. La relire en heure locale, sinon elle recule d'un jour à l'est de Greenwich.
+const deux = (n) => String(n).padStart(2, "0");
+const jour = (d) => (d instanceof Date ? `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}` : d ? String(d).slice(0, 10) : null);
 
 const parametresDto = (r) => ({
   cnssMatricule: r?.cnss_matricule ?? "",

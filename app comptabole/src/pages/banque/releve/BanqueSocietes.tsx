@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useSocieteActive } from "@/hooks/useSocieteActive";
+import { useSocieteAOuvrir } from "@/hooks/useSocieteAOuvrir";
 import { aFaire, etatSociete, listerSocietes, totauxCabinet } from "@/lib/banqueSocietes";
 import { montant } from "@/lib/etatsFinanciers/cloture";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ const ETAT = { ok: "tombe juste", ecart: "en écart", saisir: "solde réel à sa
 /** Banque, l'entrée : une chemise par société, avec ses comptes et les douze mois de l'année ; celles qui ont du travail d'abord (docs/banque-releve.md). */
 export function BanqueSocietes() {
   const { canSeeSociete } = usePermissions();
-  const societeActive = useSocieteActive();
+  const societeActive = useSocieteAOuvrir();
   const toutes = useSocietes();
   const hydrate = useData((s) => s.hydrated);
   const synthese = useBanque((s) => s.synthese);

@@ -79,3 +79,8 @@ Non repris de paytn : le multilingue, le portail salarié, la pointeuse, l'accè
 - Maquette validée « 5 · Modèle de bulletin » : colonnes N°, Libellé, Nombre, Taux, Valeur, Déduction ; jours de présence (jours payés × salaire de base / jours du régime), complément de salaire juste sous le salaire, primes, puis Total, Brut (CNSS), CNSS, Brut (IRPP), Imposable, IRPP, CSS, Net ; net à payer dans un encart ; cases de signature employeur et employé.
 - Une prime mensuelle au prorata porte le nombre de jours payés et le montant mensuel ÷ jours du régime en taux.
 - Le modèle (`src/lib/paie/modeleBulletin.ts`) est partagé par la feuille à l'écran (`FeuilleBulletin`, tableau sur ordinateur, liste sur mobile) et le PDF A4 portrait (`lib/paie/pdf.ts`) ; le calcul du bulletin n'en dépend pas.
+
+## Entrée et sortie en cours de mois, clôture (29/12/2026)
+
+- Jours proposés à un salarié entré ou sorti dans le mois (`joursPresence`, `lib/paie/mois.ts`) : ses jours ouvrables de présence (lundi au samedi à 48 h, au vendredi à 40 h) ramenés au mois complet du régime (26 ou 22). La valeur se corrige dans les variables ; le Contrôle signale des jours payés au-delà de la présence. Diviseur à valider (points-a-valider.md, point 11).
+- La clôture attend les variables de tous les salariés du mois, sur la page du mois comme à l'étape Clôture. Les remarques du contrôle ne la bloquent toujours pas.

@@ -8,9 +8,6 @@
 
 .pa-fil { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; color: var(--tt-doux); font-size: 14px; }
 .pa-fil a { color: var(--tt-doux); }
-.pa-fil .pa-fil__retour { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 9px; margin-right: 4px; border: 1px solid var(--tt-trait, rgba(255,255,255,.14)); border-radius: 999px; color: var(--tt-texte); font-weight: 600; background: rgba(255,255,255,.05); }
-.pa-fil .pa-fil__retour:hover { background: rgba(255,255,255,.1); }
-.pa-fil .pa-fil__retour svg { width: 16px; height: 16px; }
 .pa-fil a:hover { color: var(--tt-texte); }
 .pa-fil [aria-current] { color: var(--tt-texte); }
 
@@ -680,3 +677,42 @@
   .pa-corps.is-bulletin .pa-feuille__signatures div { min-height: 52px; padding: 8px 12px; }
   .pa-corps.is-bulletin .pa-feuille__pied { grid-column: 2; grid-row: 4; margin-top: 8px; }
 }
+
+/* Téléphone : le mot qui dit qu'une ligne s'ouvre (variables). */
+.pa-liste__l2 .pa-liste__ouvrir { flex: none; color: var(--tt-encre); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.pa-verre .pa-liste__l2 .pa-liste__ouvrir { color: #9fb0ff; }
+/* Téléphone : colonne repliée sous le nom (salariés du compte société). */
+@media (max-width: 767px) {
+  .pa-table .pa-large-cellule { display: none; }
+}
+.pa-table small.pa-mobile { display: none; }
+@media (max-width: 767px) {
+  .pa-table small.pa-mobile { display: block; }
+}
+
+/* Téléphone : CNSS de l'année, un bloc par trimestre au lieu du tableau large. */
+.pa-trimestres { margin: 0; padding: 0 16px 4px; list-style: none; }
+.pa-trimestres li { padding: 12px 0; border-top: 1px solid var(--tt-filet); }
+.pa-trimestres li.is-choisie { margin: 0 -16px; padding-inline: 16px; background: hsl(var(--warning) / 0.07); box-shadow: inset 4px 0 0 hsl(var(--warning)); }
+.pa-trimestres .pa-trimestre__lien { color: var(--tt-fort); }
+.pa-trimestres__tete, .pa-trimestres__annee { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.pa-trimestres small { display: block; margin-top: 3px; color: var(--tt-gris); font-size: 12.5px; }
+.pa-trimestres__montants { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
+.pa-trimestres__montants dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+.pa-trimestres__montants .is-fort, .pa-trimestres__annee b { color: var(--tt-fort); font-weight: 800; }
+
+/* Maquettes « quatre écrans plus clairs » (validées le 29/12/2026). */
+.pa-groupe small { margin-left: 8px; color: var(--tt-doux); font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.pa-reussis { margin: 0; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .045); }
+.pa-reussis b { color: color-mix(in srgb, hsl(var(--success)) 60%, white); }
+.pa-montant { margin: 0; }
+.pa-montant small { display: block; color: var(--tt-doux); }
+.pa-montant b { color: var(--tt-fort); font: 800 40px/1 var(--cs-titre); font-variant-numeric: lining-nums tabular-nums; }
+.pa-decl.is-pile { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 12px; }
+.pa-decl.is-pile > * { flex: none; }
+.pa-plie { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 14px 20px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: rgba(255, 255, 255, .045); color: var(--tt-texte); font: inherit; text-align: left; cursor: pointer; }
+.pa-plie:hover { background: rgba(255, 255, 255, .08); }
+.pa-plie b { display: block; color: var(--tt-fort); }
+.pa-plie small { display: block; color: var(--tt-doux); font-size: 13px; }
+.pa-plie__droite { flex: none; text-align: right; }
+.pa-plie__droite u { display: block; color: #9fb0ff; font-weight: 700; text-underline-offset: 3px; }

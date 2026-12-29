@@ -13,15 +13,16 @@ import "./tapis.css";
  * page précédente (22/12/2026 : il remplace le « module précédent » des outils ; l'accueil reste dans le fil « Accueil › module ») ;
  * à droite les outils du compte (société active, courrier, compte). Sans page précédente dans l'onglet, il mène à `retour`.
  */
-export function RailCoin({ retour }: { retour: { libelle: string; to: string } | null }) {
+export function RailCoin({ retour, precedent }: { retour: { libelle: string; to: string } | null; precedent?: string }) {
   const { pathname } = useLocation();
   const module = useMemo(() => moduleDuChemin(NAV_GROUPS, pathname), [pathname]);
   const navigate = useNavigate();
   const precedente = useUi((s) => s.pagePrecedente);
+  // `precedent` : la page d'avant est une étape de la même page (un élément ouvert), à nommer comme telle.
   const versListe = retour && retour.to !== "/";
   // React Router numérote l'historique de l'onglet : idx > 0, il y a une page à laquelle revenir.
   const historique = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
-  const libelle = historique && precedente ? labelDeChemin(precedente) : retour?.libelle ?? "Accueil";
+  const libelle = precedent ?? (historique && precedente ? labelDeChemin(precedente) : retour?.libelle ?? "Accueil");
   return (
     <div className="tt-coin">
       <button

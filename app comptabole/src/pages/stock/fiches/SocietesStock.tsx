@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowRight, Coins, Plus, Search } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useSocieteActive } from "@/hooks/useSocieteActive";
+import { useSocieteAOuvrir } from "@/hooks/useSocieteAOuvrir";
 import { aVerifier, ilYA, listerSocietes, resteTexte } from "@/lib/stock/societes";
 import { cn } from "@/lib/utils";
 import { useData, useSocietes } from "@/store/data";
@@ -22,7 +22,7 @@ const TON: Record<ReturnType<typeof aVerifier>["ton"], string> = { warn: "is-amb
 export function SocietesStock() {
   const navigate = useNavigate();
   const { canSeeSociete } = usePermissions();
-  const societeActive = useSocieteActive();
+  const societeActive = useSocieteAOuvrir();
   const toutes = useSocietes();
   const chargement = useData((s) => !s.hydrated);
   const synthese = useStock((s) => s.synthese);

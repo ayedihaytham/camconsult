@@ -80,7 +80,7 @@ export function VueCalcul({ ctx }: { ctx: ContextePaie }) {
                   <th scope="col">{bareme?.fondsPerteEmploiBp ? "CNSS + fonds" : "CNSS"}</th>
                   <th scope="col">IRPP</th>
                   <th scope="col">CSS</th>
-                  <th scope="col">Retenues</th>
+                  <th scope="col">Avance</th>
                   <th scope="col">Net à payer</th>
                   <th scope="col">Vs {precedent}</th>
                 </tr>
@@ -170,9 +170,18 @@ export function VueControle({ ctx }: { ctx: ContextePaie }) {
   const parId = new Map(lignes.map((l) => [l.salarieId, l]));
   const smig = controle.points.filter((p) => p.type === "smig");
   const ecarts = controle.points.filter((p) => p.type === "variation" || p.type === "complement");
+  const presences = controle.points.filter((p) => p.type === "presence");
+  const sansVariables = lignes.filter((l) => !l.variablesSaisies).length;
   const incomplets = lignes.filter(identifiantsIncomplets);
-  const traites = controle.points.filter((p) => p.confirme).length;
-  const total = controle.points.length;
+  const aConfirmer = [...smig, ...presences, ...ecarts];
+  const reussis = [
+    (controle.smig !== null || controle.smig40 !== null) && smig.length === 0
+      ? `aucun salaire sous le SMIG (${[controle.smig !== null ? `${enDinars(controle.smig)} DT au régime 48 h` : "", controle.smig40 !== null ? `${enDinars(controle.smig40)} DT au régime 40 h` : ""].filter(Boolean).join(", ")})`
+      : "",
+    incomplets.length === 0 && lignes.length ? `n° CNSS et CIN renseignés pour ${lignes.length === 1 ? "le salarié" : `les ${lignes.length} salariés`}` : "",
+    calcul.bareme ? `barème ${calcul.bareme.annee} appliqué à tous les bulletins` : "",
+    ecarts.length === 0 && lignes.length ? "aucun écart de net de plus de 5 % sur le mois d'avant" : "",
+  ].filter(Boolean);
 
   async function confirmer(salarieId: string) {
     try {
@@ -201,6 +210,10 @@ export function VueControle({ ctx }: { ctx: ContextePaie }) {
             <button type="button" className="pa-cb" onClick={() => setFiche(salarie)}>
               Ouvrir la fiche
             </button>
+          ) : pt.type === "presence" ? (
+            <Link className="pa-cb" to={ctx.lien("variables")}>
+              Corriger les jours
+            </Link>
           ) : (
             <Link className="pa-cb" to={ctx.lien(`bulletins/${pt.salarieId}`)}>
               Voir le bulletin
@@ -225,15 +238,10 @@ export function VueControle({ ctx }: { ctx: ContextePaie }) {
       cle="controle"
       titre="Contrôle avant clôture"
       outils={
-        total && !calcul.fige ? (
-          <div className="pa-avance">
-            <span>
-              {traites} sur {pluriel(total, "point")} traité{total > 1 ? "s" : ""}
-            </span>
-            <span className="pa-avance__barre" aria-hidden="true">
-              <span style={{ width: `${(traites / total) * 100}%` }} />
-            </span>
-          </div>
+        !calcul.fige && lignes.length ? (
+          <span className={cn("pa-pastille", controle.aVoir ? "is-ambre" : "is-vert")}>
+            {controle.aVoir} à confirmer · {incomplets.length} à compléter
+          </span>
         ) : null
       }
       aide={null}
@@ -243,9 +251,11 @@ export function VueControle({ ctx }: { ctx: ContextePaie }) {
           statut={
             calcul.fige
               ? "Mois clôturé : le contrôle a été fait avant la clôture"
-              : lignes.length
-                ? "La clôture est prête"
-                : "Aucun bulletin à contrôler"
+              : !lignes.length
+                ? "Aucun bulletin à contrôler"
+                : sansVariables
+                  ? `Avant de clôturer : variables à saisir pour ${pluriel(sansVariables, "salarié")}`
+                  : "Vous pouvez clôturer : rien ne bloque."
           }
         >
           <Continuer to={ctx.lien("cloture")} libelle="Continuer : Clôture" bloque={!calcul.fige && !lignes.length} />
@@ -254,30 +264,28 @@ export function VueControle({ ctx }: { ctx: ContextePaie }) {
     >
       <div className="pa-etape__corps">
         {calcul.fige ? <p className="pa-encart m-0">La paie de {libelleMois(mois)} est clôturée : ses bulletins ne changent plus.</p> : null}
-        {!calcul.fige && smig.length ? (
+        {!calcul.fige && aConfirmer.length ? (
           <>
-            <h3 className="pa-groupe is-grave">À corriger ou confirmer</h3>
-            <ul className="pa-points">{smig.map((p) => carte(p, true))}</ul>
-          </>
-        ) : null}
-        {!calcul.fige && ecarts.length ? (
-          <>
-            <h3 className="pa-groupe is-ecart">Écarts de net sur {libelleMois(decalerMois(mois, -1), false)}</h3>
-            <ul className="pa-points">{ecarts.map((p) => carte(p, false))}</ul>
+            <h3 className={cn("pa-groupe", smig.length ? "is-grave" : "is-ecart")}>
+              À confirmer ({controle.aVoir}) <small>un montant qui mérite un regard</small>
+            </h3>
+            <ul className="pa-points">
+              {smig.map((p) => carte(p, true))}
+              {[...presences, ...ecarts].map((p) => carte(p, false))}
+            </ul>
           </>
         ) : null}
         {incomplets.length ? (
           <>
-            <h3 className="pa-groupe is-ecart">À compléter pour le fichier CNSS</h3>
+            <h3 className="pa-groupe">
+              À compléter ({incomplets.length}) <small>pour le fichier CNSS, ne bloque pas la clôture</small>
+            </h3>
             <ul className="pa-points">
               {incomplets.map((l) => (
-                <li key={l.salarieId} className="pa-point is-ecart">
-                  <span className="pa-point__signe" aria-hidden="true">
-                    !
-                  </span>
+                <li key={l.salarieId} className="pa-point">
                   <div className="pa-point__texte">
                     <b>{l.donnees.nom} : n° CNSS ou CIN incomplet</b>
-                    <small>8 chiffres pour le CIN et le n° CNSS, 2 pour la clé. Ne bloque pas la clôture.</small>
+                    <small>8 chiffres pour le CIN et le n° CNSS, 2 pour la clé.</small>
                   </div>
                   {l.salarie ? (
                     <div className="pa-actions">
@@ -291,13 +299,14 @@ export function VueControle({ ctx }: { ctx: ContextePaie }) {
             </ul>
           </>
         ) : null}
-        <h3 className="pa-groupe is-ok">Vérifié automatiquement</h3>
-        <ul className="pa-verifie">
-          {(controle.smig !== null || controle.smig40 !== null) && smig.length === 0 ? <li>{`Aucun salaire sous le SMIG (${[controle.smig !== null ? `${enDinars(controle.smig)} DT au régime 48 h` : "", controle.smig40 !== null ? `${enDinars(controle.smig40)} DT au régime 40 h` : ""].filter(Boolean).join(", ")})`}</li> : null}
-          {incomplets.length === 0 && lignes.length ? <li>N° CNSS et CIN renseignés pour {lignes.length === 1 ? "le salarié" : `les ${lignes.length} salariés`}</li> : null}
-          {calcul.bareme ? <li>Barème {calcul.bareme.annee} appliqué à tous les bulletins</li> : null}
-          {ecarts.length === 0 && lignes.length ? <li>Aucun écart de net de plus de 5 % sur le mois d'avant</li> : null}
-        </ul>
+        {reussis.length ? (
+          <p className="pa-reussis">
+            <b>
+              {reussis.length} contrôle{reussis.length > 1 ? "s réussis" : " réussi"}
+            </b>{" "}
+            : {reussis.join(", ")}.
+          </p>
+        ) : null}
       </div>
       <DialogueSalarie societeId={societe.id} salarie={fiche} primes={ctx.dossier} ouvert={Boolean(fiche)} onOuvert={(o) => !o && setFiche(null)} onEnregistre={ctx.recharger} />
     </PageEtape>
@@ -514,9 +523,9 @@ export function VueDeclarationMois({ ctx }: { ctx: ContextePaie }) {
         depot ? (
           <span className="pa-pastille is-vert">Déposée le {dateFr(depot.deposeeLe)}</span>
         ) : fige ? (
-          <span className="pa-pastille is-ambre">À déposer</span>
+          <span className="pa-pastille is-ambre">À déposer avant le {dateFr(echeance)}</span>
         ) : (
-          <span className="pa-pastille is-gris">Après clôture</span>
+          <span className="pa-pastille is-gris">Après clôture · avant le {dateFr(echeance)}</span>
         )
       }
       avant={
@@ -561,18 +570,26 @@ export function VueDeclarationMois({ ctx }: { ctx: ContextePaie }) {
           retour={{ to: ctx.lien("cloture"), libelle: "Retour : Clôture" }}
           statut={fini ? "Les 5 étapes sont faites" : fige ? `Dernière étape : ${enDinars(mensuelle.total)} DT à déclarer avant le ${dateFr(echeance)}` : "La déclaration s'ouvre après la clôture"}
         >
-          {fini ? (
-            <span className="pa-pastille is-vert pa-pied__fin">✓ Mois terminé</span>
+          <button type="button" className="pa-cb" disabled={!calcul.lignes.length} onClick={() => void telechargerRecapMensuelle(ctx.entete, mois, t, p)}>
+            Récapitulatif PDF
+          </button>
+          {depot ? (
+            <button type="button" className="pa-cb" onClick={() => setDepotOuvert(true)}>
+              Dépôt
+            </button>
           ) : (
             <button type="button" className="pa-cb is-plein" disabled={!fige} onClick={() => setDepotOuvert(true)}>
-              Marquer déposée et terminer
+              Marquer déposée
             </button>
           )}
         </PiedEtape>
       }
     >
       <div className="pa-etape__corps">
-        <p className="pa-etape__compte m-0">À déposer avant le {dateFr(echeance)}</p>
+        <p className="pa-montant">
+          <small>À payer (DT)</small>
+          <b>{enDinars(mensuelle.total)}</b>
+        </p>
         <table className="pa-table is-compact">
           <tbody>
             <tr>
@@ -600,34 +617,9 @@ export function VueDeclarationMois({ ctx }: { ctx: ContextePaie }) {
               <td>{enDinars(mensuelle.foprolos)}</td>
             </tr>
           </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row" className="is-g">
-                À payer
-              </th>
-              <td>{enDinars(mensuelle.total)}</td>
-            </tr>
-          </tfoot>
         </table>
         {!fige ? <p className="pa-note">Montants provisoires : le mois n'est pas clôturé.</p> : null}
-        <ol className="pa-gestes">
-          <li>
-            <span>1 · Préparer</span>
-            <button type="button" className="pa-cb" disabled={!calcul.lignes.length} onClick={() => void telechargerRecapMensuelle(ctx.entete, mois, t, p)}>
-              Récapitulatif PDF
-            </button>
-          </li>
-          <li>
-            <span>2 · Déposer</span>
-            <p>Sur le site des impôts, avec les montants ci-dessus.</p>
-          </li>
-          <li>
-            <span>3 · Noter</span>
-            <button type="button" className={cn("pa-cb", !depot && "is-plein")} disabled={!fige} onClick={() => setDepotOuvert(true)}>
-              {depot ? "Dépôt" : "Marquer déposée"}
-            </button>
-          </li>
-        </ol>
+        {!depot ? <p className="pa-note">Déposez sur le site des impôts, puis notez ici la date et le reçu.</p> : null}
       </div>
       <DialogueDepot
         societeId={societe.id}

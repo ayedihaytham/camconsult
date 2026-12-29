@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, Coins, FileSpreadsheet, FileText, Layers, Plus, type LucideIcon,
+  AlertTriangle, ArrowRight, Check, ChevronDown, Coins, FileSpreadsheet, FileText, Layers, Plus, type LucideIcon,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { classerDansStructuration } from "@/lib/classement";
@@ -86,7 +86,18 @@ export function LotsPage() {
 
   const [criteres, setCriteres] = useState<CriteresStock>(CRITERES_VIDES);
   const [base, setBase] = useState<"TND" | "USD">("TND");
-  const [ouvert, setOuvert] = useState<string | null>(null);
+  // Le lot ouvert est une étape de l'historique : la flèche du haut (et le retour du navigateur) revient à la liste.
+  const etatLot = location.state as { lot?: string; empile?: boolean } | null;
+  const ouvert = etatLot?.lot ?? null;
+  const setOuvert = (id: string | null) => {
+    const adresse = location.pathname + location.search;
+    if (id === ouvert) return;
+    if (id) navigate(adresse, { replace: ouvert !== null, state: { lot: id, empile: ouvert ? etatLot?.empile : true } });
+    else if (etatLot?.empile) navigate(-1);
+    else navigate(adresse, { replace: true, state: null });
+  };
+  // Lot ouvert depuis le récapitulatif : en le quittant, on revient au récapitulatif.
+  const depuisRecap = useRef(false);
   const [nouveau, setNouveau] = useState(false);
   const [import_, setImport] = useState(false);
   // Pièces envoyées par la Structuration : lues d'office, puis retour au dossier d'origine une fois les lots créés.
@@ -150,7 +161,6 @@ export function LotsPage() {
   useEffect(() => {
     if (interdit) return;
     void fetchList(societeId).catch(() => undefined);
-    setOuvert(null);
     setCriteres(CRITERES_VIDES);
     setFiltresRecap(FILTRES_RECAP_VIDES);
     return () => clear();
@@ -212,9 +222,9 @@ export function LotsPage() {
     if (!id || !liste.some((m) => m.id === id)) return;
     setVue("fiches");
     setCriteres(CRITERES_VIDES);
-    setOuvert(id);
     setRecent(id);
-    navigate(location.pathname, { replace: true, state: null });
+    // Sans étape en plus : la flèche du haut ramène au suivi d'où l'on vient.
+    navigate(location.pathname, { replace: true, state: { lot: id } });
   }, [location.state, location.pathname, navigate, liste]);
 
   // Règlements des factures d'achat (Suivi fournisseur), en une lecture : statut par lot, reste à payer, et avertissement avant suppression.
@@ -429,6 +439,12 @@ export function LotsPage() {
   };
 
   const seul = vue === "fiches" && ouvert !== null && affiches.some((x) => x.id === ouvert);
+  useEffect(() => {
+    if (ouvert === null && depuisRecap.current) {
+      depuisRecap.current = false;
+      setVue("recap");
+    }
+  }, [ouvert]);
   /** Un filtre nommé : son titre au-dessus, la valeur choisie dans le bouton. */
   const champ = (titre: string, menu: React.ReactNode) => (
     <div className="sk-champ">
@@ -557,16 +573,10 @@ export function LotsPage() {
   if (interdit) return <Navigate to="/stock" replace />;
 
   return (
-    <div className="tt ef sk">
+    <div className={seul ? "tt ef sk is-seul" : "tt ef sk"}>
       <div className="tt__large">
-        <CoinEtats retour={{ libelle: "Stock", to: "/stock" }} />
-        {/* Un lot ouvert occupe seul l'écran : le reste de la page attend le retour à la liste. */}
-        {seul && (
-          <button type="button" className="sk-retour" onClick={() => setOuvert(null)}>
-            <ArrowLeft aria-hidden="true" />
-            Retour à la liste des lots
-          </button>
-        )}
+        <CoinEtats retour={{ libelle: "Stock", to: "/stock" }} precedent={seul && etatLot?.empile ? "la liste des lots" : undefined} />
+        {/* Un lot ouvert occupe seul l'écran : la flèche du haut ramène à la liste. */}
         {!seul && entete}
         {!seul && vues}
         {!seul && filtres}
@@ -632,6 +642,7 @@ export function LotsPage() {
                 onFiltres={setFiltresRecap}
                 onOuvrir={(id) => {
                   const lot = lots.find((x) => x.id === id)?.lotId || id;
+                  depuisRecap.current = true;
                   setVue("fiches");
                   setOuvert(lot);
                   setRecent(lot);

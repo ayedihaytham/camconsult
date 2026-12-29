@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { joursDuRegime, VARIABLES_VIDES, type VariablesMois } from "@/lib/paie/bulletin";
 import { paieApi, nomComplet } from "@/lib/paie/donnees";
-import { actifDansMois, decalerMois, libelleMois } from "@/lib/paie/mois";
+import { actifDansMois, decalerMois, joursPresence, libelleMois, variablesParDefaut } from "@/lib/paie/mois";
 import { enDinars, versMillimes } from "@/lib/paie/saisie";
 import { cn } from "@/lib/utils";
 import type { ContextePaie } from "./contexte";
@@ -45,8 +45,8 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
   const salaries = useMemo(() => dossier.salaries.filter((s) => actifDansMois(s, mois)), [dossier.salaries, mois]);
   const initiales = useMemo(() => {
     const parId = new Map(dossier.variables.map((v) => [v.salarieId, v]));
-    return Object.fromEntries(salaries.map((s) => [s.id, versTexte({ ...VARIABLES_VIDES, jours: joursDuRegime(s.regime), ...(parId.get(s.id) ?? {}) })]));
-  }, [dossier.variables, salaries]);
+    return Object.fromEntries(salaries.map((s) => [s.id, versTexte({ ...variablesParDefaut(s, mois), ...(parId.get(s.id) ?? {}) })]));
+  }, [dossier.variables, salaries, mois]);
   const [saisies, setSaisies] = useState<Record<string, Saisie>>(initiales);
   const [envoi, setEnvoi] = useState(false);
   const [edite, setEdite] = useState<string | null>(null);
@@ -59,10 +59,11 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
     setSaisies((p) => {
       const avant = p[id] ?? versTexte(VARIABLES_VIDES);
       const n = { ...avant, [cle]: v };
-      // Les absences retirent leurs jours des jours travaillés, tant que ceux-ci suivaient le mois complet (26 moins les absences d'avant).
-      const mois = joursDuRegime(salaries.find((s) => s.id === id)?.regime ?? 48);
-      if (cle === "absences" && versNombre(avant.jours) === mois - versNombre(avant.absences)) {
-        n.jours = String(Math.max(0, mois - versNombre(v))).replace(".", ",");
+      // Les absences retirent leurs jours des jours travaillés, tant que ceux-ci suivaient la présence du mois (moins les absences d'avant).
+      const salarie = salaries.find((s) => s.id === id);
+      const presence = salarie ? joursPresence(salarie, mois) : VARIABLES_VIDES.jours;
+      if (cle === "absences" && versNombre(avant.jours) === presence - versNombre(avant.absences)) {
+        n.jours = String(Math.max(0, presence - versNombre(v))).replace(".", ",");
       }
       return { ...p, [id]: n };
     });
@@ -79,7 +80,13 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
         const n = { ...p };
         for (const s of salaries) {
           const v = parId.get(s.id);
-          if (v) n[s.id] = versTexte({ ...VARIABLES_VIDES, ...v });
+          if (!v) continue;
+          const repris = { ...VARIABLES_VIDES, ...v };
+          // Les jours d'un mois incomplet (entrée ou sortie) ne se recopient pas sur un autre mois.
+          const complet = joursDuRegime(s.regime);
+          const presence = joursPresence(s, mois);
+          if (presence < complet || joursPresence(s, precedent) < complet) repris.jours = Math.max(0, presence - repris.absences);
+          n[s.id] = versTexte(repris);
         }
         return n;
       });
@@ -200,12 +207,11 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
                     ) : (
                       <span className="pa-pastille is-ambre">À saisir</span>
                     )
-                  ) : (
-                    <span aria-hidden="true">›</span>
-                  )}
+                  ) : null}
                 </span>
                 <small className="pa-liste__l2">
                   <span>{resume}</span>
+                  <span className="pa-liste__ouvrir">{saisisIds.has(s.id) ? "Modifier" : "Saisir"} ›</span>
                 </small>
               </button>
             </li>

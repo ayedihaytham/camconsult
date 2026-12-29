@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Wallet } from "lucide-react";
+import { Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { TableEnAttente } from "@/components/layout/tapis/Attente";
@@ -32,15 +32,10 @@ export type VuePaie = "mois" | "variables" | "calcul" | "controle" | "cloture" |
 const MOIS_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const moisCourant = () => new Date().toISOString().slice(0, 7);
 
-/** Fil d'Ariane du module : retour à la section du dessus (la société, sinon la liste de la Paie), puis Paie › société › vue. */
+/** Fil d'Ariane du module : Paie › société › vue. Le retour est la flèche du haut. */
 export function FilPaie({ ctx, ici }: { ctx: Pick<ContextePaie, "societe" | "lien">; ici?: string }) {
-  const parent = ici ? { to: ctx.lien(), libelle: ctx.societe.raisonSociale } : { to: "/paie", libelle: "Paie" };
   return (
     <nav className="pa-fil" aria-label="Fil d'Ariane">
-      <Link className="pa-fil__retour" to={parent.to} aria-label={`Retour : ${parent.libelle}`}>
-        <ArrowLeft aria-hidden="true" />
-        Retour
-      </Link>
       <Link to="/paie">Paie</Link>
       <span aria-hidden="true">›</span>
       {ici ? <Link to={ctx.lien()}>{ctx.societe.raisonSociale}</Link> : <span aria-current="page">{ctx.societe.raisonSociale}</span>}
@@ -224,16 +219,18 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
   const etatLigne = (l: LignePaie) => {
     if (fige) return <span className="pa-pastille is-vert">Clôturé</span>;
     const pt = pointsParSalarie.get(l.salarieId);
-    if (pt && !pt.confirme) return <span className="pa-pastille is-ambre">{pt.type === "smig" ? "Sous le SMIG" : pt.type === "complement" ? "Complément à 0" : majuscule(pt.texte.split(" sur ")[0])}</span>;
+    if (pt && !pt.confirme) return <span className="pa-pastille is-ambre">{pt.type === "smig" ? "Sous le SMIG" : pt.type === "complement" ? "Complément à 0" : pt.type === "presence" ? "Jours à vérifier" : majuscule(pt.texte.split(" sur ")[0])}</span>;
     if (pt?.confirme) return <span className="pa-pastille is-vert">Confirmé</span>;
+    if (!l.variablesSaisies) return <span className="pa-pastille is-ambre">À saisir</span>;
     return <span className="pa-pastille is-vert">Calculé</span>;
   };
 
-  const peutCloturer = !fige && lignes.length > 0 && Boolean(bareme);
   const sansBareme = !bareme;
 
   // Ce qu'il reste à faire pour passer à l'étape suivante, et le bouton qui mène à sa page.
   const sansVariables = lignes.filter((l) => !l.variablesSaisies).length;
+  // Même règle que l'étape Clôture : rien n'est figé tant que des variables manquent.
+  const peutCloturer = !fige && lignes.length > 0 && Boolean(bareme) && sansVariables === 0;
   let consigne: ReactNode = null;
   let action: ReactNode = null;
   if (courante === "variables" || courante === "calcul") {
@@ -303,11 +300,6 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
           <button type="button" className="em-b" onClick={() => setFiche({ ouvert: true, salarie: null })}>
             + Salarié
           </button>
-          {!fige ? (
-            <Link className="em-b is-plein" to={ctx.lien("variables")}>
-              Saisir les variables
-            </Link>
-          ) : null}
         </div>
       </header>
 
@@ -358,7 +350,7 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
                       <th scope="col">{bareme?.fondsPerteEmploiBp ? "CNSS + fonds" : "CNSS"}</th>
                       <th scope="col">IRPP</th>
                       <th scope="col">CSS</th>
-                      <th scope="col">Retenues</th>
+                      <th scope="col">Avance</th>
                       <th scope="col">Net à payer</th>
                       <th scope="col" className="is-g">
                         État
@@ -483,7 +475,7 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
                     </span>
                     <small className="pa-liste__l2">
                       <span>
-                        {[l.donnees.fonction, pt && !pt.confirme ? `${pt.texte.split(" (")[0]} à confirmer` : b.avance ? `avance ${enDinars(b.avance)}` : `brut ${enDinars(b.brut)}`].filter(Boolean).join(" · ")}
+                        {[l.donnees.fonction, pt && !pt.confirme ? `${pt.texte.split(" (")[0]} à confirmer` : !fige && !l.variablesSaisies ? "variables à saisir" : b.avance ? `avance ${enDinars(b.avance)}` : `brut ${enDinars(b.brut)}`].filter(Boolean).join(" · ")}
                       </span>
                       <span>net à payer</span>
                     </small>
@@ -531,6 +523,7 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
                   Clôturer {nomMois}
                 </button>
                 <p className="pa-doux m-0">
+                  {sansVariables ? `Clôture possible quand les variables de ${sansVariables} salarié${sansVariables > 1 ? "s" : ""} seront saisies. ` : ""}
                   Un mois clôturé n'est plus recalculé, même si un paramètre change.
                 </p>
               </>

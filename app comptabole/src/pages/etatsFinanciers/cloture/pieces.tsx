@@ -14,10 +14,10 @@ import "./cloture.css";
 
 /** Le coin de la page : retour à gauche, outils du compte à droite (le même coin que la table de l'accueil). Un compte de société a la
  * même coque que le cabinet : il a aussi ce coin, mais son retour mène à son accueil (la liste des sociétés du cabinet ne le concerne pas). */
-export function CoinEtats({ retour }: { retour: { libelle: string; to: string } }) {
+export function CoinEtats({ retour, precedent }: { retour: { libelle: string; to: string }; precedent?: string }) {
   const espaceSociete = useAuth((s) => s.session?.poste === "societe_employe");
   const cible = espaceSociete ? { libelle: "Accueil", to: "/" } : retour;
-  return <RailCoin retour={cible} />;
+  return <RailCoin retour={cible} precedent={precedent} />;
 }
 
 export interface ChoixMenu {

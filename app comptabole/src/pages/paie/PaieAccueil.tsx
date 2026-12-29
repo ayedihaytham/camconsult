@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useSocieteActive } from "@/hooks/useSocieteActive";
+import { useSocieteAOuvrir } from "@/hooks/useSocieteAOuvrir";
 import { paieApi } from "@/lib/paie/donnees";
 import { libelleMois } from "@/lib/paie/mois";
 import { useData, useSocietes } from "@/store/data";
@@ -18,7 +18,7 @@ type Synthese = Record<string, { salaries: number; dernierCloture: string | null
 /** Paie, l'entrée du cabinet : une chemise par société, avec ses salariés et son dernier mois clôturé (docs/paie/README.md). */
 export function PaieAccueil() {
   const { canSeeSociete, isAdmin } = usePermissions();
-  const societeActive = useSocieteActive();
+  const societeActive = useSocieteAOuvrir();
   const toutes = useSocietes();
   const chargement = useData((s) => !s.hydrated);
   const [synthese, setSynthese] = useState<Synthese>({});
@@ -40,7 +40,8 @@ export function PaieAccueil() {
     return toutes
       .filter((s) => canSeeSociete(s.id))
       .filter((s) => !t || `${s.raisonSociale} ${s.code}`.toLocaleLowerCase("fr").includes(t))
-      .sort(parCodeClient);
+      // Les sociétés qui ont des salariés d'abord : ce sont elles dont la paie se prépare.
+      .sort((a, b) => Number(Boolean(synthese[b.id]?.salaries)) - Number(Boolean(synthese[a.id]?.salaries)) || parCodeClient(a, b));
   }, [toutes, canSeeSociete, q, synthese]);
 
   if (societeActive) return <Navigate to={`/paie/${societeActive.id}`} replace />;

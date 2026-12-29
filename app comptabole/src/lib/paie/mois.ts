@@ -30,6 +30,40 @@ export function actifDansMois(s: Pick<Salarie, "dateEntree" | "dateSortie">, moi
   return true;
 }
 
+/**
+ * Jours à proposer pour un mois : le mois complet du régime (26 ou 22 jours), ou, pour un salarié entré ou sorti en cours de mois, la
+ * part de ses jours ouvrables de présence (du lundi au samedi à 48 heures, au vendredi à 40 heures) ramenée à ce mois complet.
+ * Le diviseur reste à valider par l'expert-comptable (docs/paie/points-a-valider.md) : la valeur se corrige dans les variables.
+ */
+export function joursPresence(s: Pick<Salarie, "dateEntree" | "dateSortie" | "regime">, mois: string): number {
+  const complet = joursDuRegime(s.regime);
+  const [a, m] = mois.split("-").map(Number);
+  const dernier = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  let ouvrables = 0;
+  let presents = 0;
+  for (let j = 1; j <= dernier; j++) {
+    const jourSemaine = new Date(Date.UTC(a, m - 1, j)).getUTCDay();
+    if (jourSemaine === 0 || (s.regime === 40 && jourSemaine === 6)) continue;
+    ouvrables++;
+    const date = `${mois}-${String(j).padStart(2, "0")}`;
+    if ((s.dateEntree && date < s.dateEntree) || (s.dateSortie && date > s.dateSortie)) continue;
+    presents++;
+  }
+  return presents === ouvrables ? complet : Math.round((complet * presents) / ouvrables);
+}
+
+/** Les variables d'un salarié tant que rien n'est saisi : ses jours de présence du mois, sans autre élément. */
+export const variablesParDefaut = (s: Pick<Salarie, "dateEntree" | "dateSortie" | "regime">, mois: string): VariablesMois => ({
+  ...VARIABLES_VIDES,
+  jours: joursPresence(s, mois),
+});
+
+/** « entré le 15/01/2027 », « sorti le … » : ce qui rend le mois incomplet. */
+function mouvementDuMois(s: Pick<Salarie, "dateEntree" | "dateSortie">, mois: string): string {
+  const fr = (iso: string) => iso.split("-").reverse().join("/");
+  return [s.dateEntree?.startsWith(mois) ? `entré le ${fr(s.dateEntree)}` : "", s.dateSortie?.startsWith(mois) ? `sorti le ${fr(s.dateSortie)}` : ""].filter(Boolean).join(", ");
+}
+
 /** Bulletin et identité du salarié tels qu'ils seront figés à la clôture. */
 export function construireDonnees(
   s: Salarie,
@@ -112,7 +146,7 @@ export function calculerMois(dossier: DossierPaie, mois: string, baremes: Bareme
     .filter((s) => actifDansMois(s, mois))
     .map((s) => {
       const v = variables.get(s.id);
-      return { salarieId: s.id, salarie: s, donnees: construireDonnees(s, v ?? VARIABLES_VIDES, bareme, dossier), variablesSaisies: Boolean(v) };
+      return { salarieId: s.id, salarie: s, donnees: construireDonnees(s, v ?? variablesParDefaut(s, mois), bareme, dossier), variablesSaisies: Boolean(v) };
     });
   return { bareme, fige: false, lignes };
 }
@@ -120,7 +154,7 @@ export function calculerMois(dossier: DossierPaie, mois: string, baremes: Bareme
 export interface PointControle {
   salarieId: string;
   nom: string;
-  type: "smig" | "variation" | "complement";
+  type: "smig" | "variation" | "complement" | "presence";
   texte: string;
   confirme: boolean;
 }
@@ -137,8 +171,9 @@ export interface Controle {
   aVoir: number;
 }
 
-/** Contrôles avant clôture : SMIG, n° CNSS et CIN (fichier de la CNSS), variation du net sur le mois précédent. */
+/** Contrôles avant clôture : SMIG, jours d'un mois incomplet, n° CNSS et CIN (fichier de la CNSS), variation du net sur le mois précédent. */
 export function controlerMois(m: MoisCalcule, precedent: BulletinFige[], confirmations: string[], moisPrecedent: string): Controle {
+  const moisControle = decalerMois(moisPrecedent, 1);
   const avant = new Map(precedent.map((b) => [b.salarieId, b.donnees.bulletin.netAPayer]));
   const points: PointControle[] = [];
   const identifiantsManquants: string[] = [];
@@ -146,6 +181,20 @@ export function controlerMois(m: MoisCalcule, precedent: BulletinFige[], confirm
     const d = l.donnees;
     if (m.bareme && !controleSmig(d.fiche, m.bareme, { complement: d.bulletin.complement, joursPayes: joursPayes(d.variables, joursDuRegime(d.fiche.regime)) })) {
       points.push({ salarieId: l.salarieId, nom: d.nom, type: "smig", texte: `salaire de base sous le SMIG (régime ${d.fiche.regime} h)`, confirme: confirmations.includes(l.salarieId) });
+    }
+    const s = l.salarie;
+    if (!m.fige && s && mouvementDuMois(s, moisControle)) {
+      const payes = joursPayes(d.variables, joursDuRegime(d.fiche.regime));
+      const presence = joursPresence(s, moisControle);
+      if (payes > presence) {
+        points.push({
+          salarieId: l.salarieId,
+          nom: d.nom,
+          type: "presence",
+          texte: `${mouvementDuMois(s, moisControle)}, ${payes} jours payés pour ${presence} jours de présence`,
+          confirme: confirmations.includes(l.salarieId),
+        });
+      }
     }
     const b = d.bulletin;
     if (b.netConvenuMois !== undefined && b.complement === 0 && b.net > b.netConvenuMois) {

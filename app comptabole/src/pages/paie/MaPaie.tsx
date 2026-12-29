@@ -63,7 +63,7 @@ function SalariesSociete({ societe }: { societe: Societe }) {
                   <th scope="col" className="is-g">
                     Salarié
                   </th>
-                  <th scope="col" className="is-g">
+                  <th scope="col" className="is-g pa-large-cellule">
                     Fonction
                   </th>
                   <th scope="col">Salaire de base</th>
@@ -74,8 +74,9 @@ function SalariesSociete({ societe }: { societe: Societe }) {
                   <tr key={s.id}>
                     <th scope="row" className="is-g">
                       {nomComplet(s)}
+                      {s.fonction ? <small className="pa-mobile">{s.fonction}</small> : null}
                     </th>
-                    <td className="is-g">{s.fonction || "—"}</td>
+                    <td className="is-g pa-large-cellule">{s.fonction || "—"}</td>
                     <td>{enDinars(s.base)}</td>
                   </tr>
                 ))}

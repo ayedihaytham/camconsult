@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, FolderOpen, Search, Send } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, Send } from "lucide-react";
 import { toast } from "sonner";
+import { demanderConfirmation } from "@/components/common/ConfirmationGlobale";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
 import type { NiveauDossier } from "@/lib/dossier/portefeuille";
@@ -99,7 +100,7 @@ export function TableauDeBord() {
       : `${societe ? `${societe.raisonSociale} seulement : ` : ""}${pluriel(retards, "dossier")} en retard, ${pluriel(aValider, "collecte")} à valider${vueEquipe ? `, ${pluriel(vue.fiches.length, "tâche ouverte", "tâches ouvertes")} dans l'équipe` : `, ${pluriel(vue.fiches.length, "tâche ouverte", "tâches ouvertes")} pour vous`}.`;
 
   return (
-    <div className={cn("tt tdb", vueActive === "jour" && "is-file")}>
+    <div className={cn("tt tdb tdb-cab", vueActive === "jour" && "is-file")}>
       <div className="tt__large tdb__cadre">
         <CoinTable />
         <header className="tt-tete">
@@ -170,9 +171,14 @@ export function TableauDeBord() {
                 ))}
               </ul>
               <CarteTaches vue={vue} equipe={vueEquipe} />
-              <button type="button" className="tt-lien tdb-volet__tout" onClick={() => voirTable(null)}>
-                Voir {vue.total > 1 ? `les ${vue.total} dossiers` : "le dossier"}
-              </button>
+              <div className="tdb-volet__liens">
+                <Link className="tt-lien" to="/taches">
+                  Ouvrir {vueEquipe ? "les tâches" : "Mes tâches"}
+                </Link>
+                <button type="button" className="tt-lien" onClick={() => voirTable(null)}>
+                  Voir {vue.total > 1 ? `les ${vue.total} dossiers` : "le dossier"}
+                </button>
+              </div>
             </aside>
           </div>
         </div>
@@ -210,20 +216,20 @@ function TeteMoment({ titre, compte, children }: { titre: string; compte: string
       <i aria-hidden="true" />
       <h3>{titre}</h3>
       <small>{compte}</small>
-      <span className="tdb-moment__filet" aria-hidden="true" />
       {children && <span className="tdb-moment__gestes">{children}</span>}
     </header>
   );
 }
 
-/** Les lignes d'un moment : les quatre premières, puis le reste à la demande (la file reste lisible d'un coup d'œil). */
-const VISIBLES = 4;
-function ListeMoment({ children }: { children: ReactNode[] }) {
+/** Une liste coupée à ses premières lignes, le reste à la demande : le tableau de bord tient dans l'écran. */
+function ListeCourte({ children, visibles, className, label }: { children: ReactNode[]; visibles: number; className: string; label?: string }) {
   const [tout, setTout] = useState(false);
-  const reste = children.length - VISIBLES;
+  const reste = children.length - visibles;
   return (
     <>
-      <ul className="tdb-moment__liste">{tout || reste <= 0 ? children : children.slice(0, VISIBLES)}</ul>
+      <ul className={className} aria-label={label}>
+        {tout || reste <= 0 ? children : children.slice(0, visibles)}
+      </ul>
       {reste > 0 && (
         <button type="button" className="tdb-moment__plus" aria-expanded={tout} onClick={() => setTout((t) => !t)}>
           {tout ? "Réduire" : reste > 1 ? `Voir les ${reste} autres` : "Voir l'autre"}
@@ -233,22 +239,22 @@ function ListeMoment({ children }: { children: ReactNode[] }) {
   );
 }
 
-/** Une ligne de la file : l'icône du type, le client, ce qui l'amène, et le geste (la ligne entière ouvre le dossier). */
-function LigneFile({ to, icone, nom, type, detail, droite, geste }: { to: string; icone: ReactNode; nom: string; type: string; detail: string; droite?: ReactNode; geste: string }) {
+function ListeMoment({ children }: { children: ReactNode[] }) {
+  return (
+    <ListeCourte visibles={3} className="tdb-moment__liste">
+      {children}
+    </ListeCourte>
+  );
+}
+
+/** Une ligne de la file : le client, ce qui l'amène, le retard et le geste (la ligne entière ouvre le dossier). */
+function LigneFile({ to, nom, detail, droite, geste }: { to: string; nom: string; detail: string; droite?: ReactNode; geste: string }) {
   return (
     <li>
       <Link to={to} className="tdb-ligne">
-        <span className="tdb-ligne__ico" aria-hidden="true">
-          {icone}
-        </span>
-        <span className="tdb-ligne__corps">
-          <span className="tdb-ligne__l1">
-            <b>{nom}</b>
-            <small>{type}</small>
-          </span>
-          <small>{detail}</small>
-        </span>
-        {droite}
+        <b>{nom}</b>
+        <small>{detail}</small>
+        {droite || <span />}
         <span className="tdb-ligne__geste">{geste}</span>
       </Link>
     </li>
@@ -273,11 +279,27 @@ function CarteRetards({
   const aRelancer = vue.aRelancer.length;
   async function relancerTout() {
     if (envoi || aRelancer === 0) return;
+    const accord = await demanderConfirmation({
+      titre: aRelancer > 1 ? `Relancer les ${aRelancer} collectes ?` : "Relancer la collecte ?",
+      message: aRelancer > 1 ? "Chaque client concerné reçoit une relance tout de suite." : "Le client reçoit la relance tout de suite.",
+      confirmer: aRelancer > 1 ? `Envoyer ${aRelancer} relances` : "Envoyer la relance",
+    });
+    if (!accord) return;
     setEnvoi(true);
     // Une relance par collecte en retard, comme le bouton « Relancer » de la collecte (le serveur vérifie les droits et l'échéance).
-    for (const id of vue.aRelancer) await relancer(id);
+    let envoyees = 0;
+    for (const id of vue.aRelancer) {
+      try {
+        await relancer(id);
+        envoyees++;
+      } catch {
+        // Le magasin a déjà dit pourquoi ; les autres relances partent quand même.
+      }
+    }
     setEnvoi(false);
-    toast.success(aRelancer > 1 ? `${aRelancer} relances envoyées` : "Relance envoyée");
+    const echecs = aRelancer - envoyees;
+    if (envoyees > 0) toast.success(envoyees > 1 ? `${envoyees} relances envoyées` : "Relance envoyée");
+    if (echecs > 0) toast.error(echecs > 1 ? `${echecs} relances ne sont pas parties` : "Une relance n'est pas partie");
   }
   return (
     <article className="tdb-moment is-maintenant" aria-label="Dossiers en retard" data-tour="accueil-portefeuille">
@@ -303,9 +325,7 @@ function CarteRetards({
             <LigneFile
               key={l.societeId}
               to={l.chemin}
-              icone={<FolderOpen />}
               nom={l.nom}
-              type="En retard"
               detail={circuitLigne(l) === "Aucune" ? "Aucune collecte ouverte" : circuitLigne(l)}
               droite={
                 l.pireRetard !== null && (
@@ -344,9 +364,7 @@ function CarteValider({ vue, chargement }: { vue: VueTableauDeBord; chargement: 
             <LigneFile
               key={p.id}
               to={p.chemin}
-              icone={<ClipboardList />}
               nom={p.societe}
-              type="Collecte"
               detail={`Collecte ${p.libelle} à valider${p.jours === null ? "" : p.jours <= 0 ? ", transmise aujourd'hui" : p.jours === 1 ? ", transmise hier" : ` depuis ${p.jours} j`}`}
               geste="Examiner"
             />
@@ -381,9 +399,7 @@ function CarteSemaine({ vue, chargement, now }: { vue: VueTableauDeBord; chargem
             <LigneFile
               key={l.societeId}
               to={l.chemin}
-              icone={<CalendarDays />}
               nom={l.nom}
-              type="Échéance"
               detail={`Collecte ${p.libelle}, échéance ${delaiEcheance(j)} (${jourCourt(p.echeance)})`}
               geste="Ouvrir"
             />
@@ -399,32 +415,28 @@ function CarteTaches({ vue, equipe }: { vue: VueTableauDeBord; equipe: boolean }
   const aFaire = vue.fiches.length - enCours.length;
   const max = Math.max(1, ...vue.charge.map((c) => c.ouvertes));
   return (
-    <article className="tdb-volet__taches" aria-labelledby="tdb-c-taches" data-tour="accueil-taches">
-      <header>
-        <h3 id="tdb-c-taches">{equipe ? "Tâches de l'équipe" : "Mes tâches"}</h3>
-        <span className="tdb-volet__nb">{vue.fiches.length}</span>
-      </header>
-      <p className="tdb-volet__chiffre">
-        {enCours.length} en cours, {aFaire} à faire
-      </p>
+    <article className="tdb-volet__taches" aria-label={equipe ? "Tâches de l'équipe" : "Mes tâches"} data-tour="accueil-taches">
+      <h3>
+        {equipe ? "Tâches de l'équipe" : "Mes tâches"} : {enCours.length} en cours, {aFaire} à faire
+      </h3>
       {equipe ? (
         vue.charge.length > 0 && (
-          <ul className="tdb-charge" aria-label="Tâches ouvertes par personne">
+          <ListeCourte visibles={6} className="tdb-charge" label="Tâches ouvertes par personne">
             {vue.charge.map((c) => (
               <li key={c.id}>
                 <Link to={`/taches?personne=${encodeURIComponent(c.id)}`} aria-label={`${c.nom} : ${pluriel(c.ouvertes, "tâche ouverte", "tâches ouvertes")}`}>
-                  <span>{c.nom.split(" ")[0]}</span>
+                  <span>{c.nom}</span>
                   <i aria-hidden="true" style={{ width: `${(c.ouvertes / max) * 100}%` }} />
                   <b>{c.ouvertes}</b>
                 </Link>
               </li>
             ))}
-          </ul>
+          </ListeCourte>
         )
       ) : enCours.length === 0 ? (
         <p className="tdb-moment__vide">{vue.fiches.length === 0 ? "Aucune tâche ouverte ne vous est confiée." : "Rien en cours : commencez une tâche à faire."}</p>
       ) : (
-        <ul className="tdb-volet__fiches">
+        <ListeCourte visibles={4} className="tdb-volet__fiches">
           {enCours.map((f) => (
             <li key={f.id}>
               <Link to="/taches">
@@ -433,11 +445,8 @@ function CarteTaches({ vue, equipe }: { vue: VueTableauDeBord; equipe: boolean }
               </Link>
             </li>
           ))}
-        </ul>
+        </ListeCourte>
       )}
-      <Link className="tt-lien" to="/taches">
-        Ouvrir {equipe ? "les tâches" : "Mes tâches"}
-      </Link>
     </article>
   );
 }

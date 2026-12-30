@@ -22,6 +22,8 @@ const etat = { dossiers: DOSSIERS, chargement: false, erreur: false, recharger: 
 vi.mock("@/hooks/usePortefeuille", () => ({ usePortefeuille: () => etat }));
 vi.mock("@/store/data", () => ({ useSocietes: () => SOCIETES, useTaches: () => TACHES, useCollaborateurs: () => [] }));
 const relanceNow = vi.fn().mockResolvedValue(undefined);
+const demander = vi.fn().mockResolvedValue(true);
+vi.mock("@/components/common/ConfirmationGlobale", () => ({ demanderConfirmation: (o: unknown) => demander(o) }));
 vi.mock("@/store/collectes", () => ({ useCollectes: (choisir: (s: unknown) => unknown) => choisir({ list: COLLECTES, relanceNow }) }));
 vi.mock("@/store/ui", () => ({ useUi: (choisir: (s: unknown) => unknown) => choisir({ ajusterBandeauIntegre: () => {} }) }));
 let droits: Record<string, unknown> = { employeId: "emp-1", canManageCollaborateurs: false, canSeeSociete: () => true };
@@ -82,11 +84,20 @@ describe("tableau de bord du cabinet, sur la table de l'accueil", () => {
     expect(filtres.map((p) => p.textContent)).toEqual(["En retard0", "À traiter1", "En cours0", "À jour0"]);
   });
 
-  it("le responsable relance d'un clic les collectes en retard", async () => {
+  it("le responsable relance les collectes en retard après confirmation", async () => {
     droits = { employeId: null, canManageCollaborateurs: true, canSeeSociete: () => true };
     monter();
     fireEvent.click(within(carte("Dossiers en retard")).getByRole("button", { name: "Relancer la collecte" }));
     await waitFor(() => expect(relanceNow).toHaveBeenCalledWith("c1"));
+  });
+
+  it("aucune relance ne part si la confirmation est refusée", async () => {
+    droits = { employeId: null, canManageCollaborateurs: true, canSeeSociete: () => true };
+    demander.mockResolvedValueOnce(false);
+    monter();
+    fireEvent.click(within(carte("Dossiers en retard")).getByRole("button", { name: "Relancer la collecte" }));
+    await waitFor(() => expect(demander).toHaveBeenCalled());
+    expect(relanceNow).not.toHaveBeenCalled();
   });
 
   it("« Voir les dossiers » du volet ouvre l'onglet Dossiers, sans filtre", () => {

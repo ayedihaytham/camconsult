@@ -1,6 +1,7 @@
 import { usePermissions } from "@/hooks/usePermissions";
 import { useConversations, useTaches } from "@/store/data";
 import { useCollectes } from "@/store/collectes";
+import { attendLeCabinet } from "@/lib/dashboard/dashboardData";
 import type { Collecte } from "@/types";
 import { unreadMessageCount } from "./navigation";
 
@@ -22,7 +23,7 @@ export function useCompteursMenu() {
     compteurs: {
       taches: taches.filter((t) => t.statut !== "termine").length,
       // Cabinet : collectes transmises à examiner. Compte de société : collectes où il lui reste des tableaux à compléter.
-      collectes: poste === "societe_employe" ? collectes.filter(resteACompleter).length : collectes.filter((c) => c.statut === "transmis").length,
+      collectes: poste === "societe_employe" ? collectes.filter(resteACompleter).length : collectes.filter(attendLeCabinet).length,
     },
   };
 }

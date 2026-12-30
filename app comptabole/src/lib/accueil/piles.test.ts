@@ -57,10 +57,10 @@ describe("priorités du jour", () => {
     expect(prioritesDuJour(piles, compteurs).map((p) => [p.carte.to, p.valeur])).toEqual([["/taches", 16], ["/messagerie", 11], ["/collectes", 4]]);
     const sansMessagerie = pilesAccueil([{ ...groupes[0], items: groupes[0].items.filter((i) => i.badgeKey !== "unread") }]);
     expect(prioritesDuJour(sansMessagerie, compteurs).map((p) => p.libelle)).toEqual(["tâches ouvertes"]);
-    expect(phraseAccueil(prioritesDuJour(sansMessagerie, compteurs))).toMatch(/une carte\./);
+    expect(phraseAccueil(prioritesDuJour(sansMessagerie, compteurs))).toMatch(/^\d+ .+\.$/);
     expect(prioritesDuJour(piles, compteurs).find((p) => p.carte.to === "/collectes")?.libelle).toBe("collectes à examiner");
     expect(prioritesDuJour(piles, compteurs, true).find((p) => p.carte.to === "/collectes")?.libelle).toBe("collectes à compléter");
-    expect(phraseAccueil([])).toMatch(/Tous vos modules sont posés/);
+    expect(phraseAccueil([])).toMatch(/Rien n'attend/);
   });
 });
 

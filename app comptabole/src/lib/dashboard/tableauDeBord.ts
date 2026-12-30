@@ -81,7 +81,7 @@ export interface ChargePersonne {
   ouvertes: number;
 }
 
-export type MembreEquipe = Pick<Employe, "id" | "prenom" | "nom" | "societesAssignees">;
+export type MembreEquipe = Pick<Employe, "id" | "prenom" | "nom" | "societesAssignees"> & Partial<Pick<Employe, "statut">>;
 
 export interface VueTableauDeBord {
   total: number;
@@ -284,7 +284,10 @@ export function construireTableauDeBord({
   const charge: ChargePersonne[] = employeId
     ? []
     : equipe
-        .map((e) => ({ id: e.id, nom: `${e.prenom} ${e.nom}`.trim(), ouvertes: ouvertesEquipe.filter((t) => t.assigneId === e.id).length }))
+        .map((e) => ({ id: e.id, nom: `${e.prenom} ${e.nom}`.trim(), actif: e.statut !== "inactif", ouvertes: ouvertesEquipe.filter((t) => t.assigneId === e.id).length }))
+        // Un compte inactif ne reste que s'il porte encore une tâche ouverte (à réattribuer).
+        .filter((e) => e.actif || e.ouvertes > 0)
+        .map(({ id, nom, ouvertes }) => ({ id, nom, ouvertes }))
         .sort((a, b) => b.ouvertes - a.ouvertes || a.nom.localeCompare(b.nom, "fr"));
 
   const aujourdhui = now.toLocaleDateString("sv-SE");

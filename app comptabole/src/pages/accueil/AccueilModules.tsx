@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, House, Search } from "lucide-react";
 import { toTitleCase } from "@/lib/utils";
 import { useAuth } from "@/store/auth";
 import { useUi } from "@/store/ui";
+import { useCollectes } from "@/store/collectes";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNavigationGroups } from "@/components/layout/sidebar/useNavigationGroups";
 import { useCompteursMenu } from "@/components/layout/sidebar/useCompteursMenu";
@@ -73,6 +74,12 @@ export function AccueilModules() {
   const piles = useMemo(() => pilesAccueil(groupes), [groupes]);
   const compteurs: Compteurs = { taches: menu.taches, collectes: menu.collectes, unread: unreadMessages };
   const priorites = prioritesDuJour(piles, compteurs, session?.poste === "societe_employe");
+
+  // La pastille « Collectes » a besoin de la liste : on la charge dès l'accueil, si ce compte a le module.
+  const avecCollectes = piles.some((p) => p.cartes.some((c) => c.compteur === "collectes"));
+  useEffect(() => {
+    if (avecCollectes) void useCollectes.getState().fetchList().catch(() => undefined);
+  }, [avecCollectes]);
 
   const [q, setQ] = useState("");
   const [ouverture, setOuverture] = useState<CarteModule | null>(null);

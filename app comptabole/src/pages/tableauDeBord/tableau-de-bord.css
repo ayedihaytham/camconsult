@@ -314,7 +314,6 @@
 .tdb-moment__tete > i { width: 10px; height: 10px; flex: none; border-radius: 99px; background: var(--an-c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--an-c) 20%, transparent); }
 .tdb-moment__tete h3 { margin: 0; color: #fff; font: 800 22px/1.1 var(--cs-titre); }
 .tdb-moment__tete > small { color: var(--tt-gris); font-size: 12.5px; font-weight: 700; }
-.tdb-moment__filet { height: 1px; min-width: 24px; flex: 1; background: var(--tt-filet); }
 .tdb-moment__gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13.5px; }
 .tdb-moment__gestes .tt-b { height: 36px; border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font-size: 13.5px; font-weight: 700; }
 .tdb-moment__gestes .tt-b.tdb-corail { border-color: var(--an-corail); background: var(--an-corail); color: #1b1210; box-shadow: 0 12px 28px -14px var(--an-corail); }
@@ -326,13 +325,6 @@
 /* Une ligne de la file : rangée de verre, icône teintée, client et raison, jours de retard, geste en pilule. */
 .tdb-ligne { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 12px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: rgba(255, 255, 255, .045); color: var(--tt-encre); text-decoration: none; transition: background var(--duree-rapide) var(--courbe), border-color var(--duree-rapide) var(--courbe); }
 .tdb-ligne:hover { border-color: rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .07); }
-.tdb-ligne__ico { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--an-c) 18%, transparent); color: var(--an-c); }
-.tdb-ligne__ico svg { width: 17px; height: 17px; }
-.tdb-ligne__corps { display: grid; min-width: 0; flex: 1; gap: 3px; }
-.tdb-ligne__l1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.tdb-ligne__l1 b { color: #fff; font-size: 14.5px; font-weight: 700; overflow-wrap: anywhere; }
-.tdb-ligne__l1 small { color: color-mix(in srgb, var(--an-c) 85%, white); font-size: 12px; font-weight: 800; }
-.tdb-ligne__corps > small { color: var(--tt-gris); font-size: 13px; overflow-wrap: anywhere; }
 .tdb-ligne__jours { flex: none; color: var(--an-corail); font: 800 24px/1 var(--cs-titre); font-style: normal; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .tdb-ligne__geste { display: inline-flex; height: 36px; flex: none; align-items: center; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
 .tdb-ligne:hover .tdb-ligne__geste { border-color: var(--an-vif); background: var(--an-vif); color: #0f1318; }
@@ -350,10 +342,7 @@
 .tdb-volet__etats b { color: color-mix(in srgb, var(--an-c) 80%, white); font: 800 30px/1 var(--cs-titre); font-variant-numeric: lining-nums tabular-nums; }
 .tdb-volet__etats small { color: var(--tt-gris); font-size: 12px; font-weight: 700; }
 .tdb-volet__taches { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--tt-filet); }
-.tdb-volet__taches > header { display: flex; align-items: center; gap: 10px; }
-.tdb-volet__nb { display: inline-grid; min-width: 26px; height: 22px; place-items: center; margin-left: auto; padding: 0 8px; border-radius: 99px; background: rgba(86, 194, 214, .16); color: #8fdbe8; font-size: 12.5px; font-weight: 800; font-variant-numeric: lining-nums tabular-nums; }
-.tdb-volet__chiffre { margin: 0; color: #fff; font: 800 22px/1.1 var(--cs-titre); font-variant-numeric: lining-nums; }
-.tdb-volet .tdb-charge a { grid-template-columns: 76px minmax(0, 1fr) 24px; }
+.tdb-volet .tdb-charge a { grid-template-columns: 128px minmax(0, 1fr) 24px; }
 .tdb-volet .tdb-charge span { white-space: normal; overflow-wrap: anywhere; }
 .tdb-volet .tdb-charge i { height: 8px; background: linear-gradient(90deg, var(--an-cyan), #8fdbe8); }
 .tdb-volet .tdb-charge b { color: #fff; font-variant-numeric: lining-nums tabular-nums; }
@@ -361,7 +350,6 @@
 .tdb-volet__fiches a { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 14px; background: rgba(255, 255, 255, .04); color: inherit; text-decoration: none; }
 .tdb-volet__fiches b { color: #fff; font-size: 13.5px; overflow-wrap: anywhere; }
 .tdb-volet__fiches small { color: var(--tt-gris); font-size: 12.5px; overflow-wrap: anywhere; }
-.tdb-volet__tout { justify-self: start; font-size: 13.5px; }
 
 /* Le tableau des dossiers sous la file, en verre. */
 .tdb.is-file .tdb-table { border: 1px solid rgba(255, 255, 255, .08); border-radius: 22px; background: rgba(255, 255, 255, .03); box-shadow: none; }
@@ -463,3 +451,74 @@
 .tdb .tdb-vue .tdb-cal__jourchoisi { background: rgba(255, 255, 255, .025); }
 .tdb .tdb-vue .tdb-barre .is-cours { background: #7389f5; }
 .tdb .tdb-vue .tdb-barre .is-faire { background: #edcd8c; }
+
+/* ---------- Tableau de bord compact (maquette validée le 30/12/2026) : « Aujourd'hui » tient dans un écran de 1280 × 680.
+   Limité au cabinet (.tdb-cab) : l'accueil d'un compte de société garde sa mise en page. ---------- */
+.tdb.tdb-cab { padding-top: 10px; padding-bottom: 12px; }
+.tdb-cab .tt-tete { flex-wrap: nowrap; gap: 12px; margin-top: 10px; }
+.tdb-cab .tt-tete__texte { flex: 1; }
+.tdb-cab .tt-tete h1 { font-size: 26px; line-height: 1.05; }
+.tdb-cab .tt-tete p { margin-top: 2px; max-width: none; font-size: 13px; }
+.tdb-cab .tt-jour { width: 42px; overflow: hidden; border-radius: 8px; box-shadow: none; transform: none; }
+.tdb-cab .tt-jour__mois { padding: 1px 0; font-size: 10px; }
+.tdb-cab .tt-jour b { padding: 2px 0 4px; font-size: 20px; }
+.tdb-cab .tt-jour__sem { display: none; }
+.tdb-cab .tt-etiquette { flex: none; height: 30px; margin-left: auto; font-size: 13px; }
+.tdb-cab .tdb-vues { margin-top: 10px; }
+.tdb-cab .tdb-vues button { height: 30px; padding: 0 14px; font-size: 13px; }
+.tdb-cab .tdb-vue { margin-top: 12px; }
+.tdb.tdb-cab.is-file .tdb-plan { gap: 16px; margin-top: 8px; }
+.tdb-cab .tdb-file { grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+.tdb-cab .tdb-file__liste { gap: 8px; }
+.tdb-cab .tdb-moment { gap: 4px; }
+.tdb-cab .tdb-moment__tete { gap: 4px 8px; min-height: 28px; }
+.tdb-cab .tdb-moment__tete > i { width: 8px; height: 8px; box-shadow: none; }
+.tdb-cab .tdb-moment__tete h3 { font-size: 18px; }
+.tdb-cab .tdb-moment__gestes { margin-left: auto; gap: 8px 12px; font-size: 13px; }
+.tdb-cab .tdb-moment__gestes .tt-b { height: 28px; padding: 0 12px; font-size: 13px; }
+.tdb-cab .tdb-moment__gestes .tt-b svg { width: 14px; height: 14px; }
+.tdb-cab .tdb-moment__vide { padding: 2px 0; border: 0; font-size: 13px; }
+.tdb-cab .tdb-moment__liste { gap: 4px; }
+.tdb-cab .tdb-ligne { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 48px 64px; align-items: center; gap: 10px; min-height: 30px; padding: 5px 12px; border-radius: 10px; }
+.tdb-cab .tdb-ligne b { color: #fff; font-size: 13px; overflow-wrap: anywhere; }
+.tdb-cab .tdb-ligne small { color: var(--tt-gris); font-size: 12px; overflow-wrap: anywhere; }
+.tdb-cab .tdb-ligne__jours { font-size: 17px; text-align: right; }
+.tdb-cab .tdb-ligne .tdb-ligne__geste { display: inline; height: auto; justify-self: end; padding: 0; border: 0; border-radius: 0; background: none; color: #9fb0ff; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.tdb-cab .tdb-ligne:hover .tdb-ligne__geste { background: none; color: #fff; }
+.tdb-cab .tdb-moment__plus { height: auto; padding: 2px 0; border: 0; border-radius: 4px; font-size: 12px; }
+.tdb-cab .tdb-moment__plus:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
+.tdb-cab .tdb-volet { gap: 8px; padding: 10px 14px; border-radius: 14px; }
+.tdb-cab .tdb-volet__etats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tdb-cab .tdb-volet__etats button { justify-items: center; gap: 0; padding: 4px 2px; border: 0; border-radius: 8px; text-align: center; }
+.tdb-cab .tdb-volet__etats b { font-size: 22px; line-height: 1.1; }
+.tdb-cab .tdb-volet__etats small { font-size: 11px; }
+.tdb-cab .tdb-volet__taches { justify-items: start; gap: 4px; margin-top: 4px; padding-top: 0; border-top: 0; }
+.tdb-cab .tdb-volet__taches :is(.tdb-charge, .tdb-volet__fiches, .tdb-moment__vide) { justify-self: stretch; }
+.tdb-cab .tdb-charge { gap: 0; margin: 0; }
+.tdb-cab .tdb-charge a { grid-template-columns: 120px minmax(0, 1fr) 20px; gap: 8px; min-height: 21px; font-size: 13px; }
+.tdb-cab .tdb-charge i { height: 4px; }
+.tdb-cab .tdb-volet__fiches { gap: 4px; }
+.tdb-cab .tdb-volet__fiches a { gap: 0; padding: 5px 10px; border-radius: 10px; }
+.tdb-volet__liens { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; }
+.tdb-cab .tdb-volet__liens .tt-lien { font-size: 13px; }
+@media (max-width: 1100px) { .tdb-cab .tdb-file { grid-template-columns: minmax(0, 1fr) 300px; } }
+@media (max-width: 1023px) { .tdb-cab .tdb-file { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) {
+  .tdb-cab .tt-tete { flex-wrap: wrap; gap: 8px; }
+  .tdb-cab .tt-tete__texte { flex: 1 1 240px; }
+  .tdb-cab .tt-tete h1 { font-size: 21px; }
+  .tdb-cab .tt-tete p { font-size: 12px; }
+  .tdb-cab .tt-etiquette { margin-left: 0; font-size: 12px; }
+  .tdb-cab .tdb-vues { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; border-radius: 12px; }
+  .tdb-cab .tdb-vues button { height: 36px; padding: 0 4px; border-radius: 8px; }
+  .tdb-cab .tdb-moment__gestes { flex-basis: 100%; margin-left: 0; }
+  .tdb-cab .tdb-moment__gestes .tt-b { height: 36px; }
+  /* Téléphone : le nom et son détail l'un sous l'autre, les jours à droite ; toute la ligne se touche. */
+  .tdb-cab .tdb-ligne { grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; min-height: 44px; padding: 6px 11px; }
+  .tdb-cab .tdb-ligne > b { grid-column: 1; grid-row: 1; }
+  .tdb-cab .tdb-ligne > small { grid-column: 1; grid-row: 2; }
+  .tdb-cab .tdb-ligne > :nth-child(3) { grid-column: 2; grid-row: 1 / 3; }
+  .tdb-cab .tdb-ligne .tdb-ligne__geste { display: none; }
+  .tdb-cab .tdb-moment__plus { min-height: 36px; }
+  .tdb-cab .tdb-charge a { min-height: 32px; }
+}

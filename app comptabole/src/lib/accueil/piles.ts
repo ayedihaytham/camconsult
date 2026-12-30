@@ -78,11 +78,14 @@ export function prioritesDuJour(piles: Pile[], compteurs: Compteurs, espaceSocie
   });
 }
 
-const NOMBRES = ["aucune", "une", "deux", "trois"];
 export function phraseAccueil(priorites: Priorite[]): string {
-  if (priorites.length === 0) return "Tous vos modules sont posés ci-dessous, rangés par domaine.";
-  return `Votre journée tient en ${NOMBRES[priorites.length] ?? priorites.length} carte${priorites.length > 1 ? "s" : ""}. Ouvrez celle qui presse.`;
+  const attente = priorites.filter((p) => p.valeur > 0).map((p) => `${p.valeur} ${p.valeur > 1 ? p.libelle : singulier(p.libelle)}`);
+  if (attente.length === 0) return "Rien n'attend. Vos modules sont rangés par domaine ci-dessous.";
+  return `${attente.join(", ")}.`;
 }
+
+/** « collectes à examiner » → « collecte à examiner » : chaque mot pluriel du groupe de tête perd son « s ». */
+const singulier = (libelle: string) => libelle.replace(/^(\S+?)s\b/, "$1").replace(/\b(ouverte|lu|non lu)s\b/g, "$1");
 
 /** « Mes cartes » : les routes gardées, limitées aux modules encore visibles (les droits ont pu changer depuis). */
 export function mesCartesVisibles(gardees: string[], piles: Pile[]): CarteModule[] {

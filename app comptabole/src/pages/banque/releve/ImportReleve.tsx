@@ -217,9 +217,11 @@ export function ImportReleve({
             <button type="button" className="efq-b" onClick={onFermer}>
               Annuler
             </button>
-            <button type="button" className="efq-b is-plein bq-imp-valider" disabled={saving || !releve || n === 0 || bloque} onClick={() => void importer()}>
+            {releve && (
+              <button type="button" className="efq-b is-plein bq-imp-valider" disabled={saving || n === 0 || bloque} onClick={() => void importer()}>
               {saving ? "Import…" : `Importer ${n} ligne${n > 1 ? "s" : ""}`}
             </button>
+            )}
           </>
         )
       }

@@ -50,3 +50,13 @@ Depuis le 19/12/2026 (maquettes, sections 14 et 15) :
 - Barre du compte : recherche, « Comme la banque / Comme la société », « Plus » (frais bancaires, export Excel, saisie rapide) et « Importer un relevé ». Le filtre des frais, actif, reste visible dans la barre ; en lecture seule (sans « Plus »), il y reste toujours.
 - Un mois : débit, crédit, solde calculé et un seul état en pastille (« Juste », « Écart … », « Solde réel à saisir »). Le départ et le solde réel sont dans le mois ouvert : une bande « Solde réel au relevé » avec « Enregistrer » (Entrée et la sortie du champ enregistrent toujours) et une phrase qui rappelle le départ et le solde calculé.
 - Les lignes : date, libellé avec son type et sa pièce dessous, débit, crédit, une action en bleu pâle, « ⋯ » qui ouvre les autres gestes sous la ligne. Le solde courant par ligne n'est plus affiché à l'écran (il reste dans l'export Excel). « À traiter » montre ses 5 premières lignes puis « Voir les N autres à traiter ».
+
+## Gestes visibles (31/12/2026)
+
+Cette section remplace ce qui précède sur la bande des douze mois, les menus « Plus » et « ⋯ », « Défaire » et le plateau du compte.
+
+- En-tête : « Importer un relevé », « Saisie rapide », « Exporter en Excel » et « Frais bancaires » sont des boutons, réunis dans un cadre. Les compteurs à zéro ne sont pas affichés.
+- Comptes : un bandeau avec les onglets, « Ajouter un compte », le départ, « Modifier le compte » et « Supprimer le compte ». La bande des douze mois ne reste que sur `/banque`. L'écart du compte n'apparaît que s'il n'est pas nul.
+- Mois : Débit, Crédit et Solde calculé sont encadrés. Chaque ligne montre « Modifier », « À revoir » et « Supprimer » ; « Délier » annule un rapprochement automatique.
+- Couleurs : bleu pour le geste principal, rouge pour supprimer et pour un écart.
+- « Importer N lignes » n'apparaît qu'une fois le fichier lu. La saisie rapide tient sans défilement horizontal ; sur téléphone, chaque ligne occupe deux rangées.

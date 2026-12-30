@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ArrowLeftRight, Check, ChevronDown, Flag, Link2, MoreHorizontal, Pencil, Plus, Trash2, Undo2, Unlink } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, Check, ChevronDown, Flag, Link2, Pencil, Plus, Trash2, Undo2, Unlink } from "lucide-react";
 import { classerMouvement, TYPE_LABELS } from "@/lib/banque";
 import type { Piste } from "@/lib/banqueEcart";
 import type { RapprochementMois } from "@/lib/banqueMois";
@@ -12,7 +12,7 @@ import { fmtMontant } from "@/lib/stockRecap";
 import { cn, formatDate } from "@/lib/utils";
 import type { EnCoursInput, MouvementInput } from "@/store/banque";
 import type { CompteBancaire, MouvementBancaire, OperationEnCoursBancaire, TypeMouvementBancaire } from "@/types";
-import { Champ, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
+import { Champ } from "@/pages/etatsFinanciers/cloture/pieces";
 
 /* Un mois du relevé (docs/banque-releve.md) : sa ligne de rapprochement, puis, ouvert, ses lignes et ce qui explique son écart. */
 
@@ -131,9 +131,9 @@ function Marques({ m, g, devise }: { m: MouvementBancaire; g: Gestes; devise: st
   }
   if (m.rapprocheAuto && !g.lecture)
     marques.push(
-      <button key="a" type="button" className="bq-defaire" title="Rapproché automatiquement : défaire si ce n'est pas le bon" onClick={() => g.onDefaireAuto(m)}>
+      <button key="a" type="button" className="bq-defaire" title="Relié automatiquement : délier si ce n'est pas le bon" onClick={() => g.onDefaireAuto(m)}>
         <Undo2 aria-hidden="true" />
-        Défaire
+        Délier
       </button>,
     );
   if (m.type === "change") {
@@ -180,21 +180,37 @@ function Marques({ m, g, devise }: { m: MouvementBancaire; g: Gestes; devise: st
 /** Une ligne qui attend un geste : paiement fournisseur sans règlement, encaissement client sans fiche, ligne à revoir. */
 const ligneATraiter = (m: MouvementBancaire) => aRapprocher(m) || (m.type === "encaissement_client" && m.credit > 0 && m.reglementsClient.length === 0) || m.aRevoir;
 
-function MenuLigne({ m, g, devise }: { m: MouvementBancaire; g: Gestes; devise: string }) {
+function GestesLigne({ m, g }: { m: MouvementBancaire; g: Gestes }) {
   if (g.lecture) return null;
+  const de = `« ${m.libelle || "la ligne"} » du ${formatDate(m.dateOp)}`;
+  const autreFiche = m.type === "encaissement_client" && m.credit > 0 && m.reglementsClient.length > 0 && m.credit - m.affecteClient > 0.0005;
   return (
-    <MenuEtats
-      libelle={`Actions sur « ${m.libelle || "la ligne"} » du ${formatDate(m.dateOp)}`}
-      choix={[
-        { libelle: "Modifier la ligne", icone: Pencil, onChoisir: () => g.onModifier(m) },
-        { libelle: m.aRevoir ? "C'est revu" : "Marquer à revoir", icone: Flag, onChoisir: () => g.onARevoir(m) },
-        aRapprocher(m) && { libelle: "Créer le règlement fournisseur", icone: Link2, onChoisir: () => g.onRapprocher(m) },
-        m.type === "encaissement_client" && m.credit > 0 && { libelle: "Relier au suivi client devise", icone: Link2, onChoisir: () => g.onRapprocherClient(m) },
-        aConvertir(m, devise) && { libelle: "Relier aux changes", icone: ArrowLeftRight, onChoisir: () => g.onConvertir(m) },
-        m.changeLie && { libelle: "Délier le change", icone: Unlink, onChoisir: () => g.onDelierChange(m) },
-        { libelle: "Supprimer la ligne", icone: Trash2, rouge: true, onChoisir: () => g.onSupprimer(m) },
-      ]}
-    />
+    <span className="bq-gestes" role="group" aria-label={`Actions sur ${de}`}>
+      {autreFiche && (
+        <button type="button" className="efq-b is-petit" onClick={() => g.onRapprocherClient(m)}>
+          <Link2 aria-hidden="true" />
+          Relier au client
+        </button>
+      )}
+      {m.changeLie && (
+        <button type="button" className="efq-b is-petit" onClick={() => g.onDelierChange(m)}>
+          <Unlink aria-hidden="true" />
+          Délier le change
+        </button>
+      )}
+      <button type="button" className="efq-b is-petit" aria-label={`Modifier ${de}`} onClick={() => g.onModifier(m)}>
+        <Pencil aria-hidden="true" />
+        Modifier
+      </button>
+      <button type="button" className="efq-b is-petit" aria-label={`${m.aRevoir ? "C'est revu" : "À revoir"} : ${de}`} onClick={() => g.onARevoir(m)}>
+        <Flag aria-hidden="true" />
+        {m.aRevoir ? "C'est revu" : "À revoir"}
+      </button>
+      <button type="button" className="efq-b is-petit bq-rouge" aria-label={`Supprimer ${de}`} onClick={() => g.onSupprimer(m)}>
+        <Trash2 aria-hidden="true" />
+        Supprimer
+      </button>
+    </span>
   );
 }
 
@@ -210,7 +226,6 @@ function Lignes({ p, compte, mouvements, g, filtre, recherche }: { p: Rapprochem
   const [d, c] = titresSens(g);
   const toutes = lignesDuMois(p, compte.id, mouvements);
   const lignes = toutes.filter((x) => ligneVisible(x.ligne, filtre, recherche));
-  const [ouverte, setOuverte] = useState<string | null>(null);
   const [toutATraiter, setToutATraiter] = useState(false);
   const aTraiter = lignes.filter((x) => ligneATraiter(x.ligne));
   const groupes = aTraiter.length && aTraiter.length < lignes.length ? [{ titre: "À traiter", lignes: aTraiter }, { titre: "Les autres lignes", lignes: lignes.filter((x) => !ligneATraiter(x.ligne)) }] : [{ titre: "", lignes }];
@@ -254,10 +269,9 @@ function Lignes({ p, compte, mouvements, g, filtre, recherche }: { p: Rapprochem
               {visibles.map(({ ligne: m }, i) => {
                 const v = sens(g, m);
                 const suite = i > 0 && Boolean(m.numPiece) && visibles[i - 1].ligne.numPiece === m.numPiece;
-                const o = ouverte === m.id;
                 return (
                   <Fragment key={m.id}>
-                    <tr className={cn(suite && "is-suite", m.aRevoir && "is-revoir", o && "is-ouverte")}>
+                    <tr className={cn(suite && "is-suite", m.aRevoir && "is-revoir")}>
                       <td className="bq-date">{suite ? "" : formatDate(m.dateOp)}</td>
                       <th scope="row">
                         <span className="bq-lib">
@@ -277,20 +291,9 @@ function Lignes({ p, compte, mouvements, g, filtre, recherche }: { p: Rapprochem
                         <Marques m={m} g={g} devise={compte.devise} />
                       </td>
                       <td className="bq-menu">
-                        {!g.lecture && (
-                          <button type="button" className="bq-ouvrir" aria-expanded={o} aria-label={`Gestes sur « ${m.libelle || "la ligne"} » du ${formatDate(m.dateOp)}`} onClick={() => setOuverte(o ? null : m.id)}>
-                            <MoreHorizontal aria-hidden="true" />
-                          </button>
-                        )}
+                        <GestesLigne m={m} g={g} />
                       </td>
                     </tr>
-                    {o && !g.lecture && (
-                      <tr className="bq-gestes-ligne">
-                        <td colSpan={6}>
-                          <MenuLigne m={m} g={g} devise={compte.devise} />
-                        </td>
-                      </tr>
-                    )}
                   </Fragment>
                 );
               })}
@@ -325,9 +328,8 @@ function SoldeReel({ p, compte, g }: { p: RapprochementMois; compte: CompteBanca
     if (n === p.soldeReel || (n !== null && p.soldeReel !== null && Math.abs(n - p.soldeReel) < 0.0005)) return;
     void g.onSoldeReel(p.mois, n);
   };
-  const aSaisir = p.soldeReel === null;
   return (
-    <div className={cn("bq-reel", aSaisir && "is-a-saisir")}>
+    <div className={cn("bq-reel", p.soldeReel === null && "is-a-saisir")}>
       <label htmlFor={`bq-reel-${compte.id}-${p.mois}`}>Solde réel au relevé, fin {libelleMoisLong(p.mois)}</label>
       <span className="bq-reel__champ">
         <input
@@ -354,13 +356,7 @@ function SoldeReel({ p, compte, g }: { p: RapprochementMois; compte: CompteBanca
           </button>
         )}
       </span>
-      <small className={cn("bq-reel__aide", erreur && "is-rouge")}>
-        {erreur
-          ? "Ce n'est pas un montant."
-          : aSaisir
-            ? `Départ du mois ${fmtMontant(p.ouverture)} ${compte.devise}. On le compare au solde calculé : l'écart s'affiche aussitôt.`
-            : `Départ du mois ${fmtMontant(p.ouverture)}, solde calculé ${fmtMontant(p.calcule)} ${compte.devise}.`}
-      </small>
+      {erreur && <small className="bq-reel__aide is-rouge">Ce n'est pas un montant.</small>}
     </div>
   );
 }
@@ -439,7 +435,7 @@ function Explications({ p, compte, pistes, g }: { p: RapprochementMois; compte: 
               </button>
             </form>
           ) : (
-            <button type="button" className="efq-lien" onClick={() => setAjout(true)}>
+            <button type="button" className="efq-b is-petit bq-ajouter" onClick={() => setAjout(true)}>
               <Plus aria-hidden="true" />
               Ajouter une opération en cours
             </button>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowRight, Check, ChevronDown, Download, FileSpreadsheet, Landmark, Pencil, Plus, Receipt, Search, Table2, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, ChevronDown, Download, Landmark, Pencil, Plus, Receipt, Search, Table2, Trash2, Upload } from "lucide-react";
 import { api } from "@/lib/api";
 import { controleSolde, coursAvant } from "@/lib/banque";
 import { propositionsChange } from "@/lib/banqueChange";
@@ -9,7 +9,7 @@ import { pistesEcart } from "@/lib/banqueEcart";
 import { exporterCompte } from "@/lib/banqueExport";
 import { syntheseFrais } from "@/lib/banqueFrais";
 import { synthesePeriodes, type RapprochementMois } from "@/lib/banqueMois";
-import { anneeDuCompte, bandeAnnee, compteursReleve, dernierMoisDansEtat, etatMois, ligneVisible, type EtatMois, type FiltreLignes } from "@/lib/banqueReleve";
+import { compteursReleve, dernierMoisDansEtat, etatMois, ligneVisible, type EtatMois, type FiltreLignes } from "@/lib/banqueReleve";
 import { moisEnLettres } from "@/lib/banqueSocietes";
 import { montant } from "@/lib/etatsFinanciers/cloture";
 import { fmtMontant } from "@/lib/stockRecap";
@@ -39,21 +39,6 @@ type Carte =
   | { t: "rapide" }
   | { t: "changes" }
   | { t: "convertir"; m: MouvementBancaire };
-
-const COURT = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
-
-/** Les douze mois de l'année sur l'intercalaire d'un compte. */
-function Bande({ etats }: { etats: (EtatMois | null)[] }) {
-  return (
-    <span className="bq-bande" aria-hidden="true">
-      {etats.map((e, i) => (
-        <span key={i} className={cn(e && `is-${e}`)}>
-          {COURT[i]}
-        </span>
-      ))}
-    </span>
-  );
-}
 
 /**
  * La banque d'une société, « le relevé » (docs/banque-releve.md) : un intercalaire par compte, le compte est une feuille, chaque mois sa ligne
@@ -138,7 +123,6 @@ export function ReleveBanque() {
     () => [...ps].reverse().filter((p) => !filtrant || duCompte.some((m) => m.dateOp.startsWith(p.mois) && ligneVisible(m, filtre, q))),
     [ps, filtrant, duCompte, filtre, q],
   );
-  const dernier = ps[ps.length - 1];
   const routeFournisseurs = `/fournisseurs/${societeId}`;
 
   /** Ouvre un mois d'un compte et le montre. */
@@ -253,7 +237,7 @@ export function ReleveBanque() {
 
   const phrase = "Le compte est une feuille ; chaque mois, sa ligne de rapprochement. Cliquez un mois : ses lignes et son écart s'ouvrent dessous.";
   const nbAlertes = alertes?.length ?? 0;
-  const totaux: TotalEntete[] = aCharge && comptes.length === 0
+  const tousTotaux: TotalEntete[] = aCharge && comptes.length === 0
     ? []
     : [
         { cle: "rapprocher", valeur: compteurs.rapprocher, libelle: compteurs.rapprocher > 1 ? "paiements à rapprocher" : "paiement à rapprocher", alerte: compteurs.rapprocher > 0, actif: filtre === "rapprocher", onChoisir: () => choisirFiltre("rapprocher") },
@@ -262,6 +246,8 @@ export function ReleveBanque() {
         { cle: "revoir", valeur: compteurs.revoir, libelle: compteurs.revoir > 1 ? "lignes à revoir" : "ligne à revoir", actif: filtre === "revoir", onChoisir: () => choisirFiltre("revoir") },
         ...(nbAlertes ? [{ cle: "coherence", valeur: nbAlertes, libelle: nbAlertes > 1 ? "points de cohérence" : "point de cohérence", alerte: true, vers: "bq-coherence" }] : []),
       ];
+  // Seuls les compteurs qui demandent quelque chose s'affichent.
+  const totaux = tousTotaux.filter((t) => t.valeur !== 0);
 
   const outils = compte && (
     <>
@@ -270,13 +256,6 @@ export function ReleveBanque() {
         <span className="sr-only">Chercher une ligne</span>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Libellé, tiers, n° de pièce" />
       </label>
-      {/* Le filtre est dans « Plus » ; actif, il reste visible ici pour revenir à toutes les lignes (toujours visible en lecture seule, sans « Plus »). */}
-      {(filtre === "frais" || lectureSeule) && (
-        <button type="button" className="em-b" aria-pressed={filtre === "frais"} onClick={() => setFiltre(filtre === "frais" ? null : "frais")}>
-          <Receipt aria-hidden="true" />
-          Frais bancaires{compteurs.frais ? `, ${compteurs.frais}` : ""}
-        </button>
-      )}
       <div className="ef2-choix is-sombre" role="group" aria-label="Sens des montants">
         <button type="button" aria-pressed={!vueSociete} onClick={() => setVueSociete(false)}>
           Comme la banque
@@ -293,23 +272,27 @@ export function ReleveBanque() {
     </>
   );
   const actions = compte
-    ? !lectureSeule && (
+    ? (
         <>
-          <MenuEtats
-            libelle="Autres actions du compte"
-            texte="Plus"
-            icone={ChevronDown}
-            inverse
-            classe="em-b"
-            choix={[
-              { libelle: filtre === "frais" ? "Toutes les lignes" : `Frais bancaires${compteurs.frais ? `, ${compteurs.frais}` : ""}`, icone: Receipt, onChoisir: () => setFiltre(filtre === "frais" ? null : "frais") },
-              { libelle: "Exporter en Excel", icone: Download, onChoisir: () => void exporterCompte(compte, duCompte, releves, enCours) },
-              { libelle: "Saisie rapide", icone: Table2, onChoisir: () => setCarte({ t: "rapide" }) },
-            ]}
-          />
-          <button type="button" data-tour="page-primary-action" className="em-b is-plein" onClick={() => setCarte({ t: "import" })}>
-            <Upload aria-hidden="true" />
-            Importer un relevé
+          {!lectureSeule && (
+            <button type="button" data-tour="page-primary-action" className="em-b is-plein" onClick={() => setCarte({ t: "import" })}>
+              <Upload aria-hidden="true" />
+              Importer un relevé
+            </button>
+          )}
+          {!lectureSeule && (
+            <button type="button" className="em-b" onClick={() => setCarte({ t: "rapide" })}>
+              <Table2 aria-hidden="true" />
+              Saisie rapide
+            </button>
+          )}
+          <button type="button" className="em-b" onClick={() => void exporterCompte(compte, duCompte, releves, enCours)}>
+            <Download aria-hidden="true" />
+            Exporter en Excel
+          </button>
+          <button type="button" className="em-b" aria-pressed={filtre === "frais"} onClick={() => setFiltre(filtre === "frais" ? null : "frais")}>
+            <Receipt aria-hidden="true" />
+            Frais bancaires{compteurs.frais ? `, ${compteurs.frais}` : ""}
           </button>
         </>
       )
@@ -400,7 +383,6 @@ export function ReleveBanque() {
                         </>
                       )}
                     </small>
-                    <Bande etats={bandeAnnee(p, anneeDuCompte(p))} />
                   </button>
                 );
               })}
@@ -408,33 +390,30 @@ export function ReleveBanque() {
               {!lectureSeule && (
                 <button type="button" className="bq-nouveau" onClick={() => setCarte({ t: "compte", compte: null })}>
                   <Plus aria-hidden="true" />
-                  Compte
+                  Ajouter un compte
                 </button>
               )}
+              <div className="bq-compte-actions">
+                <small>
+                  {compte.numero ? `N° ${compte.numero}, ` : ""}départ {fmtMontant(compte.soldeDepart)} {compte.devise}
+                  {compte.dateDepart ? ` au ${formatDate(compte.dateDepart)}` : ""}
+                </small>
+                {!lectureSeule && (
+                  <>
+                    <button type="button" className="efq-b is-petit" onClick={() => setCarte({ t: "compte", compte })}>
+                      <Pencil aria-hidden="true" />
+                      Modifier le compte
+                    </button>
+                    <button type="button" className="efq-b is-petit bq-rouge" onClick={() => setCarte({ t: "supprCompte" })}>
+                      <Trash2 aria-hidden="true" />
+                      Supprimer le compte
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
 
             <section id="bq-feuille" className={cn("bq-feuille", occupe && "is-occupe")} role="tabpanel" aria-labelledby={`bq-onglet-${compte.id}`}>
-              <header className="bq-feuille__tete">
-                <Landmark aria-hidden="true" />
-                <div>
-                  <h2>
-                    {compte.banque} {compte.devise}
-                  </h2>
-                  <small>
-                    {compte.numero ? `N° ${compte.numero}, ` : ""}départ {fmtMontant(compte.soldeDepart)} {compte.devise}
-                    {compte.dateDepart ? ` au ${formatDate(compte.dateDepart)}` : ""}
-                  </small>
-                </div>
-                <MenuEtats
-                  libelle={`Actions sur le compte ${compte.banque} ${compte.devise}`}
-                  choix={[
-                    !lectureSeule && { libelle: "Modifier le compte", icone: Pencil, onChoisir: () => setCarte({ t: "compte", compte }) },
-                    { libelle: "Exporter en Excel", icone: FileSpreadsheet, onChoisir: () => void exporterCompte(compte, duCompte, releves, enCours) },
-                    !lectureSeule && { libelle: "Supprimer le compte", icone: Trash2, rouge: true, onChoisir: () => setCarte({ t: "supprCompte" }) },
-                  ]}
-                />
-              </header>
-
               {filtre === "frais" && <Frais frais={frais} devise={compte.devise} />}
 
               {ps.length === 0 ? (
@@ -480,26 +459,16 @@ export function ReleveBanque() {
                 </ol>
               )}
 
-              {dernier && (
-                <footer className="bq-pied">
-                  <span>Solde calculé fin {moisEnLettres(dernier.mois)}</span>
-                  <b>
-                    {montant(dernier.calcule)} {compte.devise}
-                  </b>
-                  <span>Solde réel</span>
-                  <b className={cn(dernier.soldeReel === null && "bq-a-saisir")}>{dernier.soldeReel === null ? "à saisir" : montant(dernier.soldeReel)}</b>
-                </footer>
-              )}
-              {compte && (() => {
-                // Contrôle du compte entier (app comptabole) : solde de départ + crédits − débits, comparé au solde réel du compte.
+              {(() => {
+                // Le solde réel du compte (lu à l'import) ne s'affiche que s'il ne tombe pas juste.
                 const c = controleSolde(compte, duCompte);
+                if (c.ecart === null || Math.abs(c.ecart) < 0.0005) return null;
                 return (
                   <p className="bq-controle" role="status">
-                    <span>Contrôle du compte</span>
-                    <span>Départ <b>{montant(compte.soldeDepart)}</b></span>
+                    <span>Écart du compte</span>
                     <span>Calculé <b>{montant(c.calcule)}</b></span>
-                    <span>Réel du compte <b className={cn(compte.soldeReel == null && "bq-a-saisir")}>{compte.soldeReel == null ? "à saisir" : montant(compte.soldeReel)}</b></span>
-                    <span className={cn(c.ecart !== null && Math.abs(c.ecart) >= 0.0005 && "is-ecart")}>Écart <b>{c.ecart == null ? "—" : montant(c.ecart)}</b> {compte.devise}</span>
+                    <span>Réel du compte <b>{montant(compte.soldeReel ?? 0)}</b></span>
+                    <span className="is-ecart">Écart <b>{montant(c.ecart)}</b> {compte.devise}</span>
                   </p>
                 );
               })()}

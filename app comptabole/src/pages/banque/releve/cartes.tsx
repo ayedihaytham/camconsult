@@ -289,6 +289,7 @@ export function CarteSaisieRapide({ compte, dateParDefaut, onFermer, onAjouter }
                         data-cell={`${r}-${c}`}
                         value={l[colonne]}
                         inputMode={colonne === "debit" || colonne === "credit" ? "decimal" : undefined}
+                        placeholder={ENTETES[colonne]}
                         aria-label={`${ENTETES[colonne]}, ligne ${r + 1}`}
                         aria-invalid={lue.etat === "erreur" || undefined}
                         onChange={(e) => modifier(r, colonne, e.target.value)}
@@ -313,7 +314,7 @@ export function CarteSaisieRapide({ compte, dateParDefaut, onFermer, onAjouter }
           </tbody>
         </table>
       </div>
-      <button type="button" className="efq-lien" onClick={() => ajouterLigne(lignes.length - 1)}>
+      <button type="button" className="efq-b is-petit bq-ajouter" onClick={() => ajouterLigne(lignes.length - 1)}>
         <Plus aria-hidden="true" />
         Ajouter une ligne
       </button>

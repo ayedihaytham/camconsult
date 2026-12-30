@@ -226,8 +226,12 @@
 .cl-apx__feuille > p { margin: 2px 0 12px; color: var(--tt-gris); font-size: 12.5px; }
 .cl-apx__defile { overflow-x: auto; }
 .cl-apx__feuille table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: lining-nums tabular-nums; }
-.cl-apx__feuille th, .cl-apx__feuille td { padding: 6px 8px; border: 1px solid var(--tt-filet); text-align: left; white-space: nowrap; }
-.cl-apx__feuille th { background: var(--tt-encre); color: var(--tt-sur-encre, var(--tt-carte)); font-weight: 700; }
+.cl-apx__feuille th, .cl-apx__feuille td { padding: 6px 6px; border: 1px solid var(--tt-filet); text-align: left; overflow-wrap: anywhere; }
+/* Tout le tableau tient dans la fenêtre : les titres passent à la ligne entre les mots, les montants restent entiers. */
+.cl-apx__feuille th { overflow-wrap: normal; vertical-align: bottom; }
+.cl-apx__feuille td.is-droite { white-space: nowrap; }
+/* Barre d'en-têtes : le bleu clair du bulletin de paie, comme dans le PDF et l'Excel. */
+.cl-apx__feuille th { background: #eef2fb; color: #1d3486; font-weight: 700; }
 .cl-apx__feuille tbody tr:nth-child(even) { background: var(--tt-pale); }
 .cl-apx__feuille tr.is-total { font-weight: 800; background: var(--tt-pale); }
 .cl-apx__feuille .is-droite { text-align: right; }
@@ -379,7 +383,7 @@
 
 /* Classeur « tout en verre » (2026-12-21) : la bande des étapes et la page quittent la feuille blanche de l'ancien design.
    Les jetons de la feuille sont réaccordés sur l'encre (comme le tableau de bord et les pages d'une société) ; le contenu ne change pas. */
-.tt.cl :is(.cl-circuit, .cl-page, .cl-bandeau) {
+.tt.cl :is(.cl-tete, .cl-circuit, .cl-page, .cl-bandeau) {
   --tt-carte: rgba(255, 255, 255, .045); --tt-sur-encre: #10141a; --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .05);
   --tt-ombre: 0 0 #0000; --input: 0 0% 100% / 0.14; --border: 0 0% 100% / 0.08; --muted: 0 0% 100% / 0.05; --muted-foreground: 214 6% 62%;
   --card: 0 0% 100% / 0.045; --card-foreground: 216 25% 95%; --foreground: 216 25% 95%; --background: 0 0% 0% / 0.3;
@@ -393,7 +397,7 @@
 .tt.cl .cl-page { border: 1px solid rgba(255, 255, 255, .08); border-radius: 22px; background: rgba(255, 255, 255, .03); }
 .tt.cl .cl-page__pied { background: #1b2129; }
 .tt.cl .cl-page :is(h2, h3, .cl-garde__titre) { color: #fff; }
-.tt.cl .cl-page :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-color: rgba(255, 255, 255, .14); background-color: rgba(0, 0, 0, .3); color: var(--tt-encre); color-scheme: dark; }
+.tt.cl .cl-page :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-color: rgba(255, 255, 255, .14); background-color: #2c343f; color: var(--tt-encre); color-scheme: dark; }
 .tt.cl .cl-page select option { color: #161b22; }
 .tt.cl :is(.cl-page, .cl-circuit) .tt-lien { color: #9fb0ff; }
 /* Pastilles d'état lisibles sur le verre : texte clair, fond teinté (vert #8edcb9, ambre #edcd8c, rouge #f3a493 du nouveau design). */
@@ -418,28 +422,7 @@
 /* Page de garde en écran fixe (ordinateur, 2026-12-21) : la collecte tient dans la fenêtre ; « Les tableaux » se pagine à la hauteur
    restante (useRangsGarde). Fenêtre basse, « Plus d'options » ou choix d'un tableau à ajouter ouverts : la page défile normalement. */
 @media screen and (min-width: 1024px) and (min-height: 820px) {
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 14px; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .tt__large { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .cl-circuit { margin-top: 10px; padding: 8px; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .cl-circuit button { padding: 6px 12px; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .cl-intercalaires button { min-height: 44px; padding: 5px 12px; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .cl-classeur { flex: 1; min-height: 0; grid-template-rows: auto minmax(0, 1fr); margin-top: 10px; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .cl-page { min-height: 0; grid-template-rows: minmax(0, 1fr); align-content: stretch; overflow: hidden; padding-top: 14px; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd { min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; padding-bottom: 12px; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-principal { position: relative; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
   /* Le résumé se pose sur la ligne du titre « Les tableaux ». */
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-resume { position: absolute; top: 6px; right: 0; max-width: 60%; padding: 0; text-align: right; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-principal > .gd-bloc { grid-row: 2; min-height: 0; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; gap: 8px 12px; padding: 0 0 8px; border-top: 0; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-principal > .gd-bloc > header { grid-column: 1 / -1; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-zone { --pagine: 1; grid-column: 1 / -1; min-height: 0; overflow: hidden; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-liste li { height: 48px; min-height: 0; padding: 0; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-principal > .gd-bloc > .gd-envoi { grid-column: 1; grid-row: 3; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-principal > .gd-bloc > .rg-pages { grid-column: 2; grid-row: 3; justify-self: end; margin: 0; padding: 4px 6px 4px 14px; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-principal > .gd-plus { grid-row: 3; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-plus__bouton { min-height: 48px; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-cote { min-height: 0; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-cote > .gd-bloc { padding: 14px 16px; }
-  .tt.cl:has(.gd):not(:has(.gd-plus__bouton[aria-expanded="true"], .gd-ajouts)) .gd-cote .gd-delai { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 }
 
 /* « Modifier la période ou la devise » (ModifierCollecte, parité app comptabole 2026-12-21). */
@@ -449,3 +432,51 @@
 .cl-modifier__devises { display: grid; gap: 8px; }
 .cl-modifier__pied { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 @media (max-width: 767px) { .cl-modifier__pied .tt-b { flex: 1; justify-content: center; } }
+
+/* Affichage resserré (30/12/2026) : un seul bloc d'en-tête aux boutons nommés, puis les étapes et les onglets sur une ligne. */
+.tt.cl .cl-tete { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 14px; margin-top: 10px; padding: 10px 14px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 16px; background: rgba(255, 255, 255, .03); }
+.cl-tete__texte { flex: 1 1 420px; min-width: 0; }
+.cl-tete h1 { margin: 0; color: #fff; font: 800 25px/1.1 var(--cs-titre); overflow-wrap: anywhere; }
+.cl-tete h1 .cl-code { font-size: 15px; }
+.cl-tete .cl-puces { margin: 6px 0 0; }
+.cl-tete .cl-puces > span { min-height: 23px; border-radius: 7px; font-size: 12px; }
+.cl-tete__actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.cl-tete__actions .tt-b { justify-content: center; text-decoration: none; }
+.tt.cl .cl-danger { color: #f3a493; }
+.cl-logo { width: 22px; height: 18px; flex: none; border-radius: 3px; background: #fff; object-fit: contain; }
+
+.tt.cl .cl-circuit { gap: 6px; margin-top: 8px; padding: 0; border: 0; border-radius: 0; background: none; }
+.tt.cl .cl-circuit button { min-height: 0; height: 100%; gap: 8px; padding: 5px 12px; border-radius: 10px; }
+.tt.cl .cl-circuit button > span:last-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.tt.cl .cl-circuit__n { width: 20px; height: 20px; font-size: 11.5px; }
+
+.tt.cl .cl-classeur { gap: 8px; margin-top: 8px; }
+.tt.cl .cl-intercalaires { display: flex; flex-flow: row wrap; gap: 4px; }
+.tt.cl .cl-intercalaires button { display: inline-flex; flex: none; align-items: center; gap: 7px; min-height: 30px; padding: 4px 12px; border-radius: 99px; }
+.tt.cl .cl-intercalaires button::before { flex: none; width: 7px; height: 7px; }
+/* L'état de chaque tableau se lit à la couleur du point ; le texte reste annoncé aux lecteurs d'écran. */
+.tt.cl .cl-intercalaires small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tt.cl .cl-page { gap: 8px; min-height: 0; padding-top: 12px; }
+.tt.cl .cl-page__tete h2 { font-size: 22px; }
+
+/* Sur cette page, la confirmation s'affiche en haut : elle ne recouvre plus les boutons du pied de tableau. */
+body:has(.tt.cl) .notif-pilule { top: 12px; bottom: auto; }
+
+@media (max-width: 767px) {
+  .tt.cl .cl-tete { padding: 9px 11px; }
+  .cl-tete h1 { font-size: 20px; }
+  .cl-tete__texte { flex-basis: 100%; }
+  .cl-tete__actions { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cl-tete__actions .tt-b { min-height: 36px; white-space: normal; text-align: center; }
+  .cl-tete__actions .tt-b.is-vif { grid-column: 1 / -1; }
+  .tt.cl .cl-circuit { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .tt.cl .cl-circuit button { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 5px 2px; text-align: center; }
+  .tt.cl .cl-circuit button > span:last-child { justify-content: center; }
+  .tt.cl .cl-circuit b { font-size: 11.5px; }
+  .tt.cl .cl-circuit small { display: none; }
+  .tt.cl .cl-intercalaires { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tt.cl .cl-intercalaires button { min-height: 36px; padding: 6px 10px; border-radius: 9px; }
+}
+
+/* Le geste principal en bleu, comme la maquette. */
+.tt.cl .cl-tete .tt-b.is-vif, .tt.cl .cl-page__pied .tt-b.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; }

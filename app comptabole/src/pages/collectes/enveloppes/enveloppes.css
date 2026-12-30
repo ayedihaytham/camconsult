@@ -317,7 +317,7 @@ button.ev-tache:hover { transform: translateY(-4px); }
 .ev-table col.ev-col-retirer { width: 44px; }
 
 /* L'espace client */
-.ev-progres { display: grid; gap: 8px; max-width: 620px; margin: 20px 0 0; padding: 14px 18px; border: 1px solid var(--tt-filet); border-radius: 12px; background: var(--tt-carte); }
+.ev-progres { display: grid; gap: 8px; max-width: 620px; margin: 20px 0 0; padding: 14px 18px; border: 1px solid var(--tt-filet); border-radius: 12px; background: var(--tt-carte); color: var(--tt-encre); }
 .ev-progres__titre { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0; }
 .ev-progres__titre b { font: 800 22px var(--cs-titre); font-variant-numeric: lining-nums; }
 .ev-progres__titre span { color: var(--tt-gris); font-size: 13.5px; font-weight: 600; }
@@ -552,4 +552,16 @@ textarea.nv-champ { min-height: 72px; resize: vertical; }
   .tt.ev .ev-ligne, .tt.ev .ev-ligne:last-child { padding: 14px; }
   .tt.ev .ev-ligne__action { grid-column: 1 / -1; }
   .tt.ev .ev-ligne__action .tt-b { width: 100%; height: 40px; }
+}
+
+/* Repères ajoutés le 30/12/2026 : filtre par client visible, date limite dans la fenêtre du client. */
+.ev-filtre-client { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0 0; color: var(--tt-texte); font-size: 14px; }
+
+/* Téléphone : les douze mois sur deux rangées, sans défilement horizontal. */
+@media (max-width: 767px) {
+  .ev-mois { flex-wrap: wrap; overflow: visible; }
+  .ev-mois__annee { border-right: 0; }
+  .ev-mois__tous { margin-left: auto; }
+  .ev-mois ol { display: grid; flex: 1 0 100%; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .ev-mois ol button { min-width: 0; height: 38px; padding: 0; }
 }

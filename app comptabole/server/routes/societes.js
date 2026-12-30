@@ -49,6 +49,40 @@ function requireAdminSuppression(req, res, next) {
   res.status(403).json({ error: "Seul l'administrateur peut supprimer une société" });
 }
 
+// Logo de la société, en tête des PDF de ses collectes : déposé par le cabinet (société de son périmètre) ou par la société elle-même.
+const logoSchema = z.object({
+  image: z.string().max(600_000, "Logo trop lourd").regex(/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/, "Le logo doit être une image PNG"),
+});
+
+async function societeDuLogo(req, res) {
+  const id = z.string().uuid().safeParse(req.params.id);
+  const s = id.success ? (await query("select id, raison_sociale from societes where id = $1", [id.data])).rows[0] : null;
+  if (!s) return res.status(404).json({ error: "Société introuvable" }) && null;
+  if (!canSeeSociete(req.session, s.id)) return res.status(403).json({ error: "Société hors périmètre" }) && null;
+  return s;
+}
+
+societesRouter.get("/:id/logo", async (req, res) => {
+  const s = await societeDuLogo(req, res);
+  if (!s) return;
+  const { rows } = await query("select image from societe_logos where societe_id = $1", [s.id]);
+  res.json({ image: rows[0]?.image ?? null });
+});
+
+societesRouter.put("/:id/logo", async (req, res) => {
+  const s = await societeDuLogo(req, res);
+  if (!s) return;
+  const v = logoSchema.safeParse(req.body);
+  if (!v.success) return res.status(400).json({ error: v.error.issues[0].message });
+  await query(
+    `insert into societe_logos (societe_id, image) values ($1, $2)
+     on conflict (societe_id) do update set image = excluded.image, maj_le = now()`,
+    [s.id, v.data.image],
+  );
+  logAction(req.session.nom, "modification", "societe", `Logo de ${s.raison_sociale}`);
+  res.json({ image: v.data.image });
+});
+
 societesRouter.get("/", async (req, res) => {
   const { rows } = await query("select * from societes where ($1::uuid[] is null or id = any($1::uuid[])) order by raison_sociale", [porteeSocietes(req.session)]);
   const visible = rows.filter((r) => canSeeSociete(req.session, r.id));

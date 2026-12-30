@@ -1,32 +1,32 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Bell, Check, Download, Eye, FileSpreadsheet, FileText, Pencil, Printer, Send, Trash2, Undo2, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowRight, Bell, Check, Download, FileSpreadsheet, FileText, Pencil, Printer, Send, Trash2, Undo2, Upload } from "lucide-react";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
-import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
-import { ConfirmationCarte, GrandeCarte, MenuCarte, type ActionCarte } from "@/components/layout/tapis/Cartes";
+import { ConfirmationCarte, GrandeCarte } from "@/components/layout/tapis/Cartes";
 import { usePermissions } from "@/hooks/usePermissions";
-import { LIBELLE_ETAT_TABLEAU, circuitCollecte, dateCourte, etatTableau, pluriel, type EtatTableau } from "@/lib/collecte/enveloppes";
+import { LIBELLE_ETAT_TABLEAU, dateCourte, etatTableau, pluriel } from "@/lib/collecte/enveloppes";
 import { exportCollecteXlsx, printCollecteSection } from "@/lib/collecte/exportXlsx";
 import { ApercuExport, type DemandeApercu } from "./ApercuExport";
 import { computeManques } from "@/lib/collecte/manques";
 import { sectionOuverte, sectionStatut, tableauxVisiblesClient } from "@/lib/collecte/sections";
 import { TAB_BY_KEY, ordonnerTableaux } from "@/lib/collecte/tabs";
-import { formatRelative } from "@/lib/utils";
+import { BoutonLogo } from "../BoutonLogo";
 import { useCollectes } from "@/store/collectes";
-import { useEmployes, useSocietes } from "@/store/data";
+import { useSocietes } from "@/store/data";
+import { initiales } from "@/lib/initiales";
 import type { CollecteFull } from "@/types";
-import { TON_ETAT, resume } from "../enveloppes/EnveloppeOuverte";
+import { TON_ETAT } from "../enveloppes/EnveloppeOuverte";
 import "../enveloppes/enveloppes.css";
 import { GrilleClasseur, type GrilleRef } from "./GrilleClasseur";
 import { ImportGrandLivre } from "./ImportGrandLivre";
 import { ModifierCollecte } from "./ModifierCollecte";
-import { PageDeGarde } from "./PageDeGarde";
+import { PageDeGarde, type VueGarde } from "./PageDeGarde";
 import "./classeur.css";
+import "../collectes-v2.css";
 
 const GARDE = "garde";
-const TEINTE: Record<string, string> = { gris: "var(--tt-trait)", ambre: "var(--cs-kraft)", bleu: "var(--tt-vif)", rouge: "var(--tt-rouge)", vert: "hsl(var(--success))" };
-const MOTIFS = ["Il manque des lignes : complétez le tableau.", "Des montants ne correspondent pas aux pièces.", "Joignez les pièces justificatives."];
+
 /** Le même tableau vu du client : ce qu'il a à faire, pas le circuit du cabinet. */
 const ETAT_CLIENT: Record<string, { lib: string; ton: string }> = {
   brouillon: { lib: "À remplir", ton: "ambre" },
@@ -37,8 +37,8 @@ const ETAT_CLIENT: Record<string, { lib: string; ton: string }> = {
 };
 
 /**
- * L'éditeur d'une collecte : « le classeur » (docs/collectes-classeur.md). Des intercalaires sur le bord, une page de garde (ce qui part
- * au client, consigne, pièces, documents, historique), puis une page par tableau : sa grille en grand et son verdict en pied.
+ * L'éditeur d'une collecte (docs/collectes-classeur.md). Une page d'ensemble à trois onglets (tableaux, pièces demandées, suivi),
+ * puis une page par tableau, seule à l'écran : sa grille et son verdict en pied.
  * Le client y voit seulement ses tableaux et les remplit.
  */
 export function ClasseurPage() {
@@ -61,15 +61,12 @@ export function ClasseurPage() {
 
 function Classeur({ c }: { c: CollecteFull }) {
   const { isAdmin, isCollaborateur, canManageCollaborateurs, poste } = usePermissions();
-  // Aperçu client : le cabinet voit la collecte comme le client, en lecture seule.
-  const [apercu, setApercu] = useState(false);
-  const client = poste === "societe_employe" || apercu;
+  const client = poste === "societe_employe";
   const cabinet = !client && (isAdmin || isCollaborateur);
   const gere = !client && (isAdmin || canManageCollaborateurs);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const societes = useSocietes();
-  const employes = useEmployes();
   const relanceNow = useCollectes((s) => s.relanceNow);
   const setStatut = useCollectes((s) => s.setStatut);
   const remove = useCollectes((s) => s.remove);
@@ -79,7 +76,9 @@ function Classeur({ c }: { c: CollecteFull }) {
   const onglets = useMemo(() => ordonnerTableaux(client ? tableauxVisiblesClient(c) : c.onglets), [c, client]);
   const manques = useMemo(() => computeManques(c), [c]);
   const grille = useRef<GrilleRef>(null);
-  const [modifie, setModifie] = useState(false);
+  const [, setModifie] = useState(false);
+  const vueParam = params.get("vue");
+  const vue: VueGarde = vueParam === "pieces" || vueParam === "suivi" ? vueParam : "tableaux";
   const [importer, setImporter] = useState(false);
   const [modifier, setModifier] = useState(false);
   const [apercuExport, setApercuExport] = useState<DemandeApercu | null>(null);
@@ -89,17 +88,17 @@ function Classeur({ c }: { c: CollecteFull }) {
   /** Page ouverte : ?tab=…, sinon le premier tableau à traiter (à examiner pour le cabinet, à corriger puis à remplir pour le client). */
   const defaut = () => {
     if (client) return onglets.find((o) => sectionStatut(c, o) === "a_corriger") ?? onglets.find((o) => sectionStatut(c, o) === "brouillon") ?? GARDE;
-    return onglets.find((o) => etatTableau(c, o) === "transmis") ?? GARDE;
+    return GARDE;
   };
   const demande = params.get("tab");
   const page = demande && (demande === GARDE || onglets.includes(demande)) ? demande : defaut();
   const modifiable = useCallback(
     (o: string) => {
       const st = sectionStatut(c, o);
-      if (apercu || archivee || st === "archive" || TAB_BY_KEY[o]?.module) return false;
+      if (archivee || st === "archive" || TAB_BY_KEY[o]?.module) return false;
       return client ? sectionOuverte(st) && !TAB_BY_KEY[o]?.cabinetSeul : cabinet;
     },
-    [c, archivee, client, cabinet, apercu],
+    [c, archivee, client, cabinet],
   );
 
   async function aller(o: string) {
@@ -111,7 +110,8 @@ function Classeur({ c }: { c: CollecteFull }) {
     }
     const p = new URLSearchParams(params);
     p.set("tab", o);
-    setParams(p, { replace: true });
+    // Un tableau ouvert depuis la page de garde est une étape : la flèche de la barre du haut y revient. D'un tableau à l'autre, non.
+    setParams(p, { replace: page !== GARDE });
     window.scrollTo({ top: 0 });
   }
   // Création « puis importer le grand-livre » : ?import=1 ouvre l'import dès l'arrivée.
@@ -131,6 +131,13 @@ function Classeur({ c }: { c: CollecteFull }) {
       // Le store affiche l'erreur.
     }
   }
+  /** Onglet de la page d'ensemble, gardé dans l'adresse. */
+  function voir(v: VueGarde) {
+    const p = new URLSearchParams(params);
+    p.set("tab", GARDE);
+    p.set("vue", v);
+    setParams(p, { replace: true });
+  }
   async function relancer() {
     setOccupe(true);
     try {
@@ -143,107 +150,61 @@ function Classeur({ c }: { c: CollecteFull }) {
     }
   }
 
-  const contact = employes.find((e) => e.role === "societe_employe" && e.societeId === c.societeId && e.statut !== "inactif");
-  const suivi = employes.filter((e) => e.role !== "societe_employe" && e.statut !== "inactif" && e.societesAssignees.includes(c.societeId));
   const attendClient = c.onglets.some((o) => ["chez_client", "a_corriger"].includes(etatTableau(c, o))) || (c.demandesPieces ?? []).some((p) => p.statut === "en_attente");
-  const actions: ActionCarte[] = [
-    ...(cabinet
-      ? [
-          { libelle: "Aperçu client", icone: Eye, onChoisir: () => setApercu(true) },
-          { libelle: "Exporter la collecte (Excel)", icone: FileSpreadsheet, onChoisir: () => void exportCollecteXlsx(c, societe?.raisonSociale ?? "").catch(() => toast.error("Export impossible")) },
-        ]
-      : []),
-    ...(gere
-      ? [
-          ...(archivee ? [] : [{ libelle: "Modifier la période ou la devise", icone: Pencil, onChoisir: () => setModifier(true) }]),
-          archivee
-            ? { libelle: "Désarchiver", icone: ArchiveRestore, onChoisir: () => void setStatut(c.id, "valide").then(() => toast.success("Collecte désarchivée"), () => undefined) }
-            : { libelle: "Archiver la collecte", icone: Archive, onChoisir: () => setConfirmer("archiver") },
-          ...(isAdmin ? [{ libelle: "Supprimer la collecte", icone: Trash2, rouge: true, onChoisir: () => setConfirmer("supprimer") }] : []),
-        ]
-      : []),
-  ];
-  // Le circuit de la collecte, vu du cabinet : où en est chaque tableau qui se demande au client (le même que l'enveloppe ouverte).
-  const { etapes: circuit, courante: etape } = useMemo(() => circuitCollecte(c), [c]);
-  const rangCourant = circuit.findIndex((e) => e.cle === etape);
-  // Le tableau suivant à examiner, pour enchaîner sans repasser par les intercalaires.
+  // Le tableau suivant à examiner, pour enchaîner sans repasser par la liste.
   const suivantAExaminer = onglets.find((o) => o !== page && etatTableau(c, o) === "transmis");
+  const piecesAttendues = (c.demandesPieces ?? []).filter((p) => p.statut === "en_attente").length;
+  const nom = societe?.raisonSociale ?? "Société";
+  const enRetard = Boolean(c.echeance && c.statut !== "valide" && !archivee && c.echeance < new Date().toISOString().slice(0, 10));
   const def = page === GARDE ? null : TAB_BY_KEY[page];
   const etat = def ? etatTableau(c, page) : null;
   const vuClient = def ? ETAT_CLIENT[sectionStatut(c, page)] : null;
 
+  if (client && page === GARDE) return <Navigate to={`${retour}?collecte=${c.id}`} replace />;
+
   return (
     <>
-      <EnteteModule
-        dataTour="page-identity"
-        surtitre={
-          <Link className="cl-retour" to={retour}>
-            <ArrowLeft aria-hidden="true" />
-            Les collectes
-          </Link>
-        }
-        titre={
-          <>
-            <span className="cl-code">{societe?.code}</span> {client ? `Vos pièces, ${c.periode.toLowerCase()}` : `${societe?.raisonSociale ?? "Société"}, ${c.periode.toLowerCase()}`}
-          </>
-        }
-        titreReplie={client ? `Vos pièces, ${c.periode.toLowerCase()}` : `${societe?.raisonSociale ?? "Société"}, ${c.periode.toLowerCase()}`}
-        phrase={
-          client ? (
-            c.echeance ? `À rendre avant le ${dateCourte(c.echeance)}.` : "Sans date limite."
-          ) : (
-            <>
-              {resume(c)}
-              {/* Les repères de la collecte en étiquettes : échéance, relance, suivi, interlocuteur. */}
-              <span className="cl-puces">
-                <span className={c.echeance && c.statut !== "valide" && c.echeance < new Date().toISOString().slice(0, 10) ? "is-rouge" : undefined}>
-                  {c.echeance ? `À rendre avant le ${dateCourte(c.echeance)}` : "Sans échéance"}
-                </span>
-                <span>{c.derniereRelanceLe ? `Relancé ${formatRelative(c.derniereRelanceLe)}` : "Jamais relancé"}</span>
-                {suivi.length > 0 && <span>Suivie par {suivi.map((e) => `${e.prenom} ${e.nom}`).join(", ")}</span>}
-                {contact && <span>Interlocuteur : {contact.prenom} {contact.nom}</span>}
+      {!def && (
+        <>
+          <header className="cv-entete" data-tour="page-identity">
+            <div className="cv-entete__qui">
+              <span className="cv-mono" aria-hidden="true">{initiales(societe?.raisonSociale ?? "")}</span>
+              <div>
+                <h1>{client ? `Vos pièces, ${c.periode.toLowerCase()}` : nom}</h1>
+                {!client && <p>{c.periode}</p>}
+              </div>
+              <span className={`cv-etat is-${archivee ? "bleu" : enRetard ? "rouge" : "ambre"}`}>
+                {archivee ? "Archivée" : c.echeance ? `À rendre avant le ${dateCourte(c.echeance)}` : "Sans date limite"}
               </span>
-            </>
-          )
-        }
-        actions={
-          !apercu && ((gere && !archivee && attendClient) || actions.length > 0) && (
-            <>
-              {gere && !archivee && attendClient && (
-                <button type="button" className="em-b is-plein" disabled={occupe} onClick={() => void relancer()}><Bell aria-hidden="true" />Relancer</button>
-              )}
-              {actions.length > 0 && <MenuCarte sombre libelle="Autres actions sur la collecte" actions={actions} />}
-            </>
-          )
-        }
-      />
-      {apercu && (
-        <p className="cl-bandeau cl-apercu" role="status">
-          <Eye aria-hidden="true" />
-          Aperçu client : la collecte telle que le client la voit, en lecture seule.
-          <button type="button" className="tt-b is-petit" onClick={() => setApercu(false)}>Quitter l'aperçu</button>
-        </p>
-      )}
-      {!client && !archivee && (
-        <ol className="cl-circuit" aria-label="Circuit de la collecte">
-          {circuit.map((e, k) => (
-            <li key={e.cle} aria-current={etape === e.cle ? "step" : undefined}>
-              <button type="button" onClick={() => void aller(e.cle === "preparer" || !e.onglets.length ? GARDE : e.onglets[0])}>
-                <span className={`cl-circuit__n${k < rangCourant && !e.onglets.length ? " is-fait" : ""}`} aria-hidden="true">
-                  {k < rangCourant && !e.onglets.length ? <Check /> : k + 1}
-                </span>
-                <span>
-                  <b>{e.titre}</b>
-                  <small>{e.aide}</small>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
+            </div>
+            {cabinet && (
+              <div className="cv-outils">
+                <div>
+                  {gere && !archivee && attendClient && (
+                    <button type="button" className="tt-b is-principal" disabled={occupe} onClick={() => void relancer()}><Bell aria-hidden="true" />Relancer le client</button>
+                  )}
+                  <button type="button" className="tt-b" onClick={() => void exportCollecteXlsx(c, societe?.raisonSociale ?? "").catch(() => toast.error("Export impossible"))}><FileSpreadsheet aria-hidden="true" />Exporter en Excel</button>
+                  <BoutonLogo societeId={c.societeId} ajouter="Ajouter le logo" className="tt-b" />
+                </div>
+                {gere && (
+                  <div>
+                    {!archivee && <button type="button" className="tt-b" onClick={() => setModifier(true)}><Pencil aria-hidden="true" />Modifier</button>}
+                    {archivee ? (
+                      <button type="button" className="tt-b" onClick={() => void setStatut(c.id, "valide").then(() => toast.success("Collecte désarchivée : les tableaux retrouvent leur état"), () => undefined)}><ArchiveRestore aria-hidden="true" />Désarchiver</button>
+                    ) : (
+                      <button type="button" className="tt-b" onClick={() => setConfirmer("archiver")}><Archive aria-hidden="true" />Archiver</button>
+                    )}
+                    <button type="button" className="tt-b cl-danger" onClick={() => setConfirmer("supprimer")}><Trash2 aria-hidden="true" />Supprimer</button>
+                  </div>
+                )}
+              </div>
+            )}
+          </header>
+        </>
       )}
       {archivee && <p className="cl-bandeau">Collecte archivée : lecture seule pour tout le monde.</p>}
       {confirmer && (
-        <div className="cl-confirme">
+        <div className={confirmer === "archiver" ? "cl-confirme is-archive" : "cl-confirme"}>
           <ConfirmationCarte
             titre={confirmer === "archiver" ? "Archiver cette collecte ?" : "Supprimer cette collecte ?"}
             confirmer={confirmer === "archiver" ? "Archiver" : "Supprimer définitivement"}
@@ -273,97 +234,82 @@ function Classeur({ c }: { c: CollecteFull }) {
         </div>
       )}
 
-      <div className="cl-classeur">
-        <nav className="cl-intercalaires" data-tour="classeur-intercalaires" aria-label="Pages du classeur">
-          <button type="button" className="is-garde" aria-current={page === GARDE ? "page" : undefined} onClick={() => void aller(GARDE)}>
-            <b>Page de garde</b>
-            <small>{client ? "Le mot du cabinet, vos pièces" : "Récap, consigne, pièces"}</small>
-          </button>
-          {onglets.map((o) => {
-            const e = etatTableau(c, o);
-            const st = sectionStatut(c, o);
-            const ton = client ? ETAT_CLIENT[st].ton : TON_ETAT[e];
-            const n = c.lignes.filter((l) => l.onglet === o).length;
-            const trous = manques.filter((m) => m.onglet === o && m.ordre !== null).length;
-            return (
-              <button key={o} type="button" aria-current={page === o ? "page" : undefined} style={{ "--cl-onglet": TEINTE[ton] } as CSSProperties} onClick={() => void aller(o)}>
-                <b>{TAB_BY_KEY[o]?.label ?? o}</b>
-                <small>
-                  {client ? ETAT_CLIENT[st].lib : LIBELLE_ETAT_TABLEAU[e]}
-                  {n ? `, ${pluriel(n, "ligne")}` : ""}
-                  {trous && !client ? `, ${trous} ?` : ""}
-                </small>
-              </button>
-            );
-          })}
-        </nav>
-
-        <section className="cl-page" data-tour="classeur-page" key={page} aria-label={def?.label ?? "Page de garde"}>
-          {def && etat ? (
-            <>
-              <header className="cl-page__tete">
-                <div>
-                  <h2>{def.label}</h2>
-                  <span className={`ev-ton is-${client ? vuClient!.ton : TON_ETAT[etat]}`}>{client ? vuClient!.lib : LIBELLE_ETAT_TABLEAU[etat]}</span>
-                </div>
+      <section className="cl-page" data-tour="classeur-page" key={page} aria-label={def?.label ?? "Page de la collecte"}>
+        {def && etat ? (
+          <>
+            <header className="cl-page__tete">
+              <div>
+                <h2>{def.label}</h2>
+                <span className={`ev-ton is-${client ? vuClient!.ton : TON_ETAT[etat]}`}>{client ? vuClient!.lib : LIBELLE_ETAT_TABLEAU[etat]}</span>
+                <p className="cv-contexte">{nom}, {c.periode.toLowerCase()}</p>
+              </div>
+              {!client && (!def.module || (cabinet && !archivee && c.onglets.some(modifiable))) && (
                 <span className="cl-outils">
                   {cabinet && !archivee && c.onglets.some(modifiable) && (
-                    <button type="button" className="tt-b is-petit" onClick={() => void ouvrirImport()}><Upload aria-hidden="true" />Importer le grand-livre</button>
+                    <button type="button" className="tt-b" onClick={() => void ouvrirImport()}><Upload aria-hidden="true" />Importer le grand-livre</button>
                   )}
-                  {!client && !def.module && (
-                    <MenuCarte
-                      libelle="Exporter ce tableau"
-                      actions={[
-                        { libelle: "Classeur Excel", icone: Download, onChoisir: () => setApercuExport({ format: "excel", section: page }) },
-                        { libelle: "PDF", icone: FileText, onChoisir: () => setApercuExport({ format: "pdf", section: page }) },
-                        { libelle: "Imprimer", icone: Printer, onChoisir: () => printCollecteSection(c, page, societe?.raisonSociale ?? "") },
-                      ]}
-                    />
+                  {!def.module && (
+                    <>
+                      <button type="button" className="tt-b" onClick={() => setApercuExport({ format: "excel", section: page })}><Download aria-hidden="true" />Excel</button>
+                      <button type="button" className="tt-b" onClick={() => setApercuExport({ format: "pdf", section: page })}><FileText aria-hidden="true" />PDF</button>
+                      <button type="button" className="tt-b" onClick={() => void printCollecteSection(c, page, societe?.raisonSociale ?? "")}><Printer aria-hidden="true" />Imprimer</button>
+                    </>
                   )}
                 </span>
-              </header>
-              {sectionStatut(c, page) === "a_corriger" && c.sections.find((s) => s.onglet === page)?.motifRenvoi && (
-                <p className="ev-motif"><b>{client ? "Le cabinet demande" : "Renvoyé au client"} :</b> {c.sections.find((s) => s.onglet === page)!.motifRenvoi}</p>
               )}
-              {client && def.aide && <p className="ev-aide">{def.aide}</p>}
-              {page === "souche_cheques" && (
-                <p className="ev-aide">
-                  {client
-                    ? "Remplissez votre souche ici (ou dans « Ma souche de chèques »), puis transmettez-la au cabinet."
-                    : "La souche se saisit ici par le cabinet, ou le responsable de la société la remplit et la transmet ; elle se reprend ensuite dans « État des chèques émis »."}{" "}
-                  {client && <Link className="tt-lien" to="/ma-souche">Ouvrir « Ma souche de chèques »</Link>}
-                  {!client && isAdmin && <Link className="tt-lien" to={`/souche-cheques/${c.societeId}`}>Ouvrir la souche de {societe?.raisonSociale ?? "la société"}</Link>}
-                </p>
-              )}
-              {def.module ? (
-                <p className="cl-module">
-                  Ce tableau est tenu dans son propre module.{" "}
-                  {!client && <Link className="tt-lien" to={`/etat-swift/${c.societeId}`}>Ouvrir l'état SWIFT de {societe?.raisonSociale ?? "la société"}</Link>}
-                </p>
-              ) : (
-                <GrilleClasseur key={`${page}:${apercu}`} ref={grille} c={c} def={def} editable={modifiable(page)} client={client} onModifie={setModifie} />
-              )}
-              <NotesTableau c={c} onglet={page} peutEcrire={!apercu && !archivee && (client || cabinet)} />
-              <footer className="cl-page__pied" data-tour="classeur-pied">
-                {apercu ? (
-                  <p className="ev-aide">Aperçu : le client transmet ce tableau d'ici quand il l'a rempli.</p>
-                ) : client ? (
-                  <Transmettre c={c} onglet={page} actif={modifiable(page)} grille={grille} />
+            </header>
+            {sectionStatut(c, page) === "a_corriger" && c.sections.find((s) => s.onglet === page)?.motifRenvoi && (
+              <p className="ev-motif"><b>{client ? "Le cabinet demande" : "Renvoyé au client"} :</b> {c.sections.find((s) => s.onglet === page)!.motifRenvoi}</p>
+            )}
+            {page === "souche_cheques" && (client || isAdmin) && (
+              <p className="cl-souche">
+                {client ? (
+                  <Link className="tt-lien" to="/ma-souche">Ouvrir « Ma souche de chèques »</Link>
                 ) : (
-                  <Verdict c={c} onglet={page} cabinet={cabinet} gere={gere} trous={manques.filter((m) => m.onglet === page).length} modifie={modifie} grille={grille} onSuivant={suivantAExaminer ? () => void aller(suivantAExaminer) : undefined} />
+                  <Link className="tt-lien" to={`/souche-cheques/${c.societeId}`}>Ouvrir la souche de {societe?.raisonSociale ?? "la société"}</Link>
                 )}
-              </footer>
-            </>
-          ) : (
-            <PageDeGarde c={c} client={client} apercu={apercu} cabinet={cabinet} gere={gere} onAller={(o) => void aller(o)} onImporter={() => void ouvrirImport()} />
-          )}
-        </section>
-      </div>
+              </p>
+            )}
+            {def.module ? (
+              <p className="cl-module">
+                Ce tableau est tenu dans son propre module.{" "}
+                {!client && <Link className="tt-lien" to={`/etat-swift/${c.societeId}`}>Ouvrir l'état SWIFT de {societe?.raisonSociale ?? "la société"}</Link>}
+              </p>
+            ) : (
+              <GrilleClasseur key={page} ref={grille} c={c} def={def} editable={modifiable(page)} client={client} onModifie={setModifie} />
+            )}
+            <NotesTableau c={c} onglet={page} peutEcrire={!archivee && (client || cabinet)} />
+            <footer className="cl-page__pied" data-tour="classeur-pied">
+              {client ? (
+                <Transmettre c={c} onglet={page} actif={modifiable(page)} grille={grille} />
+              ) : (
+                <Verdict c={c} onglet={page} cabinet={cabinet} gere={gere} trous={manques.filter((m) => m.onglet === page).length} grille={grille} onSuivant={suivantAExaminer ? () => void aller(suivantAExaminer) : undefined} />
+              )}
+            </footer>
+          </>
+        ) : client ? (
+          <>
+            <ul className="cv-onglets-client">
+              {onglets.map((o) => <li key={o}><button type="button" className="tt-b" onClick={() => void aller(o)}>{TAB_BY_KEY[o]?.label ?? o}</button></li>)}
+            </ul>
+            <PageDeGarde c={c} client cabinet={cabinet} gere={gere} onAller={(o) => void aller(o)} onImporter={() => void ouvrirImport()} />
+          </>
+        ) : (
+          <>
+            <div className="cv-onglets" role="tablist" aria-label="La collecte" data-tour="classeur-intercalaires">
+              {([["tableaux", `Tableaux (${onglets.length})`], ["pieces", piecesAttendues ? `Pièces demandées (${piecesAttendues})` : "Pièces demandées"], ["suivi", "Suivi"]] as const).map(([v, lib]) => (
+                <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => voir(v)}>{lib}</button>
+              ))}
+            </div>
+            <PageDeGarde c={c} client={false} cabinet={cabinet} gere={gere} vue={vue} onAller={(o) => void aller(o)} onImporter={() => void ouvrirImport()} />
+          </>
+        )}
+      </section>
       <ApercuExport demande={apercuExport} c={c} societeNom={societe?.raisonSociale ?? ""} onFermer={() => setApercuExport(null)} />
-      <GrandeCarte ouverte={modifier} onFermer={() => setModifier(false)} titre="Modifier la période ou la devise" className="cl-modifier-carte">
+      <GrandeCarte ouverte={modifier} onFermer={() => setModifier(false)} titre="Modifier la période ou la devise" className="cl-modifier-carte cl-sombre">
         {modifier && <ModifierCollecte c={c} onFermer={() => setModifier(false)} />}
       </GrandeCarte>
-      <GrandeCarte ouverte={importer} onFermer={() => setImporter(false)} titre="Importer le grand-livre" teinte="var(--cs-kraft)" className="ev-grande">
+      <GrandeCarte ouverte={importer} onFermer={() => setImporter(false)} titre="Importer le grand-livre" teinte="var(--cs-kraft)" className="ev-grande cl-sombre">
         {importer && <ImportGrandLivre c={c} modifiable={modifiable} onFermer={() => setImporter(false)} />}
       </GrandeCarte>
     </>
@@ -371,8 +317,8 @@ function Classeur({ c }: { c: CollecteFull }) {
 }
 
 /** Le verdict du cabinet en pied de page : demander au client, retirer la demande, valider, ou renvoyer avec un motif. */
-function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille, onSuivant }: {
-  c: CollecteFull; onglet: string; cabinet: boolean; gere: boolean; trous: number; modifie: boolean; grille: React.RefObject<GrilleRef>; onSuivant?: () => void;
+function Verdict({ c, onglet, cabinet, gere, trous, grille, onSuivant }: {
+  c: CollecteFull; onglet: string; cabinet: boolean; gere: boolean; trous: number; grille: React.RefObject<GrilleRef>; onSuivant?: () => void;
 }) {
   const valider = useCollectes((s) => s.validerSection);
   const renvoyer = useCollectes((s) => s.renvoyerSection);
@@ -400,11 +346,10 @@ function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille, onSuivant }
       setOccupe(false);
     }
   }
-  if (archivee) return <p className="ev-aide">Archivé : lecture seule.</p>;
+  if (archivee) return null;
   if (gere && (etat === "valide" || etat === "archive"))
     return (
       <div className="ev-verdict">
-        <span className="ev-aide">{etat === "valide" ? "Validé : le client ne peut plus le modifier." : "Tableau archivé : lecture seule."}</span>
         <span className="ev-verdict__reste" />
         {etat === "valide" ? (
           <button type="button" className="tt-b is-petit" disabled={occupe} onClick={() => void agir(() => archiverSection(c.id, onglet), `« ${def.label} » archivé`)}><Archive aria-hidden="true" />Archiver ce tableau</button>
@@ -417,7 +362,6 @@ function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille, onSuivant }
     return renvoi ? (
       <form className="ev-renvoi" onSubmit={(e: FormEvent) => (e.preventDefault(), motif.trim() && void agir(() => renvoyer(c.id, onglet, motif.trim()), `« ${def.label} » renvoyé au client`))}>
         <label htmlFor={`motif-${onglet}`}>Ce que le client doit corriger</label>
-        <span className="ev-renvoi__vite">{MOTIFS.map((m) => <button type="button" key={m} aria-pressed={motif === m} onClick={() => setMotif(m)}>{m}</button>)}</span>
         <textarea id={`motif-${onglet}`} rows={2} value={motif} autoFocus onChange={(e) => setMotif(e.target.value)} placeholder="Le motif s'affiche au client au-dessus du tableau." />
         <span className="ev-verdict">
           <button type="button" className="tt-b is-petit" onClick={() => setRenvoi(false)}>Annuler</button>
@@ -427,9 +371,8 @@ function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille, onSuivant }
       </form>
     ) : (
       <div className="ev-verdict">
-        <span className="ev-aide">{trous ? `${pluriel(trous, "case vide", "cases vides")} : le client les complétera si vous renvoyez.` : "Tableau complet."}</span>
         <span className="ev-verdict__reste" />
-        <button type="button" className="tt-b is-petit" onClick={() => (setRenvoi(true), setMotif(trous ? `Complétez les ${pluriel(trous, "case vide", "cases vides")} du tableau.` : ""))}><Undo2 aria-hidden="true" />Renvoyer…</button>
+        <button type="button" className="tt-b is-petit" onClick={() => (setRenvoi(true), setMotif(""))}><Undo2 aria-hidden="true" />Renvoyer…</button>
         <button type="button" className="tt-b is-petit is-vert" disabled={occupe} onClick={() => void agir(() => valider(c.id, onglet), `« ${def.label} » validé`)}><Check aria-hidden="true" />Valider ce tableau</button>
         {onSuivant && (
           <button type="button" className="tt-lien ev-suivant" onClick={onSuivant}>
@@ -441,7 +384,6 @@ function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille, onSuivant }
   if (gere && etat === "pas_demande" && !def.module && !def.cabinetSeul)
     return (
       <div className="ev-verdict">
-        <span className="ev-aide">{trous ? `${pluriel(trous, "case vide")} : ce sont les « ? » que le client complétera.` : "Prêt à être demandé au client."}{modifie ? " Il sera enregistré avant l'envoi." : ""}</span>
         <span className="ev-verdict__reste" />
         <button type="button" className="tt-b is-petit is-plein" disabled={occupe} onClick={() => void agir(() => demander(c.id, onglet, Math.max(1, trous)), `« ${def.label} » demandé au client`)}>
           <Send aria-hidden="true" />Demander au client
@@ -451,12 +393,11 @@ function Verdict({ c, onglet, cabinet, gere, trous, modifie, grille, onSuivant }
   if (gere && etat === "chez_client")
     return (
       <div className="ev-verdict">
-        <span className="ev-aide">Chez le client : il le voit dans ses pièces à remplir.</span>
         <span className="ev-verdict__reste" />
         <button type="button" className="tt-lien" disabled={occupe} onClick={() => void agir(() => retirer(c.id, onglet), `Demande « ${def.label} » retirée`)}>Retirer la demande</button>
       </div>
     );
-  return <p className="ev-aide">{etat === "valide" ? "Validé : le client ne peut plus le modifier." : etat === "a_corriger" ? "Renvoyé : le client corrige." : etat === "cabinet" ? "Tenu par le cabinet : le client le consulte." : LIBELLE_ETAT_TABLEAU[etat as EtatTableau]}</p>;
+  return null;
 }
 
 /** Le client transmet son tableau au cabinet ; s'il reste des cases vides, il confirme d'abord. */
@@ -464,9 +405,8 @@ function Transmettre({ c, onglet, actif, grille }: { c: CollecteFull; onglet: st
   const transmettre = useCollectes((s) => s.transmettreSection);
   const [occupe, setOccupe] = useState(false);
   const [incomplet, setIncomplet] = useState(false);
-  const st = sectionStatut(c, onglet);
   const def = TAB_BY_KEY[onglet];
-  if (!actif) return <p className="ev-aide">{st === "transmis" ? "Transmis : le cabinet l'examine, il ne se modifie plus." : st === "valide" ? "Validé par le cabinet." : def?.cabinetSeul ? "Tenu par le cabinet : vous le consultez." : "Lecture seule."}</p>;
+  if (!actif) return null;
   async function envoyer(confirme: boolean) {
     if (occupe) return;
     setOccupe(true);
@@ -494,7 +434,6 @@ function Transmettre({ c, onglet, actif, grille }: { c: CollecteFull; onglet: st
     </div>
   ) : (
     <div className="ev-verdict">
-      <span className="ev-aide">Une fois transmis, le tableau ne se modifie plus pendant l'examen.</span>
       <span className="ev-verdict__reste" />
       <button type="button" className="tt-b is-petit is-plein" disabled={occupe} onClick={() => void envoyer(false)}><Send aria-hidden="true" />Transmettre au cabinet</button>
     </div>
@@ -507,6 +446,8 @@ function NotesTableau({ c, onglet, peutEcrire }: { c: CollecteFull; onglet: stri
   const [texte, setTexte] = useState("");
   const [occupe, setOccupe] = useState(false);
   const notes = c.notes.filter((n) => n.kind === "note" && n.onglet === onglet);
+  // À corriger, le motif est déjà en tête de page : les échanges restent repliés.
+  const [ouvert, setOuvert] = useState(notes.length > 0 && sectionStatut(c, onglet) !== "a_corriger");
   if (!peutEcrire && notes.length === 0) return null;
   async function envoyer(e: FormEvent) {
     e.preventDefault();
@@ -521,6 +462,12 @@ function NotesTableau({ c, onglet, peutEcrire }: { c: CollecteFull; onglet: stri
       setOccupe(false);
     }
   }
+  if (!ouvert)
+    return (
+      <p className="cl-fil">
+        <button type="button" className="tt-lien" onClick={() => setOuvert(true)}>Échanges sur ce tableau ({notes.length})</button>
+      </p>
+    );
   return (
     <section className="cl-fil" aria-labelledby={`fil-${onglet}`}>
       <h3 id={`fil-${onglet}`}>Échanges sur ce tableau {notes.length > 0 && <small>{pluriel(notes.length, "message")}</small>}</h3>

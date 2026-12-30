@@ -126,6 +126,9 @@ update collecte_sections s set statut = case when c.statut in ('transmis','valid
   from collectes c where c.id = s.collecte_id and s.statut is null;
 update collecte_sections set statut = 'brouillon' where statut is null;
 alter table collecte_sections alter column statut set default 'brouillon';
+-- Archivage de la collecte entière : l'état de chaque tableau est gardé pour le désarchivage (ajout seulement).
+alter table collecte_sections add column if not exists statut_avant_archive text;
+alter table collecte_sections add column if not exists recap_avant_archive text;
 
 -- Lignes de saisie d'un onglet (schéma des colonnes défini côté code).
 create table if not exists collecte_lignes (
@@ -1779,3 +1782,10 @@ create table if not exists messages_lus_employe (
   primary key (message_id, employe_id)
 );
 create index if not exists messages_lus_employe_employe on messages_lus_employe (employe_id);
+
+-- Logo d'une société (en tête des PDF de ses collectes). Table à part : les listes de sociétés restent légères.
+create table if not exists societe_logos (
+  societe_id uuid primary key references societes(id) on delete cascade,
+  image      text not null,
+  maj_le     timestamptz not null default now()
+);

@@ -32,11 +32,11 @@ describe("Excel d'un tableau : même présentation que le PDF", () => {
     { date: "2026-10-04", emetteur: "x", reference: "y", montant: 500, compte_bancaire: "BTK", observations: "" },
   ]);
 
-  it("a le titre, le sous-titre du PDF et le bandeau d'en-têtes bleu foncé", () => {
+  it("a le titre, le sous-titre du PDF et le bandeau d'en-têtes bleu clair", () => {
     expect(ws.getCell("A1").value).toBe("DÉTAIL DES VIREMENTS REÇUS");
     expect(ws.getCell("A2").value).toBe("I CARGO LINE · Période : Octobre 2026 · Devise : TND");
     expect(texte(ws, 4)).toEqual(["Date", "Émetteur du virement", "Référence / Motif", "Montant (TND)", "Compte bancaire", "Observations"]);
-    expect(couleur(ws.getCell("A4"))).toBe("FF2F4FB8");
+    expect(couleur(ws.getCell("A4"))).toBe("FFEEF2FB");
   });
 
   it("n'a que les lignes saisies, sans cases jaunes ni lignes vides", () => {

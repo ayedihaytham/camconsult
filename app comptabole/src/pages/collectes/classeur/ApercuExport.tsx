@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { GrandeCarte, ReposerCarte } from "@/components/layout/tapis/Cartes";
 import { PdfPages } from "@/components/common/PdfPages";
 import { apercuCollecteSectionPdf, downloadCollecteSectionPdf, exportCollecteSectionXlsx, sectionReport } from "@/lib/collecte/exportXlsx";
+import { lireLogoSociete } from "@/lib/logoSociete";
 import { cn } from "@/lib/utils";
 import type { CollecteFull } from "@/types";
 
@@ -19,13 +20,21 @@ export interface DemandeApercu {
 export function ApercuExport({ demande, c, societeNom, onFermer }: { demande: DemandeApercu | null; c: CollecteFull; societeNom: string; onFermer: () => void }) {
   const [pdf, setPdf] = useState<string | null>(null);
   const [erreur, setErreur] = useState(false);
+  const [logo, setLogo] = useState<string | null>(null);
   const rapport = useMemo(() => (demande ? sectionReport(c, demande.section, societeNom) : null), [demande, c, societeNom]);
 
   useEffect(() => {
     setPdf(null);
     setErreur(false);
-    if (!demande || demande.format !== "pdf") return;
+    setLogo(null);
+    if (!demande) return;
     let annule = false;
+    if (demande.format !== "pdf") {
+      void lireLogoSociete(c.societeId).then((l) => !annule && setLogo(l));
+      return () => {
+        annule = true;
+      };
+    }
     apercuCollecteSectionPdf(c, demande.section, societeNom)
       .then((url) => {
         if (annule) return;
@@ -53,10 +62,7 @@ export function ApercuExport({ demande, c, societeNom, onFermer }: { demande: De
         <div>
           <h2>Aperçu {nom}</h2>
           <p>
-            {rapport?.title ?? "Export"} ·{" "}
-            {demande?.format === "pdf"
-              ? "le document tel qu'il sera téléchargé. Rien n'est enregistré avant « Télécharger »."
-              : "les données du tableau exporté, que l'Excel reprend avec la mise en forme du cabinet."}
+            {rapport?.title ?? "Export"}
           </p>
         </div>
         <button type="button" className="tt-b is-petit is-plein" disabled={!rapport} onClick={() => void telecharger()}>
@@ -78,6 +84,7 @@ export function ApercuExport({ demande, c, societeNom, onFermer }: { demande: De
           )
         ) : (
           <div className="cl-apx__feuille">
+            {logo && <img className="cl-apx__logo" src={logo} alt="Logo de la société" />}
             <h3>{rapport.title}</h3>
             <p>{rapport.subtitle}</p>
             <div className="cl-apx__defile">
@@ -96,7 +103,7 @@ export function ApercuExport({ demande, c, societeNom, onFermer }: { demande: De
                     rapport.rows.map((ligne, r) => (
                       <tr key={r} className={cn(rapport.totalRow && r === rapport.rows.length - 1 && "is-total")}>
                         {ligne.map((cellule, i) => (
-                          <td key={i} className={cn(rapport.align[i] === "right" && "is-droite")}>{cellule}</td>
+                          <td key={i} data-l={rapport.totalRow && r === rapport.rows.length - 1 && i === 0 ? undefined : rapport.header[i]} className={cn(rapport.align[i] === "right" && "is-droite", /^\d{2}\/\d{2}\/\d{4}$/.test(cellule) && "is-date")}>{cellule}</td>
                         ))}
                       </tr>
                     ))

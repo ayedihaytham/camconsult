@@ -39,7 +39,6 @@ export function ModifierCollecte({ c, onFermer }: { c: CollecteFull; onFermer: (
       <header className="ev-grande__tete">
         <div>
           <h2>Période et devise</h2>
-          <p>Les tableaux, l'échéance et la relance se règlent sur la page de garde.</p>
         </div>
         <ReposerCarte libelle="Fermer" />
       </header>

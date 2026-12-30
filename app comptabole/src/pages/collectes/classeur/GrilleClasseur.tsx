@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import { BellRing, FilePlus, Paperclip, Plus, Send, Trash2, Undo2, X } from "lucide-react";
 import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
@@ -89,6 +89,14 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
   const [commun, setCommun] = useState("");
   const cadre = useRef<HTMLDivElement>(null);
   const fichier = useRef<HTMLInputElement>(null);
+  // Prendre le focus d'un montant remplace son affichage groupé par sa valeur brute, ce qui renvoie le curseur à la fin : la frappe
+  // s'ajoutait alors au montant. La case est sélectionnée en entier après ce remplacement, et le clic qui l'a ouverte garde la sélection.
+  const aSelectionner = useRef<HTMLInputElement | null>(null);
+  const gardeSelection = useRef(false);
+  useLayoutEffect(() => {
+    aSelectionner.current?.select();
+    aSelectionner.current = null;
+  }, [focus]);
   const cible = useRef<{ i: number; col: string } | null>(null);
 
   // La collecte change sur le serveur (enregistrement, import, autre poste) : on repart d'elle tant que rien n'est en cours de saisie.
@@ -261,6 +269,7 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
         setRows(l);
       }
       setModifie(false);
+      enCoursDeSaisie.current.modifie = false;
       effacerBrouillon(cleBrouillon);
     } finally {
       setOccupe(false);
@@ -268,7 +277,23 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
   }
   useImperativeHandle(ref, () => ({ enregistrer: () => enregistrer() }));
 
-  function clavier(e: KeyboardEvent<HTMLInputElement>, i: number, col: string) {
+  // Quitter le tableau par la flèche de la barre du haut enregistre la saisie, comme le faisait le changement de page.
+  const enCoursDeSaisie = useRef({ modifie, enregistrer });
+  enCoursDeSaisie.current = { modifie: modifie && editable, enregistrer };
+  const monte = useRef(true);
+  useEffect(() => {
+    monte.current = true;
+    return () => {
+      monte.current = false;
+      // Différé d'un cran : un remontage immédiat (mode strict) n'est pas un départ.
+      queueMicrotask(() => {
+        const { modifie: aGarder, enregistrer: garder } = enCoursDeSaisie.current;
+        if (!monte.current && aGarder) void garder().catch(() => undefined);
+      });
+    };
+  }, []);
+
+  function clavier(e: KeyboardEvent<HTMLElement>, i: number, col: string) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
       e.preventDefault();
       void enregistrer().then(() => toast.success(`« ${def.label} » enregistré`), () => undefined);
@@ -475,6 +500,21 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
                           {saisie ? (
                             col.type === "select" && col.options ? (
                               <ChoixTable aria-label={lib} value={String(v ?? "")} onChange={(x) => changer(i, { [col.key]: x })} placeholder="?" options={col.options.map((o) => ({ value: o, label: o }))} />
+                            ) : col.type === "text" ? (
+                              // Un texte long passe à la ligne au lieu d'être coupé ; Entrée descend toujours d'une ligne.
+                              <textarea
+                                className="cl-texte"
+                                rows={1}
+                                data-i={i}
+                                data-c={col.key}
+                                aria-label={lib}
+                                value={String(v ?? "")}
+                                placeholder={q ? "?" : undefined}
+                                onFocus={() => setFocus(cle)}
+                                onBlur={() => setFocus(null)}
+                                onChange={(e) => changer(i, { [col.key]: e.target.value.replace(/[\r\n]+/g, " ") })}
+                                onKeyDown={(e) => clavier(e, i, col.key)}
+                              />
                             ) : (
                               <input
                                 data-i={i}
@@ -483,11 +523,23 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
                                 type={col.type === "date" ? "date" : "text"}
                                 inputMode={col.type === "number" ? "decimal" : undefined}
                                 value={col.type === "number" && focus !== cle ? lire(col, v) : String(v ?? "")}
-                                title={col.type === "text" && String(v ?? "").length > 12 ? String(v) : undefined}
                                 placeholder={q ? "?" : undefined}
                                 aria-invalid={trop || undefined}
-                                onFocus={() => setFocus(cle)}
-                                onBlur={() => setFocus(null)}
+                                onFocus={(e) => {
+                                  if (col.type === "number") {
+                                    aSelectionner.current = e.currentTarget;
+                                    gardeSelection.current = true;
+                                  }
+                                  setFocus(cle);
+                                }}
+                                onMouseUp={(e) => {
+                                  if (gardeSelection.current) e.preventDefault();
+                                  gardeSelection.current = false;
+                                }}
+                                onBlur={() => {
+                                  gardeSelection.current = false;
+                                  setFocus(null);
+                                }}
                                 onChange={(e) => changer(i, { [col.key]: e.target.value })}
                                 onKeyDown={(e) => clavier(e, i, col.key)}
                               />
@@ -574,9 +626,9 @@ export const GrilleClasseur = forwardRef<GrilleRef, {
               <Send aria-hidden="true" />Envoyer {pluriel(aEnvoyer, "ligne complète", "lignes complètes")}
             </button>
           )}
-          <button type="button" className="tt-b is-petit is-plein" disabled={!modifie || occupe} onClick={() => void enregistrer().then(() => toast.success(`« ${def.label} » enregistré`), () => undefined)}>
+          {(modifie || occupe) && <button type="button" className="tt-b is-petit is-plein" disabled={occupe} onClick={() => void enregistrer().then(() => toast.success(`« ${def.label} » enregistré`), () => undefined)}>
             Enregistrer
-          </button>
+          </button>}
         </div>
       )}
     </div>

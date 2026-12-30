@@ -23,8 +23,8 @@ const collecte = (p: Partial<CollecteFull> = {}): CollecteFull => ({
   ...p,
 });
 
-function monter(c = collecte(), onAller = vi.fn()) {
-  render(<PageDeGarde c={c} client={false} apercu={false} cabinet gere onAller={onAller} onImporter={vi.fn()} />);
+function monter(c = collecte(), onAller = vi.fn(), vue?: "suivi") {
+  render(<PageDeGarde c={c} client={false} cabinet gere onAller={onAller} onImporter={vi.fn()} vue={vue} />);
   return { onAller };
 }
 
@@ -40,12 +40,12 @@ describe("Page de garde du cabinet : préparer puis envoyer au client", () => {
     expect(screen.getByRole("checkbox", { name: "Envoyer « Bordereaux traites reçues » au client" })).toHaveProperty("checked", true);
     expect(screen.getByRole("checkbox", { name: "Envoyer « Souche de chèques » au client" })).toHaveProperty("checked", true);
     expect(screen.getAllByText("Pas encore envoyé")).toHaveLength(3);
-    expect(screen.getByText("3 tableaux à envoyer")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Envoyer 3 tableaux au client" })).toBeTruthy();
   });
 
-  it("« Préparer » ouvre le tableau pour le remplir d'abord", () => {
+  it("« Remplir » ouvre le tableau pour le remplir d'abord", () => {
     const { onAller } = monter();
-    fireEvent.click(screen.getByRole("button", { name: "Préparer « Bordereaux remise de chèques »" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remplir « Bordereaux remise de chèques »" }));
     expect(onAller).toHaveBeenCalledWith("bordereaux_remise_cheques");
   });
 
@@ -61,7 +61,7 @@ describe("Page de garde du cabinet : préparer puis envoyer au client", () => {
   });
 
   it("garde le suivi de la checklist sous « Plus d'options » : pièce reçue, commentaire, tout marquer reçu", async () => {
-    monter();
+    monter(collecte(), vi.fn(), "suivi");
     expect(screen.queryByRole("button", { name: /Tout marquer reçu/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Plus d'options/ }));
     fireEvent.click(screen.getAllByRole("checkbox", { name: /^Pièce « .* » reçue$/ })[0]);

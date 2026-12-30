@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CheckCheck, ChevronDown, ChevronRight, Mail, Plus, Upload, X } from "lucide-react";
 import { TexteModifiable } from "@/components/layout/tapis/Cartes";
@@ -7,7 +7,9 @@ import { checklistRows, type ChecklistRow } from "@/lib/collecte/checklist";
 import { LIBELLE_ETAT_TABLEAU, dateCourte, etatTableau, pluriel } from "@/lib/collecte/enveloppes";
 import { computeManques } from "@/lib/collecte/manques";
 import { COLLECTE_TABS, TAB_BY_KEY, cellNumber, familleTableau, ordonnerTableaux } from "@/lib/collecte/tabs";
+import { formatRelative } from "@/lib/utils";
 import { useCollectes } from "@/store/collectes";
+import { useEmployes } from "@/store/data";
 import type { CollecteFull } from "@/types";
 import { Documents, Historique, PiecesDemandees, TON_ETAT } from "../enveloppes/EnveloppeOuverte";
 import { PieceADeposer } from "../enveloppes/PiecesClient";
@@ -21,68 +23,45 @@ const demandable = (o: string) => {
   return Boolean(d) && !d.module && !d.cabinetSeul;
 };
 
-/** Hauteur d'un rang de « Les tableaux » en écran fixe (égale à classeur.css) ; la barre de pages est hors de la zone mesurée. */
-const RANG_GARDE = 48;
-const PIED_GARDE = 0;
+/** Tableaux par page : la liste tient à l'écran sans défiler. */
+const PAR_PAGE = 5;
 
 /**
- * Écran fixe (ordinateur, 2026-12-21 : la collecte sans défilement) : nombre de tableaux qui tiennent dans la zone de la liste.
- * 0 quand la liste n'est pas paginée (`--pagine` absent : tablette, mobile, fenêtre basse, « Plus d'options » ouvert).
+ * La page d'ensemble d'une collecte. Pour le cabinet, un onglet à la fois : les tableaux (case d'envoi, état, une action, cinq par
+ * page), les pièces demandées, ou le suivi (délai, message, historique ; suivi papier, documents et notes sous « Plus d'options »).
+ * Pour le client (ou l'aperçu client) : le mot du cabinet, ses pièces, ses documents.
  */
-function useRangsGarde() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const mesurer = () => setN(getComputedStyle(el).getPropertyValue("--pagine").trim() === "1" ? Math.max(1, Math.floor((el.clientHeight - PIED_GARDE) / RANG_GARDE)) : 0);
-    mesurer();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(mesurer);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return { ref, parPage: n };
-}
+export type VueGarde = "tableaux" | "pieces" | "suivi";
 
-/**
- * La page de garde du classeur. Pour le cabinet, une page simple : une phrase qui dit où en est la collecte, la liste des tableaux
- * (case d'envoi, état en un mot, une action) avec le bouton d'envoi, les pièces demandées, le délai ; le reste (message au client,
- * envoi par lignes, suivi papier de la checklist, grand-livre, documents, notes, historique) est rangé sous « Plus d'options ». Pour le client (ou l'aperçu client) : le mot du cabinet, ses pièces, ses documents.
- */
-export function PageDeGarde({ c, client, apercu, cabinet, gere, onAller, onImporter }: {
+export function PageDeGarde({ c, client, cabinet, gere, onAller, onImporter, vue = "tableaux" }: {
   c: CollecteFull;
   client: boolean;
-  apercu: boolean;
   cabinet: boolean;
   gere: boolean;
   onAller: (o: string) => void;
   onImporter: () => void;
+  vue?: VueGarde;
 }) {
   if (client) {
     const pieces = (c.demandesPieces ?? []).filter((p) => p.statut === "en_attente");
     return (
       <div className="cl-garde">
-        <h2 className="cl-garde__titre">Page de garde</h2>
         {c.consigne && <p className="ev-mot"><b>Le mot du cabinet</b>{c.consigne}</p>}
         {pieces.length > 0 && (
           <section aria-labelledby="cl-pieces">
             <h3 id="cl-pieces">Pièces à déposer</h3>
-            {apercu ? (
-              <ul className="cl-notes">{pieces.map((p) => <li key={p.id}>{p.texte}</li>)}</ul>
-            ) : (
-              <ul className="ev-taches">{pieces.map((p, k) => <PieceADeposer key={p.id} c={c} p={p} k={k} />)}</ul>
-            )}
+            <ul className="ev-taches">{pieces.map((p, k) => <PieceADeposer key={p.id} c={c} p={p} k={k} />)}</ul>
           </section>
         )}
         <Documents c={c} />
       </div>
     );
   }
-  return <GardeCabinet c={c} cabinet={cabinet} gere={gere} onAller={onAller} onImporter={onImporter} />;
+  return <GardeCabinet c={c} cabinet={cabinet} gere={gere} onAller={onAller} onImporter={onImporter} vue={vue} />;
 }
 
-function GardeCabinet({ c, cabinet, gere, onAller, onImporter }: { c: CollecteFull; cabinet: boolean; gere: boolean; onAller: (o: string) => void; onImporter: () => void }) {
+function GardeCabinet({ c, cabinet, gere, onAller, onImporter, vue }: { c: CollecteFull; cabinet: boolean; gere: boolean; onAller: (o: string) => void; onImporter: () => void; vue: VueGarde }) {
+  const employes = useEmployes();
   const update = useCollectes((s) => s.update);
   const demander = useCollectes((s) => s.sendRecapSection);
   const addNote = useCollectes((s) => s.addNote);
@@ -97,7 +76,6 @@ function GardeCabinet({ c, cabinet, gere, onAller, onImporter }: { c: CollecteFu
   const [note, setNote] = useState("");
   const [ajout, setAjout] = useState(false);
   const [plus, setPlus] = useState(false);
-  const { ref: refListe, parPage } = useRangsGarde();
   const [page, setPage] = useState(0);
   useEffect(() => setCoches((l) => l.filter((o) => aDemander.includes(o))), [c.sections]); // eslint-disable-line react-hooks/exhaustive-deps
   const notes = c.notes.filter((n) => n.kind === "note" && !n.onglet);
@@ -106,14 +84,15 @@ function GardeCabinet({ c, cabinet, gere, onAller, onImporter }: { c: CollecteFu
   const devise = DEVISE[c.devise] ?? c.devise;
   const envoi = gere && !archivee && aDemander.length > 0;
 
-  // La phrase du haut : où en est la collecte, en un coup d'œil.
-  const compte = (etats: string[]) => lignes.filter((r) => etats.includes(etatTableau(c, r.onglet))).length;
-  const resume = [
-    [aDemander.length, pluriel(aDemander.length, "tableau à envoyer", "tableaux à envoyer")],
-    [compte(["chez_client", "a_corriger"]), `${compte(["chez_client", "a_corriger"])} chez le client`],
-    [compte(["repondu", "transmis"]), `${compte(["repondu", "transmis"])} à examiner`],
-    [compte(["valide"]), pluriel(compte(["valide"]), "validé", "validés")],
-  ].filter(([n]) => Number(n) > 0).map(([, t]) => String(t));
+  const suivi = employes.filter((e) => e.role !== "societe_employe" && e.statut !== "inactif" && e.societesAssignees.includes(c.societeId));
+  const contact = employes.find((e) => e.role === "societe_employe" && e.societeId === c.societeId && e.statut !== "inactif");
+  const reperes = (
+    <ul className="cv-reperes">
+      <li><span>Dernière relance</span><b>{c.derniereRelanceLe ? formatRelative(c.derniereRelanceLe) : "Jamais"}</b></li>
+      {suivi.length > 0 && <li><span>Suivie par</span><b>{suivi.map((e) => `${e.prenom} ${e.nom}`).join(", ")}</b></li>}
+      {contact && <li><span>Interlocuteur</span><b>{contact.prenom} {contact.nom}</b></li>}
+    </ul>
+  );
 
   async function envoyer() {
     if (occupe || coches.length === 0) return;
@@ -136,45 +115,38 @@ function GardeCabinet({ c, cabinet, gere, onAller, onImporter }: { c: CollecteFu
     }
   }
 
-  const pageVue = parPage ? Math.min(page, Math.max(0, Math.ceil(lignes.length / parPage) - 1)) : 0;
+  const pageVue = Math.min(page, Math.max(0, Math.ceil(lignes.length / PAR_PAGE) - 1));
   const cadences = [...new Set([1, 2, 3, 5, 7, 10, 15, 30, c.relanceCadenceJours])].sort((a, b) => a - b);
 
-  return (
-    <div className="cl-garde gd">
-      <div className="gd-principal">
-        <p className="gd-resume">
-          {resume.length === 0 ? "Aucun tableau pour l'instant." : (
-            <>
-              <b>{resume[0]}</b>
-              {resume.length > 1 && `, ${resume.slice(1).join(", ")}`}.
-            </>
-          )}
-        </p>
+  if (vue === "pieces")
+    return (
+      <div className="cl-garde cv-pieces">
+        <PiecesDemandees c={c} cabinet={cabinet} gere={gere} />
+      </div>
+    );
 
-        <section className="gd-bloc" aria-labelledby="gd-tableaux">
-          <header>
-            <h2 id="gd-tableaux">Les tableaux</h2>
-            {envoi && <p>Cochez ceux à envoyer, puis « Envoyer ».</p>}
-          </header>
-          <div className="gd-zone" ref={refListe}>
-            <ul className="gd-liste">
-              {lignes.length === 0 && <li className="gd-vide">Aucun tableau : ajoutez-en un.</li>}
-              {(parPage ? lignes.slice(pageVue * parPage, (pageVue + 1) * parPage) : lignes).map((r) => (
-                <Rang
-                  key={r.onglet}
-                  c={c}
-                  r={r}
-                  envoyable={gere && modifiable && aDemander.includes(r.onglet)}
-                  coche={coches.includes(r.onglet)}
-                  onCocher={(v) => setCoches((l) => (v ? [...l, r.onglet] : l.filter((x) => x !== r.onglet)))}
-                  retirable={gere && modifiable && etatTableau(c, r.onglet) === "pas_demande" && r.nbLignes === 0}
-                  placeRetrait={gere && modifiable}
-                  onAller={onAller}
-                />
-              ))}
-            </ul>
-          </div>
-          {parPage > 0 && <PagesRegistre page={pageVue} total={lignes.length} parPage={parPage} unite="tableaux" onPage={setPage} />}
+  if (vue === "tableaux")
+    return (
+      <div className="cl-garde">
+        <section className="cv-tableaux" aria-label="Les tableaux">
+          <ul className="gd-liste">
+            {lignes.length === 0 && <li className="gd-vide">Aucun tableau : ajoutez-en un.</li>}
+            {lignes.slice(pageVue * PAR_PAGE, (pageVue + 1) * PAR_PAGE).map((r) => (
+              <Rang
+                key={r.onglet}
+                c={c}
+                r={r}
+                trous={manques.filter((m) => m.onglet === r.onglet && m.ordre !== null).length}
+                envoyable={gere && modifiable && aDemander.includes(r.onglet)}
+                coche={coches.includes(r.onglet)}
+                onCocher={(v) => setCoches((l) => (v ? [...l, r.onglet] : l.filter((x) => x !== r.onglet)))}
+                retirable={gere && modifiable && etatTableau(c, r.onglet) === "pas_demande" && r.nbLignes === 0}
+                placeRetrait={gere && modifiable}
+                onAller={onAller}
+              />
+            ))}
+          </ul>
+          <PagesRegistre page={pageVue} total={lignes.length} parPage={PAR_PAGE} unite="tableaux" onPage={setPage} />
           {(envoi || (gere && modifiable && absents.length > 0)) && (
             <div className="gd-envoi" role="region" aria-label="Envoi au client">
               {envoi && (
@@ -215,34 +187,69 @@ function GardeCabinet({ c, cabinet, gere, onAller, onImporter }: { c: CollecteFu
             </div>
           )}
         </section>
+      </div>
+    );
 
-        <section className="gd-plus" aria-labelledby="gd-plus">
-          <button type="button" id="gd-plus" className="gd-plus__bouton" aria-expanded={plus} onClick={() => setPlus((v) => !v)}>
-            <span>
-              <b>Plus d'options</b>
-              <small>Message au client, suivi papier, grand-livre, documents, notes, historique</small>
-            </span>
-            <ChevronDown aria-hidden="true" />
-          </button>
-          {plus && (
-            <div className="gd-plus__corps">
-              <section className="gd-sous" aria-labelledby="gd-message">
-                <h3 id="gd-message">Message au client</h3>
-                <p className="ev-consigne">
-                  <TexteModifiable
-                    valeur={c.consigne ?? ""}
-                    libelle="Consigne au client"
-                    vide="Aucun ; cliquez pour en écrire un"
-                    modifiable={gere && !archivee}
-                    onEnregistrer={(v) => update(c.id, { consigne: v.trim() }).then(() => toast.success(v.trim() ? "Consigne enregistrée : le client la voit" : "Consigne retirée"))}
-                  />
-                </p>
-                <label className="ev-case">
-                  <input type="checkbox" checked={Boolean(c.envoiParLignes)} disabled={!gere || archivee} onChange={(e) => void update(c.id, { envoiParLignes: e.target.checked }).then(() => toast.success(e.target.checked ? "Le client enverra chaque ligne complète" : "Envoi par lignes désactivé"), () => undefined)} />
-                  Envoi ligne par ligne : le client envoie chaque ligne complète sans attendre la fin du tableau
-                </label>
-              </section>
+  return (
+    <div className="cl-garde">
+      <div className="cv-suivi">
+        <section aria-labelledby="gd-delai">
+          <h3 id="gd-delai">Délai et message</h3>
+          <div className="gd-delai">
+            <label className="ev-champ">
+              À rendre avant le
+              <input
+                type="date"
+                value={c.echeance ?? ""}
+                disabled={!gere || archivee}
+                onChange={(e) => void update(c.id, { echeance: e.target.value || null }).then(() => toast.success(e.target.value ? "Échéance enregistrée" : "Échéance retirée"), () => undefined)}
+              />
+            </label>
+            <label className="ev-champ">
+              Relancer le client
+              <select
+                value={c.relanceCadenceJours}
+                disabled={!gere || archivee || !c.echeance}
+                title={c.echeance ? undefined : "Fixez d'abord la date à rendre"}
+                onChange={(e) => {
+                  const n = Math.min(30, Math.max(1, Number(e.target.value) || 3));
+                  if (n !== c.relanceCadenceJours) void update(c.id, { relanceCadenceJours: n }).then(() => toast.success(`Relance tous les ${pluriel(n, "jour")} après l'échéance`), () => undefined);
+                }}
+              >
+                {cadences.map((n) => <option key={n} value={n}>{n === 1 ? "Tous les jours" : `Tous les ${n} jours`}</option>)}
+              </select>
+            </label>
+          </div>
+          <p className="ev-consigne">
+            <TexteModifiable
+              valeur={c.consigne ?? ""}
+              libelle="Consigne au client"
+              vide="Aucun message ; cliquez pour en écrire un"
+              modifiable={gere && !archivee}
+              onEnregistrer={(v) => update(c.id, { consigne: v.trim() }).then(() => toast.success(v.trim() ? "Consigne enregistrée : le client la voit" : "Consigne retirée"))}
+            />
+          </p>
+          <label className="ev-case">
+            <input type="checkbox" checked={Boolean(c.envoiParLignes)} disabled={!gere || archivee} onChange={(e) => void update(c.id, { envoiParLignes: e.target.checked }).then(() => toast.success(e.target.checked ? "Le client enverra chaque ligne complète" : "Envoi par lignes désactivé"), () => undefined)} />
+            Envoi ligne par ligne
+          </label>
+        </section>
+        <section aria-labelledby="gd-historique">
+          <h3 id="gd-historique">Historique</h3>
+          {reperes}
+          {cabinet && <Historique id={c.id} />}
+        </section>
+      </div>
 
+      <section className="gd-plus">
+        <button type="button" className="gd-plus__bouton" aria-expanded={plus} onClick={() => setPlus((v) => !v)}>
+          <span>
+            <b>Plus d'options</b>
+          </span>
+          <ChevronDown aria-hidden="true" />
+        </button>
+        {plus && (
+          <div className="gd-plus__corps">
               <section className="gd-sous" aria-labelledby="gd-papier">
                 <h3 id="gd-papier">Suivi papier</h3>
                 {modifiable && (
@@ -289,55 +296,19 @@ function GardeCabinet({ c, cabinet, gere, onAller, onImporter }: { c: CollecteFu
                   )}
                 </section>
               )}
-              {cabinet && <Historique id={c.id} />}
             </div>
-          )}
-        </section>
-      </div>
-      {/* Colonne de gauche : les pièces demandées et le délai, en cartes (2026-12-21). */}
-      <aside className="gd-cote" aria-label="Pièces demandées et délai">
-        <div className="gd-bloc gd-pieces">
-          <PiecesDemandees c={c} cabinet={cabinet} gere={gere} />
-        </div>
-
-        <section className="gd-bloc" aria-labelledby="gd-delai">
-          <header><h2 id="gd-delai">Délai</h2></header>
-          <div className="gd-delai">
-            <label className="ev-champ">
-              À rendre avant le
-              <input
-                type="date"
-                value={c.echeance ?? ""}
-                disabled={!gere || archivee}
-                onChange={(e) => void update(c.id, { echeance: e.target.value || null }).then(() => toast.success(e.target.value ? "Échéance enregistrée" : "Échéance retirée"), () => undefined)}
-              />
-            </label>
-            <label className="ev-champ">
-              Relancer le client
-              <select
-                value={c.relanceCadenceJours}
-                disabled={!gere || archivee || !c.echeance}
-                title={c.echeance ? undefined : "Fixez d'abord la date à rendre"}
-                onChange={(e) => {
-                  const n = Math.min(30, Math.max(1, Number(e.target.value) || 3));
-                  if (n !== c.relanceCadenceJours) void update(c.id, { relanceCadenceJours: n }).then(() => toast.success(`Relance tous les ${pluriel(n, "jour")} après l'échéance`), () => undefined);
-                }}
-              >
-                {cadences.map((n) => <option key={n} value={n}>{n === 1 ? "Tous les jours" : `Tous les ${n} jours`}</option>)}
-              </select>
-            </label>
-          </div>
-        </section>
-
-      </aside>
+        )}
+      </section>
     </div>
   );
 }
 
 /** Une ligne de la liste : la case d'envoi, le nom, l'état en un mot et une seule action. */
-function Rang({ c, r, envoyable, coche, onCocher, retirable, placeRetrait, onAller }: {
+function Rang({ c, r, trous, envoyable, coche, onCocher, retirable, placeRetrait, onAller }: {
   c: CollecteFull;
   r: ChecklistRow;
+  /** Cases vides que le client devra compléter. */
+  trous: number;
   envoyable: boolean;
   coche: boolean;
   onCocher: (v: boolean) => void;
@@ -349,24 +320,32 @@ function Rang({ c, r, envoyable, coche, onCocher, retirable, placeRetrait, onAll
   const update = useCollectes((s) => s.update);
   const etat = etatTableau(c, r.onglet);
   const aPreparer = etat === "pas_demande" && envoyable;
-  const action = aPreparer ? "Préparer" : etat === "transmis" ? "Examiner" : "Voir";
+  const action = aPreparer ? "Remplir" : etat === "transmis" ? "Examiner" : "Voir";
+  const nb = c.lignes.filter((l) => l.onglet === r.onglet).length;
   return (
-    <li className={coche ? "is-coche" : undefined}>
+    <li
+      className={coche ? "is-coche" : undefined}
+      // Toute la ligne ouvre le tableau ; la case et les boutons gardent leur propre geste.
+      onClick={(e) => !(e.target as HTMLElement).closest("button, input") && onAller(r.onglet)}
+    >
       <span className="gd-case">
         {envoyable && <input type="checkbox" className="cl-coche" checked={coche} onChange={(e) => onCocher(e.target.checked)} aria-label={`Envoyer « ${r.tabLabel} » au client`} />}
       </span>
-      <b className="gd-nom">{r.tabLabel}</b>
+      <span className="gd-nom">
+        <b>{r.tabLabel}</b>
+        <small>{nb ? pluriel(nb, "ligne") : "Aucune ligne"}{trous > 0 && <em>, {pluriel(trous, "case à compléter", "cases à compléter")}</em>}</small>
+      </span>
       <span className="gd-etat">
         <span className={`ev-ton is-${aPreparer ? "gris" : TON_ETAT[etat]}`}>{aPreparer ? "Pas encore envoyé" : LIBELLE_ETAT_TABLEAU[etat]}</span>
       </span>
       <span className="gd-action">
         <button
           type="button"
-          className={action === "Examiner" ? "tt-b is-petit gd-examiner" : "tt-lien"}
+          className={`tt-b cv-ouvrir is-${action === "Examiner" ? "plein" : action === "Remplir" ? "trait" : "neutre"}`}
           onClick={() => onAller(r.onglet)}
           aria-label={`${action} « ${r.tabLabel} »`}
         >
-          {action}{action !== "Examiner" && <ChevronRight aria-hidden="true" />}
+          {action}<ChevronRight aria-hidden="true" />
         </button>
         {retirable && (
           <button

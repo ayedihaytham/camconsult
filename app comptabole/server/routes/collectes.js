@@ -270,6 +270,28 @@ async function recalculerStatut(client, collecteId) {
   return next;
 }
 
+/** Désarchive les tableaux d'une collecte : chacun retrouve l'état qu'il avait avant l'archivage. Pour une collecte archivée avant que cet
+ * état soit gardé, il est déduit des dates (validé, sinon transmis, sinon brouillon) : un tableau jamais rempli ne devient pas « Validé ». */
+async function desarchiverTableaux(client, collecteId) {
+  await client.query(
+    `update collecte_sections set
+       statut = coalesce(statut_avant_archive, case when valide_le is not null then 'valide' when transmis_le is not null then 'transmis' else 'brouillon' end),
+       recap_statut = coalesce(recap_avant_archive, recap_statut),
+       statut_avant_archive = null, recap_avant_archive = null
+     where collecte_id=$1`,
+    [collecteId],
+  );
+  // Tous les tableaux avaient été archivés un à un : la collecte redeviendrait aussitôt archivée, ils repassent donc à « validé ».
+  await client.query(
+    `update collecte_sections set statut = 'valide' where collecte_id=$1
+       and not exists (select 1 from collecte_sections where collecte_id=$1 and statut <> 'archive' and onglet <> all($2::text[]))`,
+    [collecteId, CABINET_SEUL],
+  );
+  // L'état de la collecte se relit sur ses tableaux.
+  await recalculerStatut(client, collecteId);
+  await client.query("update collectes set valide_le = null where id=$1 and statut <> 'valide'", [collecteId]);
+}
+
 const estClient = (session) => session.poste === "societe_employe";
 
 // ── Liste ─────────────────────────────────────────
@@ -555,9 +577,14 @@ collectesRouter.patch("/:id", async (req, res) => {
       ],
     );
     // Un changement de statut de la collecte s'applique à ses tableaux (le circuit se joue tableau par tableau).
-    if (next.statut !== c.statut) {
+    const desarchivage = c.statut === "archive" && next.statut !== "archive";
+    if (desarchivage) await desarchiverTableaux(client, req.params.id);
+    else if (next.statut !== c.statut) {
+      if (next.statut === "archive") {
+        await client.query("update collecte_sections set statut_avant_archive = statut, recap_avant_archive = recap_statut where collecte_id=$1", [req.params.id]);
+      }
       const sync = {
-        valide: ["valide", c.statut === "archive" ? null : "archive", null],
+        valide: ["valide", "archive", null],
         archive: ["archive", null, null],
         a_corriger: ["a_corriger", null, ["transmis", "valide"]],
         transmis: ["transmis", null, SECTION_OUVERTES],
@@ -610,7 +637,9 @@ collectesRouter.patch("/:id", async (req, res) => {
       await concernedBySociete(c.societe_id, { includeAdmin: false })
     ).filter((k) => k !== notifKey(req.session));
     const msg =
-      next.statut === "valide"
+      c.statut === "archive"
+        ? `Collecte désarchivée : ${socNom} — ${periodeLabel(next.periode)}`
+        : next.statut === "valide"
         ? `Collecte validée : ${socNom} — ${periodeLabel(next.periode)}`
         : next.statut === "a_corriger"
           ? `Collecte à corriger : ${socNom} — ${periodeLabel(next.periode)}`

@@ -123,7 +123,7 @@ const TOURS = {
     title: "Le classeur de la collecte",
     steps: [
       { target: "page-identity", title: "La collecte", body: "Le client, la période et où en est chaque tableau, en une phrase." },
-      { target: "classeur-intercalaires", title: "Les intercalaires", body: "La page de garde puis un intercalaire par tableau ; la couleur du bord dit son état." },
+      { target: "classeur-intercalaires", title: "Les trois onglets", body: "Les tableaux à envoyer et à examiner, les pièces demandées, puis le suivi : délai, message et historique." },
       { target: "classeur-page", title: "La page ouverte", body: "Saisissez au clavier : Entrée passe à la ligne suivante, Ctrl+S enregistre. Les cases à compléter sont marquées." },
       { target: "classeur-pied", title: "Le verdict", body: "Validez, renvoyez avec un motif ou demandez le tableau au client ; côté client, transmettez-le au cabinet." },
     ],

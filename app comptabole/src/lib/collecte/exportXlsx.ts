@@ -1,3 +1,4 @@
+import { lireLogoSociete } from "../logoSociete";
 import { formatMontant } from "@/lib/utils";
 import type { CollecteFull } from "@/types";
 import { printTable } from "@/lib/print";
@@ -162,7 +163,7 @@ export function sectionReport(
 /** Classeur complet : Checklist + un onglet par tableau demandé. */
 export async function exportCollecteXlsx(collecte: CollecteFull, societeNom: string): Promise<void> {
   const { exportCollecteStyled } = await import("./exportStyled");
-  return exportCollecteStyled(collecte, societeNom);
+  return exportCollecteStyled(collecte, societeNom, await lireLogoSociete(collecte.societeId));
 }
 
 /** Excel d'une seule section, indépendamment des autres. */
@@ -172,18 +173,25 @@ export async function exportCollecteSectionXlsx(
   societeNom: string,
 ): Promise<void> {
   const { exportSectionStyled } = await import("./exportStyled");
-  return exportSectionStyled(collecte, section, societeNom);
+  return exportSectionStyled(collecte, section, societeNom, await lireLogoSociete(collecte.societeId));
 }
 
 /** Impression navigateur d'une seule section. */
-export function printCollecteSection(collecte: CollecteFull, section: string, societeNom: string): void {
+export async function printCollecteSection(collecte: CollecteFull, section: string, societeNom: string): Promise<void> {
   const rep = sectionReport(collecte, section, societeNom);
   if (!rep) return;
+  // La fenêtre s'ouvre pendant le clic (sinon le navigateur la bloque), puis reçoit le document.
+  const fenetre = window.open("", "_blank", "width=1000,height=700");
+  const logo = await lireLogoSociete(collecte.societeId);
   printTable<string[]>({
+    fenetre,
+    logo,
+    total: rep.totalRow,
     title: rep.title,
     subtitle: rep.subtitle,
     columns: rep.header.map((h, i) => ({ header: h, align: rep.align[i], value: (r) => r[i] })),
     rows: rep.rows,
+    sansMarque: true,
   });
 }
 
@@ -196,7 +204,7 @@ export async function downloadCollecteSectionPdf(
   const rep = sectionReport(collecte, section, societeNom);
   if (!rep) return;
   const { downloadReportPdf } = await import("./exportPdf");
-  await downloadReportPdf(rep);
+  await downloadReportPdf(rep, collecte.societeId);
 }
 
 /** Le PDF d'une section sous forme d'URL de données, pour l'aperçu avant téléchargement (null si la section n'existe pas). */
@@ -208,5 +216,5 @@ export async function apercuCollecteSectionPdf(
   const rep = sectionReport(collecte, section, societeNom);
   if (!rep) return null;
   const { apercuReportPdf } = await import("./exportPdf");
-  return apercuReportPdf(rep);
+  return apercuReportPdf(rep, collecte.societeId);
 }

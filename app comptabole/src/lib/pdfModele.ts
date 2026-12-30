@@ -47,6 +47,8 @@ export interface ModelePdf {
   mention?: string;
   /** Document d'une société (états financiers) : ni logo ni coordonnées du cabinet ; au pied, seulement le numéro de page. */
   sansCabinet?: boolean;
+  /** Au pied, la numérotation des pages seulement : ni coordonnées du cabinet ni date d'édition. */
+  piedNumeroSeul?: boolean;
   /** Document d'un client : pas le logo du cabinet en tête (ses coordonnées restent au pied). */
   sansLogo?: boolean;
 }
@@ -152,7 +154,7 @@ export function dessinerPages(doc: JsPDF, m: ModelePdf): void {
       .filter((v) => v && String(v).trim())
       .join("  ·  "),
   );
-  const pied = m.sansCabinet ? "" : coordonnees ? `${coordonnees}  ·  Édité le ${edite}` : `Édité le ${edite}`;
+  const pied = m.sansCabinet || m.piedNumeroSeul ? "" : coordonnees ? `${coordonnees}  ·  Édité le ${edite}` : `Édité le ${edite}`;
   const pages = doc.getNumberOfPages();
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p);

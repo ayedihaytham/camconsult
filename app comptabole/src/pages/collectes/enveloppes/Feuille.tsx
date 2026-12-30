@@ -132,7 +132,7 @@ export function Feuille({ c, onglet, client, onDecide, onSuivant }: { c: Collect
         ))}
       {gere && !archivee && etat === "pas_demande" && !def.module && (
         <div className="ev-verdict">
-          <span className="ev-aide">{lignes.length === 0 ? "Le tableau est vide : le client le remplira." : manques.length ? `${pluriel(manques.length, "case vide")} à faire compléter.` : "Le tableau est complet."}</span>
+          <span className="ev-aide">{lignes.length === 0 ? "Le tableau est vide : le client le remplira." : manques.length ? `${pluriel(manques.length, "case vide", "cases vides")} à faire compléter.` : "Le tableau est complet."}</span>
           <span className="ev-verdict__reste" />
           <button type="button" className="tt-b is-plein" disabled={occupe} onClick={() => void agir(() => demander(c.id, onglet, Math.max(1, manques.length)), `« ${def.label} » demandé au client`)}>
             <Send aria-hidden="true" />Demander au client

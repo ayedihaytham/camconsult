@@ -20,6 +20,14 @@ export function printTable<T>(opts: {
   subtitle?: string;
   columns: PrintColumn<T>[];
   rows: T[];
+  /** Document d'une société : aucune marque du cabinet en tête. */
+  sansMarque?: boolean;
+  /** Logo de la société, en tête à droite. */
+  logo?: string | null;
+  /** La dernière ligne est un total : mise en bande, et non comptée dans les lignes. */
+  total?: boolean;
+  /** Fenêtre déjà ouverte pendant le clic (quand le document se prépare ensuite). */
+  fenetre?: Window | null;
 }): void {
   const { title, subtitle, columns, rows } = opts;
   const now = new Intl.DateTimeFormat("fr-FR", {
@@ -35,12 +43,12 @@ export function printTable<T>(opts: {
     .join("");
   const tbody = rows
     .map(
-      (row) =>
-        "<tr>" +
+      (row, i) =>
+        (opts.total && i === rows.length - 1 ? '<tr class="total">' : "<tr>") +
         columns
           .map(
             (c) =>
-              `<td style="text-align:${c.align ?? "left"}">${esc(
+              `<td${/^\d{2}\/\d{2}\/\d{4}$/.test(String(c.value(row))) ? ' class="date"' : ""} style="text-align:${c.align ?? "left"}">${esc(
                 c.value(row),
               )}</td>`,
           )
@@ -50,6 +58,7 @@ export function printTable<T>(opts: {
     .join("");
 
   const origine = esc(window.location.origin);
+  const nb = opts.total ? Math.max(0, rows.length - 1) : rows.length;
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <title>${esc(title)}</title>
 <style>
@@ -70,29 +79,32 @@ export function printTable<T>(opts: {
   th, td { padding: 6px 8px; border-bottom: 1px solid #e4e7ec; vertical-align: top; }
   th { background: #f4f6f9; color: #5f6672; font-size: 10.5px; font-weight: 700; border-bottom: 0; }
   footer { margin-top: 18px; color: #5f6672; font-size: 10px; text-align: right; }
-  @page { margin: 16mm; }
-  @media print { body { margin: 0; } th, .pastille, .capsule { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
-</style></head><body>
+  .logo { flex: none; max-width: 180px; max-height: 56px; }
+  /* Document d'une société : en-têtes et total en bleu clair, comme son PDF et son Excel. */
+  .societe th { background: #eef2fb; color: #1d3486; }
+  .societe tr.total td { background: #eef2fb; color: #1d3486; font-weight: 700; }
+  .societe td.date { white-space: nowrap; }
+  ${opts.sansMarque ? '@page { size: A4 landscape; margin: 14mm; @bottom-right { content: "Page " counter(page) " / " counter(pages); font: 9px sans-serif; color: #5f6672; } }' : "@page { margin: 16mm; }"}
+  @media print { body { margin: 0; } th, tr.total td, .pastille, .capsule { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style></head><body class="${opts.sansMarque ? "societe" : ""}">
 <header>
   <div class="capsule">
     <span class="pastille"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
     <div>
       <h1>${esc(title)}</h1>
       ${subtitle ? `<div class="meta">${esc(subtitle)}</div>` : ""}
-      <div class="meta">Édité le ${esc(now)} — ${rows.length} ligne${
-        rows.length > 1 ? "s" : ""
-      }</div>
+      <div class="meta">Édité le ${esc(now)} — ${nb} ligne${nb > 1 ? "s" : ""}</div>
     </div>
   </div>
-  <div class="brand">Cabinet Comptable</div>
+  ${opts.logo ? `<img class="logo" alt="" src="${esc(opts.logo)}">` : ""}
+  ${opts.sansMarque ? "" : '<div class="brand">Cabinet Comptable</div>'}
 </header>
 <div class="cadre"><table><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>
 </div>
-<footer>Document généré automatiquement.</footer>
-<script>window.onload = function(){ window.print(); }</script>
+${opts.sansMarque ? "" : "<footer>Document généré automatiquement.</footer>\n"}<script>window.onload = function(){ window.print(); }</script>
 </body></html>`;
 
-  const w = window.open("", "_blank", "width=1000,height=700");
+  const w = opts.fenetre ?? window.open("", "_blank", "width=1000,height=700");
   if (!w) {
     // Popup bloqué : repli sur l'impression de la page courante
     window.print();

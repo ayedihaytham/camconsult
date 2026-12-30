@@ -1,5 +1,5 @@
 // Export Excel « façon classeur du cabinet » (voir les modèles fournis) :
-// titre bleu, bandeau d'en-têtes bleu foncé, cellules jaunes = à saisir par
+// titre bleu, bandeau d'en-têtes bleu clair, cellules jaunes = à saisir par
 // le client, blanc = calculé, ligne TOTAL en formule. ExcelJS est chargé à la
 // demande (lourd), uniquement au moment de l'export.
 import type { Workbook, Worksheet } from "exceljs";
@@ -7,6 +7,7 @@ import type { CollecteFull } from "@/types";
 import { TAB_BY_KEY, cellNumber, ordonnerTableaux, titreDocument } from "./tabs";
 import { checklistRows } from "./checklist";
 import { colonnesDocument, lignesDocument } from "./exportXlsx";
+import { dimensionsPng } from "../logoSociete";
 
 const BLEU = "FF2F4FB8";
 const JAUNE = "FFFFFF00";
@@ -14,6 +15,9 @@ const GRIS_BORD = "FFC8C8C8";
 /** Lignes en alternance et ligne TOTAL, comme le PDF. */
 const GRIS_LIGNE = "FFF7F8FA";
 const FOND_TOTAL = "FFEEF2FB";
+/** Bandeau d'en-têtes : le bleu clair du bulletin de paie, texte bleu foncé. */
+const FOND_ENTETE = "FFEEF2FB";
+const TEXTE_ENTETE = "FF1D3486";
 const MONTANT = "#,##0.000";
 /** Lignes de saisie proposées même si le client en a rempli moins (comme le modèle). */
 const LIGNES_MIN = 25;
@@ -50,8 +54,8 @@ function enTetes(ws: Worksheet, row: number, labels: string[]) {
   labels.forEach((l, i) => {
     const c = r.getCell(i + 1);
     c.value = l;
-    c.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
-    c.fill = fill(BLEU);
+    c.font = { bold: true, color: { argb: TEXTE_ENTETE }, size: 11 };
+    c.fill = fill(FOND_ENTETE);
     c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     c.border = border;
   });
@@ -68,7 +72,7 @@ function titre(ws: Worksheet, texte: string, sousTitre: string) {
 }
 
 /** Feuille d'un tableau de saisie : même présentation que le PDF du tableau (voir exportPdf) — titre et sous-titre, bandeau
- * d'en-têtes bleu foncé, lignes saisies à fond blanc et gris clair en alternance, ligne TOTAL en gras sur fond bleu pâle.
+ * d'en-têtes bleu clair, lignes saisies à fond blanc et gris clair en alternance, ligne TOTAL en gras sur fond bleu pâle.
  * Mêmes colonnes et mêmes lignes que le PDF (voir colonnesDocument / lignesDocument). */
 export function feuilleOnglet(wb: Workbook, collecte: CollecteFull, key: string, societeNom = "") {
   const def = TAB_BY_KEY[key];
@@ -125,7 +129,8 @@ export function feuilleOnglet(wb: Workbook, collecte: CollecteFull, key: string,
       if (col.excelNumFmt) c.numFmt = col.excelNumFmt;
       else if (col.type === "number" && !isPct(col)) c.numFmt = MONTANT;
       if (col.type === "date") c.numFmt = "dd/mm/yyyy";
-      c.alignment = { horizontal: col.type === "number" ? "right" : "left", vertical: "middle" };
+      // Un texte long passe à la ligne : rien n'est coupé, à l'écran comme à l'impression.
+      c.alignment = { horizontal: col.type === "number" ? "right" : "left", vertical: "top", wrapText: col.type !== "number" && col.type !== "date" };
       c.border = border;
       c.fill = fill(i % 2 === 1 ? GRIS_LIGNE : "FFFFFFFF");
       if (col.type === "select" && col.options?.length) {
@@ -146,7 +151,7 @@ export function feuilleOnglet(wb: Workbook, collecte: CollecteFull, key: string,
       const c = r.getCell(j + 1);
       c.fill = fill(FOND_TOTAL);
       c.border = border;
-      c.font = { bold: true };
+      c.font = { bold: true, color: { argb: TEXTE_ENTETE } };
     });
     r.getCell(1).value = def.excelTotalLabel ?? (def.totalLabel ?? "Total").toUpperCase();
     for (const { key: k, idx } of totaux) {
@@ -336,20 +341,52 @@ async function nouveauClasseur() {
   return wb;
 }
 
+/** Impression : A4 en paysage, toutes les colonnes sur la largeur d'une page, les en-têtes repris sur chaque page. */
+export function miseEnPage(ws: Worksheet) {
+  ws.pageSetup = {
+    paperSize: 9,
+    orientation: "landscape",
+    fitToPage: true,
+    fitToWidth: 1,
+    fitToHeight: 0,
+    horizontalCentered: true,
+    printTitlesRow: "4:4",
+    margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 },
+  };
+  ws.headerFooter.oddFooter = "&RPage &P / &N";
+}
+
+/** Le logo de la société en haut à droite de la feuille ; sans logo, la place reste vide. */
+export function poserLogo(wb: Workbook, ws: Worksheet, logo: string | null | undefined) {
+  if (!logo) return;
+  const { largeur, hauteur } = dimensionsPng(logo);
+  const h = Math.min(48, (160 * hauteur) / largeur);
+  const l = (h * largeur) / hauteur;
+  const px = Array.from({ length: ws.columnCount }, (_, i) => (ws.getColumn(i + 1).width ?? 9) * 7 + 5);
+  let reste = Math.max(0, px.reduce((a, b) => a + b, 0) - l);
+  let col = 0;
+  while (col < px.length - 1 && reste >= px[col]) reste -= px[col++];
+  ws.getRow(1).height = 24;
+  ws.getRow(2).height = 18;
+  ws.addImage(wb.addImage({ base64: logo, extension: "png" }), { tl: { col: col + reste / px[col], row: 0.1 }, ext: { width: l, height: h } });
+}
+
 /** Classeur complet : Checklist + un onglet par tableau demandé. */
-export async function exportCollecteStyled(collecte: CollecteFull, societeNom: string) {
+export async function exportCollecteStyled(collecte: CollecteFull, societeNom: string, logo?: string | null) {
   const wb = await nouveauClasseur();
   feuilleChecklist(wb, collecte, societeNom);
   for (const key of ordonnerTableaux(collecte.onglets)) feuilleOnglet(wb, collecte, key, societeNom);
+  for (const ws of wb.worksheets) (miseEnPage(ws), poserLogo(wb, ws, logo));
   await telecharger(wb, `Collecte_${safe(`${societeNom}-${collecte.periode}`)}.xlsx`);
 }
 
 /** Une seule section (« checklist » ou clé d'onglet), indépendamment des autres. */
-export async function exportSectionStyled(collecte: CollecteFull, section: string, societeNom: string) {
+export async function exportSectionStyled(collecte: CollecteFull, section: string, societeNom: string, logo?: string | null) {
   const wb = await nouveauClasseur();
   const nom =
     section === "checklist" ? "Checklist" : (TAB_BY_KEY[section]?.label ?? section);
   if (section === "checklist") feuilleChecklist(wb, collecte, societeNom);
   else feuilleOnglet(wb, collecte, section, societeNom);
+  for (const ws of wb.worksheets) (miseEnPage(ws), poserLogo(wb, ws, logo));
   await telecharger(wb, `${safe(nom)}_${safe(`${societeNom}-${collecte.periode}`)}.xlsx`);
 }

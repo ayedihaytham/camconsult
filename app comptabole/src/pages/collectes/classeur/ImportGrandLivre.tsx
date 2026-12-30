@@ -125,7 +125,6 @@ export function ImportGrandLivre({ c, modifiable, onFermer }: { c: CollecteFull;
       <header className="ev-grande__tete">
         <div>
           <h2>Importer le grand-livre</h2>
-          <p>Chaque écriture est proposée dans le tableau que dit son libellé ; rien n'est rangé avant votre accord.</p>
         </div>
         <ReposerCarte libelle="Fermer" />
       </header>

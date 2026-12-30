@@ -106,12 +106,6 @@ export default function LiassePage() {
           <>
             {!seule && (
               <div className="ef5-choix-liasse ef5-sans-impr" role="group" aria-label="Contenu de la liasse">
-                {OBLIGATOIRES.map((k) => (
-                  <span key={k} className="ef5-obligatoire" title="Partie obligatoire des états financiers">
-                    <Check aria-hidden="true" />
-                    {NOM_FEUILLE[k]}
-                  </span>
-                ))}
                 <span className="ef5-choix-liasse__sep">À ajouter si besoin :</span>
                 {FACULTATIVES.map((k) => (
                   <button key={k} type="button" aria-pressed={ajouts.includes(k)} onClick={() => setAjouts((x) => (x.includes(k) ? x.filter((y) => y !== k) : [...x, k]))}>

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { Download, FileSpreadsheet, FileText, MoreHorizontal, Plus, Printer, X, type LucideIcon } from "lucide-react";
+import { FileSpreadsheet, FileText, MoreHorizontal, Plus, Printer, X, type LucideIcon } from "lucide-react";
 import { RailCoin } from "@/components/layout/tapis/CoinTable";
 import { GrandeCarte, GestesVisibles } from "@/components/layout/tapis/Cartes";
 import { lireMontant, montant } from "@/lib/etatsFinanciers/cloture";
@@ -102,17 +102,19 @@ export function ChoixExercice({
         </button>
       ))}
       {onNouveau && (
-        <button type="button" className="ef-exercices__plus" aria-label="Nouvel exercice" onClick={onNouveau}>
+        <button type="button" className="ef-exercices__plus" onClick={onNouveau}>
           <Plus aria-hidden="true" />
+          Nouvel exercice
         </button>
       )}
     </div>
   );
 }
 
-/** Exporter une section (Excel, PDF), le classeur entier, ou préparer la liasse. */
+/** Exporter une section (Excel, PDF), le classeur entier, ou préparer la liasse : un bouton visible par action, sans menu. */
 export function Exporter({
   section,
+  nom,
   sombre,
   onExcel,
   onPdf,
@@ -121,6 +123,8 @@ export function Exporter({
   libelleImprimer = "Imprimer la liasse",
 }: {
   section: string;
+  /** Nom répété sur les boutons (« Balance en Excel ») ; sans lui, « Excel » et « PDF », le titre de la feuille étant à côté. */
+  nom?: string;
   libelleImprimer?: string;
   sombre?: boolean;
   onExcel?: () => void;
@@ -128,20 +132,14 @@ export function Exporter({
   onClasseur?: () => void;
   onImprimer?: () => void;
 }) {
-  return (
-    <MenuEtats
-      sombre={sombre}
-      libelle={`Exporter ${section}`}
-      texte="Exporter"
-      icone={Download}
-      choix={[
-        onExcel && { libelle: `${section} en Excel`, icone: FileSpreadsheet, onChoisir: onExcel },
-        onPdf && { libelle: `${section} en PDF`, icone: FileText, onChoisir: onPdf },
-        onClasseur && { libelle: "Tout le classeur en Excel", icone: FileSpreadsheet, onChoisir: onClasseur },
-        onImprimer && { libelle: libelleImprimer, icone: Printer, onChoisir: onImprimer },
-      ]}
-    />
-  );
+  const en = (format: string) => (nom ? `${nom} en ${format}` : format);
+  const excel = onExcel ?? onClasseur;
+  const gestes = [
+    excel && { libelle: en("Excel"), icone: FileSpreadsheet, onChoisir: excel },
+    onPdf && { libelle: en("PDF"), icone: FileText, onChoisir: onPdf },
+    onImprimer && { libelle: libelleImprimer, icone: Printer, onChoisir: onImprimer },
+  ].filter(Boolean) as ChoixMenu[];
+  return <GestesVisibles libelle={`Exporter ${section}`} gestes={gestes} sombre={sombre ?? true} className="ef8-exports" />;
 }
 
 export const Vide = ({ children }: { children: ReactNode }) => <p className="ef5-vide">{children}</p>;

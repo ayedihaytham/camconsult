@@ -170,7 +170,7 @@ export function FeuilleTdrf({ c }: { c: Cloture }) {
   );
 
   return (
-    <table className="ef-etat ef5-tdrf">
+    <table className="ef-etat ef5-tdrf ef8-cartes">
       <caption className="sr-only">Tableau de détermination du résultat fiscal {c.exercice}</caption>
       <thead>
         <tr>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, LayoutList, FileText, Pencil, Plus, Printer, Trash2, Upload, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, LayoutList, FileText, Plus, Printer, Trash2, Upload, X } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
   chiffresCles,
@@ -26,6 +26,8 @@ import type { BalanceLigne, ImmoBien } from "@/types";
 import { exporterBalance, exporterClasseur, exporterFeuille, NOM_FEUILLE, soldeCredit, soldeDebit, type CleFeuille } from "./exports";
 import { Feuille, TableEtat } from "./feuilles";
 import { ChoixExercice, CoinEtats, Confirmer, Exporter, MenuEtats, Vide, type ChoixMenu } from "./pieces";
+import { PagesRegistre } from "@/components/layout/tapis/RegistreSocietes";
+import { useParPage } from "./useParPage";
 import { FormBien, FormCession, FormExercice, FormImport, FormImportBiens, FormLigne } from "./saisies";
 import { useCloture, type Cloture } from "./useCloture";
 
@@ -137,6 +139,7 @@ export function CloturePage() {
       {c.balance && (
         <Exporter
           section="Classeur"
+          nom="Classeur"
           sombre
           onClasseur={() => void exporterClasseur("xlsx", c)}
           onPdf={() => void exporterClasseur("pdf", c)}
@@ -190,13 +193,11 @@ export function CloturePage() {
                 <div key={x.libelle} className="ef3-chiffre">
                   <span>{x.libelle}</span>
                   <b>{"n" in x && !vide ? montant(x.n) : "–"}</b>
-                  <small>
-                    {vide
-                      ? "Balance à importer"
-                      : "n" in x && x.m != null
-                        ? `${variation(x.n, x.m) || "Stable"} sur ${c.avant?.exercice}`
-                        : "Premier exercice"}
-                  </small>
+                  {vide ? (
+                    <small>Balance à importer</small>
+                  ) : (
+                    "n" in x && x.m != null && <small>{`${variation(x.n, x.m) || "Stable"} sur ${c.avant?.exercice}`}</small>
+                  )}
                 </div>
               ))}
             </div>
@@ -393,6 +394,14 @@ function EtapeBalance({ c, onImporter, onLigne }: { c: Cloture; onImporter: () =
   const removeLigne = useBalances((s) => s.removeLigne);
   const addLigne = useBalances((s) => s.addLigne);
   const vide = c.lignes.length === 0;
+  const parPage = useParPage();
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(0);
+  const cherche = q.trim().toLocaleLowerCase("fr-FR");
+  const trouvees = [...c.lignes]
+    .sort((a, b) => a.compte.localeCompare(b.compte))
+    .filter((l) => `${l.compte} ${l.libelle}`.toLocaleLowerCase("fr-FR").includes(cherche));
+  const p = Math.min(page, Math.max(0, Math.ceil(trouvees.length / parPage) - 1));
   const retirer = async (l: BalanceLigne) => {
     if (!c.balance) return;
     const id = c.balance.id;
@@ -411,8 +420,20 @@ function EtapeBalance({ c, onImporter, onLigne }: { c: Cloture; onImporter: () =
   if (c.chargementBalance) return <div className="ef-chargement" aria-busy="true" aria-label="Chargement de la balance" />;
   return (
     <>
-      {!c.lecture && (
+      {(!c.lecture || !vide) && (
         <div className="ef3-outils">
+          {!vide && (
+            <input
+              type="search"
+              className="ef8-cherche"
+              aria-label="Chercher un compte"
+              placeholder="Chercher un compte"
+              value={q}
+              onChange={(e) => (setQ(e.target.value), setPage(0))}
+            />
+          )}
+          {!c.lecture && (
+            <>
           <button type="button" className={cn("efq-b is-petit", vide && "is-plein")} onClick={onImporter}>
             <Upload aria-hidden="true" />
             {vide ? "Importer la balance" : "Réimporter"}
@@ -424,11 +445,14 @@ function EtapeBalance({ c, onImporter, onLigne }: { c: Cloture; onImporter: () =
           {!vide && (
             <Exporter
               section="la balance"
+              nom="Balance"
               onExcel={() => void exporterBalance("xlsx", c)}
               onPdf={() => void exporterBalance("pdf", c)}
               onImprimer={() => void exporterBalance("imprimer", c)}
               libelleImprimer="Imprimer la balance"
             />
+          )}
+            </>
           )}
         </div>
       )}
@@ -439,9 +463,18 @@ function EtapeBalance({ c, onImporter, onLigne }: { c: Cloture; onImporter: () =
           L'exercice {c.exercice} n'a pas encore de balance. Importez l'export Excel du logiciel comptable, ou saisissez les lignes une à une.
         </Vide>
       ) : (
-        <div className="ef-defile ef4-haut">
-          <TableBalance c={c} lignes={c.lignes} onLigne={c.lecture ? undefined : (a, l) => (a === "modifier" ? onLigne(l) : void retirer(l))} />
-        </div>
+        <>
+          <div className="ef-defile">
+            <TableBalance
+              c={c}
+              lignes={c.lignes}
+              montrees={trouvees.slice(p * parPage, (p + 1) * parPage)}
+              onLigne={c.lecture ? undefined : (a, l) => (a === "modifier" ? onLigne(l) : void retirer(l))}
+            />
+          </div>
+          {!trouvees.length && <Vide>Aucun compte ne correspond à cette recherche.</Vide>}
+          <PagesRegistre page={p} total={trouvees.length} parPage={parPage} unite="comptes" onPage={setPage} />
+        </>
       )}
     </>
   );
@@ -451,21 +484,24 @@ function EtapeBalance({ c, onImporter, onLigne }: { c: Cloture; onImporter: () =
 function TableBalance({
   c,
   lignes,
+  montrees,
   dense,
   onLigne,
   affecter,
 }: {
   c: Cloture;
   lignes: BalanceLigne[];
+  /** La page affichée ; les totaux du pied portent toujours sur `lignes`. */
+  montrees?: BalanceLigne[];
   dense?: boolean;
   onLigne?: (a: "modifier" | "supprimer", l: BalanceLigne) => void;
   affecter?: (l: BalanceLigne) => ChoixMenu[];
 }) {
   const td = lignes.reduce((t, l) => t + l.debit, 0);
   const tc = lignes.reduce((t, l) => t + l.credit, 0);
-  const tri = [...lignes].sort((a, b) => a.compte.localeCompare(b.compte));
+  const tri = montrees ?? [...lignes].sort((a, b) => a.compte.localeCompare(b.compte));
   return (
-    <table className={cn("ef-balance", dense && "is-dense")}>
+    <table className={cn("ef-balance", dense && "is-dense", montrees && "ef8-balance")}>
       <caption className="sr-only">Balance {c.exercice}</caption>
       <thead>
         <tr>
@@ -499,10 +535,10 @@ function TableBalance({
               <td>{l.libelle || "–"}</td>
               {!dense ? (
                 <>
-                  <td>{montant(l.debit)}</td>
-                  <td>{montant(l.credit)}</td>
-                  <td>{montant(soldeDebit(l))}</td>
-                  <td>{montant(soldeCredit(l))}</td>
+                  <td data-l="Mouvement débit">{montant(l.debit)}</td>
+                  <td data-l="Mouvement crédit">{montant(l.credit)}</td>
+                  <td data-l="Solde débit">{montant(soldeDebit(l))}</td>
+                  <td data-l="Solde crédit">{montant(soldeCredit(l))}</td>
                 </>
               ) : (
                 <td>{montant(l.solde)}</td>
@@ -518,13 +554,12 @@ function TableBalance({
               </td>
               {onLigne && (
                 <td className="ef5-actions">
-                  <MenuEtats
-                    libelle={`Actions pour le compte ${l.compte}`}
-                    choix={[
-                      { libelle: "Modifier la ligne", icone: Pencil, onChoisir: () => onLigne("modifier", l) },
-                      { libelle: "Supprimer la ligne", icone: Trash2, rouge: true, onChoisir: () => onLigne("supprimer", l) },
-                    ]}
-                  />
+                  <button type="button" className="efq-b is-petit" aria-label={`Modifier la ligne ${l.compte}`} onClick={() => onLigne("modifier", l)}>
+                    Modifier
+                  </button>
+                  <button type="button" className="efq-b is-petit ef8-rouge" aria-label={`Supprimer la ligne ${l.compte}`} onClick={() => onLigne("supprimer", l)}>
+                    Supprimer
+                  </button>
                 </td>
               )}
             </tr>

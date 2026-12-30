@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { toast } from "sonner";
-import { Check, ChevronDown, Pencil, Search, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 import { pluriel } from "@/lib/etatsFinanciers/cloture";
 import { POSTE_OPTIONS } from "@/lib/etatsFinanciers/postes";
 import { cn } from "@/lib/utils";
 import { useBalances } from "@/store/balances";
 import type { GrilleAffectatCode } from "@/types";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
-import { CarteSaisie, Champ, CoinEtats, Confirmer, MenuEtats } from "./pieces";
+import { CarteSaisie, Champ, CoinEtats, Confirmer } from "./pieces";
+import { PagesRegistre } from "@/components/layout/tapis/RegistreSocietes";
+import { useParPage } from "./useParPage";
 
 /*
  * Grille AFFECTAT (administration) : chaque code de balance renvoie à un poste des états financiers, pour tout le cabinet. Le libellé
@@ -56,6 +58,10 @@ export default function GrillePage() {
       sansAccents(`${c.code} ${c.libelle} ${LIBELLE_POSTE.get(c.poste) ?? ""}`).includes(sansAccents(q.trim())),
   );
   const sansPoste = codes.filter((c) => !c.poste).length;
+  const parPage = useParPage();
+  const [page, setPage] = useState(0);
+  useEffect(() => setPage(0), [q, fPoste, fComptes]);
+  const p = Math.min(page, Math.max(0, Math.ceil(ls.length / parPage) - 1));
 
   const choisirPoste = (code: GrilleAffectatCode, poste: string) => {
     if (poste === code.poste) return;
@@ -110,7 +116,7 @@ export default function GrillePage() {
           }
         />
 
-        <div className="ef5-grille-page">
+        <div className="ef5-grille-page ef8-grille">
           <div>
             {erreur ? (
               <div className="ef5-rien" role="alert">
@@ -123,10 +129,11 @@ export default function GrillePage() {
               <div className="ef-chargement" aria-busy="true" aria-label="Chargement de la grille" />
             ) : (
               <ul className="ef5-codes" data-tour="page-primary-action">
-                {ls.map((c) => (
+                {ls.slice(p * parPage, (p + 1) * parPage).map((c) => (
                   <li key={c.code} className={cn(!c.poste && "is-libre")}>
                     <b className="ef5-codes__code">{c.code}</b>
-                    <input
+                    <textarea
+                      rows={1}
                       className="ef5-libelle"
                       aria-label={`Libellé du code ${c.code}`}
                       placeholder="Libellé (facultatif)"
@@ -136,17 +143,18 @@ export default function GrillePage() {
                         const v = e.target.value.trim();
                         if (v !== c.libelle) void updateCode(c.code, { libelle: v }).then(() => toast.success(`Libellé de ${c.code} enregistré`));
                       }}
-                      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                      onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())}
                     />
                     <MenuPoste code={c} onChoisir={(p) => choisirPoste(c, p)} />
                     <small>{n(c.code) ? pluriel(n(c.code), "compte") : "Aucun compte"}</small>
-                    <MenuEtats
-                      libelle={`Actions pour le code ${c.code}`}
-                      choix={[
-                        { libelle: "Renommer ou fusionner", icone: Pencil, onChoisir: () => setCarte({ t: "renommer", code: c }) },
-                        { libelle: "Retirer du référentiel", icone: Trash2, rouge: true, onChoisir: () => setCarte({ t: "retirer", code: c }) },
-                      ]}
-                    />
+                    <span className="ef8-gestes">
+                      <button type="button" className="efq-b is-petit" onClick={() => setCarte({ t: "renommer", code: c })}>
+                        Renommer ou fusionner
+                      </button>
+                      <button type="button" className="efq-b is-petit ef8-rouge" onClick={() => setCarte({ t: "retirer", code: c })}>
+                        Retirer
+                      </button>
+                    </span>
                   </li>
                 ))}
                 {!ls.length && (
@@ -161,18 +169,8 @@ export default function GrillePage() {
                 )}
               </ul>
             )}
+            <PagesRegistre page={p} total={ls.length} parPage={parPage} unite="codes" onPage={setPage} />
           </div>
-          <aside className="ef5-comprendre" aria-labelledby="ef5-comp">
-            <h2 id="ef5-comp">Comprendre la grille</h2>
-            <dl>
-              <dt>Code brut</dt>
-              <dd>Le code conservé sur la ligne de balance importée ou saisie.</dd>
-              <dt>Poste global</dt>
-              <dd>Le poste utilisé pour présenter les états financiers de toutes les sociétés du cabinet.</dd>
-              <dt>Dérogation société</dt>
-              <dd>Une association compte → code peut être limitée à un dossier ; elle passe alors avant l'association globale.</dd>
-            </dl>
-          </aside>
         </div>
       </div>
 
@@ -191,7 +189,7 @@ export default function GrillePage() {
           action="Retirer le code"
           texte={
             n(carte.code.code)
-              ? `Les lignes de balance gardent leur code brut, mais ${pluriel(n(carte.code.code), "compte")} perdront leur poste et apparaîtront « sans poste » jusqu'à une nouvelle affectation.`
+              ? `Les lignes de balance gardent leur code brut, mais ${pluriel(n(carte.code.code), "compte")} ${n(carte.code.code) > 1 ? "perdront leur poste et apparaîtront" : "perdra son poste et apparaîtra"} « sans poste » jusqu'à une nouvelle affectation.`
               : "Aucun compte n'utilise ce code. Il pourra réapparaître lors d'une prochaine affectation."
           }
           onOui={() => removeCode(carte.code.code).then(() => toast.success(`Code ${carte.code.code} retiré du référentiel`))}

@@ -119,6 +119,14 @@ export function RangSociete({
 /** Pages du registre : nombre de sociétés par page (Paie, 2026-12-21 : cinq par cinq). */
 export const SOCIETES_PAR_PAGE = 5;
 
+/** Numéros affichés : tous jusqu'à sept pages ; au-delà, la première, la dernière et les voisines de la page ouverte. */
+function numeros(page: number, pages: number): (number | null)[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i);
+  const debut = Math.max(1, Math.min(page - 1, pages - 4));
+  const milieu = [debut, debut + 1, debut + 2];
+  return [0, ...(debut > 1 ? [null] : []), ...milieu, ...(debut + 3 < pages - 1 ? [null] : []), pages - 1];
+}
+
 /** La barre de pages sous le registre : « 1 à 5 sur 12 sociétés » et les numéros ; rien quand tout tient sur une page. */
 export function PagesRegistre({ page, total, parPage = SOCIETES_PAR_PAGE, unite = "sociétés", onPage }: { page: number; total: number; parPage?: number; unite?: string; onPage: (i: number) => void }) {
   const pages = Math.ceil(total / parPage);
@@ -134,11 +142,17 @@ export function PagesRegistre({ page, total, parPage = SOCIETES_PAR_PAGE, unite 
         <button type="button" onClick={() => onPage(page - 1)} disabled={page === 0} aria-label="Page précédente">
           <ChevronLeft aria-hidden="true" />
         </button>
-        {Array.from({ length: pages }, (_, i) => (
-          <button key={i} type="button" aria-current={i === page ? "page" : undefined} aria-label={`Page ${i + 1}`} onClick={() => onPage(i)}>
-            {i + 1}
-          </button>
-        ))}
+        {numeros(page, pages).map((i, k) =>
+          i === null ? (
+            <span key={`saut-${k}`} aria-hidden="true">
+              …
+            </span>
+          ) : (
+            <button key={i} type="button" aria-current={i === page ? "page" : undefined} aria-label={`Page ${i + 1}`} onClick={() => onPage(i)}>
+              {i + 1}
+            </button>
+          ),
+        )}
         <button type="button" onClick={() => onPage(page + 1)} disabled={page === pages - 1} aria-label="Page suivante">
           <ChevronRight aria-hidden="true" />
         </button>

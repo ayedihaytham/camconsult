@@ -303,7 +303,7 @@ function FeuilleFlux({ c }: { c: Cloture }) {
   return (
     <>
       <p className="ef5-aide">Méthode indirecte. Les montants de financement se saisissent ici ; le reste vient de la balance et du registre.</p>
-      <table className="ef-etat ef5-compare">
+      <table className="ef-etat ef5-compare ef8-flux">
         <caption className="sr-only">Flux de trésorerie, {c.exercice}</caption>
         {enTetes(c)}
         <tbody>
@@ -323,14 +323,14 @@ function FeuilleFlux({ c }: { c: Cloture }) {
             ) : (
               <tr key={i} className={cn(t === "retrait" && "ef5-retrait", t === "total" && "ef5-total", t === "grand" && "ef5-grand")}>
                 <th scope="row">{lib}</th>
-                <td>
+                <td data-l={c.exercice}>
                   {saisie && n ? (
                     <ChampMontant lecture={c.lecture} valeur={(saisi?.[saisie] as number | undefined) ?? 0} libelle={`${lib}, ${c.exercice}`} onEnregistrer={(v) => enregistrer(saisie, v)} />
                   ) : (
                     val(n, k)
                   )}
                 </td>
-                <td>{val(m, k)}</td>
+                <td data-l={c.avant?.exercice ?? "N-1"}>{val(m, k)}</td>
               </tr>
             ),
           )}
@@ -392,7 +392,7 @@ function FeuilleVariation({ c }: { c: Cloture }) {
           ? `Les ${c.massesRegistre.map((x) => MASSE_LABELS[x].toLowerCase()).join(" et ")} se calculent depuis le registre ; les autres mouvements se saisissent ici.`
           : "Mouvements de l'exercice, saisis ici ; les ouvertures se déduisent des soldes de clôture."}
       </p>
-      <table className="ef-etat ef5-large">
+      <table className="ef-etat ef5-large ef8-cartes">
         <caption className="sr-only">Variation des immobilisations, {c.exercice}</caption>
         <thead>
           <tr>
@@ -417,7 +417,7 @@ function FeuilleVariation({ c }: { c: Cloture }) {
                   )}
                 </th>
                 {COLS.map(([k, lib, saisie]) => (
-                  <td key={k} className={cn((k === "brutCloture" || k === "amortCloture" || k === "netCloture") && "is-fort")}>
+                  <td key={k} data-l={lib} className={cn((k === "brutCloture" || k === "amortCloture" || k === "netCloture") && "is-fort")}>
                     {saisie && !registre ? (
                       <ChampMontant
                         lecture={c.lecture}
@@ -437,8 +437,8 @@ function FeuilleVariation({ c }: { c: Cloture }) {
         <tfoot>
           <tr>
             <th scope="row">Total</th>
-            {COLS.map(([k]) => (
-              <td key={k}>{montant(total(k))}</td>
+            {COLS.map(([k, lib]) => (
+              <td key={k} data-l={lib}>{montant(total(k))}</td>
             ))}
           </tr>
         </tfoot>

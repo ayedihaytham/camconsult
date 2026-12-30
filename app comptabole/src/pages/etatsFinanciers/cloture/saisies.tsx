@@ -130,9 +130,6 @@ export function FormLigne({ c, ligne, onFermer }: { c: Cloture; ligne?: BalanceL
     montant: d === null || cr === null ? "Montant illisible : chiffres et virgule seulement." : "",
   };
   const ok = !err.compte && !err.montant;
-  const suggere = suggestAffectatFromCompte(v.compte.trim());
-  const proposes = [suggere, ...c.grilleCodes.filter((g) => g.poste && g.code !== suggere && famille(g.poste) === familleCompte(v.compte)).slice(0, 5).map((g) => g.code)]
-    .filter((x): x is string => Boolean(x && c.codes.get(x)?.poste));
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setV((x) => ({ ...x, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
 
@@ -189,16 +186,6 @@ export function FormLigne({ c, ligne, onFermer }: { c: Cloture; ligne?: BalanceL
         >
           <input value={v.code} onChange={set("code")} placeholder="AC32" />
         </Champ>
-        {proposes.length > 0 && (
-          <div className="ef5-proposes is-large" role="group" aria-label="Codes proposés pour cette classe de compte">
-            {proposes.map((k) => (
-              <button key={k} type="button" aria-pressed={code === k} onClick={() => setV((x) => ({ ...x, code: k }))}>
-                <b>{k}</b>
-                {c.codes.get(k)?.libelle}
-              </button>
-            ))}
-          </div>
-        )}
         <label className="ef5-case is-large">
           <input type="checkbox" checked={v.dossier} onChange={set("dossier")} />
           <span>Limiter ce code à ce dossier : le classement de ce compte ne change pas pour les autres sociétés.</span>
@@ -216,8 +203,6 @@ export function FormLigne({ c, ligne, onFermer }: { c: Cloture; ligne?: BalanceL
     </CarteSaisie>
   );
 }
-const famille = (poste: string) => (poste.startsWith("cpc.") ? "cpc" : "bilan");
-const familleCompte = (compte: string) => (/^[67]/.test(compte.trim()) ? "cpc" : "bilan");
 
 /* ---------- Import de la balance ---------- */
 interface LigneLue extends BalanceImportRow {

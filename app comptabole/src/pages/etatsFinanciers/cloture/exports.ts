@@ -91,6 +91,10 @@ export async function exporterFeuille(f: CleFeuille, format: "xlsx" | "pdf", c: 
   const nomSociete = c.societe?.raisonSociale ?? "Société";
   try {
     const t = await aoa(f, c);
+    if (t.length === 0) {
+      toast.info(`${NOM_FEUILLE[f]} : rien à exporter, aucune ligne saisie.`);
+      return;
+    }
     if (format === "xlsx") await downloadSingleSheetXlsx(t, ONGLET[f], nomSociete);
     else await downloadSectionPdf(t, ONGLET[f], nomSociete, AVEC_EN_TETES.has(f));
     toast.success(`${NOM_FEUILLE[f]} : export ${format === "xlsx" ? "Excel" : "PDF"}`);

@@ -12,7 +12,7 @@ l'ancien écran (`LedgerSheet`, `FinancialTable`, `PageHeaderBar`, dialogues sha
 | `/etats-financiers/:societeId/imprimer[/:section]?balance=` | La liasse à imprimer | `cloture/LiassePage.tsx` |
 | `/grille-affectat` (admin) | Grille AFFECTAT | `cloture/GrillePage.tsx` |
 
-Les gardes (`RequireEquipe`, admin pour la grille) et les routes Express ne changent pas.
+Accès : administrateur et responsable des collaborateurs (`RequireEquipeManager`) ; un collaborateur reçoit 403. La grille AFFECTAT (page et modifications) est réservée à l'administrateur (31/12/2026) ; le responsable n'en lit que les codes, nécessaires au calcul des états.
 
 ## La clôture d'un exercice
 

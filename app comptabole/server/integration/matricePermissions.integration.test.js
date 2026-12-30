@@ -86,6 +86,9 @@ describe.skipIf(!actif)("intégration PostgreSQL : matrice rôles × routes admi
       for (const [nom, qui] of [["collaborateur", collab], ["société", client]]) await refus(qui, nom, methode, chemin);
     }
     expect((await rc("GET", "/api/grille-affectat")).status).toBe(200);
+    // La grille elle-même reste à l'administrateur (31/12/2026).
+    for (const { methode, chemin } of routes.filter((r) => r.chemin.startsWith("/api/grille-affectat") && r.methode.toUpperCase() !== "GET"))
+      await refus(rc, "responsable collaborateurs", methode, chemin);
   });
 
   it("opérations réservées à l'admin : refusées aux trois autres rôles", async () => {

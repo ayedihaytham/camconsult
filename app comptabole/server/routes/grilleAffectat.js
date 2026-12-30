@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { query, withTransaction } from "../db.js";
-import { requireAuth, requireEquipeManager } from "../auth.js";
+import { requireAuth, requireAdmin, requireEquipeManager } from "../auth.js";
 import { canAccessFinanceSociete, canViewGlobalAffectat } from "../financeAccess.js";
 import { logAction } from "../journal.js";
 import { grilleAffectatCodeDto, grilleCompteDto, grilleCompteSocieteDto } from "../mappers.js";
@@ -9,6 +9,8 @@ import { renameAffectatCode } from "../affectatCodeRename.js";
 import { safeRouter } from "../asyncRoutes.js";
 
 export const grilleAffectatRouter = safeRouter(Router());
+// Lecture : l'administrateur et le responsable des collaborateurs (les codes servent au calcul des états). La grille elle-même ne se
+// modifie que par l'administrateur.
 grilleAffectatRouter.use(requireAuth, requireEquipeManager);
 
 grilleAffectatRouter.get("/", async (req, res) => {
@@ -46,7 +48,7 @@ const codeUpdateSchema = z.object({
   poste: z.string().optional(),
 });
 
-grilleAffectatRouter.patch("/codes/:code", requireEquipeManager, async (req, res) => {
+grilleAffectatRouter.patch("/codes/:code", requireAdmin, async (req, res) => {
   const parsed = codeUpdateSchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ error: parsed.error.issues[0].message });
@@ -69,7 +71,7 @@ const renameSchema = z.object({ newCode: z.string().min(1, "Nouveau code requis"
 
 /** Renomme un code AFFECTAT partout (grille + comptes globaux et société + lignes de balance
  * déjà saisies). Si `newCode` existe déjà, ça fusionne les deux codes. */
-grilleAffectatRouter.post("/codes/:code/rename", requireEquipeManager, async (req, res) => {
+grilleAffectatRouter.post("/codes/:code/rename", requireAdmin, async (req, res) => {
   const parsed = renameSchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ error: parsed.error.issues[0].message });
@@ -83,7 +85,7 @@ grilleAffectatRouter.post("/codes/:code/rename", requireEquipeManager, async (re
   res.json({ ok: true });
 });
 
-grilleAffectatRouter.delete("/codes/:code", requireEquipeManager, async (req, res) => {
+grilleAffectatRouter.delete("/codes/:code", requireAdmin, async (req, res) => {
   await query("delete from grille_affectat_codes where code = $1", [req.params.code]);
   logAction(req.session.nom, "suppression", "balance", `Code ${req.params.code} retiré du référentiel`);
   res.json({ ok: true });

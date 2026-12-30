@@ -593,6 +593,16 @@ export default function App() {
                   }
                 />
               </Route>
+              <Route element={<RequireAdmin />}>
+                <Route
+                  path="/grille-affectat"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <GrillePage />
+                    </Suspense>
+                  }
+                />
+              </Route>
               <Route element={<RequireEquipeManager />}>
                 <Route
                   path="/parametres"
@@ -639,14 +649,6 @@ export default function App() {
                   element={
                     <Suspense fallback={<PageFallback />}>
                       <ClotureEtatsPage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="/grille-affectat"
-                  element={
-                    <Suspense fallback={<PageFallback />}>
-                      <GrillePage />
                     </Suspense>
                   }
                 />

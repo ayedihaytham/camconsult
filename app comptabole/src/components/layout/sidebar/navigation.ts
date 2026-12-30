@@ -115,7 +115,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Stock", description: "Mouvements et inventaire par société", to: "/stock", icon: Boxes, hideForSocieteEmploye: true },
       { label: "Journal", description: "Historique des actions dans l'application", to: "/journal", icon: ScrollText, adminOnly: true },
       { label: "États financiers", description: "Balances, AFFECTAT et classeurs", to: "/etats-financiers", icon: BarChart3, adminOnly: true, equipeManagerOk: true },
-      { label: "Paramétrage AFFECTAT", description: "Grille d'affectation des comptes", to: "/grille-affectat", icon: Calculator, adminOnly: true, equipeManagerOk: true },
+      { label: "Paramétrage AFFECTAT", description: "Grille d'affectation des comptes", to: "/grille-affectat", icon: Calculator, adminOnly: true },
     ],
   },
   {

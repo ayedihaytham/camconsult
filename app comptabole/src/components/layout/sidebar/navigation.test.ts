@@ -64,7 +64,7 @@ describe("sidebar navigation policy", () => {
     ]);
   });
 
-  it("gives the responsable des collaborateurs États financiers, AFFECTAT and Paramètres, but not Équipe nor Sociétés", () => {
+  it("gives the responsable des collaborateurs États financiers and Paramètres, but not AFFECTAT, Équipe nor Sociétés", () => {
     const routes = destinations(
       visibleNavigation({
         isAdmin: false,
@@ -85,7 +85,6 @@ describe("sidebar navigation policy", () => {
       "/fournisseurs",
       "/stock",
       "/etats-financiers",
-      "/grille-affectat",
       "/banque",
       "/cours-change",
       "/suivi-devise",

@@ -151,6 +151,7 @@ export function CarteSaisie({
   onFermer,
   pied,
   large,
+  className,
   children,
 }: {
   titre: string;
@@ -158,10 +159,11 @@ export function CarteSaisie({
   onFermer: () => void;
   pied?: ReactNode;
   large?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <GrandeCarte ouverte onFermer={onFermer} titre={titre} teinte="var(--cs-kraft)" className={cn("ef-jetons ef-grande", large && "is-large")}>
+    <GrandeCarte ouverte onFermer={onFermer} titre={titre} teinte="var(--cs-kraft)" className={cn("ef-jetons ef-grande", large && "is-large", className)}>
       <div className="ef5-carte">
         <header>
           <div>

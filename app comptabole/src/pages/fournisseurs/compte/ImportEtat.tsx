@@ -156,9 +156,11 @@ export function ImportEtat({ societeId, factures, onFermer, onImporter }: { soci
             <button type="button" className="efq-b" onClick={onFermer}>
               Annuler
             </button>
-            <button type="button" className="efq-b is-plein" disabled={saving || lues.length === 0 || (nbChoisis === 0 && !(avecSuivi && nbSuivis > 0))} onClick={() => void importer()}>
-              {saving ? "Import…" : `Importer ${nbChoisis} règlement${nbChoisis > 1 ? "s" : ""}`}
-            </button>
+            {lues.length > 0 && (
+              <button type="button" className="efq-b is-plein" disabled={saving || lues.length === 0 || (nbChoisis === 0 && !(avecSuivi && nbSuivis > 0))} onClick={() => void importer()}>
+                {saving ? "Import…" : `Importer ${nbChoisis} règlement${nbChoisis > 1 ? "s" : ""}`}
+              </button>
+            )}
           </>
         )
       }

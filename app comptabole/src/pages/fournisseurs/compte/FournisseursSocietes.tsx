@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Link, Navigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteAOuvrir } from "@/hooks/useSocieteAOuvrir";
-import { aFaire, etatSociete, listerSocietes, totauxCabinet } from "@/lib/fournisseursSocietes";
+import { etatSociete, listerSocietes, totauxCabinet } from "@/lib/fournisseursSocietes";
 import { fmtMontant } from "@/lib/stockRecap";
 import { useFournisseurs } from "@/store/fournisseurs";
 import { useData, useSocietes } from "@/store/data";
 import type { Societe } from "@/types";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
-import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
+import { initialesSociete, teinte } from "@/components/layout/tapis/RegistreSocietes";
 import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
@@ -43,75 +43,57 @@ export function FournisseursSocietes() {
   // Une société est déjà choisie : ses fournisseurs s'ouvrent directement.
   if (societeActive) return <Navigate to={`/fournisseurs/${societeActive.id}`} replace />;
 
-  const chemise = (s: Societe) => {
+  const ligne = (s: Societe) => {
     const l = synthese[s.id];
-    const taches = aFaire(l);
     const avec = Boolean(l && l.factures > 0);
-    const reglees = avec ? l!.factures - l!.impayees : 0;
+    const quoi = !avec
+      ? "Aucune facture d'achat"
+      : [
+          l!.fournisseurs === 1 && l!.principaux[0] ? l!.principaux[0].nom : `${l!.fournisseurs} fournisseurs`,
+          l!.impayees > 0 ? `${l!.impayees} à régler` : "à jour",
+        ].join(" · ");
+    const paiements = l?.paiementsARapprocher ?? 0;
     return (
-      <RangSociete
-        key={s.id}
-        to={`/fournisseurs/${s.id}`}
-        nom={s.raisonSociale}
-        code={s.code}
-        vide={!avec}
-        detail={
-          avec
-            ? `${l!.fournisseurs} fournisseur${l!.fournisseurs > 1 ? "s" : ""}, ${l!.factures} facture${l!.factures > 1 ? "s" : ""}`
-            : l && l.paiementsARapprocher > 0
-              ? "Aucune facture d'achat dans le stock"
-              : "Aucune facture d'achat"
-        }
-        barre={avec ? [{ n: l!.impayees, ton: "rouge" }, { n: reglees, ton: "vert" }] : undefined}
-        barreTexte={avec ? `${l!.impayees} à régler, ${reglees} réglée${reglees > 1 ? "s" : ""}` : undefined}
-        sous={
-          avec && l!.principaux.length > 0 ? (
-            <ul className="fo-principaux" aria-label="Plus gros soldes dus">
-              {l!.principaux.map((p) => (
-                <li key={p.nom}>
-                  <span>{p.nom}</span>
-                  <b>{p.soldes.map((d) => `${fmtMontant(d.montant)} ${d.devise}`).join(", ") || "Soldé"}</b>
-                </li>
+      <li key={s.id}>
+        <Link className="fo-soc" to={`/fournisseurs/${s.id}`}>
+          <span className="fo-soc__ini" style={{ "--rg-teinte": teinte(s.raisonSociale) } as CSSProperties} aria-hidden="true">
+            {initialesSociete(s.raisonSociale)}
+          </span>
+          <span className="fo-soc__nom">
+            <b>{s.raisonSociale}</b>
+            <small>
+              {s.code ? `${s.code} · ` : ""}
+              {quoi}
+            </small>
+            {paiements > 0 && (
+              <small className="fo-soc__banque">
+                {paiements} paiement{paiements > 1 ? "s" : ""} à rapprocher
+              </small>
+            )}
+          </span>
+          <span className="fo-soc__mt">
+            {avec &&
+              (l!.soldes.length ? (
+                l!.soldes.map((d) => (
+                  <span key={d.devise}>
+                    <b>{fmtMontant(d.montant)}</b> <small>{d.devise} dus</small>
+                  </span>
+                ))
+              ) : (
+                <small>Soldé</small>
               ))}
-            </ul>
-          ) : undefined
-        }
-        montant={
-          avec &&
-          (l!.soldes.length ? (
-            l!.soldes.map((d) => (
-              <span key={d.devise}>
-                {fmtMontant(d.montant)} <small>{d.devise}</small>
-              </span>
-            ))
-          ) : (
-            <span className="is-doux">Soldé</span>
-          ))
-        }
-        puces={
-          taches.length > 0 ? (
-            taches.slice(0, 3).map((t) => (
-              <span key={t} className="efq-ton is-ambre">
-                {t}
-              </span>
-            ))
-          ) : avec ? (
-            <span className="efq-ton is-vert">À jour</span>
-          ) : null
-        }
-      />
+          </span>
+          <span className="fo-soc__ouvrir">Ouvrir</span>
+        </Link>
+      </li>
     );
   };
 
-  const groupe = (id: string, titre: string, g: Societe[]) =>
-    g.length > 0 && (
-      <section className="ef5-groupe" aria-labelledby={id}>
-        <h2 id={id}>
-          {titre} <small>{g.length}</small>
-        </h2>
-        <RegistreSocietes>{g.map(chemise)}</RegistreSocietes>
-      </section>
-    );
+  const groupes = [
+    { id: "fo-g-traiter", titre: "À traiter", liste: aTraiter },
+    { id: "fo-g-jour", titre: "À jour", liste: aJour },
+    { id: "fo-g-sans", titre: "Sans achat", liste: toutesAffichees ? sans : [] },
+  ].filter((g) => g.liste.length > 0);
 
   return (
     <div className="tt ef bq fo">
@@ -119,7 +101,9 @@ export function FournisseursSocietes() {
         <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
         <EnteteModule
           dataTour="page-identity"
+          leger
           titre="Fournisseurs"
+          surtitre={chargement ? undefined : `${aTraiter.length + aJour.length} société${aTraiter.length + aJour.length > 1 ? "s" : ""}`}
           phrase={chargement ? "Les comptes fournisseurs arrivent sur la table…" : "Choisissez la société dont vous suivez les achats ; celles qui ont des factures à régler passent devant."}
           libelleTotaux="Les fournisseurs du cabinet"
           chargement={chargement}
@@ -127,7 +111,7 @@ export function FournisseursSocietes() {
                   { cle: "impayees", valeur: cabinet.impayees, libelle: cabinet.impayees > 1 ? "factures à régler" : "facture à régler", alerte: cabinet.impayees > 0 },
                   { cle: "paiements", valeur: cabinet.paiements, libelle: cabinet.paiements > 1 ? "paiements en banque à rapprocher" : "paiement en banque à rapprocher", alerte: cabinet.paiements > 0 },
                   ...(aTraiter.length ? [{ cle: "traiter", valeur: aTraiter.length, libelle: aTraiter.length > 1 ? "sociétés à traiter" : "société à traiter", vers: "fo-g-traiter" }] : []),
-                ]
+                ].filter((t) => t.valeur !== 0)
           }
           outils={
             <>
@@ -159,9 +143,12 @@ export function FournisseursSocietes() {
               )}
             </div>
           )}
-          {groupe("fo-g-traiter", "À traiter", aTraiter)}
-          {groupe("fo-g-jour", "À jour", aJour)}
-          {toutesAffichees && groupe("fo-g-sans", "Sans achat", sans)}
+          {groupes.map((g) => (
+            <section key={g.id} id={g.id} className="fo-socs" aria-label={`${g.titre}, ${g.liste.length}`}>
+              {groupes.length > 1 && <h2>{g.titre}</h2>}
+              <ul>{g.liste.map(ligne)}</ul>
+            </section>
+          ))}
         </div>
       </div>
     </div>

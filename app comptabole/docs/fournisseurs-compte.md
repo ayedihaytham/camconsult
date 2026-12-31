@@ -47,3 +47,14 @@ Depuis le 19/12/2026 (maquettes, section 11) :
 - un plateau « À traiter » en haut (`components/layout/tapis/Plateau.tsx`) : une ligne, une phrase, une action ;
 - une seule action par ligne (l'étape suivante) ; les autres gestes n'apparaissent que sur la ligne ouverte, en barre fine dessous.
 - Les paiements en banque sans règlement sont dans le plateau (« Choisir la facture » ouvre le compte du fournisseur avec le règlement prérempli ; « Choisir le fournisseur » quand aucun n'est cité). Dans le grand-livre, une facture ouverte porte « Régler » ; un règlement s'ouvre par son chevron sur Modifier et Supprimer.
+
+## Présentation du 31/12/2026
+
+Cette section remplace ce qui précède quand les deux diffèrent.
+
+- Liste des sociétés : une ligne par société (initiales, nom, code et fournisseurs, paiements à rapprocher, montants dus, Ouvrir).
+- Gestes visibles, sans menu : « Importer un état », « Exporter ce fournisseur », « Regrouper des fournisseurs » en tête ; « Régler » sur une facture ; « Modifier » et « Supprimer » sur un règlement.
+- Le règlement (nouveau ou modifié) se saisit dans une fenêtre.
+- Le pied « Solde dû à … » et le regroupement depuis le grand-livre sont retirés.
+- « À traiter » est une carte compacte à bordure ambre ; le rouge est réservé à la suppression.
+- Une société hors du périmètre ne s'ouvre pas : retour à la liste (le serveur la refuse aussi).

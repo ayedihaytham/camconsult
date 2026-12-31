@@ -84,8 +84,9 @@ describe("fournisseurs, l'entrée", () => {
     monter("/fournisseurs");
     const traiter = await screen.findByRole("region", { name: /À traiter/ });
     expect(within(traiter).getByText("Atlas Négoce")).toBeTruthy();
-    expect(within(traiter).getByText("2 factures à régler")).toBeTruthy();
-    expect(within(traiter).getByText("CIMENTS DU NORD")).toBeTruthy();
+    expect(within(traiter).getByText(/2 fournisseurs · 2 à régler/)).toBeTruthy();
+    expect(within(traiter).getByText("1 paiement à rapprocher")).toBeTruthy();
+    expect(within(traiter).getByText("800,000")).toBeTruthy();
     expect(screen.queryByText("Béta Services")).toBeNull();
     expect(await violationsAxe(document.body)).toEqual([]);
   });
@@ -101,8 +102,10 @@ describe("le compte d'un fournisseur", () => {
     expect(nord.getAttribute("aria-expanded")).toBe("true");
     const livre = screen.getByRole("table", { name: /Grand-livre de CIMENTS DU NORD/ });
     const lignes = within(livre).getAllByRole("row");
-    // En-tête, FA-1, règlement, FA-2, pied.
-    expect(lignes).toHaveLength(5);
+    // En-tête, FA-1, règlement, FA-2 : le solde dû est écrit une fois, sur le fournisseur.
+    expect(lignes).toHaveLength(4);
+    expect(within(lignes[2]).getByRole("button", { name: "Modifier" })).toBeTruthy();
+    expect(within(lignes[2]).getByRole("button", { name: "Supprimer" })).toBeTruthy();
     expect(lignes[2].textContent).toMatch(/Virement/);
     expect(lignes[3].textContent).toMatch(/500/);
     expect(await violationsAxe(document.body)).toEqual([]);
@@ -112,7 +115,8 @@ describe("le compte d'un fournisseur", () => {
     monter("/fournisseurs/s1");
     const traiter = await screen.findByRole("region", { name: "À traiter" });
     fireEvent.click(within(traiter).getByRole("button", { name: "Choisir la facture" }));
-    expect(screen.getByRole("button", { name: "SABLES DU SUD" }).getAttribute("aria-expanded")).toBe("true");
+    // Le règlement s'ouvre dans une fenêtre : la page est derrière.
+    expect(screen.getByRole("button", { name: "SABLES DU SUD", hidden: true }).getAttribute("aria-expanded")).toBe("true");
     const form = screen.getByRole("form", { name: "Nouveau règlement" });
     expect(within(form).getByText(/Paiement en banque du 15\/02\/2026/)).toBeTruthy();
     expect(within(form).getByRole("button", { name: "Enregistrer et rapprocher" })).toBeTruthy();

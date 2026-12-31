@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertTriangle, ArrowRight, Check, ChevronDown, Download, Landmark, Merge, Search, Truck, Upload } from "lucide-react";
 import { api } from "@/lib/api";
@@ -131,12 +131,19 @@ function CarteFusion({
   );
 }
 
+/** Une société hors du périmètre ne s'ouvre pas : retour à la liste (le serveur la refuse aussi). */
+export function ComptesFournisseurs() {
+  const { societeId = "" } = useParams();
+  const { canSeeSociete } = usePermissions();
+  return canSeeSociete(societeId) ? <ComptesSociete /> : <Navigate to="/fournisseurs" replace />;
+}
+
 /**
  * Les fournisseurs d'une société, « le compte » (docs/fournisseurs-compte.md) : une ligne par fournisseur avec ce qu'il a facturé, ce qui
  * est réglé et le solde dû ; un fournisseur s'ouvre sur place sur son grand-livre. Les paiements du relevé sans règlement attendent en tête
  * de leur fournisseur.
  */
-export function ComptesFournisseurs() {
+function ComptesSociete() {
   const { societeId = "" } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -259,7 +266,6 @@ export function ComptesFournisseurs() {
       await saveSuivi(id, data);
       toast.success("Suivi enregistré");
     },
-    onRegrouper: (cle) => setCarte({ t: "fusion", source: cle }),
   };
 
   const phrase = "Une ligne par fournisseur : ce qu'il a facturé, ce qui est réglé, ce qu'on lui doit. Cliquez-le : son grand-livre s'ouvre dessous.";
@@ -271,7 +277,7 @@ export function ComptesFournisseurs() {
           { cle: "regler", valeur: nbARegler, libelle: nbARegler > 1 ? "factures à régler" : "facture à régler", alerte: nbARegler > 0, actif: filtre === "regler", onChoisir: () => basculer("regler") },
           { cle: "banque", valeur: nbPaiements, libelle: nbPaiements > 1 ? "paiements en banque à rapprocher" : "paiement en banque à rapprocher", alerte: nbPaiements > 0, actif: filtre === "banque", onChoisir: () => basculer("banque") },
           ...dus.slice(0, 3).map(([devise, v]) => ({ cle: `du-${devise}`, valeur: fmtMontant(v), libelle: `${devise} dus` })),
-        ];
+        ].filter((t) => t.valeur !== 0);
 
   const bouton = "em-b";
   const outils = recap.length > 0 && (
@@ -290,22 +296,22 @@ export function ComptesFournisseurs() {
   );
   const actions = (
     <>
+      {!lectureSeule && aCharge && (
+        <button type="button" data-tour="page-primary-action" className="em-b is-plein" onClick={() => setCarte({ t: "import" })}>
+          <Upload aria-hidden="true" />
+          Importer un état
+        </button>
+      )}
       {fourActif && (
         <button type="button" className={bouton} onClick={() => void exporterEtatFournisseur(fourActif.nom, lignesEtat(fourActif.cle, factures, reglements))}>
           <Download aria-hidden="true" />
-          Excel
+          Exporter ce fournisseur
         </button>
       )}
       {!lectureSeule && (recap.length > 1 || fusions.length > 0) && (
         <button type="button" className={bouton} onClick={() => setCarte({ t: "fusion", source: null })}>
           <Merge aria-hidden="true" />
-          Regrouper
-        </button>
-      )}
-      {!lectureSeule && aCharge && (
-        <button type="button" data-tour="page-primary-action" className="em-b is-plein" onClick={() => setCarte({ t: "import" })}>
-          <Upload aria-hidden="true" />
-          Importer un état
+          Regrouper des fournisseurs
         </button>
       )}
     </>
@@ -417,10 +423,6 @@ export function ComptesFournisseurs() {
                             {r.nbFactures} facture{r.nbFactures > 1 ? "s" : ""}
                             {r.nbImpayees > 0 ? `, ${r.nbImpayees} à régler` : ""}
                           </small>
-                          <span className="fo-ligne__barre" aria-hidden="true">
-                            {r.nbImpayees > 0 && <span className="is-rouge" style={{ flexGrow: r.nbImpayees }} />}
-                            {r.nbFactures > r.nbImpayees && <span className="is-vert" style={{ flexGrow: r.nbFactures - r.nbImpayees }} />}
-                          </span>
                           <dl className="fo-ligne__mt">
                             <div>
                               <dt>Facturé</dt>
@@ -460,18 +462,6 @@ export function ComptesFournisseurs() {
                     );
                   })}
                 </ul>
-              )}
-              {dus.length > 0 && (
-                <footer className="bq-pied">
-                  {dus.map(([devise, v], i) => (
-                    <Fragment key={devise}>
-                      <span>{i === 0 ? "Dû aux fournisseurs" : ""}</span>
-                      <b>
-                        {fmtMontant(v)} {devise}
-                      </b>
-                    </Fragment>
-                  ))}
-                </footer>
               )}
             </section>
           </>

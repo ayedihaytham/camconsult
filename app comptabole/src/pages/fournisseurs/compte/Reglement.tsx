@@ -177,15 +177,14 @@ export function Reglement({
         void enregistrer();
       }}
     >
-      <header>
-        <h4>{reglement ? `Règlement du ${reglement.date ? formatDate(reglement.date) : "sans date"}` : "Nouveau règlement"}</h4>
-        {prefill && !reglement && (
+      {prefill && !reglement && (
+        <header>
           <span className="efq-ton is-bleu">
             <Landmark aria-hidden="true" />
             Paiement en banque du {formatDate(prefill.date)}, {fmtMontant(prefill.montant)} {prefill.devise}
           </span>
-        )}
-      </header>
+        </header>
+      )}
 
       {devises.length > 1 && (
         <div className="ef5-champ">
@@ -244,7 +243,7 @@ export function Reglement({
         <Champ libelle="Date">
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Champ>
-        <Champ libelle="Référence" aide="N° de chèque, de virement…">
+        <Champ libelle="Référence">
           <input value={reference} onChange={(e) => setReference(e.target.value)} />
         </Champ>
         <Champ libelle="Banque">
@@ -253,7 +252,7 @@ export function Reglement({
         <Champ libelle="Retenue à la source (%)" erreur={lireMontant(rsTaux) === null ? "Ce n'est pas un taux." : null}>
           <input inputMode="decimal" value={rsTaux} onChange={(e) => (setRsTaux(e.target.value), setRsTouche(false))} className="bq-n" />
         </Champ>
-        <Champ libelle="Montant de la retenue" aide={rsTouche ? "Corrigé à la main" : "Suit le taux"}>
+        <Champ libelle="Montant de la retenue">
           <input inputMode="decimal" value={rsTouche ? rsMontant : enTexte(rsCalcule)} onChange={(e) => (setRsMontant(e.target.value), setRsTouche(true))} className="bq-n" />
         </Champ>
         <Champ libelle="N° du certificat de retenue">
@@ -270,7 +269,6 @@ export function Reglement({
                 </button>
               )}
             </span>
-            <small>{date ? (suggere !== null ? "Le bouton applique le cours moyen du mois." : "Aucun cours moyen pour ce mois.") : "Renseignez la date pour proposer le cours moyen du mois."}</small>
           </div>
         )}
         <Champ libelle="Note" large={devise === "TND"}>

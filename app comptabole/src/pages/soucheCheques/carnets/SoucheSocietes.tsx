@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Link } from "react-router-dom";
 import { Search } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { parSociete, type LigneSocieteSouche } from "@/lib/soucheCarnets";
@@ -7,7 +8,7 @@ import { useData, useSocietes } from "@/store/data";
 import { useSoucheCheques } from "@/store/soucheCheques";
 import type { Societe } from "@/types";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
-import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
+import { initialesSociete, teinte } from "@/components/layout/tapis/RegistreSocietes";
 import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
@@ -47,46 +48,45 @@ export function SoucheSocietes() {
   const ligne = (s: Societe) => {
     const l: LigneSocieteSouche | undefined = lignes[s.id];
     return (
-      <RangSociete
-        key={s.id}
-        to={`/souche-cheques/${s.id}`}
-        nom={s.raisonSociale}
-        code={s.code}
-        vide={!l}
-        detail={l ? `${l.nb} chèque${l.nb > 1 ? "s" : ""} dans la souche` : "Aucun chèque saisi"}
-        montant={
-          l?.restes.length ? (
-            l.restes.map((r) => (
-              <span key={r.devise}>
-                {fmtMontant(r.reste)} <small>{r.devise}</small>
+      <li key={s.id}>
+        <Link className="sc-soc" to={`/souche-cheques/${s.id}`}>
+          <span className="sc-soc__ini" style={{ "--rg-teinte": teinte(s.raisonSociale) } as CSSProperties} aria-hidden="true">
+            {initialesSociete(s.raisonSociale)}
+          </span>
+          <span className="sc-soc__nom">
+            <b>{s.raisonSociale}</b>
+            <small>
+              {s.code ? `${s.code} · ` : ""}
+              {l ? `${l.nb} chèque${l.nb > 1 ? "s" : ""} · ${l.aDebiter > 0 ? `${l.aDebiter} à débiter` : "à jour"}` : "Aucun chèque saisi"}
+            </small>
+            {l && l.attente > 0 && (
+              <span className="sc-etat is-rouge">
+                {l.attente} depuis plus de {SEUIL_ATTENTE_JOURS} jours
               </span>
-            ))
-          ) : (
-            <span className="is-doux">{l ? "Tout est débité" : "–"}</span>
-          )
-        }
-        puces={
-          l && l.attente > 0 ? (
-            <span className="efq-ton is-rouge">{l.attente} en attente</span>
-          ) : l && l.aDebiter > 0 ? (
-            <span className="efq-ton is-ambre">{l.aDebiter} à débiter</span>
-          ) : l ? (
-            <span className="efq-ton is-vert">À jour</span>
-          ) : null
-        }
-      />
+            )}
+          </span>
+          <span className="sc-soc__mt">
+            {l?.restes.length
+              ? l.restes.map((r) => (
+                  <span key={r.devise}>
+                    <b>{fmtMontant(r.reste)}</b> <small>{r.devise}</small>
+                  </span>
+                ))
+              : l && <small>Tout est débité</small>}
+          </span>
+          <span className="sc-soc__ouvrir">Ouvrir</span>
+        </Link>
+      </li>
     );
   };
 
-  const groupe = (id: string, titre: string, g: Societe[]) =>
-    g.length > 0 && (
-      <section className="ef5-groupe" aria-labelledby={id}>
-        <h2 id={id}>
-          {titre} <small>{g.length}</small>
-        </h2>
-        <RegistreSocietes>{g.map(ligne)}</RegistreSocietes>
-      </section>
-    );
+  const groupes = [
+    { id: "sc-g-debiter", titre: "À débiter", liste: aDebiter },
+    { id: "sc-g-jour", titre: "À jour", liste: aJour },
+    { id: "sc-g-sans", titre: "Sans chèque", liste: toutesAffichees ? sans : [] },
+  ].filter((g) => g.liste.length > 0);
+  const nbSocietes = aDebiter.length + aJour.length;
+  const aDebiterTotal = visibles.filter((s) => (lignes[s.id]?.aDebiter ?? 0) > 0).length;
 
   return (
     <div className="tt ef bq sc">
@@ -94,15 +94,11 @@ export function SoucheSocietes() {
         <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
         <EnteteModule
           dataTour="page-identity"
-          surtitre="Cabinet, chèques émis par les clients"
+          leger
+          surtitre={chargement ? undefined : `${nbSocietes} société${nbSocietes > 1 ? "s" : ""}`}
           titre="Souches de chèques"
           phrase={chargement ? "Les souches arrivent sur la table…" : "Pour chaque société, ce que la banque n'a pas encore débité. Une société s'ouvre sur sa souche."}
-          libelleTotaux="Les souches du cabinet"
           chargement={chargement}
-          totaux={[
-            { cle: "adebiter", valeur: total.aDebiter, libelle: total.aDebiter > 1 ? "chèques à débiter" : "chèque à débiter", ...(aDebiter.length ? { vers: "sc-g-debiter" } : {}) },
-            { cle: "attente", valeur: total.attente, libelle: `en attente depuis plus de ${SEUIL_ATTENTE_JOURS} jours`, alerte: total.attente > 0 },
-          ]}
           outils={
             <>
               <label className="tt-recherche" data-tour="page-recherche">
@@ -122,6 +118,25 @@ export function SoucheSocietes() {
           }
         />
 
+        {!chargement && total.aDebiter > 0 && (
+          <div className="sc-compte is-societes" role="group" aria-label="Les souches du cabinet">
+            <span className="sc-compte__case is-large">
+              <b>{total.aDebiter}</b>
+              <span>{total.aDebiter > 1 ? "chèques à débiter" : "chèque à débiter"}</span>
+            </span>
+            {total.attente > 0 && (
+              <span className="sc-compte__case">
+                <b>{total.attente}</b>
+                <span>depuis plus de {SEUIL_ATTENTE_JOURS} jours</span>
+              </span>
+            )}
+            <span className="sc-compte__case">
+              <b>{aDebiterTotal}</b>
+              <span>{aDebiterTotal > 1 ? "sociétés à débiter" : "société à débiter"}</span>
+            </span>
+          </div>
+        )}
+
         <div data-tour="cheques-societes">
           {!chargement && aDebiter.length + aJour.length + (toutesAffichees ? sans.length : 0) === 0 && (
             <div className="ef5-rien">
@@ -133,9 +148,12 @@ export function SoucheSocietes() {
               )}
             </div>
           )}
-          {groupe("sc-g-debiter", "À débiter", aDebiter)}
-          {groupe("sc-g-jour", "À jour", aJour)}
-          {toutesAffichees && groupe("sc-g-sans", "Sans chèque", sans)}
+          {groupes.map((g) => (
+            <section key={g.id} id={g.id} className="sc-socs" aria-label={`${g.titre}, ${g.liste.length}`}>
+              {groupes.length > 1 && <h2>{g.titre}</h2>}
+              <ul>{g.liste.map(ligne)}</ul>
+            </section>
+          ))}
         </div>
       </div>
     </div>

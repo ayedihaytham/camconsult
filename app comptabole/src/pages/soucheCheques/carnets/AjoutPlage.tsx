@@ -1,30 +1,27 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
 import { plageNumeros } from "@/lib/collecte/souche";
 import { CarteSaisie, Champ } from "@/pages/etatsFinanciers/cloture/pieces";
 
-/** « Ajouter des n° de chèque » : du premier au dernier chèque du carnet et la banque ; un talon vierge par chèque, à remplir ensuite. */
+/** « Ajouter une souche » : la banque, puis le premier et le dernier chèque du carnet ; un talon vierge par chèque, à remplir ensuite. */
 export function AjoutPlage({
-  banqueParDefaut,
   occupe = false,
   onAjouter,
   onFermer,
 }: {
-  banqueParDefaut: string;
   occupe?: boolean;
   onAjouter: (numeros: string[], banque: string) => void;
   onFermer: () => void;
 }) {
   const [du, setDu] = useState("");
   const [au, setAu] = useState("");
-  const [banque, setBanque] = useState(banqueParDefaut);
+  const [banque, setBanque] = useState("");
   const p = du.trim() && au.trim() ? plageNumeros(du, au) : null;
   const ok = Boolean(p?.ok && banque.trim()) && !occupe;
   const nb = p?.ok ? p.numeros.length : 0;
   return (
     <CarteSaisie
-      titre="Ajouter des n° de chèque"
-      sous="Du premier au dernier chèque du carnet : un talon est créé par chèque, à remplir ensuite."
+      className="sc-fen"
+      titre="Ajouter une souche"
       onFermer={onFermer}
       pied={
         <>
@@ -32,23 +29,32 @@ export function AjoutPlage({
             Annuler
           </button>
           <button type="button" className="efq-b is-plein" disabled={!ok} onClick={() => p?.ok && onAjouter(p.numeros, banque.trim())}>
-            <Plus aria-hidden="true" />
-            {occupe ? "Ajout…" : p?.ok && banque.trim() ? `Ajouter ${nb} chèque${nb > 1 ? "s" : ""}` : "Ajouter"}
+            {occupe ? "Création…" : "Créer la souche"}
           </button>
         </>
       }
     >
       <div className="sc-plage">
-        <Champ libelle="Du chèque n°" erreur={p && !p.ok ? p.erreur : null}>
-          <input value={du} onChange={(e) => setDu(e.target.value)} inputMode="numeric" placeholder="ex. 4001015" autoFocus />
+        <Champ libelle="Banque">
+          <input value={banque} onChange={(e) => setBanque(e.target.value)} autoFocus />
         </Champ>
-        <Champ libelle="Au chèque n°">
-          <input value={au} onChange={(e) => setAu(e.target.value)} inputMode="numeric" placeholder="ex. 4001025" />
+        <Champ libelle="Premier chèque n°" erreur={p && !p.ok ? p.erreur : null}>
+          <input value={du} onChange={(e) => setDu(e.target.value)} inputMode="numeric" />
         </Champ>
-        <Champ libelle="Banque" aide="La même pour tous ces chèques.">
-          <input value={banque} onChange={(e) => setBanque(e.target.value)} placeholder="ex. BIAT" />
+        <Champ libelle="Dernier chèque n°">
+          <input value={au} onChange={(e) => setAu(e.target.value)} inputMode="numeric" />
         </Champ>
       </div>
+      {p?.ok && (
+        <p className="sc-apercu" aria-live="polite">
+          <span>
+            <b>{nb}</b> chèque{nb > 1 ? "s" : ""}
+          </span>
+          <span>
+            {p.numeros[0]} → {p.numeros[nb - 1]}
+          </span>
+        </p>
+      )}
     </CarteSaisie>
   );
 }

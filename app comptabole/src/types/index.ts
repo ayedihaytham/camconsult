@@ -1141,6 +1141,10 @@ export interface SoucheCheque {
   debite: boolean;
   /** Renseignée seulement si le chèque est débité. */
   dateDebit: string | null;
+  /** Envoi au cabinet depuis « Ma souche » ; absent ou null tant que le chèque n'est pas parti. */
+  envoi?: "envoye" | "valide" | "a_corriger" | null;
+  envoyeeLe?: string | null;
+  motifRenvoi?: string;
   creeLe: string;
   majLe: string;
 }

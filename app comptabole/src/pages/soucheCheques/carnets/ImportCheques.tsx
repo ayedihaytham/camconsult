@@ -55,6 +55,7 @@ export function ImportCheques({ societeId, liste, onFermer }: { societeId: strin
 
   return (
     <CarteSaisie
+      className="sc-fen"
       titre="Importer des chèques"
       sous="Modèle du cabinet : Banque, N° de chèque, Date d'émission, Bénéficiaire, Motif, Montant, Débité (Oui/Non), Date de débit, Devise (TND si absente)."
       onFermer={onFermer}

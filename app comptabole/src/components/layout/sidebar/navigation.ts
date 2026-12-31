@@ -122,7 +122,6 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Banque & devises",
     items: [
       { label: "Suivi bancaire", description: "Relevés, rapprochements et écarts", to: "/banque", icon: Landmark, hideForDelegue: true },
-      { label: "Souche de chèques", description: "Chèques émis par société", to: "/souche-cheques", icon: BookText, adminOnly: true },
       { label: "Ma souche", description: "Vos chèques émis", to: "/ma-souche", icon: BookText, societeOnly: true },
       { label: "Bordereaux", description: "Bordereaux de remise", to: "/bordereaux", icon: ListChecks, adminOnly: true },
       { label: "Cours de change", description: "Cours du jour et historique", to: "/cours-change", icon: ArrowLeftRight, hideForSocieteEmploye: true },

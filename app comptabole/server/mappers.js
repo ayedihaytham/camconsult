@@ -839,6 +839,11 @@ export function suiviDeviseFullDto(suiviRow, lotRows, factureRows, mouvementRows
 }
 
 // ── État de souche de chèques ─────────────────────
+const etatEnvoi = (r) => {
+  if (!r.envoyee_le || !r.envoi_collecte) return null;
+  if (r.envoi_statut === "a_corriger") return "a_corriger";
+  return r.envoi_statut === "valide" || r.envoi_statut === "archive" ? "valide" : "envoye";
+};
 export const soucheChequeDto = (r) => ({
   id: r.id,
   societeId: r.societe_id,
@@ -852,6 +857,10 @@ export const soucheChequeDto = (r) => ({
   devise: r.devise || "TND",
   debite: Boolean(r.debite),
   dateDebit: r.date_debit ? dateStr(r.date_debit) : null,
+  // Envoi au cabinet (joint à la collecte) : « envoye », « valide » ou « a_corriger » ; null tant que rien n'est parti.
+  envoi: etatEnvoi(r),
+  envoyeeLe: etatEnvoi(r) ? isoOrNull(r.envoyee_le) : null,
+  motifRenvoi: etatEnvoi(r) === "a_corriger" ? (r.envoi_motif ?? "") : "",
   creeLe: isoOrNull(r.cree_le),
   majLe: isoOrNull(r.maj_le),
 });

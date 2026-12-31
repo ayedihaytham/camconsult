@@ -53,7 +53,6 @@ describe("sidebar navigation policy", () => {
       "/etats-financiers",
       "/grille-affectat",
       "/banque",
-      "/souche-cheques",
       "/bordereaux",
       "/cours-change",
       "/suivi-devise",

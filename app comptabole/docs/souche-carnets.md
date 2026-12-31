@@ -50,3 +50,19 @@ débité d'un geste, modifier, supprimer, importer, exporter. Pas de changement 
 - Store : `src/store/soucheCheques.ts` (`fetchSynthese` ajouté). Serveur : `GET /souche-cheques/synthese` dans `server/routes/soucheCheques.js`.
 - Supprimés avec l'ancienne interface : `SoucheChequesListPage`, `SoucheChequesSocietePage`, `SoucheClientPage`, `SoucheChequeImportDialog`,
   `souche-cheques.css`, et la grille de collecte qui ne servait plus qu'à elle (`CollecteGrid`, `SectionCircuit`, `ImportDocumentDialog`, `ApercuCellule`).
+
+## Présentation et envoi au cabinet (2026-12-31)
+
+Ce qui suit remplace, pour l'écran des carnets, les descriptions plus haut.
+
+- **Une banque à la fois** : les banques sont des onglets dans la carte (total à débiter par devise, nombre de chèques). La recherche passe
+  d'elle-même à la banque qui répond. « Ajouter une souche » (`AjoutPlage.tsx` : banque, premier et dernier n°) est à droite des onglets.
+- **Envoyer au cabinet** (compte société) : `POST /souche-cheques/envoyer { societeId, banque }`. Partent les chèques remplis et jamais
+  envoyés de la banque affichée, plus tous ceux que le cabinet a renvoyés. Ils sont recopiés dans le tableau `souche_cheques` de la collecte du
+  **mois d'envoi** (ouverte au besoin ; archivée : refus), qui passe « transmis » ; un chèque renvoyé retourne dans sa collecte d'origine.
+- **Un chèque envoyé est figé** pour la société (409 sur modification et suppression) ; seul « débité » reste possible. L'état
+  (`envoye`, `valide`, `a_corriger`) est lu sur le tableau de la collecte. Colonnes : `envoyee_le`, `envoi_collecte_id`, `envoi_ligne_id`.
+- **Cabinet** : dans la collecte, `SoucheRecue.tsx` montre les chèques une banque à la fois ; « Saisir ou corriger » rouvre la grille.
+  « Renvoyer » et « Valider » sont en haut et portent sur tout le tableau. Une correction faite dans la grille ne revient pas dans « Ma souche ».
+- **Menu** : « Souche de chèques » n'est plus proposé à l'administrateur. Les pages `/souche-cheques` restent, et la collecte y mène
+  (« Ouvrir la souche de … ») : aucun chèque n'est supprimé.

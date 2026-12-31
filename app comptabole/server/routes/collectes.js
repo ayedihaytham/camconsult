@@ -29,7 +29,7 @@ collectesRouter.use(requireAuth);
 /** Signal temps réel : « cette collecte a changé » (jamais son contenu : le client refait la lecture habituelle). Envoyé à tous ceux qui la
  * voient — admin, responsables des collaborateurs, collaborateurs de la société, employés de la société — sauf à l'auteur du changement, dont
  * l'écran est déjà à jour. Les autres écrans ouverts sur la collecte se mettent alors à jour sans rechargement de page. */
-async function diffuserCollecte(collecteId, session) {
+export async function diffuserCollecte(collecteId, session) {
   const c = (await query("select societe_id from collectes where id = $1", [collecteId])).rows[0];
   if (!c) return;
   const [concernes, responsables] = await Promise.all([
@@ -240,7 +240,7 @@ async function tableauNonDemande(session, collecte, onglet) {
 /** Recalcule le statut de la collecte d'après ses tableaux : tous archivés -> archivée (elle passe d'elle-même dans les archives) ;
  * tous validés/archivés -> validée ; au moins un transmis ->
  * transmise (à examiner) ; au moins un à corriger -> à corriger ; sinon brouillon. Une collecte archivée n'est pas touchée. */
-async function recalculerStatut(client, collecteId) {
+export async function recalculerStatut(client, collecteId) {
   const c = (await client.query("select statut from collectes where id=$1 for update", [collecteId])).rows[0];
   if (!c || c.statut === "archive") return c?.statut;
   const statuts = (
@@ -381,7 +381,7 @@ collectesRouter.get("/souche", async (req, res) => {
 
 // Le responsable ou délégué de société ouvre lui-même une souche pour un mois (« Novembre 2026 ») quand le cabinet n'en a pas encore demandé :
 // une collecte réduite au seul tableau « souche de chèques », sur SA société. Une souche déjà ouverte pour ce mois est renvoyée telle quelle.
-const MOIS_FR = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+export const MOIS_FR = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 collectesRouter.post("/souche", async (req, res) => {
   if (!estClient(req.session)) return res.status(403).json({ error: "Réservé au responsable ou au délégué de la société" });
   const societeId = String(req.body?.societeId || "");
@@ -1091,6 +1091,17 @@ async function changerSection(req, res, ctx, { depuis, vers, motif = "", journal
   return res.json(await loadCollecte(c.id));
 }
 
+/** Prévient d'une décision sur un tableau. Pour la souche de chèques, la société est menée à « Ma souche » : c'est là qu'elle la tient. */
+async function prevenirTableau(ctx, cibles, titre, detail) {
+  const lien = `/collectes/${ctx.c.id}`;
+  if (ctx.onglet !== "souche_cheques") return notifyMany(cibles, "collecte", titre, detail, lien);
+  const societe = new Set(
+    (await query("select id from employes where role = 'societe_employe' and societe_id = $1", [ctx.c.societe_id])).rows.map((r) => r.id),
+  );
+  notifyMany(cibles.filter((k) => !societe.has(k)), "collecte", titre, detail, lien);
+  notifyMany(cibles.filter((k) => societe.has(k)), "collecte", titre, detail, "/ma-souche");
+}
+
 /** Le client transmet UN tableau au cabinet, même incomplet : il est alors verrouillé côté client jusqu'à la décision du cabinet. */
 collectesRouter.post("/:id/sections/:onglet/transmettre", async (req, res) => {
   const ctx = await chargerSection(req, res);
@@ -1122,7 +1133,7 @@ collectesRouter.post("/:id/sections/:onglet/valider", async (req, res) => {
   const cibles = (await concernedBySociete(ctx.c.societe_id, { includeAdmin: req.session.role !== "admin" })).filter(
     (k) => k !== notifKey(req.session),
   );
-  notifyMany(cibles, "collecte", `Tableau validé : ${ctx.socNom} — ${periodeLabel(ctx.c.periode)}`, `« ${libelleOnglet(ctx.onglet)} » · par ${req.session.nom}`, `/collectes/${ctx.c.id}`);
+  await prevenirTableau(ctx, cibles, `Tableau validé : ${ctx.socNom} — ${periodeLabel(ctx.c.periode)}`, `« ${libelleOnglet(ctx.onglet)} » · par ${req.session.nom}`);
 });
 
 /** Le cabinet renvoie un tableau (transmis ou validé) au client pour correction ou ajout de lignes, avec un motif. */
@@ -1137,7 +1148,7 @@ collectesRouter.post("/:id/sections/:onglet/renvoyer", async (req, res) => {
   const cibles = (await concernedBySociete(ctx.c.societe_id, { includeAdmin: req.session.role !== "admin" })).filter(
     (k) => k !== notifKey(req.session),
   );
-  notifyMany(cibles, "collecte", `Tableau à corriger : ${ctx.socNom} — ${periodeLabel(ctx.c.periode)}`, `« ${libelleOnglet(ctx.onglet)} » — ${motif.slice(0, 100)}`, `/collectes/${ctx.c.id}`);
+  await prevenirTableau(ctx, cibles, `Tableau à corriger : ${ctx.socNom} — ${periodeLabel(ctx.c.periode)}`, `« ${libelleOnglet(ctx.onglet)} » — ${motif.slice(0, 100)}`);
 });
 
 /** Archive un tableau validé (admin ou responsable) : lecture seule pour tout le monde jusqu'au désarchivage. */

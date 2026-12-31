@@ -5,6 +5,8 @@ import { requireAuth, requireAdmin } from "../auth.js";
 import { logAction } from "../journal.js";
 import { safeRouter } from "../asyncRoutes.js";
 import { soucheChequeDto } from "../mappers.js";
+import { concernedBySociete, notify, notifyMany, notifKey } from "../notifications.js";
+import { diffuserCollecte, recalculerStatut, MOIS_FR } from "./collectes.js";
 
 /**
  * État de souche de chèques : l'admin pour toutes les sociétés ; le responsable ou le délégué d'une société (compte société,
@@ -46,13 +48,22 @@ const normaliser = (v) => ({
   dateDebit: v.debite ? v.dateDebit || null : null,
 });
 
+/** Les chèques avec l'état de leur envoi : lu sur le tableau « souche de chèques » de la collecte où ils sont partis. */
+const AVEC_ENVOI = `select s.*, c.id as envoi_collecte, cs.statut as envoi_statut, cs.motif_renvoi as envoi_motif
+  from souche_cheques s
+  left join collectes c on c.id = s.envoi_collecte_id
+  left join collecte_sections cs on cs.collecte_id = c.id and cs.onglet = 'souche_cheques'`;
+
 async function lignesFor(societeId) {
-  const { rows } = await query(
-    "select * from souche_cheques where societe_id = $1 order by ordre, cree_le",
-    [societeId],
-  );
+  const { rows } = await query(`${AVEC_ENVOI} where s.societe_id = $1 order by s.ordre, s.cree_le`, [societeId]);
   return rows.map(soucheChequeDto);
 }
+
+const chequeAvecEnvoi = async (id) => (await query(`${AVEC_ENVOI} where s.id = $1`, [id])).rows[0];
+
+/** Un chèque parti au cabinet est figé pour la société tant que le cabinet ne le lui renvoie pas. */
+const fige = (session, ligne) => session.role !== "admin" && ["envoye", "valide"].includes(soucheChequeDto(ligne).envoi);
+const MESSAGE_FIGE = "Ce chèque est parti au cabinet : il ne peut plus être modifié ni supprimé.";
 
 /** Même n° de chèque déjà saisi pour cette banque et cette société ? */
 async function doublon(client, societeId, banque, numCheque, excludeId = null) {
@@ -183,15 +194,19 @@ soucheChequesRouter.post("/import", async (req, res) => {
 });
 
 soucheChequesRouter.patch("/:id", async (req, res) => {
-  const existing = (
-    await query("select * from souche_cheques where id = $1", [req.params.id])
-  ).rows[0];
+  const existing = await chequeAvecEnvoi(req.params.id);
   if (!existing) return res.status(404).json({ error: "Chèque introuvable" });
   if (!peutSociete(req.session, existing.societe_id)) return refus(res);
   const parsed = ligneSchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ error: parsed.error.issues[0].message });
   const v = normaliser(parsed.data);
+  if (fige(req.session, existing)) {
+    // Seul le pointage « débité » reste possible : tout le reste doit revenir tel qu'il est parti.
+    const avant = soucheChequeDto(existing);
+    const change = ["banque", "numCheque", "dateEmission", "beneficiaire", "motif", "montant", "devise"].some((k) => (v[k] ?? null) !== (avant[k] ?? null));
+    if (change) return res.status(409).json({ error: MESSAGE_FIGE });
+  }
   if (await doublon({ query }, existing.societe_id, v.banque, v.numCheque, existing.id))
     return res.status(409).json({ error: messageDoublon(v.numCheque) });
 
@@ -212,11 +227,13 @@ soucheChequesRouter.patch("/:id", async (req, res) => {
 });
 
 soucheChequesRouter.delete("/:id", async (req, res) => {
-  const existing = (
-    await query("select societe_id from souche_cheques where id = $1", [req.params.id])
-  ).rows[0];
+  const existing = await chequeAvecEnvoi(req.params.id);
   if (!existing) return res.status(404).json({ error: "Chèque introuvable" });
   if (!peutSociete(req.session, existing.societe_id)) return refus(res);
+  if (fige(req.session, existing)) return res.status(409).json({ error: MESSAGE_FIGE });
+  // Renvoyé par le cabinet puis supprimé par la société : sa ligne quitte aussi le tableau de la collecte.
+  if (soucheChequeDto(existing).envoi === "a_corriger" && existing.envoi_ligne_id)
+    await query("delete from collecte_lignes where id = $1 and collecte_id = $2", [existing.envoi_ligne_id, existing.envoi_collecte]);
   const { rows } = await query(
     "delete from souche_cheques where id = $1 returning societe_id, n_cheque",
     [req.params.id],
@@ -224,4 +241,111 @@ soucheChequesRouter.delete("/:id", async (req, res) => {
   if (!rows[0]) return res.status(404).json({ error: "Chèque introuvable" });
   logAction(req.session.nom, "suppression", "souche_cheque", `Chèque ${rows[0].n_cheque || "—"}`);
   res.json(await lignesFor(rows[0].societe_id));
+});
+
+/** La ligne du tableau « souche de chèques » de la collecte, écrite à partir d'un chèque. */
+const ligneCollecte = (c) => ({
+  date: c.dateEmission ?? "",
+  num_cheque: c.numCheque,
+  beneficiaire: c.beneficiaire,
+  motif: c.motif,
+  montant: c.montant,
+  banque: c.banque,
+  observations: c.debite ? "Débité" : "",
+  devise: c.devise,
+});
+
+/** La collecte du mois en cours qui porte la souche de la société ; ouverte au besoin. */
+async function collecteDuMois(client, societeId) {
+  const maintenant = new Date();
+  const periode = `${MOIS_FR[maintenant.getMonth()]} ${maintenant.getFullYear()}`;
+  const existante = (
+    await client.query(
+      `select id, periode, statut from collectes where societe_id = $1 and lower(periode) = lower($2) and onglets @> '["souche_cheques"]'::jsonb
+        order by (statut = 'archive'), cree_le desc limit 1 for update`,
+      [societeId, periode],
+    )
+  ).rows[0];
+  if (existante) return existante;
+  return (
+    await client.query(
+      `insert into collectes (societe_id, periode, onglets, devise, relance_cadence_jours, envoi_par_lignes)
+       values ($1,$2,'["souche_cheques"]'::jsonb,'TND',3,false) returning id, periode, statut`,
+      [societeId, periode],
+    )
+  ).rows[0];
+}
+
+/**
+ * « Envoyer au cabinet » (compte société) : les chèques remplis et pas encore partis de la banque choisie, plus ceux que le cabinet a renvoyés,
+ * vont dans le tableau « souche de chèques » de la collecte (celle du mois d'envoi ; un chèque renvoyé retourne dans la sienne), qui passe « transmis ».
+ */
+soucheChequesRouter.post("/envoyer", async (req, res) => {
+  const parsed = z.object({ societeId: z.string().uuid(), banque: z.string().trim() }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
+  const { societeId, banque } = parsed.data;
+  if (!estCompteSociete(req.session) || !peutSociete(req.session, societeId)) return refus(res);
+  const soc = (await query("select raison_sociale from societes where id = $1", [societeId])).rows[0];
+  if (!soc) return res.status(400).json({ error: "Société introuvable" });
+
+  const resultat = await withTransaction(async (client) => {
+    // Une société n'envoie qu'une fois à la fois : deux clics ne recopient pas les mêmes chèques.
+    await client.query("select id from societes where id = $1 for update", [societeId]);
+    const { rows } = await client.query(`${AVEC_ENVOI} where s.societe_id = $1 order by s.ordre, s.cree_le`, [societeId]);
+    const aEnvoyer = rows
+      .map((ligne) => ({ ligne, c: soucheChequeDto(ligne) }))
+      .filter(({ c }) => c.montant !== 0 || c.beneficiaire !== "")
+      .filter(({ c }) => c.envoi === "a_corriger" || (!c.envoi && c.banque.toLowerCase() === banque.toLowerCase()));
+    if (aEnvoyer.length === 0) return { erreur: "Aucun chèque à envoyer." };
+
+    const duMois = aEnvoyer.some(({ c }) => !c.envoi) ? await collecteDuMois(client, societeId) : null;
+    if (duMois?.statut === "archive")
+      return { erreur: `La collecte de ${duMois.periode.toLowerCase()} est archivée : demandez au cabinet de la désarchiver.` };
+    const cibles = new Set();
+    for (const { ligne, c } of aEnvoyer) {
+      const collecteId = c.envoi ? ligne.envoi_collecte : duMois.id;
+      const data = JSON.stringify(ligneCollecte(c));
+      let ligneId = c.envoi ? ligne.envoi_ligne_id : null;
+      if (ligneId) {
+        const maj = await client.query("update collecte_lignes set data = $1::jsonb, envoyee_le = now() where id = $2 and collecte_id = $3", [data, ligneId, collecteId]);
+        if (!maj.rowCount) ligneId = null;
+      }
+      if (!ligneId)
+        ligneId = (
+          await client.query(
+            `insert into collecte_lignes (collecte_id, onglet, ordre, data, envoyee_le)
+             values ($1, 'souche_cheques', (select coalesce(max(ordre), -1) + 1 from collecte_lignes where collecte_id = $1 and onglet = 'souche_cheques'), $2::jsonb, now())
+             returning id`,
+            [collecteId, data],
+          )
+        ).rows[0].id;
+      await client.query("update souche_cheques set envoyee_le = now(), envoi_collecte_id = $1, envoi_ligne_id = $2 where id = $3", [collecteId, ligneId, c.id]);
+      cibles.add(collecteId);
+    }
+    for (const collecteId of cibles) {
+      await client.query(
+        `insert into collecte_sections (collecte_id, onglet, statut, transmis_le) values ($1, 'souche_cheques', 'transmis', now())
+         on conflict (collecte_id, onglet) do update set statut = 'transmis', transmis_le = now(), motif_renvoi = '',
+           recap_statut = case when collecte_sections.recap_statut = 'envoye' then 'repondu' else collecte_sections.recap_statut end`,
+        [collecteId],
+      );
+      await client.query("update collectes set maj_le = now() where id = $1", [collecteId]);
+      await recalculerStatut(client, collecteId);
+    }
+    return { envoyes: aEnvoyer.length, collectes: [...cibles] };
+  });
+  if (resultat.erreur) return res.status(409).json({ error: resultat.erreur });
+
+  const n = resultat.envoyes;
+  const detail = `${n} chèque${n > 1 ? "s" : ""} · par ${req.session.nom}`;
+  logAction(req.session.nom, "modification", "souche_cheque", `${n} chèque(s) envoyé(s) au cabinet — ${soc.raison_sociale}`);
+  const collabs = (await concernedBySociete(societeId, { includeAdmin: false })).filter((k) => k !== notifKey(req.session));
+  for (const collecteId of resultat.collectes) {
+    const titre = `Souche de chèques reçue : ${soc.raison_sociale}`;
+    const lien = `/collectes/${collecteId}?tab=souche_cheques`;
+    notify("admin", "collecte", titre, detail, lien);
+    notifyMany(collabs, "collecte", titre, detail, lien);
+    diffuserCollecte(collecteId, req.session).catch(() => {});
+  }
+  res.json({ envoyes: n, lignes: await lignesFor(societeId) });
 });

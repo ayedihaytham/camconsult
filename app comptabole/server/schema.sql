@@ -1077,6 +1077,10 @@ create table if not exists souche_cheques (
   maj_le        timestamptz not null default now()
 );
 create index if not exists souche_cheques_societe_idx on souche_cheques(societe_id, ordre);
+-- Envoi au cabinet depuis « Ma souche » : le chèque est recopié dans le tableau « souche de chèques » de la collecte du mois.
+alter table souche_cheques add column if not exists envoyee_le        timestamptz;
+alter table souche_cheques add column if not exists envoi_collecte_id uuid;
+alter table souche_cheques add column if not exists envoi_ligne_id    uuid;
 
 -- Facturation : factures d'honoraires émises par le cabinet à ses sociétés
 -- clientes (comptable seul). Une facture émise n'est jamais supprimée (trou de

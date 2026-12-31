@@ -198,7 +198,12 @@ export function Confirmer({
   action,
   onOui,
   onFermer,
+  className,
+  principal = false,
 }: {
+  className?: string;
+  /** L'action n'est pas une suppression : bouton bleu, pas rouge. */
+  principal?: boolean;
   titre: string;
   texte: ReactNode;
   action: string;
@@ -209,6 +214,7 @@ export function Confirmer({
   return (
     <CarteSaisie
       titre={titre}
+      className={className}
       onFermer={onFermer}
       pied={
         <>
@@ -217,7 +223,7 @@ export function Confirmer({
           </button>
           <button
             type="button"
-            className="efq-b ef5-danger"
+            className={principal ? "efq-b is-plein" : "efq-b ef5-danger"}
             disabled={occupe}
             onClick={async () => {
               setOccupe(true);

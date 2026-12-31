@@ -19,6 +19,7 @@ import type { CollecteFull } from "@/types";
 import { TON_ETAT } from "../enveloppes/EnveloppeOuverte";
 import "../enveloppes/enveloppes.css";
 import { GrilleClasseur, type GrilleRef } from "./GrilleClasseur";
+import { chequesDeCollecte, SoucheRecue } from "./SoucheRecue";
 import { ImportGrandLivre } from "./ImportGrandLivre";
 import { ModifierCollecte } from "./ModifierCollecte";
 import { PageDeGarde, type VueGarde } from "./PageDeGarde";
@@ -84,6 +85,8 @@ function Classeur({ c }: { c: CollecteFull }) {
   const [apercuExport, setApercuExport] = useState<DemandeApercu | null>(null);
   const [confirmer, setConfirmer] = useState<"archiver" | "supprimer" | null>(null);
   const [occupe, setOccupe] = useState(false);
+  /** Souche de chèques, côté cabinet : la grille de saisie, à la demande ; d'office tant qu'aucun chèque n'est rempli. */
+  const [saisieSouche, setSaisieSouche] = useState(false);
 
   /** Page ouverte : ?tab=…, sinon le premier tableau à traiter (à examiner pour le cabinet, à corriger puis à remplir pour le client). */
   const defaut = () => {
@@ -157,10 +160,43 @@ function Classeur({ c }: { c: CollecteFull }) {
   const nom = societe?.raisonSociale ?? "Société";
   const enRetard = Boolean(c.echeance && c.statut !== "valide" && !archivee && c.echeance < new Date().toISOString().slice(0, 10));
   const def = page === GARDE ? null : TAB_BY_KEY[page];
+  const soucheCabinet = page === "souche_cheques" && !client;
+  const aDesCheques = soucheCabinet && chequesDeCollecte(c).length > 0;
+  const vueBanques = aDesCheques && !saisieSouche;
+  // Choisi à l'ouverture de la page seulement : le premier enregistrement ne doit pas refermer la grille en cours de saisie.
+  useEffect(() => setSaisieSouche(soucheCabinet && !aDesCheques), [page]); // eslint-disable-line react-hooks/exhaustive-deps
   const etat = def ? etatTableau(c, page) : null;
   const vuClient = def ? ETAT_CLIENT[sectionStatut(c, page)] : null;
 
   if (client && page === GARDE) return <Navigate to={`${retour}?collecte=${c.id}`} replace />;
+
+  const outilsSouche = soucheCabinet && (
+    <>
+      {isAdmin && (
+        <Link className="sc-b" to={`/souche-cheques/${c.societeId}`}>Ouvrir la souche de {societe?.raisonSociale ?? "la société"}</Link>
+      )}
+      {aDesCheques && modifiable(page!) && (
+        <button
+          type="button"
+          className="sc-b is-action"
+          onClick={async () => {
+            try {
+              await grille.current?.enregistrer();
+              setSaisieSouche((v) => !v);
+            } catch {
+              // L'enregistrement a échoué : la grille reste ouverte.
+            }
+          }}
+        >
+          {saisieSouche ? "Voir par banque" : "Saisir ou corriger"}
+        </button>
+      )}
+    </>
+  );
+
+  const verdict = def && (
+    <Verdict c={c} onglet={page} cabinet={cabinet} gere={gere} trous={manques.filter((m) => m.onglet === page).length} grille={grille} onSuivant={suivantAExaminer ? () => void aller(suivantAExaminer) : undefined} />
+  );
 
   return (
     <>
@@ -234,7 +270,7 @@ function Classeur({ c }: { c: CollecteFull }) {
         </div>
       )}
 
-      <section className="cl-page" data-tour="classeur-page" key={page} aria-label={def?.label ?? "Page de la collecte"}>
+      <section className={soucheCabinet ? "cl-page is-souche" : "cl-page"} data-tour="classeur-page" key={page} aria-label={def?.label ?? "Page de la collecte"}>
         {def && etat ? (
           <>
             <header className="cl-page__tete">
@@ -255,19 +291,16 @@ function Classeur({ c }: { c: CollecteFull }) {
                       <button type="button" className="tt-b" onClick={() => void printCollecteSection(c, page, societe?.raisonSociale ?? "")}><Printer aria-hidden="true" />Imprimer</button>
                     </>
                   )}
+                  {soucheCabinet && verdict}
                 </span>
               )}
             </header>
             {sectionStatut(c, page) === "a_corriger" && c.sections.find((s) => s.onglet === page)?.motifRenvoi && (
               <p className="ev-motif"><b>{client ? "Le cabinet demande" : "Renvoyé au client"} :</b> {c.sections.find((s) => s.onglet === page)!.motifRenvoi}</p>
             )}
-            {page === "souche_cheques" && (client || isAdmin) && (
+            {page === "souche_cheques" && client && (
               <p className="cl-souche">
-                {client ? (
-                  <Link className="tt-lien" to="/ma-souche">Ouvrir « Ma souche de chèques »</Link>
-                ) : (
-                  <Link className="tt-lien" to={`/souche-cheques/${c.societeId}`}>Ouvrir la souche de {societe?.raisonSociale ?? "la société"}</Link>
-                )}
+                <Link className="tt-lien" to="/ma-souche">Ouvrir « Ma souche de chèques »</Link>
               </p>
             )}
             {def.module ? (
@@ -276,14 +309,21 @@ function Classeur({ c }: { c: CollecteFull }) {
                 {!client && <Link className="tt-lien" to={`/etat-swift/${c.societeId}`}>Ouvrir l'état SWIFT de {societe?.raisonSociale ?? "la société"}</Link>}
               </p>
             ) : (
-              <GrilleClasseur key={page} ref={grille} c={c} def={def} editable={modifiable(page)} client={client} onModifie={setModifie} />
+              <>
+                {soucheCabinet && !vueBanques && <div className="sc sc-bascule">{outilsSouche}</div>}
+                {vueBanques ? (
+                  <SoucheRecue c={c} outils={outilsSouche} />
+                ) : (
+                  <GrilleClasseur key={page} ref={grille} c={c} def={def} editable={modifiable(page)} client={client} onModifie={setModifie} />
+                )}
+              </>
             )}
             <NotesTableau c={c} onglet={page} peutEcrire={!archivee && (client || cabinet)} />
             <footer className="cl-page__pied" data-tour="classeur-pied">
               {client ? (
                 <Transmettre c={c} onglet={page} actif={modifiable(page)} grille={grille} />
               ) : (
-                <Verdict c={c} onglet={page} cabinet={cabinet} gere={gere} trous={manques.filter((m) => m.onglet === page).length} grille={grille} onSuivant={suivantAExaminer ? () => void aller(suivantAExaminer) : undefined} />
+                !soucheCabinet && verdict
               )}
             </footer>
           </>

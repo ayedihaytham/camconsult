@@ -20,7 +20,7 @@ export interface SyntheseSouche {
 
 export type SoucheChequeInput = Omit<
   SoucheCheque,
-  "id" | "societeId" | "ordre" | "creeLe" | "majLe"
+  "id" | "societeId" | "ordre" | "creeLe" | "majLe" | "envoi" | "envoyeeLe" | "motifRenvoi"
 >;
 
 interface SoucheChequesState {
@@ -37,6 +37,8 @@ interface SoucheChequesState {
   create: (societeId: string, data: SoucheChequeInput) => Promise<void>;
   update: (id: string, data: SoucheChequeInput) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Compte société : les chèques remplis de la banque (et ceux que le cabinet a renvoyés) partent dans la collecte. */
+  envoyer: (societeId: string, banque: string) => Promise<number>;
   /** Ajoute les chèques d'un fichier Excel ; les n° déjà présents sont ignorés. */
   importLignes: (
     societeId: string,
@@ -97,6 +99,16 @@ export const useSoucheCheques = create<SoucheChequesState>((set) => ({
       set({ list });
     } catch (e) {
       fail(e);
+    }
+  },
+
+  envoyer: async (societeId, banque) => {
+    try {
+      const res = await api.post<{ envoyes: number; lignes: SoucheCheque[] }>("/souche-cheques/envoyer", { societeId, banque });
+      set({ list: res.lignes });
+      return res.envoyes;
+    } catch (e) {
+      return fail(e);
     }
   },
 

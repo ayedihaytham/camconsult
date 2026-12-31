@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertTriangle, ArrowRight, Check, ChevronDown, Download, Landmark, Pencil, Plus, Receipt, Search, Table2, Trash2, Upload } from "lucide-react";
 import { api } from "@/lib/api";
@@ -45,6 +45,13 @@ type Carte =
  * de rapprochement. Un mois s'ouvre sur place : solde réel, lignes, pistes de l'écart, opérations en cours.
  */
 export function ReleveBanque() {
+  const { societeId = "" } = useParams();
+  const { canSeeSociete } = usePermissions();
+  // Une société hors périmètre n'a pas d'écran : le serveur refuse, on revient à la liste.
+  return canSeeSociete(societeId) ? <ReleveSociete /> : <Navigate to="/banque" replace />;
+}
+
+function ReleveSociete() {
   const { societeId = "" } = useParams();
   const navigate = useNavigate();
   const societe = useSocieteById(societeId);

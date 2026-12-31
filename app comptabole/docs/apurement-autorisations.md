@@ -104,3 +104,16 @@ faut (`rowReviewRequired`), BC existant, valeurs du fichier ; points à régler 
   (nouveau). Gardes inchangées (`requireAuth`, `requireCabinet`, portée société, responsable pour valider, revoir, déposer).
 - Supprimés avec l'ancienne interface : `ApurementPage`, `EntitySheet`, `DeclarationPanel`, `DocumentsPanel`, `ExistingDocumentPicker`,
   `ImportPanel`, `ProfilePanel`, `RemindersPanel`, `StockLinkPanel`, `RecordHistory`, `ApurementSelect`, `apurement.css` et leurs tests.
+
+## Présentation du 31/12/2026 (maquette validée)
+
+Cette section remplace la présentation en chemises décrite plus haut ; les règles, les contrôles et les gestes du serveur ne changent pas.
+
+- Liste d'une société : carte d'en-tête (société, Dossier, Importer des achats, Ajouter une facture), puis une carte avec la période, la
+  recherche, la ligne de la déclaration et une ligne par facture (« à affecter » d'abord).
+- Une facture s'ouvre en carte par-dessus la liste : un point à régler à la fois, les faits, puis Modifier, Stock, Historique,
+  Justificatifs et le BC.
+- Saisie, modification et dossier ont leur écran ; l'écran ouvert est dans l'adresse (`facture`, `saisie`, `dossier`, `ouvert`) et la flèche
+  du haut y revient.
+- Retirés de la liste : les compteurs filtrants, la colonne hors taxes, les chemises d'autorisation avec la jauge du plafond (visible dans
+  Dossier → Autorisations) et le raccourci « Facture suivante sur BC ».

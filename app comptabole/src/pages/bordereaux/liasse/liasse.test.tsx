@@ -52,7 +52,7 @@ const monter = () =>
 describe("bordereaux, la liasse", { timeout: 20_000 }, () => {
   it("range un bordereau par ligne sous son mois, et ouvre sa feuille sur place", async () => {
     monter();
-    const rc = await screen.findByRole("button", { name: "RC-118" });
+    const rc = await screen.findByRole("button", { name: "Ouvrir RC-118" });
     expect(screen.getByRole("heading", { name: /décembre 2026/ })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /novembre 2026/ })).toBeTruthy();
     fireEvent.click(rc);
@@ -65,22 +65,22 @@ describe("bordereaux, la liasse", { timeout: 20_000 }, () => {
 
   it("pointe d'un geste avec le tampon", async () => {
     monter();
-    const tampon = await screen.findByRole("button", { name: /RC-118 : À pointer/ });
+    const tampon = await screen.findByRole("button", { name: "Pointer RC-118" });
     fireEvent.click(tampon);
     await waitFor(() => expect(ecrits).toContainEqual({ methode: "patch", path: "/bordereaux/b1", data: { pointe: true } }));
   });
 
   it("filtre ce qui reste à pointer", async () => {
     monter();
-    await screen.findByRole("button", { name: "OV-207" });
-    fireEvent.click(screen.getByRole("button", { name: /bordereau à pointer/ }));
-    expect(screen.queryByRole("button", { name: "OV-207" })).toBeNull();
-    expect(screen.getByRole("button", { name: "RC-118" })).toBeTruthy();
+    await screen.findByRole("button", { name: "Ouvrir OV-207" });
+    fireEvent.click(screen.getByRole("button", { name: /^À pointer/ }));
+    expect(screen.queryByRole("button", { name: "Ouvrir OV-207" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Ouvrir RC-118" })).toBeTruthy();
   });
 
   it("crée un bordereau dans une feuille ouverte en haut de la liasse", async () => {
     monter();
-    await screen.findByRole("button", { name: "RC-118" });
+    await screen.findByRole("button", { name: "Ouvrir RC-118" });
     fireEvent.click(screen.getByRole("button", { name: "Nouveau bordereau" }));
     const form = screen.getByRole("form", { name: "Nouveau bordereau" });
     fireEvent.change(within(form).getByLabelText("N° du bordereau"), { target: { value: "RC-119" } });
@@ -92,5 +92,26 @@ describe("bordereaux, la liasse", { timeout: 20_000 }, () => {
     const data = ecrits[0].data as { numero: string; lignes: { tiers: string; montant: number }[] };
     expect(data.numero).toBe("RC-119");
     expect(data.lignes).toEqual([expect.objectContaining({ tiers: "Cèdre", montant: 1200.5, ordre: 0 })]);
+  });
+
+  it("limite la liste et les totaux au mois choisi", async () => {
+    monter();
+    await screen.findByRole("button", { name: "Ouvrir OV-207" });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Tous les mois" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: /décembre 2026/ }));
+    expect(screen.queryByRole("button", { name: "Ouvrir OV-207" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Ouvrir RC-118" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Virements/ }).textContent).toContain("0 bordereau");
+  });
+
+  it("signale un n° déjà pris sans bloquer la création", async () => {
+    monter();
+    await screen.findByRole("button", { name: "Ouvrir RC-118" });
+    fireEvent.click(screen.getByRole("button", { name: "Nouveau bordereau" }));
+    const form = screen.getByRole("form", { name: "Nouveau bordereau" });
+    fireEvent.change(within(form).getByLabelText("N° du bordereau"), { target: { value: "rc-118" } });
+    fireEvent.change(within(form).getByLabelText("Tiers, ligne 1"), { target: { value: "Cèdre" } });
+    expect(within(form).getByText("Ce numéro existe déjà.")).toBeTruthy();
+    expect((within(form).getByRole("button", { name: "Créer le bordereau" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });

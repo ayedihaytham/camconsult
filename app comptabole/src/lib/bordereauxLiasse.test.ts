@@ -38,6 +38,13 @@ describe("bordereaux, la liasse", () => {
     expect(LISTE.filter((b) => garde(b, { ...f, q: "fa-9" })).map((b) => b.id)).toEqual(["rc-2"]);
   });
 
+  it("filtre par mois et par retard de pointage", () => {
+    const f = { type: null, volet: null, aPointer: false, q: "" };
+    expect(LISTE.filter((b) => garde(b, { ...f, mois: "2026-11" })).map((b) => b.id)).toEqual(["ov-1"]);
+    expect(LISTE.filter((b) => garde(b, { ...f, mois: "" })).map((b) => b.id)).toEqual(["sd"]);
+    expect(LISTE.filter((b) => garde(b, { ...f, retard: true }, jour)).map((b) => b.id)).toEqual(["rc-1"]);
+  });
+
   it("range par mois, le plus récent d'abord, les bordereaux sans date à la fin", () => {
     const mois = parMois(LISTE);
     expect(mois.map((m) => m.mois)).toEqual(["2026-12", "2026-11", "2026-10", ""]);

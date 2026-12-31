@@ -92,7 +92,10 @@
   .tt-fil { display: none; }
   .tt-coin .tt-retour { display: inline-flex; width: auto; gap: 10px; padding: 0 10px 0 0; border: 0; background: none; color: var(--tt-doux); font-size: 13.5px; font-weight: 700; }
   .tt-coin .tt-retour svg { box-sizing: content-box; padding: 11px; border: 1px solid color-mix(in srgb, var(--tt-fort) 10%, transparent); border-radius: 99px; background: color-mix(in srgb, var(--tt-fort) 5%, transparent); color: var(--tt-texte); }
-  .tt-retour__texte { display: inline; white-space: nowrap; }
+  /* Un nom de société long passe à la ligne : il ne pousse pas le courrier et le compte hors de l'écran. */
+  .tt-coin .tt-retour { min-width: 0; flex: 0 1 auto; height: auto; min-height: 40px; }
+  .tt-retour__texte { display: inline; min-width: 0; text-align: left; line-height: 1.2; overflow-wrap: anywhere; }
+  .tt-coin .cs-coin { flex: none; }
   .tt-coin .cs-outils { gap: 6px; }
 }
 
@@ -348,7 +351,7 @@ button.em-total.is-actif > small { color: var(--tt-fort); font-weight: 700; }
 
 /* Pages d'une société, maquette Y « tout en verre » : les feuilles blanches deviennent des rangées de verre.
    Les jetons des feuilles (--carte, --encre, --gris…) sont réaccordés sur l'encre ; le contenu des modules ne change pas. */
-.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .sd-fiche, .ap-decl, .hb-feuille-clients, .jo-feuille, .cc-feuille, .cc-panneau, .ef5-codes) {
+.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .hb-feuille-clients, .jo-feuille, .ef5-codes) {
   --encre: #eef1f5; --encre-2: #c9ced6; --gris: #959ca6; --filet: rgba(255, 255, 255, .08); --ligne: rgba(255, 255, 255, .16);
   --pale: rgba(255, 255, 255, .05); --carte: rgba(255, 255, 255, .04); --sur-encre: #10141a; --sur-clair: #10141a; --clair: #fff;
   --rouge: #ef7d66; --rouge-pale: rgba(239, 125, 102, .16); --vert: #5fc79a; --vert-pale: rgba(95, 199, 154, .15);
@@ -356,13 +359,13 @@ button.em-total.is-actif > small { color: var(--tt-fort); font-weight: 700; }
   --ombre: 0 0 #0000; --tt-ombre: 0 0 #0000; --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .08); --tt-pale: rgba(255, 255, 255, .05); --tt-carte: rgba(255, 255, 255, .04); --tt-sur-encre: #10141a;
   color: var(--encre);
 }
-.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .sd-fiche, .ap-decl, .hb-feuille-clients, .jo-feuille, .cc-feuille, .cc-panneau, .ef5-codes) .efq-b { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: var(--tt-fort, #fff); font-weight: 700; }
-.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .sd-fiche, .ap-decl, .hb-feuille-clients, .jo-feuille, .cc-feuille, .cc-panneau, .ef5-codes) .efq-b.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; box-shadow: 0 12px 28px -12px #7389f5; }
-.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .sd-fiche, .ap-decl, .hb-feuille-clients, .jo-feuille, .cc-feuille, .cc-panneau, .ef5-codes) .efq-b.is-plein:hover { background: #8a9cf7; }
-.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .sd-fiche, .ap-decl, .hb-feuille-clients, .jo-feuille, .cc-feuille, .cc-panneau, .ef5-codes) :is(.efq-b.is-vert, .efq-b.is-rouge) { color: #0f1318; }
-.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .sd-fiche, .ap-decl, .hb-feuille-clients, .jo-feuille, .cc-feuille, .cc-panneau, .ef5-codes) .efq-ton { border-radius: 99px; padding: 3px 10px; }
-.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .sd-fiche, .ap-decl, .hb-feuille-clients, .jo-feuille, .cc-feuille, .cc-panneau, .ef5-codes) :is(input, select, textarea) { border-color: rgba(255, 255, 255, .14); background: rgba(0, 0, 0, .3); color: var(--encre); }
-.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .sd-fiche, .ap-decl, .hb-feuille-clients, .jo-feuille, .cc-feuille, .cc-panneau, .ef5-codes) select option { color: #161b22; }
+.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .hb-feuille-clients, .jo-feuille, .ef5-codes) .efq-b { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: var(--tt-fort, #fff); font-weight: 700; }
+.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .hb-feuille-clients, .jo-feuille, .ef5-codes) .efq-b.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; box-shadow: 0 12px 28px -12px #7389f5; }
+.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .hb-feuille-clients, .jo-feuille, .ef5-codes) .efq-b.is-plein:hover { background: #8a9cf7; }
+.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .hb-feuille-clients, .jo-feuille, .ef5-codes) :is(.efq-b.is-vert, .efq-b.is-rouge) { color: #0f1318; }
+.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .hb-feuille-clients, .jo-feuille, .ef5-codes) .efq-ton { border-radius: 99px; padding: 3px 10px; }
+.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .hb-feuille-clients, .jo-feuille, .ef5-codes) :is(input, select, textarea) { border-color: rgba(255, 255, 255, .14); background: rgba(0, 0, 0, .3); color: var(--encre); }
+.tt :is(.fo-feuille-comptes, .bq-vide, .bq-feuille, .bq-coherence, .bq-onglets, .hb-feuille-clients, .jo-feuille, .ef5-codes) select option { color: #161b22; }
 
 /* L'état vide : cadre pointillé, grande icône en dégradé. */
 .tt .bq-vide { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; justify-items: stretch; gap: 6px 20px; padding: 26px 28px; border: 1.5px dashed rgba(255, 255, 255, .14); border-radius: 24px; background: radial-gradient(60% 120% at 0% 0%, rgba(115, 137, 245, .10), transparent 70%); box-shadow: none; }
@@ -422,21 +425,18 @@ button.em-total.is-actif > small { color: var(--tt-fort); font-weight: 700; }
 }
 
 /* Banque, Suivi devise, Apurement : les feuilles et cartes deviennent du verre. */
-.tt :is(.bq-feuille, .sd-fiche, .ap-decl) { border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .045); }
+.tt .bq-feuille { border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .045); }
 .tt .bq-feuille { border-radius: 8px 22px 22px 22px; }
-.tt .sd-fiche { border-radius: 18px; }
-.tt .sd-fiches { gap: 8px; }
-.tt .ap-decl { border-radius: 22px; }
 .tt .bq-coherence { border: 1px solid color-mix(in srgb, #e3b75e 35%, transparent); border-radius: 22px; background: linear-gradient(120deg, color-mix(in srgb, #e3b75e 14%, transparent), rgba(255, 255, 255, .03)); }
 .tt .bq-coherence > button { padding: 14px 18px; }
 .tt .bq-onglets > [role="tab"] { border: 1px solid rgba(255, 255, 255, .06); border-bottom: 0; border-radius: 16px 16px 0 0; background: rgba(255, 255, 255, .025); color: var(--tt-doux, #959ca6); }
 .tt .bq-onglets > [role="tab"][aria-selected="true"] { border-color: rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .07); color: #fff; }
-.tt .bq-feuille .bq-pied, .tt .sd-fiche .sd-releve__pied { border-top: 1px dashed rgba(255, 255, 255, .14); }
+.tt .bq-feuille .bq-pied { border-top: 1px dashed rgba(255, 255, 255, .14); }
 .tt .bq-feuille .bq-pied b { color: #fff; }
 .tt .bq-lignes tr.is-ouverte, .tt .bq-lignes tr.bq-gestes-ligne, .tt .fo-table tr.is-ouvert, .tt .fo-table tr.fo-gestes { background: rgba(115, 137, 245, .10); }
 .tt :is(.bq-ouvrir, .fo-ouvrir, .bq-imp-fichier__type) { border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .06); color: var(--tt-fort, #fff); }
 .tt .bq-feuille .bq-etape.efq-b { border-color: color-mix(in srgb, #7389f5 45%, transparent); background: rgba(115, 137, 245, .16); color: #c3cdfb; }
-.tt :is(.bq-feuille, .sd-fiche, .ap-decl) .ct-geste { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: var(--tt-fort, #fff); }
+.tt .bq-feuille .ct-geste { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: var(--tt-fort, #fff); }
 
 /* Honoraires d'une société : une rangée de verre par client, total en pointillés. */
 .tt .hb-feuille-clients { border-radius: 0; background: none; }
@@ -450,49 +450,7 @@ button.em-total.is-actif > small { color: var(--tt-fort); font-weight: 700; }
 .tt .hb-groupe h3 { color: #fff; }
 
 /* Grands tableaux, maquette AB « verre continu » : Journal, Cours de change, Grille AFFECTAT. */
-.tt .jo-feuille { padding: 0; border-radius: 0; background: none; }
-.tt .jo-jour + .jo-jour { margin-top: 10px; border-top: 0; }
-.tt .jo-jour > h2 { margin: 14px 0 10px; color: #fff; font-size: 26px; }
-.tt .jo-gestes { display: grid; gap: 6px; }
-.tt .jo-geste, .tt .jo-geste:last-child { gap: 14px; margin: 0; padding: 10px 18px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 16px; background: rgba(255, 255, 255, .045); }
-.tt .jo-geste.is-sensible { margin: 0; padding: 10px 18px; border-left: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .045); box-shadow: inset 4px 0 0 #ef7d66; }
-.tt .jo-geste time { color: #fff; font-size: 22px; }
-.tt .jo-geste p > b { color: #fff; }
-.tt .jo-auteur { width: 32px; height: 32px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: var(--encre); font-size: 13px; transform: none; }
-.tt .jo-auteur.is-systeme { border-style: dashed; color: var(--gris); }
-.tt .jo-action.efq-ton { height: 24px; padding: 0 10px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
 
-.tt .cc-feuille, .tt .cc-panneau { border: 1px solid rgba(255, 255, 255, .08); border-radius: 22px; background: rgba(255, 255, 255, .045); }
-.tt .cc-grille thead th { background: none; }
-.tt .cc-grille thead th.is-courant { border-radius: 12px 12px 0 0; background: rgba(115, 137, 245, .16); color: #c3cdfb; box-shadow: none; }
-.tt .cc-grille td.is-courant { background: rgba(115, 137, 245, .10); }
-.tt .cc-grille__devise, .tt thead .cc-grille__devise { background: #252b33; }
-.tt .cc-devise b { color: #fff; font-size: 20px; }
-.tt .cc-devise small { overflow: visible; white-space: normal; }
-.tt td.cc-grille__moy b { color: #fff; }
-.tt .cc-valeur:not(.is-vide) { color: #fff; }
-.tt .cc-feuille .cc-case { border-color: transparent; background: none; color: #fff; }
-.tt .cc-feuille .cc-case:hover { border-color: rgba(255, 255, 255, .16); }
-.tt .cc-feuille .cc-case:focus { border-color: #7389f5; background: rgba(0, 0, 0, .3); }
-.tt .cc-feuille .cc-case.is-modifie { background: rgba(227, 183, 94, .15); }
-.tt .cc-feuille .cc-case.is-faux { border-color: #ef7d66; background: rgba(239, 125, 102, .16); }
-.tt .cc-feuille .cc-case::placeholder { color: #5d6570; opacity: 1; }
-.tt .cc-valeur.is-vide { color: #5d6570; }
-@media (max-width: 767px) {
-  .tt .cc-feuille { border: 0; background: none; overflow: visible; }
-  .tt .cc-defile { overflow: visible; }
-  .tt .cc-grille, .tt .cc-grille tbody { display: grid; gap: 8px; min-width: 0; }
-  .tt .cc-grille thead { display: none; }
-  .tt .cc-grille tbody tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 14px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: rgba(255, 255, 255, .045); }
-  .tt .cc-grille tbody :is(th, td) { padding: 0; border: 0; }
-  .tt .cc-grille tbody .cc-grille__devise { position: static; grid-column: 1 / 4; grid-row: 1; width: auto; padding: 0 0 6px !important; background: none; }
-  .tt .cc-grille tbody .cc-grille__moy { grid-column: 4; grid-row: 1; width: auto; padding: 0 !important; }
-  .tt .cc-grille tbody td.cc-grille__moy::before { content: "Moyenne"; display: block; color: var(--gris); font-size: 11px; }
-  .tt .cc-grille tbody td[data-mois] { display: grid; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, .04); }
-  .tt .cc-grille tbody td[data-mois]::before { content: attr(data-mois); color: var(--gris); font-size: 11px; }
-  .tt .cc-grille tbody td.is-courant { background: rgba(115, 137, 245, .18); }
-  .tt .cc-grille tbody td[data-mois] :is(.cc-valeur, .cc-case) { height: auto; padding: 0; font-size: 13px; font-weight: 700; text-align: left; }
-}
 
 .tt .ef5-codes > li:not(.ef5-rien) { grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px 14px; padding: 12px 18px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: rgba(255, 255, 255, .045); }
 .tt .ef5-codes > li.is-libre { box-shadow: inset 4px 0 0 #ef7d66; }

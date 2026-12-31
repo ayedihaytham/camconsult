@@ -354,7 +354,7 @@ export function PieceExistante({
   };
 
   return (
-    <CarteSaisie
+    <CarteSaisie className="ap ap-sombre ap-fen"
       titre="Associer une pièce existante"
       sous="Un document de cette société. Son original reste à sa place ; une copie de preuve est conservée ici."
       onFermer={onFermer}

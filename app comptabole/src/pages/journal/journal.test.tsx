@@ -17,7 +17,11 @@ const ENTREES = [
 ];
 vi.mock("@/lib/api", async (orig) => {
   const vrai = await orig<typeof import("@/lib/api")>();
-  const get = async (path: string) => (path === "/journal" ? structuredClone(ENTREES) : []);
+  const get = async (path: string) => {
+    if (path === "/journal/mois") return [...new Set(ENTREES.map((e) => e.at.slice(0, 7)))].map((mois) => ({ mois, total: 1, sansConnexions: 1 }));
+    const mois = path.match(/^\/journal\?mois=(.+)$/)?.[1];
+    return mois ? structuredClone(ENTREES.filter((e) => e.at.startsWith(mois))) : [];
+  };
   return { ...vrai, api: { ...vrai.api, get } };
 });
 
@@ -27,7 +31,7 @@ beforeAll(() => {
 });
 afterEach(() => {
   cleanup();
-  useJournal.setState({ entries: [] });
+  useJournal.setState({ entries: [], mois: [], parMois: {} });
 });
 
 const monter = () =>
@@ -43,7 +47,7 @@ describe("journal, la main courante", { timeout: 20_000 }, () => {
     monter();
     expect(await screen.findByText("Bordereau RC-115 supprimé")).toBeTruthy();
     expect(screen.getByRole("heading", { name: /^Aujourd'hui/ })).toBeTruthy();
-    expect(screen.getByText("Facture 2026-001 modifiée")).toBeTruthy();
+    expect(screen.queryByText("Facture 2026-001 modifiée")).toBeNull();
     expect(screen.queryByText("Sana Trabelsi (collaborateur)")).toBeNull();
     expect(screen.getByText(/geste sensible/)).toBeTruthy();
     expect(await violationsAxe(document.body)).toEqual([]);
@@ -52,9 +56,9 @@ describe("journal, la main courante", { timeout: 20_000 }, () => {
   it("montre les connexions sur demande et filtre les gestes sensibles", async () => {
     monter();
     await screen.findByText("Bordereau RC-115 supprimé");
-    fireEvent.click(screen.getByRole("button", { name: "Avec" }));
+    fireEvent.click(screen.getByRole("button", { name: "Avec les connexions" }));
     expect(screen.getByText("Sana Trabelsi (collaborateur)")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /accès, suppressions et réinitialisations/ }));
+    fireEvent.click(screen.getByRole("button", { name: /accès, suppressions/ }));
     expect(screen.queryByText("Société « Cèdre » ajoutée")).toBeNull();
     expect(screen.getByText("Bordereau RC-115 supprimé")).toBeTruthy();
   });
@@ -64,6 +68,15 @@ describe("journal, la main courante", { timeout: 20_000 }, () => {
     await screen.findByText("Bordereau RC-115 supprimé");
     fireEvent.change(screen.getByRole("searchbox", { name: "Chercher dans le journal" }), { target: { value: "cedre" } });
     expect(screen.getByText("Société « Cèdre » ajoutée")).toBeTruthy();
+    expect(screen.queryByText("Bordereau RC-115 supprimé")).toBeNull();
+  });
+
+  it("lit un ancien mois à la demande", async () => {
+    monter();
+    await screen.findByText("Bordereau RC-115 supprimé");
+    fireEvent.keyDown(screen.getByRole("button", { name: /\d{4}$/ }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: /Janvier 2026/ }));
+    expect(await screen.findByText("Facture 2026-001 modifiée")).toBeTruthy();
     expect(screen.queryByText("Bordereau RC-115 supprimé")).toBeNull();
   });
 });

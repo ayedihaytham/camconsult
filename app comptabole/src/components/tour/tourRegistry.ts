@@ -185,68 +185,68 @@ const TOURS = {
 
   bordereaux: {
     id: "bordereaux",
-    version: 2,
+    version: 3,
     title: "Bordereaux",
     steps: [
-      { target: "page-identity", title: "La liasse", body: "Les totaux disent ce qui reste à pointer ; « à pointer » filtre la liasse." },
-      { target: "bordereaux-filters", title: "Chercher", body: "Un n°, un tiers, un chèque ou une facture ; le type et le volet resserrent la liasse." },
-      { target: "bordereaux-register", title: "Un bordereau par ligne", body: "Le n° ouvre la feuille de remise sur place ; le tampon pointe ou dépointe d'un geste." },
-      { target: "bordereaux-actions", title: "Créer ou exporter", body: "« Nouveau bordereau » ouvre une feuille vierge en haut de la liasse ; Excel reprend ce qui est affiché." },
+      { target: "page-identity", title: "La liasse", body: "Le montant qui reste à pointer, la recherche et les boutons." },
+      { target: "bordereaux-filters", title: "Resserrer la liste", body: "Le type en onglets, puis le pointage, le volet et le mois." },
+      { target: "bordereaux-register", title: "Un bordereau par ligne", body: "« Ouvrir » montre la feuille de remise sur place ; « Pointer » marque le bordereau vu en banque." },
+      { target: "bordereaux-actions", title: "Créer ou exporter", body: "« Nouveau bordereau » ouvre la saisie ; Excel reprend ce qui est affiché." },
     ],
   },
 
   deviseRegistry: {
     id: "suivi-devise-societes",
-    version: 2,
+    version: 3,
     title: "Suivi client devise",
     steps: [
-      { target: "page-identity", title: "Ce que les clients doivent", body: "Pour chaque société, le restant dû par ses clients étrangers, devise par devise, et les ventes du stock à reprendre." },
+      { target: "page-identity", title: "Suivi devise", body: "Les ventes en devises des clients, société par société." },
       { target: "page-recherche", title: "Chercher une société", body: "Par nom, code ou RNE. « Toutes » montre aussi les sociétés sans fiche." },
-      { target: "devise-societes", title: "Ouvrir une société", body: "Celles qui ont des soldes ou des ventes à reprendre passent devant. Une chemise ouvre ses fiches clients." },
+      { target: "devise-societes", title: "Ouvrir une société", body: "Celles qui ont un solde à encaisser ou des ventes à reprendre passent devant." },
     ],
   },
   deviseReleve: {
     id: "suivi-devise-releve",
-    version: 2,
+    version: 3,
     title: "Suivi client devise",
     steps: [
-      { target: "page-identity", title: "Les fiches clients", body: "Une fiche par client, exercice et devise. Les totaux sont des filtres : restant dû par devise, fiches soldées, ventes du stock à reprendre." },
-      { target: "page-recherche", title: "Exercice et recherche", body: "Choisissez l'exercice, ou cherchez un client, une devise ou un n° de facture." },
-      { target: { desktop: "devise-actions", mobile: "page-primary-action" }, title: "Nouvelle fiche", body: "Elle s'ouvre en tête de la liste ; le client se choisit parmi ceux du stock." },
-      { target: "devise-register", title: "Ouvrir une fiche", body: "Le nom du client ouvre son relevé sur place : le calcul du solde, puis chaque facture, lettre de crédit et règlement, avec le solde courant." },
-      { target: "devise-gestes", title: "Compléter le relevé", body: "Facture, règlement, lettre de crédit, reprise du stock : la saisie s'ouvre en tête du relevé. Le menu ⋯ importe, exporte ou modifie la fiche." },
-      { target: "devise-releve", title: "Lire une ligne", body: "La pièce ouvre son détail dessous : ce qui a été payé, le lien avec la banque, ou l'écart d'un lot." },
+      { target: "page-identity", title: "Les fiches clients", body: "Une fiche par client, exercice et devise." },
+      { target: "page-recherche", title: "Filtrer", body: "Par exercice, par état ou par nom ; le restant dû s'affiche devise par devise." },
+      { target: { desktop: "devise-actions", mobile: "page-primary-action" }, title: "Nouvelle fiche", body: "Elle a son écran ; la flèche du haut revient à la liste." },
+      { target: "devise-register", title: "Ouvrir une fiche", body: "« Ouvrir » affiche le relevé du client : le solde, puis chaque facture, lettre de crédit et règlement." },
+      { target: "devise-gestes", title: "Compléter le relevé", body: "Facture, règlement, lettre de crédit ou reprise du stock : chaque saisie a son écran." },
+      { target: "devise-releve", title: "Lire une ligne", body: "« Ouvrir » montre la pièce en carte. L'import, l'export et la fiche sont au bas du relevé." },
     ],
   },
   swiftRegistry: {
     id: "etat-swift-societes",
-    version: 1,
+    version: 2,
     title: "État SWIFT",
     steps: [
-      { target: "page-identity", title: "Les virements du cabinet", body: "Le montant viré, puis les virements qui attendent encore les factures des sociétés." },
+      { target: "page-identity", title: "Les virements du cabinet", body: "Une ligne par société ; celles qui ont des virements à justifier passent devant." },
       { target: "page-recherche", title: "Chercher une société", body: "Par nom, code ou RNE. « Toutes » montre aussi les sociétés sans virement." },
-      { target: "swift-societes", title: "Ouvrir une société", body: "Celles qui ont des virements à justifier passent devant. Une chemise ouvre ses virements." },
+      { target: "swift-societes", title: "Ouvrir une société", body: "« Ouvrir » affiche ses virements." },
     ],
   },
   swiftBalance: {
     id: "etat-swift-balance",
-    version: 1,
+    version: 2,
     title: "État SWIFT",
     steps: [
-      { target: "page-identity", title: "La balance", body: "Chaque virement est une jauge en devise que les factures d'achat remplissent. Les totaux sont des filtres : ce qui attend un geste, en cours, justifié." },
-      { target: { desktop: "swift-actions", mobile: "page-primary-action" }, title: "Nouveau virement", body: "La saisie s'ouvre sous la barre ; gardé en brouillon, la société ne le voit pas encore." },
-      { target: "swift-register", title: "Ouvrir un virement", body: "Le libellé ouvre le calcul sur place : le virement, moins les factures, égale le reste. Les factures se corrigent puis s'enregistrent d'un seul geste." },
+      { target: "page-identity", title: "La balance", body: "Chaque virement est une jauge en devise que les factures d'achat remplissent." },
+      { target: { desktop: "swift-actions", mobile: "page-primary-action" }, title: "Nouveau virement", body: "La saisie a son écran ; gardé en brouillon, la société ne le voit pas encore." },
+      { target: "swift-register", title: "Ouvrir un virement", body: "« Ouvrir » affiche le virement : son montant, ses factures et le reste à justifier. La flèche du haut revient à la liste." },
     ],
   },
   coursGrille: {
     id: "cours-change-grille",
-    version: 1,
+    version: 2,
     title: "Cours de change",
     steps: [
-      { target: "page-identity", title: "La grille de l'année", body: "Les devises suivies, les cours saisis sur l'année et la moyenne de l'euro." },
+      { target: "page-identity", title: "Les cours", body: "Les moyennes mensuelles ; l'export, le collage et l'ajout d'une devise sont des boutons en tête." },
       { target: "page-recherche", title: "Année et tableau", body: "Les flèches changent d'année ; « En dinars » et « En dollars » changent de tableau." },
-      { target: "cours-grille", title: "Taper un cours", body: "Une case se tape directement ; la barre d'enregistrement apparaît en bas avec les cases changées." },
-      { target: { desktop: "cours-actions", mobile: "page-primary-action" }, title: "Coller, ajouter, exporter", body: "Un tableau copié s'écrit d'un coup après son aperçu ; une devise ajoutée prend une ligne pour toutes les années." },
+      { target: "cours-grille", title: "Taper un cours", body: "Une case se tape directement ; « Enregistrer » apparaît au bas de la carte avec les cases changées." },
+      { target: { desktop: "cours-actions", mobile: "page-primary-action" }, title: "Coller, ajouter, exporter", body: "Le collage et l'ajout ont leur écran ; la flèche du haut revient à la grille." },
     ],
   },
   honorairesDetail: {
@@ -340,13 +340,12 @@ const TOURS = {
   },
   journal: {
     id: "journal",
-    version: 2,
+    version: 3,
     title: "Journal",
     steps: [
-      { target: "page-identity", title: "La main courante", body: "Les gestes du jour et les gestes sensibles (accès, suppressions, réinitialisations) sont des filtres." },
-      { target: "journal-filters", title: "Chercher", body: "Une personne, une société, un n° ; les connexions sont masquées tant qu'on ne les demande pas." },
-      { target: "journal-register", title: "Un geste par ligne", body: "Les jours du plus récent au plus ancien, à l'heure près ; un bouclier marque ce qu'il faut relire." },
-      { target: "journal-actions", title: "Exporter", body: "Excel ou impression de ce qui est affiché." },
+      { target: "page-identity", title: "La main courante", body: "Qui a fait quoi, sur le mois choisi, avec la recherche." },
+      { target: "journal-filters", title: "Resserrer", body: "Le mois, la personne, le module ; les connexions sont masquées tant qu'on ne les demande pas." },
+      { target: "journal-register", title: "Un geste par ligne", body: "Les jours du plus récent au plus ancien ; « Afficher la suite » montre les gestes suivants." },
     ],
   },
 
@@ -394,14 +393,14 @@ export function getPageTour(
       };
     return {
       id: "apurement-autorisations",
-      version: 4,
+      version: 5,
       title: "Apurement TVA",
       steps: [
-        { target: "page-identity", title: "Les factures du trimestre", body: "Les totaux sont des filtres : à corriger, à faire revoir, prêtes. La TVA suspendue est celle du trimestre." },
+        { target: "page-identity", title: "La société du trimestre", body: "Le nom de la société permet d'en changer." },
+        { target: "apurement-actions", title: "Dossier, import, saisie", body: "Dossier ouvre les autorisations et leurs plafonds, les bons de commande, les fournisseurs, le profil déclarant, le rappel et le guide." },
         { target: "apurement-filtres", title: "Trimestre et recherche", body: "Changez de trimestre ou cherchez par n° de facture, fournisseur, BC ou autorisation." },
-        { target: "apurement-actions", title: "Dossier, import, saisie", body: "Le menu Dossier ouvre les autorisations, les bons de commande, les fournisseurs, le profil déclarant, le rappel et le guide." },
         { target: "apurement-declaration", title: "La déclaration", body: "Elle dit où en est le trimestre et propose le geste suivant : préparer, soumettre, valider, enregistrer le dépôt puis la réponse." },
-        { target: "apurement-table", title: "Les autorisations", body: "« À affecter » d'abord, puis une chemise par autorisation avec la jauge de son plafond. Une facture s'ouvre sur ce qu'il reste à régler, et le geste qui le règle." },
+        { target: "apurement-table", title: "Les factures", body: "Celles sans bon de commande passent devant. « Ouvrir » montre la facture en carte, un point à régler à la fois." },
       ],
     };
   }

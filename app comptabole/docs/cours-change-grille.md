@@ -84,3 +84,13 @@ Ils s'ouvrent sous la barre d'outils, à l'endroit du bouton :
   - le collage ;
   - l'ajout et le retrait d'une devise ;
   - la lecture seule.
+
+## Présentation du 31/12/2026 (maquette validée)
+
+Remplace l'en-tête, la feuille et les panneaux décrits plus haut ; les règles de saisie et de calcul ne changent pas.
+
+- En-tête : titre, puis « Exporter en Excel », « Coller un tableau », « Ajouter une devise » en boutons visibles.
+- Une carte : année, « En dinars / En dollars », cours saisis et moyenne EUR, puis la grille ; « Retirer » est un bouton nommé.
+- « Coller un tableau » et « Ajouter une devise » ont leur écran (`?saisie=coller`, `?saisie=devise`).
+- « Enregistrer » apparaît au bas de la carte avec les cases changées.
+- Sous 1200 px : une carte par devise, les mois sur quatre colonnes, sans défilement horizontal.

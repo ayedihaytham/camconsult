@@ -2,25 +2,24 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertTriangle, ArrowRight, Check, ChevronDown, Globe, Plus, Search } from "lucide-react";
-import { comptesSwift, chercheSwift, dansFiltre, etatSwift, tnd, type FiltreSwift } from "@/lib/etatSwiftBalance";
+import { comptesSwift, chercheSwift, dansFiltre, tnd, type FiltreSwift } from "@/lib/etatSwiftBalance";
 import { doublonsSupprimables, doublonsSwift } from "@/lib/swiftDoublons";
-import { cn } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteById, useSocietes } from "@/store/data";
 import { useEtatSwift } from "@/store/etatSwift";
 import type { SwiftVirement } from "@/types";
-import { EnteteModule, type TotalEntete } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats, Confirmer, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
-import { LigneVirement, SaisieVirement } from "./Virement";
+import { useEcran } from "@/pages/suiviDevise/releve/ecran";
+import { EcranVirement, LigneVirement, SaisieVirement } from "./Virement";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
-import "@/pages/banque/releve/releve.css";
+import "@/pages/suiviDevise/releve/devise.css";
 import "./swift.css";
 import { parCodeClient } from "@/lib/societes/ordre";
 
 /**
  * L'État SWIFT d'une société, « la balance » (docs/etat-swift-balance.md) : le cabinet pose les virements en dinars, la société les justifie
- * par ses factures d'achat en devise. Chaque virement est une jauge que ses factures remplissent ; il s'ouvre à sa place dans la liste.
+ * par ses factures d'achat en devise. Chaque virement est une jauge que ses factures remplissent ; il s'ouvre sur son écran (?virement=, ?saisie=).
  */
 export function BalanceSwift() {
   const { societeId = "" } = useParams();
@@ -47,9 +46,9 @@ export function BalanceSwift() {
   const [tour, setTour] = useState(0);
   const [filtre, setFiltre] = useState<FiltreSwift | null>(null);
   const [q, setQ] = useState("");
-  const [nouveau, setNouveau] = useState(false);
-  /** undefined : rien choisi encore ; la société ouvre d'office le premier virement qui attend ses factures. */
-  const [ouvertId, setOuvertId] = useState<string | null | undefined>(undefined);
+  const { params, aller, fermer } = useEcran();
+  const virementId = params.get("virement");
+  const saisie = params.get("saisie");
   const [nettoyer, setNettoyer] = useState(false);
   const [aSupprimer, setASupprimer] = useState<SwiftVirement | null>(null);
 
@@ -57,7 +56,6 @@ export function BalanceSwift() {
     let vivant = true;
     setCharge(false);
     setErreur(false);
-    setOuvertId(undefined);
     fetch(societeId).then(
       () => vivant && setCharge(true),
       () => vivant && (setErreur(true), setCharge(true)),
@@ -74,171 +72,166 @@ export function BalanceSwift() {
   const doublons = useMemo(() => doublonsSwift(virements).reduce((n, g) => n + g.doublons.length, 0), [virements]);
   const supprimables = useMemo(() => doublonsSupprimables(virements), [virements]);
   const visibles = useMemo(() => virements.filter((v) => dansFiltre(v, filtre) && chercheSwift(v, q)), [virements, filtre, q]);
-  const premierAJustifier = vueSociete ? (virements.find((v) => etatSwift(v) !== "justifie")?.id ?? null) : null;
-  const ouvert = ouvertId === undefined ? premierAJustifier : ouvertId;
-
-  const basculer = (f: FiltreSwift) => setFiltre((x) => (x === f ? null : f));
   const vide = charge && !erreur && virements.length === 0;
+  const ouvert = virementId ? (virements.find((v) => v.id === virementId) ?? null) : null;
+  const enSaisie = gerer && (saisie === "nouveau" || (saisie === "modifier" && ouvert !== null));
+  const modifie = saisie === "modifier" ? ouvert : null;
+  const sousEcran = enSaisie || ouvert !== null;
 
-  const totaux: TotalEntete[] = vide
-    ? []
-    : [
-        { cle: "montant", valeur: tnd(c.montant), libelle: "TND virés à justifier" },
-        { cle: "attente", valeur: c.attente, libelle: vueSociete ? "attendent vos factures" : c.attente > 1 ? "attendent un geste" : "attend un geste", alerte: c.attente > 0, actif: filtre === "attente", onChoisir: () => basculer("attente") },
-        { cle: "en_cours", valeur: c.en_cours, libelle: "en cours", actif: filtre === "en_cours", onChoisir: () => basculer("en_cours") },
-        { cle: "justifie", valeur: c.justifie, libelle: c.justifie > 1 ? "justifiés" : "justifié", actif: filtre === "justifie", onChoisir: () => basculer("justifie") },
-      ];
-
-  const outils = virements.length > 0 && (
-    <>
-      <label className="tt-recherche">
-        <Search aria-hidden="true" />
-        <span className="sr-only">Chercher un virement ou une facture</span>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Libellé, banque, n° de facture" />
-      </label>
-      {(filtre || q.trim()) && (
-        <button type="button" className="efq-lien-sombre" onClick={() => (setFiltre(null), setQ(""))}>
-          Tout afficher
-        </button>
-      )}
-    </>
-  );
-  const actions = gerer && (
-    <button type="button" data-tour="page-primary-action" className="em-b is-plein" aria-expanded={nouveau} onClick={() => setNouveau((n) => !n)}>
-      <Plus aria-hidden="true" />
-      Nouveau virement
-    </button>
-  );
+  const FILTRES: { cle: FiltreSwift | null; libelle: string }[] = [
+    { cle: null, libelle: "Tous" },
+    { cle: "attente", libelle: vueSociete ? "Attendent vos factures" : "À traiter" },
+    { cle: "en_cours", libelle: "En cours" },
+    { cle: "justifie", libelle: "Justifiés" },
+  ];
 
   return (
-    <div className="tt ef bq sw">
+    <div className="tt ef bq sw sd sd-sombre">
       <div className="tt__large">
-        <CoinEtats retour={{ libelle: "État SWIFT", to: "/etat-swift" }} />
-        <EnteteModule
-          dataTour="page-identity"
-          surtitre={vueSociete ? "Demandé par le cabinet, virements en devises" : `${societe?.code ? `${societe.code}, ` : ""}virements en devises`}
-          titre={
-            !vueSociete && autres.length > 1 ? (
-              <MenuEtats
-                libelle="Changer de société"
-                texte={nom}
-                icone={ChevronDown}
-                inverse
-                choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/etat-swift/${s.id}`) }))}
-              />
-            ) : (
-              nom
-            )
-          }
-          titreReplie={`${nom}, État SWIFT`}
-          phrase="Chaque virement est une jauge en devise que ses factures d'achat remplissent : justifié quand elle est pleine, en écart si elle déborde."
-          libelleTotaux="Les virements SWIFT"
-          chargement={!charge}
-          totaux={totaux}
-          tours={{ outils: "page-recherche", actions: "swift-actions" }}
-          outils={outils || undefined}
-          actions={actions || undefined}
-        />
+        <CoinEtats retour={sousEcran ? { libelle: nom, to: `/etat-swift/${societeId}` } : { libelle: "État SWIFT", to: "/etat-swift" }} />
 
-        {nouveau && gerer && (
-          <div className="sw-nouveau">
+        {enSaisie ? (
+          <>
+            <header className="sd-haut">
+              <div className="sd-haut__titre">
+                <h1>{modifie ? "Modifier le virement" : "Nouveau virement SWIFT"}</h1>
+                <p>{nom}</p>
+              </div>
+            </header>
             <SaisieVirement
-              onFermer={() => setNouveau(false)}
+              key={modifie?.id ?? "nouveau"}
+              virement={modifie ?? undefined}
+              onFermer={() => fermer({ saisie: null })}
               onEnregistrer={async (data) => {
-                await create(societeId, data);
-                toast.success(data.envoyer ? "Virement envoyé à la société" : "Virement enregistré en brouillon");
-                setNouveau(false);
+                if (modifie) {
+                  await update(modifie.id, data);
+                  toast.success(data.envoyer && !modifie.envoye ? "Virement enregistré et envoyé" : "Virement modifié");
+                } else {
+                  await create(societeId, data);
+                  toast.success(data.envoyer ? "Virement envoyé à la société" : "Virement enregistré en brouillon");
+                }
+                fermer({ saisie: null });
               }}
             />
-          </div>
-        )}
-
-        {gerer && doublons > 0 && (
-          <p className="sw-doublons" role="alert">
-            <AlertTriangle aria-hidden="true" />
-            <span>
-              <b>
-                {doublons} virement{doublons > 1 ? "s" : ""} en double
-              </b>{" "}
-              (même date, montant et libellé), sans doute un import fait deux fois.
-              {supprimables.length === 0 && " Aucun ne peut être retiré : ils sont envoyés ou ont des factures."}
-            </span>
-            {supprimables.length > 0 && (
-              <button type="button" className="efq-b is-petit" onClick={() => setNettoyer(true)}>
-                Retirer {supprimables.length} doublon{supprimables.length > 1 ? "s" : ""} vide{supprimables.length > 1 ? "s" : ""}
-              </button>
-            )}
-          </p>
-        )}
-
-        {vueSociete && virements.length > 0 && (
-          <p className="sw-bandeau">La date, le montant, le libellé et la banque viennent du cabinet. Indiquez l'équivalent en devise de chaque virement, puis vos factures d'achat jusqu'à l'atteindre.</p>
-        )}
-
-        {!charge ? (
-          <p className="bq-attente is-sombre">Les virements arrivent sur la table…</p>
-        ) : erreur ? (
-          <div className="ef5-rien">
-            <p role="alert">Les virements SWIFT de {nom} n'ont pas pu être lus.</p>
-            <button type="button" className="efq-b is-petit" onClick={() => setTour((n) => n + 1)}>
-              Réessayer
-            </button>
-          </div>
-        ) : vide && !nouveau ? (
-          <div className="bq-vide">
-            <Globe aria-hidden="true" />
-            <h2>{vueSociete ? "Aucun virement à justifier" : "Aucun virement SWIFT"}</h2>
-            <p>
-              {vueSociete
-                ? "Le cabinet vous enverra ici les virements SWIFT dont il attend les factures d'achat."
-                : "Posez un virement : une fois envoyé, la société reçoit une notification et le justifie par ses factures d'achat en devise."}
-            </p>
-            {gerer && (
-              <button type="button" className="efq-b is-plein" onClick={() => setNouveau(true)}>
-                <Plus aria-hidden="true" />
-                Poser le premier virement
-              </button>
-            )}
-          </div>
+          </>
+        ) : ouvert ? (
+          <EcranVirement
+            v={ouvert}
+            vueSociete={vueSociete}
+            gerer={gerer}
+            lecture={lecture}
+            onEnvoyer={async () => {
+              await update(ouvert.id, { envoyer: true });
+              toast.success("Virement envoyé : la société est prévenue");
+            }}
+            onModifier={() => aller({ saisie: "modifier" })}
+            onSupprimer={() => setASupprimer(ouvert)}
+            onEnregistrerFactures={(factures, reference) => saveFactures(ouvert.id, factures, reference)}
+          />
         ) : (
           <>
-            {visibles.length === 0 && virements.length > 0 && (
-              <p className="sw-filtre">
-                Aucun virement ne répond au filtre.{" "}
-                <button type="button" className="efq-lien-sombre" onClick={() => (setFiltre(null), setQ(""))}>
-                  Tout afficher
-                </button>
-              </p>
+            <header className="sd-haut" data-tour="page-identity">
+              <div className="sd-haut__titre">
+                <h1>
+                  {!vueSociete && autres.length > 1 ? (
+                    <MenuEtats
+                      libelle="Changer de société"
+                      texte={nom}
+                      icone={ChevronDown}
+                      inverse
+                      classe="sd-titre-choix"
+                      choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/etat-swift/${s.id}`) }))}
+                    />
+                  ) : (
+                    nom
+                  )}
+                </h1>
+                <p>{vueSociete ? "État SWIFT · demandé par le cabinet" : `État SWIFT${societe?.code ? ` · ${societe.code}` : ""}`}</p>
+              </div>
+              {gerer && (
+                <div className="sd-haut__gestes" data-tour="swift-actions">
+                  <button type="button" data-tour="page-primary-action" className="efq-b is-plein" onClick={() => aller({ saisie: "nouveau" })}>
+                    <Plus aria-hidden="true" />
+                    Nouveau virement
+                  </button>
+                </div>
+              )}
+            </header>
+
+            {gerer && doublons > 0 && (
+              <div className="sd-carte sw-doublons" role="alert">
+                <AlertTriangle aria-hidden="true" />
+                <span>
+                  <b>
+                    {doublons} virement{doublons > 1 ? "s" : ""} en double
+                  </b>{" "}
+                  (même date, montant et libellé), sans doute un import fait deux fois.
+                  {supprimables.length === 0 && " Aucun ne peut être retiré : ils sont envoyés ou ont des factures."}
+                </span>
+                {supprimables.length > 0 && (
+                  <button type="button" className="efq-b" onClick={() => setNettoyer(true)}>
+                    Retirer {supprimables.length} doublon{supprimables.length > 1 ? "s" : ""} vide{supprimables.length > 1 ? "s" : ""}
+                  </button>
+                )}
+              </div>
             )}
-            <ul className={cn("sw-jauges")} data-tour="swift-register">
-              {visibles.map((v) => (
-                <LigneVirement
-                  key={v.id}
-                  v={v}
-                  ouvert={ouvert === v.id}
-                  onBasculer={() => setOuvertId(ouvert === v.id ? null : v.id)}
-                  vueSociete={vueSociete}
-                  gerer={gerer}
-                  lecture={lecture}
-                  onEnvoyer={async () => {
-                    await update(v.id, { envoyer: true });
-                    toast.success("Virement envoyé : la société est prévenue");
-                  }}
-                  onModifier={async (data) => {
-                    await update(v.id, data);
-                    toast.success(data.envoyer && !v.envoye ? "Virement enregistré et envoyé" : "Virement modifié");
-                  }}
-                  onSupprimer={() => setASupprimer(v)}
-                  onEnregistrerFactures={(factures, reference) => saveFactures(v.id, factures, reference)}
-                />
-              ))}
-            </ul>
+
+            <div className="sd-carte">
+              {virements.length > 0 && (
+                <div className="sd-barre">
+                  <div className="ef2-choix" role="group" aria-label="Virements affichés">
+                    {FILTRES.map((f) => (
+                      <button key={f.libelle} type="button" aria-pressed={filtre === f.cle} onClick={() => setFiltre(f.cle)}>
+                        {f.libelle}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="sd-dus">
+                    Viré <b>{tnd(c.montant)}</b> <small>TND</small>
+                  </p>
+                  <label className="sd-chercher" data-tour="page-recherche">
+                    <Search aria-hidden="true" />
+                    <span className="sr-only">Chercher un virement ou une facture</span>
+                    <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Libellé, banque, n° de facture" />
+                  </label>
+                </div>
+              )}
+              {!charge ? (
+                <p className="sd-vide">Les virements arrivent…</p>
+              ) : erreur ? (
+                <div className="sd-vide">
+                  <p role="alert">Les virements SWIFT de {nom} n'ont pas pu être lus.</p>
+                  <button type="button" className="efq-b" onClick={() => setTour((n) => n + 1)}>
+                    Réessayer
+                  </button>
+                </div>
+              ) : vide ? (
+                <div className="sd-vide">
+                  <Globe aria-hidden="true" />
+                  <p>{vueSociete ? "Aucun virement à justifier" : "Aucun virement SWIFT"}</p>
+                </div>
+              ) : visibles.length === 0 ? (
+                <div className="sd-vide">
+                  <p>Aucun virement ne répond au filtre.</p>
+                  <button type="button" className="efq-b" onClick={() => (setFiltre(null), setQ(""))}>
+                    Tout afficher
+                  </button>
+                </div>
+              ) : (
+                <ol className="sd-liste" aria-label="Virements" data-tour="swift-register">
+                  {visibles.map((v) => (
+                    <LigneVirement key={v.id} v={v} />
+                  ))}
+                </ol>
+              )}
+            </div>
           </>
         )}
       </div>
 
       {nettoyer && (
         <Confirmer
+          className="sd-sombre sd-fen"
           titre={`Retirer ${supprimables.length} virement${supprimables.length > 1 ? "s" : ""} en double ?`}
           texte="Seuls les doublons pas encore envoyés à la société et sans aucune facture sont retirés : le virement le plus avancé de chaque groupe est gardé."
           action="Retirer les doublons"
@@ -252,6 +245,7 @@ export function BalanceSwift() {
       )}
       {aSupprimer && (
         <Confirmer
+          className="sd-sombre sd-fen"
           titre="Supprimer ce virement SWIFT ?"
           texte={`« ${aSupprimer.libelle} » (${tnd(aSupprimer.montant)} TND) et ${aSupprimer.factures.length ? `ses ${aSupprimer.factures.length} facture${aSupprimer.factures.length > 1 ? "s" : ""}` : "ses factures éventuelles"} seront supprimés.`}
           action="Supprimer le virement"
@@ -259,6 +253,7 @@ export function BalanceSwift() {
           onOui={async () => {
             await remove(aSupprimer.id);
             toast.success("Virement supprimé");
+            if (virementId) fermer({ virement: null });
           }}
         />
       )}

@@ -116,3 +116,11 @@ Les brouillons ne sont jamais visibles de la société. Pour le cabinet, leurs f
   - la création ;
   - la suppression confirmée ;
   - la vue de la société.
+
+## Présentation du 31/12/2026 (maquette validée)
+
+- Listes en cartes (sociétés, puis virements) avec un bouton « Ouvrir » ; les filtres sont des boutons dans la barre de la carte.
+- Un virement s'ouvre sur son écran (`?virement=`) : trois cases (virement, factures, reste à justifier), la jauge, puis les factures.
+  « Modifier le virement » et « Nouveau virement » ont leur écran (`?saisie=`). La flèche du haut revient à l'écran précédent.
+- Tous les gestes sont des boutons visibles ; « Supprimer » en contour rouge. Aucun menu « ⋯ ».
+- Le compte de société n'ouvre plus d'office le premier virement : il choisit dans la liste.

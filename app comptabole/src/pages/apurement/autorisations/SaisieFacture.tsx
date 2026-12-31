@@ -1,6 +1,6 @@
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Check, X } from "lucide-react";
+import { Check } from "lucide-react";
 import { api } from "@/lib/api";
 import { decimalTnd, displayRate, inputRate, inputTnd } from "@/lib/apurement";
 import { MOIS_TRIMESTRE, montant, trimestreDe } from "@/lib/apurementAutorisations";
@@ -152,15 +152,15 @@ export function SaisieFacture({
 
   return (
     <form className="ap-saisie" onSubmit={envoyer} aria-label={f ? `Modifier la facture ${f.numeroFacture}` : "Nouvelle facture"}>
-      <header className="ap-saisie__tete">
-        <h4>{f ? `Modifier ${f.numeroFacture}` : stock ? `Facture de l'achat Stock ${stock.numero}` : "Nouvelle facture"}</h4>
-        <p>
-          Déclarée en {cible.trimestre} {cible.annee} ({MOIS_TRIMESTRE[cible.trimestre]}).
-        </p>
-        <button type="button" className="efq-lien" onClick={onFermer} aria-label="Fermer la saisie">
-          <X aria-hidden="true" />
-        </button>
+      <header className="ap-haut-c">
+        <div className="ap-haut-c__titre">
+          <h1>{f ? `Modifier ${f.numeroFacture}` : stock ? `Facture de l'achat Stock ${stock.numero}` : "Nouvelle facture"}</h1>
+          <p>
+            Déclarée en {cible.trimestre} {cible.annee} ({MOIS_TRIMESTRE[cible.trimestre]})
+          </p>
+        </div>
       </header>
+      <div className="ap-saisie__corps">
 
       <div className="ap-saisie__grille">
         <label className="ef5-champ">
@@ -318,6 +318,7 @@ export function SaisieFacture({
         <button type="submit" className="efq-b is-plein" disabled={occupe}>
           {occupe ? "Enregistrement…" : f ? "Enregistrer les modifications" : "Enregistrer la facture"}
         </button>
+      </div>
       </div>
     </form>
   );

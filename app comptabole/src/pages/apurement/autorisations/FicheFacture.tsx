@@ -1,7 +1,8 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRightLeft, Check, FolderOpen, History, Link2, Pencil, Plus, Search, Unlink } from "lucide-react";
+import { ArrowRightLeft, Check, FolderOpen, History, Link2, Paperclip, Pencil, Plus, Search, Unlink } from "lucide-react";
 import { api } from "@/lib/api";
 import { displayRate } from "@/lib/apurement";
 import { bcsPourFacture, bornesMois, dateFacture, jour, montant, trimestreDe, type FactureVue } from "@/lib/apurementAutorisations";
@@ -42,110 +43,185 @@ const Erreur = ({ children }: { children: string }) =>
     </p>
   ) : null;
 
+/** Ce que chaque contrôle du serveur demande de faire : le nom court de son point, puis son titre. */
+const POINTS: Record<string, [string, string]> = {
+  BC_MANQUANT: ["Bon de commande", "Affecter un bon de commande"],
+  DATE_INCOMPLETE: ["Date", "Compléter la date de la facture"],
+  IDENTITE_NON_VERIFIEE: ["Matricule", "Vérifier le matricule fiscal"],
+  DATE_BC_MANQUANTE: ["Date du BC", "Dater le bon de commande"],
+  HORS_PERIODE: ["Période", "Facture hors du trimestre"],
+  PIECE_MANQUANTE: ["Justificatif", "Joindre la facture"],
+  PIECE_BC_MANQUANTE: ["Pièce du BC", "Joindre le bon de commande"],
+  PIECE_AUTORISATION_MANQUANTE: ["Autorisation", "Joindre l'autorisation"],
+  ECART_STOCK: ["Stock", "Comparer avec Stock"],
+  TVA_MANUELLE: ["TVA", "Revoir la TVA corrigée"],
+  PLAFOND_BC: ["Plafond BC", "Plafond du bon de commande"],
+  PLAFOND_AUTORISATION_HT: ["Plafond HT", "Plafond de l'autorisation"],
+  PLAFOND_AUTORISATION_TVA: ["Plafond TVA", "Plafond de l'autorisation"],
+  VALIDITE_AUTORISATION: ["Validité", "Validité de l'autorisation"],
+  AUTORISATION_ANNULEE: ["Autorisation", "Autorisation annulée"],
+  IDENTITE_FOURNISSEUR_CORRIGEE: ["Fournisseur", "Identité du fournisseur corrigée"],
+  DECLARANT_SOURCE_DIFFERENT: ["Déclarant", "Déclarant différent"],
+};
+
 /**
- * La fiche d'une facture, ouverte sur place sous sa ligne : les faits, puis, pour chaque contrôle du serveur, le geste qui le lève
- * (rattacher au BC, compléter la date, vérifier le matricule…), les justificatifs, et la source Stock ou l'historique à la demande.
+ * La carte d'une facture, par-dessus la liste : un point à régler à la fois (avec le geste qui le lève), les faits en une ligne, puis les
+ * autres gestes (modifier, Stock, historique, justificatifs, BC). La fermer ramène à la liste.
  */
-export function FicheFacture({ vue, ctx, onModifier }: { vue: FactureVue; ctx: Ctx; onModifier: () => void }) {
-  const { f, fournisseur, bc } = vue;
-  const [volet, setVolet] = useState<"stock" | "historique" | null>(null);
+export function CarteFacture({ vue, ctx, onModifier }: { vue: FactureVue; ctx: Ctx; onModifier: () => void }) {
+  const { f, fournisseur, bc, controles } = vue;
+  const [volet, setVolet] = useState<"stock" | "historique" | "pieces" | null>(null);
+  const [rang, setRang] = useState(0);
+  const [nbPieces, setNbPieces] = useState<number | null>(null);
   const autorisation = bc?.autorisationId ? ctx.refs.autorisations.find((a) => a.id === bc.autorisationId) : undefined;
   const manuel = f.tvaMode === "manuel";
+  const i = Math.min(rang, Math.max(controles.length - 1, 0));
+  const c = controles[i];
+  const mf = fournisseur?.matriculeFiscalNormalise ?? (fournisseur?.matriculeFiscalRaw ? `${fournisseur.matriculeFiscalRaw}, à vérifier` : "Absent");
+
+  useEffect(() => {
+    let vivant = true;
+    api.get<unknown[]>(`/apurement/pieces?societeId=${ctx.societeId}&parentType=facture&parentId=${f.id}`).then(
+      (p) => vivant && setNbPieces(p.length),
+      () => undefined,
+    );
+    return () => {
+      vivant = false;
+    };
+  }, [ctx.societeId, f.id, controles, volet]);
+
+  const basculer = (v: "stock" | "historique" | "pieces") => setVolet((x) => (x === v ? null : v));
+
   return (
-    <div className="ap-fiche">
-      <dl>
-        <div>
-          <dt>Fournisseur</dt>
-          <dd>
-            {fournisseur?.raisonSociale ?? "Inconnu"}
-            <small>{fournisseur?.matriculeFiscalNormalise ? `MF ${fournisseur.matriculeFiscalNormalise}` : fournisseur?.matriculeFiscalRaw ? `MF lu : ${fournisseur.matriculeFiscalRaw}, à vérifier` : "MF absent"}</small>
-          </dd>
-        </div>
-        <div>
-          <dt>Bon de commande</dt>
-          <dd>
-            {bc ? bc.numero : "Aucun"}
-            <small>{bc ? (autorisation ? `autorisation ${autorisation.numero}` : "autorisation inconnue") : "à affecter"}</small>
-          </dd>
-        </div>
-        <div>
-          <dt>Date</dt>
-          <dd>
-            {dateFacture(f)}
-            <small>
-              déclarée en {f.trimestre} {f.annee}
-            </small>
-          </dd>
-        </div>
-        <div>
-          <dt>Hors taxes</dt>
-          <dd className="ap-chiffre">
-            {montant(f.montantHtMillimes)}
-            <small>taux {displayRate(f.tauxTvaBps)} %</small>
-          </dd>
-        </div>
-        <div>
-          <dt>TVA suspendue</dt>
-          <dd className="ap-chiffre">
-            {montant(f.tvaSuspendueMillimes)}
-            <small>{manuel ? `corrigée (calculée ${montant(f.tvaCalculeeMillimes)})` : "calculée"}</small>
-          </dd>
-        </div>
-      </dl>
-      {(f.objet || manuel || f.source !== "manuel") && (
-        <p className="ap-fiche__notes">
-          {f.objet && <span>Objet : {f.objet}</span>}
-          {manuel && f.motifCorrection && <span>Correction de TVA : {f.motifCorrection}</span>}
-          {f.source && f.source !== "manuel" && <span>Origine : {SOURCES[f.source] ?? f.source}</span>}
-        </p>
-      )}
+    <DialogPrimitive.Portal>
+      <DialogPrimitive.Overlay className="ap-voile" />
+      <DialogPrimitive.Content className="tt-jetons ef-jetons ap ap-sombre ap-carte-f" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()}>
+        <header className="ap-carte-f__tete">
+          <div>
+            <DialogPrimitive.Title>{f.numeroFacture}</DialogPrimitive.Title>
+            <p>
+              {fournisseur?.raisonSociale ?? "Fournisseur inconnu"} · TVA suspendue {montant(f.tvaSuspendueMillimes)} TND
+            </p>
+          </div>
+          <DialogPrimitive.Close className="ap-b">Fermer</DialogPrimitive.Close>
+        </header>
 
-      {vue.controles.length > 0 ? (
-        <ul className="ap-gestes" aria-label="Ce qui reste à régler">
-          {vue.controles.map((c) => (
-            <Geste key={`${c.code}-${c.fingerprint}`} c={c} vue={vue} ctx={ctx} onStock={() => setVolet("stock")} onModifier={onModifier} />
-          ))}
-        </ul>
-      ) : (
-        <p className="ap-ok">
-          <Check aria-hidden="true" />
-          Rien à régler : la facture entre dans la déclaration.
-        </p>
-      )}
+        {controles.length > 1 && (
+          <div className="ap-carte-f__points" role="group" aria-label="Points à régler">
+            {controles.map((x, n) => (
+              <button key={`${x.code}-${x.fingerprint}`} type="button" className="ap-b" aria-pressed={n === i} onClick={() => setRang(n)}>
+                {n + 1}. {POINTS[x.code]?.[0] ?? "À vérifier"}
+              </button>
+            ))}
+          </div>
+        )}
 
-      <Justificatifs societeId={ctx.societeId} parentType="facture" parentId={f.id} onChange={() => void ctx.recharger()} />
+        {c ? (
+          <ul className="ap-carte-f__un" aria-label="Ce qui reste à régler">
+            <Geste key={`${c.code}-${c.fingerprint}`} c={c} rang={i} total={controles.length} vue={vue} ctx={ctx} onStock={() => setVolet("stock")} onModifier={onModifier} />
+          </ul>
+        ) : (
+          <p className="ap-ok">
+            <Check aria-hidden="true" />
+            Rien à régler : la facture entre dans la déclaration.
+          </p>
+        )}
 
-      <div className="ap-fiche__pied">
-        <button type="button" className="efq-b is-petit" onClick={onModifier}>
-          <Pencil aria-hidden="true" />
-          Modifier la facture
-        </button>
-        <MenuEtats
-          libelle={`Plus d'actions sur la facture ${f.numeroFacture ?? ""}`}
-          choix={[
-            { libelle: f.stockMouvementId ? "Comparer avec Stock" : "Lier à un achat Stock", icone: Link2, onChoisir: () => setVolet("stock") },
-            { libelle: "Historique de la facture", icone: History, onChoisir: () => setVolet("historique") },
-            bc && { libelle: `Ouvrir ${bc.numero} dans le dossier`, icone: FolderOpen, onChoisir: () => ctx.ouvrirDossier("bcs", bc.id) },
-          ]}
-        />
-      </div>
-      {volet === "stock" && <SourceStock f={f} ctx={ctx} onFermer={() => setVolet(null)} />}
-      {volet === "historique" && <Historique societeId={ctx.societeId} id={f.id} onFermer={() => setVolet(null)} />}
-    </div>
+        <dl className="ap-carte-f__faits">
+          <div>
+            <dt>Bon de commande</dt>
+            <dd>
+              {bc ? bc.numero : "Aucun"}
+              {bc && <small>{autorisation ? `autorisation ${autorisation.numero}` : "autorisation inconnue"}</small>}
+            </dd>
+          </div>
+          <div>
+            <dt>Date</dt>
+            <dd>
+              {dateFacture(f)}
+              <small>
+                déclarée en {f.trimestre} {f.annee}
+              </small>
+            </dd>
+          </div>
+          <div>
+            <dt>Matricule fiscal</dt>
+            <dd>{mf}</dd>
+          </div>
+          <div>
+            <dt>Hors taxes</dt>
+            <dd>{montant(f.montantHtMillimes)}</dd>
+          </div>
+          <div>
+            <dt>Taux</dt>
+            <dd>
+              {displayRate(f.tauxTvaBps)} %{manuel && <small>TVA corrigée (calculée {montant(f.tvaCalculeeMillimes)})</small>}
+            </dd>
+          </div>
+          <div>
+            <dt>Justificatif</dt>
+            <dd>{nbPieces == null ? "…" : nbPieces === 0 ? "Aucun" : `${nbPieces} fichier${nbPieces > 1 ? "s" : ""}`}</dd>
+          </div>
+        </dl>
+        {(f.objet || (manuel && f.motifCorrection) || (f.source && f.source !== "manuel")) && (
+          <p className="ap-fiche__notes">
+            {f.objet && <span>Objet : {f.objet}</span>}
+            {manuel && f.motifCorrection && <span>Correction de TVA : {f.motifCorrection}</span>}
+            {f.source && f.source !== "manuel" && <span>Origine : {SOURCES[f.source] ?? f.source}</span>}
+          </p>
+        )}
+
+        <div className="ap-carte-f__pied">
+          <button type="button" className="ap-b" onClick={onModifier}>
+            <Pencil aria-hidden="true" />
+            Modifier la facture
+          </button>
+          <button type="button" className="ap-b" aria-expanded={volet === "stock"} onClick={() => basculer("stock")}>
+            <Link2 aria-hidden="true" />
+            {f.stockMouvementId ? "Comparer avec Stock" : "Lier à un achat Stock"}
+          </button>
+          <button type="button" className="ap-b" aria-expanded={volet === "historique"} onClick={() => basculer("historique")}>
+            <History aria-hidden="true" />
+            Historique
+          </button>
+          <button type="button" className="ap-b" aria-expanded={volet === "pieces"} onClick={() => basculer("pieces")}>
+            <Paperclip aria-hidden="true" />
+            Justificatifs
+          </button>
+          {bc && (
+            <button type="button" className="ap-b" onClick={() => ctx.ouvrirDossier("bcs", bc.id)}>
+              <FolderOpen aria-hidden="true" />
+              Ouvrir {bc.numero}
+            </button>
+          )}
+        </div>
+        {volet && (
+          <div className="ap-carte-f__volet">
+            {volet === "stock" && <SourceStock f={f} ctx={ctx} onFermer={() => setVolet(null)} />}
+            {volet === "historique" && <Historique societeId={ctx.societeId} id={f.id} onFermer={() => setVolet(null)} />}
+            {volet === "pieces" && <Justificatifs societeId={ctx.societeId} parentType="facture" parentId={f.id} onChange={() => void ctx.recharger()} />}
+          </div>
+        )}
+      </DialogPrimitive.Content>
+    </DialogPrimitive.Portal>
   );
 }
 
 /* ------------------------------------------------------------ Gestes */
 
-function Geste({ c, vue, ctx, onStock, onModifier }: { c: ApurementControl; vue: FactureVue; ctx: Ctx; onStock: () => void; onModifier: () => void }) {
+function Geste({ c, rang, total, vue, ctx, onStock, onModifier }: { c: ApurementControl; rang: number; total: number; vue: FactureVue; ctx: Ctx; onStock: () => void; onModifier: () => void }) {
   const grave = c.severity === "blocage";
   return (
-    <li className={grave ? "is-grave" : c.ack ? "is-revu" : "is-avert"}>
-      <p className="ap-gestes__quoi">
-        <b>{grave ? "Bloque la déclaration" : c.ack ? "Revu" : "À faire revoir"}</b>
-        {c.message}
-      </p>
-      <div className="ap-gestes__faire">
+    <li>
+      <div className="ap-carte-f__quoi">
+        <h3>{POINTS[c.code]?.[1] ?? "À vérifier"}</h3>
+        <p>
+          {total > 1 && `Point ${rang + 1} sur ${total} · `}
+          <span>{c.message}</span>
+          {!grave && (c.ack ? " (revu)" : " (à faire revoir)")}
+        </p>
+      </div>
+      <div className="ap-carte-f__faire">
         <Remede c={c} vue={vue} ctx={ctx} onStock={onStock} onModifier={onModifier} />
         {!grave && <Revue c={c} ctx={ctx} />}
       </div>

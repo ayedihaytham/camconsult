@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ChevronDown, Download, History, Plus, Search, X } from "lucide-react";
+import { ChevronDown, Download, History, Plus, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import { decimalTnd, inputTnd } from "@/lib/apurement";
 import { etatDeclaration, jour, montant, pourcentage, SEUIL_HAUT } from "@/lib/apurementAutorisations";
@@ -39,40 +39,42 @@ export function Dossier({
   onglet,
   ouvert,
   onOnglet,
-  onFermer,
   onFacture,
+  societeNom,
 }: {
   ctx: Ctx;
+  societeNom: string;
   plafonds: ApurementPlafonds | null;
   annee: number;
   trimestre: Quarter;
   onglet: Onglet;
   ouvert?: string | null;
   onOnglet: (o: Onglet) => void;
-  onFermer: () => void;
   onFacture: (id: string, annee: number, trimestre: Quarter) => void;
 }) {
   return (
     <section className="ap-dossier-carte" aria-labelledby="ap-dossier-titre">
-      <header>
-        <h2 id="ap-dossier-titre">Dossier de la société</h2>
-        <div className="ef2-choix" role="group" aria-label="Partie du dossier">
-          {ONGLETS.map(([v, l]) => (
-            <button key={v} type="button" aria-pressed={onglet === v} onClick={() => onOnglet(v)}>
-              {l}
-            </button>
-          ))}
+      <header className="ap-haut-c">
+        <div className="ap-haut-c__titre">
+          <h1 id="ap-dossier-titre">Dossier de la société</h1>
+          <p>{societeNom}</p>
         </div>
-        <button type="button" className="efq-lien" onClick={onFermer} aria-label="Fermer le dossier">
-          <X aria-hidden="true" />
-        </button>
       </header>
+      <div className="ap-dossier-carte__corps">
+      <div className="ap-onglets" role="group" aria-label="Partie du dossier">
+        {ONGLETS.map(([v, l]) => (
+          <button key={v} type="button" className="ap-b" aria-pressed={onglet === v} onClick={() => onOnglet(v)}>
+            {l}
+          </button>
+        ))}
+      </div>
       {onglet === "autorisations" && <Registre ctx={ctx} kind="autorisations" plafonds={plafonds} ouvert={ouvert} onFacture={onFacture} />}
       {onglet === "bcs" && <Registre ctx={ctx} kind="bcs" plafonds={plafonds} ouvert={ouvert} onFacture={onFacture} />}
       {onglet === "fournisseurs" && <Registre ctx={ctx} kind="fournisseurs" plafonds={plafonds} ouvert={ouvert} onFacture={onFacture} />}
       {onglet === "profil" && <Profil ctx={ctx} />}
       {onglet === "rappels" && <Rappel ctx={ctx} annee={annee} trimestre={trimestre} />}
       {onglet === "guide" && <Guide />}
+      </div>
     </section>
   );
 }

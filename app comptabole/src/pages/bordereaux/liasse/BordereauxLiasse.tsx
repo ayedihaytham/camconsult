@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Check, ChevronDown, Download, Landmark, Pencil, Plus, RotateCcw, Search, Stamp, Trash2 } from "lucide-react";
+import { Search } from "lucide-react";
 import { formatTnd } from "@/lib/facturation";
 import {
   COMPTE_VOLET,
   compteurs,
   garde,
   joursDepuis,
+  moisDe,
   nomMois,
   parMois,
   pointageEnRetard,
@@ -20,28 +22,19 @@ import { cn, formatDate } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useBordereaux, type BordereauInput } from "@/store/bordereaux";
 import type { Bordereau, BordereauType, BordereauVolet } from "@/types";
-import { EnteteModule, type TotalEntete } from "@/components/layout/tapis/EnteteModule";
-import { CoinEtats, Confirmer, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
+import { ChoixListe } from "@/components/layout/tapis/ChoixListe";
+import { CoinEtats, Confirmer } from "@/pages/etatsFinanciers/cloture/pieces";
 import { FeuilleLecture, FeuilleSaisie } from "./Feuille";
 import { exporterBordereaux } from "./exportBordereaux";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
-import "@/pages/banque/releve/releve.css";
+import "@/pages/soucheCheques/carnets/carnets.css";
 import "./liasse.css";
 
-/** Le tampon d'un bordereau : pointé, à pointer, ou à pointer depuis trop longtemps. Cliquable, il pointe ou dépointe. */
-function Tampon({ b, onBasculer }: { b: Bordereau; onBasculer?: () => void }) {
-  const retard = pointageEnRetard(b);
-  const texte = b.pointe ? "Pointé" : retard ? `À pointer, ${joursDepuis(b.dateOperation)} j` : "À pointer";
-  const classe = cn("bo-tampon", b.pointe ? "is-vert" : retard ? "is-rouge" : "is-ambre");
-  if (!onBasculer) return <span className={classe}>{texte}</span>;
-  return (
-    <button type="button" className={classe} aria-pressed={b.pointe} aria-label={`${b.numero} : ${texte}. ${b.pointe ? "Dépointer" : "Marquer pointé"}`} onClick={onBasculer}>
-      {b.pointe && <Check aria-hidden="true" />}
-      {texte}
-    </button>
-  );
-}
+const TOUS = "tous";
+const VOLET_COURT: Record<BordereauVolet, string> = { client: "Clients", fournisseur: "Fournisseurs" };
+const pluriel = (n: number) => `${n} bordereau${n > 1 ? "x" : ""}`;
+const somme = (bs: Bordereau[]) => Math.round(bs.reduce((s, b) => s + totalBordereau(b), 0) * 1000) / 1000;
 
 export function BordereauxLiasse() {
   const list = useBordereaux((s) => s.list);
@@ -55,11 +48,15 @@ export function BordereauxLiasse() {
   const [q, setQ] = useState("");
   const [type, setType] = useState<BordereauType | null>(null);
   const [volet, setVolet] = useState<BordereauVolet | null>(null);
-  const [aPointer, setAPointer] = useState(false);
+  const [pointage, setPointage] = useState<"apointer" | "retard" | null>(null);
+  const [choixMois, setChoixMois] = useState(TOUS);
   const [ouvert, setOuvert] = useState<string | null>(null);
-  const [edition, setEdition] = useState(false);
-  const [nouveau, setNouveau] = useState(false);
   const [aSupprimer, setASupprimer] = useState<Bordereau | null>(null);
+  // La saisie est un écran à part, porté par l'adresse : la flèche du haut ramène à la liste.
+  const [params, setParams] = useSearchParams();
+  const saisie = lectureSeule ? null : params.get("saisie");
+  const source = list.find((b) => b.id === saisie) ?? null;
+  const enSaisie = saisie === "nouveau" || source !== null;
 
   useEffect(() => {
     let courant = true;
@@ -71,15 +68,21 @@ export function BordereauxLiasse() {
     };
   }, [fetchList]);
 
-  const c = useMemo(() => compteurs(list), [list]);
-  const affiches = useMemo(() => list.filter((b) => garde(b, { type, volet, aPointer, q })), [list, type, volet, aPointer, q]);
-  const mois = useMemo(() => parMois(affiches), [affiches]);
-  const filtre = Boolean(type || volet || aPointer || q.trim());
+  const tousMois = useMemo(() => parMois(list), [list]);
+  // Un mois vidé par une suppression ne reste pas choisi.
+  const mois = tousMois.some((m) => m.mois === choixMois) ? choixMois : null;
+  const duMois = useMemo(() => (mois === null ? list : list.filter((b) => moisDe(b) === mois)), [list, mois]);
+  const c = useMemo(() => compteurs(duMois), [duMois]);
+  const affiches = useMemo(
+    () => duMois.filter((b) => garde(b, { type, volet, aPointer: pointage === "apointer", retard: pointage === "retard", q })),
+    [duMois, type, volet, pointage, q],
+  );
+  const groupes = useMemo(() => parMois(affiches), [affiches]);
+  const filtre = Boolean(type || volet || pointage || mois !== null || q.trim());
+  const toutAfficher = () => (setType(null), setVolet(null), setPointage(null), setChoixMois(TOUS), setQ(""));
 
-  const ouvrir = (id: string | null) => {
-    setOuvert(id);
-    setEdition(false);
-  };
+  const fermerSaisie = () => setParams({}, { replace: true });
+
   const basculer = async (b: Bordereau) => {
     const avant = b.pointe;
     await update(b.id, { pointe: !avant });
@@ -90,181 +93,208 @@ export function BordereauxLiasse() {
   const creer = async (data: BordereauInput) => {
     const b = await create(data);
     toast.success(`Bordereau ${b.numero} créé, ${formatTnd(totalBordereau(b))} TND`);
+    toutAfficher();
     setOuvert(b.id);
   };
   const modifier = (b: Bordereau) => async (data: BordereauInput) => {
     await update(b.id, data);
     toast.success(`Bordereau ${data.numero} enregistré`);
+    setOuvert(b.id);
   };
 
-  const totaux: TotalEntete[] = [
-        { cle: "apointer", valeur: c.aPointer, libelle: c.aPointer > 1 ? "bordereaux à pointer" : "bordereau à pointer", actif: aPointer, onChoisir: () => setAPointer((v) => !v) },
-        { cle: "montant", valeur: formatTnd(c.montantAPointer), libelle: "TND pas encore vus en banque" },
-        { cle: "retard", valeur: c.enRetard, libelle: `à pointer depuis plus de ${JOURS_POINTAGE} jours`, alerte: c.enRetard > 0 },
-      ];
+  if (enSaisie)
+    return (
+      <div className="tt ef bq bo">
+        <div className="tt__large">
+          <CoinEtats retour={{ libelle: "Bordereaux", to: "/bordereaux" }} precedent="Bordereaux" />
+          <FeuilleSaisie
+            key={saisie}
+            source={source}
+            typeParDefaut={source?.type ?? type ?? "remise_cheque"}
+            voletParDefaut={source?.volet ?? volet ?? "client"}
+            numeros={list.filter((b) => b.id !== source?.id).map((b) => b.numero)}
+            onEnregistrer={source ? modifier(source) : creer}
+            onFermer={fermerSaisie}
+          />
+        </div>
+      </div>
+    );
+
+  const libMois = (m: string) => <span className="bo-capitale">{nomMois(m)}</span>;
 
   return (
     <div className="tt ef bq bo">
       <div className="tt__large">
         <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
-        <EnteteModule
-          dataTour="page-identity"
-          surtitre="Cabinet, remises à la banque"
-          titre="Bordereaux"
-          phrase="Les bordereaux portés à la banque, du plus récent au plus ancien. Cliquez un n° : la feuille s'ouvre dessous, telle qu'elle part au guichet."
-          libelleTotaux="Le pointage"
-          chargement={!aCharge}
-          totaux={totaux}
-          tours={{ outils: "bordereaux-filters", actions: "bordereaux-actions" }}
-          outils={
-            <>
-              <label className="tt-recherche">
-                <Search aria-hidden="true" />
-                <span className="sr-only">Chercher un bordereau</span>
-                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="N°, tiers, chèque, facture" />
-              </label>
-              <span className="bo-choix is-sombre" role="group" aria-label="Type de bordereau">
-                <button type="button" aria-pressed={!type} onClick={() => setType(null)}>
+        <header className="bo-haut" data-tour="page-identity">
+          <div className="bo-haut__titre">
+            <h1>Bordereaux</h1>
+            <p>Remises à la banque{aCharge && ` · ${formatTnd(c.montantAPointer)} TND à pointer`}</p>
+          </div>
+          <label className="tt-recherche bo-haut__recherche">
+            <Search aria-hidden="true" />
+            <span className="sr-only">Chercher un bordereau</span>
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="N°, tiers, chèque, facture" />
+          </label>
+          <span className="bo-haut__sep" aria-hidden="true" />
+          <div className="bo-haut__gestes" data-tour="bordereaux-actions">
+            <button
+              type="button"
+              className="bo-b"
+              aria-label="Exporter en Excel"
+              disabled={!affiches.length}
+              onClick={() => void exporterBordereaux(affiches).then((ok) => (ok ? toast.success("Bordereaux_bancaires.xlsx : une feuille par type") : toast.error("Rien à exporter")))}
+            >
+              <span className="bo-court">Excel</span>
+              <span className="bo-long">Exporter en Excel</span>
+            </button>
+            {!lectureSeule && (
+              <button type="button" className="bo-b is-plein" data-tour="page-primary-action" onClick={() => setParams({ saisie: "nouveau" })}>
+                Nouveau bordereau
+              </button>
+            )}
+          </div>
+        </header>
+
+        <div className="bo-carte">
+          <div data-tour="bordereaux-filters">
+            <div className="bo-onglets" role="group" aria-label="Type de bordereau">
+              {([null, ...Object.keys(TYPE_COURT)] as (BordereauType | null)[]).map((k) => {
+                const bs = k ? duMois.filter((b) => b.type === k) : duMois;
+                return (
+                  <button key={k ?? "tous"} type="button" className="bo-onglet" aria-pressed={type === k} onClick={() => setType(type === k ? null : k)}>
+                    <b>{k ? TYPE_COURT[k] : "Tous"}</b>
+                    <em>
+                      {formatTnd(somme(bs))} <i>TND</i>
+                    </em>
+                    <small>{pluriel(bs.length)}</small>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="bo-outils">
+              <div className="bo-filtres" role="group" aria-label="Pointage et volet">
+                <button type="button" aria-pressed={!volet && !pointage} onClick={() => (setVolet(null), setPointage(null))}>
                   Tous
                 </button>
-                {(Object.keys(TYPE_COURT) as BordereauType[]).map((k) => (
-                  <button key={k} type="button" aria-pressed={type === k} onClick={() => setType(type === k ? null : k)}>
-                    {TYPE_COURT[k]}
+                <button type="button" aria-pressed={pointage === "apointer"} onClick={() => setPointage(pointage === "apointer" ? null : "apointer")}>
+                  À pointer ({c.aPointer})
+                </button>
+                <button type="button" aria-pressed={pointage === "retard"} onClick={() => setPointage(pointage === "retard" ? null : "retard")}>
+                  Plus de {JOURS_POINTAGE} jours ({c.enRetard})
+                </button>
+                {(Object.keys(COMPTE_VOLET) as BordereauVolet[]).map((k) => (
+                  <button key={k} type="button" aria-pressed={volet === k} onClick={() => setVolet(volet === k ? null : k)}>
+                    {VOLET_COURT[k]} {COMPTE_VOLET[k]}
                   </button>
                 ))}
-              </span>
-              <span className="bo-choix is-sombre" role="group" aria-label="Volet">
-                <button type="button" aria-pressed={!volet} onClick={() => setVolet(null)}>
-                  411 et 401
-                </button>
-                <button type="button" aria-pressed={volet === "client"} onClick={() => setVolet(volet === "client" ? null : "client")}>
-                  Clients
-                </button>
-                <button type="button" aria-pressed={volet === "fournisseur"} onClick={() => setVolet(volet === "fournisseur" ? null : "fournisseur")}>
-                  Fournisseurs
-                </button>
-              </span>
-            </>
-          }
-          actions={
-            <>
-              <button
-                type="button"
-                className="em-b"
-                disabled={!affiches.length}
-                onClick={() => void exporterBordereaux(affiches).then((ok) => (ok ? toast.success("Bordereaux_bancaires.xlsx : une feuille par type") : toast.error("Rien à exporter")))}
-              >
-                <Download aria-hidden="true" />
-                Excel
-              </button>
-              {!lectureSeule && (
-                <button type="button" className="em-b is-plein" data-tour="page-primary-action" onClick={() => (setNouveau(true), ouvrir(null))}>
-                  <Plus aria-hidden="true" />
-                  Nouveau bordereau
-                </button>
-              )}
-            </>
-          }
-        />
-
-        {nouveau && (
-          <section className="bo-nouveau" aria-label="Nouveau bordereau">
-            <FeuilleSaisie source={null} typeParDefaut={type ?? "remise_cheque"} voletParDefaut={volet ?? "client"} onEnregistrer={creer} onFermer={() => setNouveau(false)} />
-          </section>
-        )}
-
-        <div data-tour="bordereaux-register">
-          {!aCharge && loading ? (
-            <p className="bq-attente is-sombre">Les bordereaux arrivent sur la table…</p>
-          ) : list.length === 0 ? (
-            <div className="bq-vide">
-              <Landmark aria-hidden="true" />
-              <h2>Aucun bordereau</h2>
-              <p>Un bordereau, c'est un n°, une date d'opération et ses lignes : « Nouveau bordereau » ouvre la feuille en haut de la liasse.</p>
+              </div>
+              <ChoixListe
+                nom="Mois"
+                className="bo-mois-choix"
+                valeur={mois ?? TOUS}
+                onChoisir={setChoixMois}
+                options={[
+                  { valeur: TOUS, libelle: "Tous les mois", detail: pluriel(list.length) },
+                  ...tousMois.map((m) => ({ valeur: m.mois, libelle: libMois(m.mois), detail: `${m.bordereaux.length} · ${formatTnd(m.total)}` })),
+                ]}
+              />
             </div>
-          ) : mois.length === 0 ? (
-            <p className="bo-vide">
-              Aucun bordereau ne répond.{" "}
-              {filtre && (
-                <button type="button" className="efq-lien-sombre" onClick={() => (setType(null), setVolet(null), setAPointer(false), setQ(""))}>
-                  Tout afficher
-                </button>
-              )}
-            </p>
-          ) : (
-            mois.map((m) => (
-              <section key={m.mois || "sans-date"} className="bo-mois" aria-labelledby={`bo-m-${m.mois || "sd"}`}>
-                <h2 id={`bo-m-${m.mois || "sd"}`}>
-                  {nomMois(m.mois)}{" "}
-                  <small>
-                    {m.bordereaux.length} bordereau{m.bordereaux.length > 1 ? "x" : ""}, {formatTnd(m.total)} TND
-                  </small>
-                </h2>
-                <ol className="bo-liste">
-                  {m.bordereaux.map((b) => {
-                    const o = ouvert === b.id;
-                    const tiers = tiersDe(b);
-                    return (
-                      <li key={b.id} className={cn("bo-ligne", o && "is-ouvert")}>
-                        <div className="bo-ligne__tete">
-                          <span className="bo-date" aria-hidden="true">
-                            {b.dateOperation ? formatDate(b.dateOperation).slice(0, 5) : "–"}
-                          </span>
-                          <h3>
-                            <button type="button" aria-expanded={o} aria-controls={`bo-f-${b.id}`} onClick={() => ouvrir(o ? null : b.id)}>
-                              {b.numero || "Sans n°"}
-                            </button>
-                          </h3>
-                          <small className="bo-objet">
-                            <b>{TYPE_UN[b.type]}</b>
-                            {tiers.length > 0 && `, ${tiers.slice(0, 2).join(", ")}`}
-                            {tiers.length > 2 && ` et ${tiers.length - 2} autre${tiers.length > 3 ? "s" : ""}`}
-                          </small>
-                          <span className={cn("efq-ton", b.volet === "client" ? "is-bleu" : "is-gris")} title={b.volet === "client" ? "Clients" : "Fournisseurs"}>
-                            {COMPTE_VOLET[b.volet]}
-                          </span>
-                          <b className="bo-mt">{formatTnd(totalBordereau(b))}</b>
-                          <Tampon b={b} onBasculer={lectureSeule ? undefined : () => void basculer(b).catch(() => undefined)} />
-                          <ChevronDown className="bo-fleche" aria-hidden="true" />
-                        </div>
-                        {o && (
-                          <div id={`bo-f-${b.id}`} className="bo-ligne__corps">
-                            {edition ? (
-                              <FeuilleSaisie source={b} typeParDefaut={b.type} voletParDefaut={b.volet} onEnregistrer={modifier(b)} onFermer={() => setEdition(false)} />
-                            ) : (
-                              <>
-                                <FeuilleLecture b={b} />
-                                {!lectureSeule && (
-                                  <div className="bo-gestes">
-                                    <button type="button" className={cn("efq-b", !b.pointe && "is-plein")} onClick={() => void basculer(b).catch(() => undefined)}>
-                                      {b.pointe ? <RotateCcw aria-hidden="true" /> : <Stamp aria-hidden="true" />}
-                                      {b.pointe ? "Dépointer" : "Pointé avec le relevé"}
-                                    </button>
-                                    <button type="button" className="efq-b" onClick={() => setEdition(true)}>
-                                      <Pencil aria-hidden="true" />
-                                      Modifier
-                                    </button>
-                                    <MenuEtats
-                                      libelle={`Autres gestes pour ${b.numero}`}
-                                      choix={[{ libelle: "Supprimer le bordereau", icone: Trash2, rouge: true, onChoisir: () => setASupprimer(b) }]}
-                                    />
-                                  </div>
-                                )}
-                              </>
-                            )}
+          </div>
+
+          <div data-tour="bordereaux-register">
+            {!aCharge && loading ? (
+              <p className="bo-vide">Les bordereaux arrivent…</p>
+            ) : list.length === 0 ? (
+              <p className="bo-vide">Aucun bordereau.</p>
+            ) : groupes.length === 0 ? (
+              <p className="bo-vide">
+                Aucun bordereau ne répond.{" "}
+                {filtre && (
+                  <button type="button" className="bo-b" onClick={toutAfficher}>
+                    Tout afficher
+                  </button>
+                )}
+              </p>
+            ) : (
+              groupes.map((m) => (
+                <section key={m.mois || "sans-date"} aria-labelledby={`bo-m-${m.mois || "sd"}`}>
+                  <div className="bo-mois">
+                    <h2 id={`bo-m-${m.mois || "sd"}`} className="bo-capitale">
+                      {nomMois(m.mois)}
+                    </h2>
+                    <span>
+                      {pluriel(m.bordereaux.length)} · {formatTnd(m.total)} TND
+                    </span>
+                  </div>
+                  <ol className="bo-liste">
+                    {m.bordereaux.map((b) => {
+                      const o = ouvert === b.id;
+                      const tiers = tiersDe(b);
+                      const retard = pointageEnRetard(b);
+                      const jour = b.dateOperation ? formatDate(b.dateOperation).slice(0, 5) : "–";
+                      return (
+                        <li key={b.id} className={cn("bo-ligne", o && "is-ouvert")}>
+                          <div className="bo-ligne__tete">
+                            <span className="bo-date" aria-hidden="true">
+                              {jour}
+                            </span>
+                            <h3>{b.numero || "Sans n°"}</h3>
+                            <div className="bo-qui">
+                              <b>
+                                {tiers.length ? tiers.slice(0, 2).join(", ") : "Sans tiers"}
+                                {tiers.length > 2 && ` et ${tiers.length - 2} autre${tiers.length > 3 ? "s" : ""}`}
+                              </b>
+                              <small>
+                                <span className="bo-date-tel">{jour} · </span>
+                                {TYPE_UN[b.type]} · {VOLET_COURT[b.volet]} {COMPTE_VOLET[b.volet]}
+                              </small>
+                            </div>
+                            <span className="bo-mt">
+                              {formatTnd(totalBordereau(b))} <i>TND</i>
+                            </span>
+                            <span className={cn("bo-etat", b.pointe ? "is-vert" : retard ? "is-ambre" : "")}>
+                              {b.pointe ? "Pointé" : retard ? `À pointer · ${joursDepuis(b.dateOperation)} j` : "À pointer"}
+                            </span>
+                            <span className="bo-gestes">
+                              {!lectureSeule && (
+                                <button type="button" className={cn("bo-b is-petit", !b.pointe && "is-action")} aria-label={`${b.pointe ? "Dépointer" : "Pointer"} ${b.numero}`} onClick={() => void basculer(b).catch(() => undefined)}>
+                                  {b.pointe ? "Dépointer" : "Pointer"}
+                                </button>
+                              )}
+                              <button type="button" className="bo-b is-petit bo-ouvrir" aria-label={`${o ? "Fermer" : "Ouvrir"} ${b.numero}`} aria-expanded={o} aria-controls={`bo-f-${b.id}`} onClick={() => setOuvert(o ? null : b.id)}>
+                                {o ? "Fermer" : "Ouvrir"}
+                              </button>
+                            </span>
                           </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
-              </section>
-            ))
-          )}
+                          {o && (
+                            <div id={`bo-f-${b.id}`} className="bo-ligne__corps">
+                              <FeuilleLecture b={b} />
+                              {!lectureSeule && (
+                                <div className="bo-corps__gestes">
+                                  <button type="button" className="bo-b" onClick={() => setParams({ saisie: b.id })}>
+                                    Modifier
+                                  </button>
+                                  <button type="button" className="bo-b is-rouge" aria-label={`Supprimer le bordereau ${b.numero}`} onClick={() => setASupprimer(b)}>
+                                    Supprimer
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+              ))
+            )}
+          </div>
         </div>
       </div>
       {aSupprimer && (
         <Confirmer
+          className="sc-fen"
           titre={`Supprimer le bordereau ${aSupprimer.numero} ?`}
           texte={`Ses ${aSupprimer.lignes.length} ligne${aSupprimer.lignes.length > 1 ? "s" : ""} (${formatTnd(totalBordereau(aSupprimer))} TND) disparaissent avec lui.`}
           action="Supprimer"
@@ -272,7 +302,7 @@ export function BordereauxLiasse() {
           onOui={async () => {
             await remove(aSupprimer.id);
             toast.success(`Bordereau ${aSupprimer.numero} supprimé`);
-            if (ouvert === aSupprimer.id) ouvrir(null);
+            if (ouvert === aSupprimer.id) setOuvert(null);
           }}
         />
       )}

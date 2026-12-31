@@ -1,80 +1,87 @@
-/* Cours de change, « la grille » (docs/cours-change-grille.md) : l'année sur une feuille blanche, devises en lignes, mois en colonnes ; une
-   case se tape directement, la barre d'enregistrement n'apparaît qu'avec des changements. Jetons de la clôture (cloture.css). */
+/* Cours de change, « la grille » (docs/cours-change-grille.md). Présentation du 31/12/2026 (maquette validée) : l'année dans une carte, un cours
+   par case, saisies sur leur écran. Couleurs, cartes, barres et boutons viennent de devise.css (préfixe sd-). */
+.sd-sombre .cc-feuille { overflow:visible; }
 
-.cc-annee { margin-left:12px; color:var(--doux); }
-.cc-sur { color:var(--doux); font:600 16px var(--corps); }
+.cc-annees { display:flex; align-items:center; gap:4px; }
+.cc-annees b { min-width:60px; color:#fff; font:800 22px var(--titre); text-align:center; }
+.sd-sombre .cc-annees .sd-b { width:34px; padding:0; }
+.cc-annees svg { width:16px; height:16px; }
+.sd-sombre .cc-annees .sd-b:disabled, .sd-sombre .ef2-choix > button:disabled { opacity:.4; cursor:default; }
+.cc-comptes { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 18px; margin-left:auto; }
+.sd-dus.is-manque b { color:#e9bd70; }
 
-.cc-annees { display:flex; align-items:center; gap:4px; height:40px; padding:0 4px; border-radius:10px; background:var(--profond); }
-.cc-annees b { min-width:52px; color:var(--clair); font:800 22px var(--titre); text-align:center; font-variant-numeric:tabular-nums; }
-.cc-annees button { display:grid; width:32px; height:32px; place-items:center; border:0; border-radius:8px; background:none; color:var(--doux); }
-.cc-annees button:hover:not(:disabled) { background:var(--tapis-2); color:var(--clair); }
-.cc-annees button:disabled { opacity:.4; }
-.cc .ef2-choix button:disabled { opacity:.45; }
+/* La grille */
+.cc-grille { width:100%; table-layout:fixed; border-collapse:collapse; font-size:13px; }
+.cc-grille th, .cc-grille td { padding:7px 2px; border-bottom:1px solid rgba(255,255,255,.06); vertical-align:middle; }
+.cc-grille tbody tr:last-child > * { border-bottom:0; }
+.cc-grille thead th { background:rgba(255,255,255,.045); color:#959ca6; font-size:12px; font-weight:500; text-align:right; }
+.cc-grille thead th.is-courant { color:#fff; }
+.cc-grille .cc-grille__devise { width:128px; padding-left:12px; text-align:left; }
+.cc-grille tbody .cc-grille__devise b { display:block; color:#fff; font:800 18px/1.1 var(--titre); }
+.cc-grille tbody .cc-grille__devise small { display:block; color:#959ca6; font-size:11.5px; font-weight:500; line-height:1.25; overflow-wrap:anywhere; }
+.cc-grille .cc-grille__moy { width:96px; padding-left:6px; padding-right:6px; text-align:right; }
+td.cc-grille__moy b { display:block; color:#fff; font:800 18px var(--titre); }
+.cc-grille .cc-grille__geste { width:104px; padding-right:12px; text-align:right; }
+.cc-evol { display:block; color:#959ca6; font-size:11.5px; }
+.cc-evol small { font-size:inherit; }
 
-.cc-attente { margin:22px 0 0; color:var(--doux); }
+.cc-case, .cc-valeur { display:block; width:100%; min-width:0; height:34px; padding:0 4px; border:1px solid rgba(255,255,255,.1); border-radius:8px; background:rgba(10,13,17,.35); color:#eef1f5; font:inherit; text-align:right; }
+.cc-valeur { line-height:32px; }
+.cc-valeur.is-vide { color:#959ca6; }
+.cc-case::placeholder { color:#959ca6; }
+.cc-case:hover { border-color:rgba(255,255,255,.3); }
+.cc-case:focus-visible { outline:2px solid #7389f5; outline-offset:1px; }
+.cc-grille td.is-courant > * { border-color:rgba(115,137,245,.6); background:rgba(115,137,245,.13); }
+.cc-grille td.is-courant > .cc-case.is-modifie, .cc-case.is-modifie { border-color:rgba(233,189,112,.7); background:rgba(233,189,112,.14); color:#fff; }
+.cc-grille td > .cc-case.is-faux { border-color:#f0a39c; background:rgba(240,120,110,.13); }
 
-/* Panneaux posés sous la barre : coller un tableau, ajouter une devise */
-.cc-panneau { display:grid; gap:12px; margin-top:18px; padding:16px 18px; border-radius:14px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); animation:cc-fondu .2s ease-out; }
-.cc-panneau h2 { margin:0; font:800 22px/1.1 var(--titre); }
-.cc-panneau header p { margin:4px 0 0; max-width:80ch; color:var(--gris); font-size:14px; }
-.cc-panneau textarea { width:100%; padding:10px 12px; border:1px solid var(--ligne); border-radius:9px; background:var(--carte); color:var(--encre); font:13px/1.5 ui-monospace, Consolas, monospace; resize:vertical; }
-.cc-panneau textarea:focus { border-color:var(--encre); outline:2px solid var(--bleu-voile); }
-.cc-panneau footer { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; }
-.cc-apercu { display:grid; gap:4px; font-size:14px; }
-.cc-apercu p, .cc-apercu ul { margin:0; }
-.cc-apercu ul { padding-left:18px; }
-.cc-apercu b { font-variant-numeric:tabular-nums; }
-.cc-erreur { color:var(--rouge); font-weight:600; }
-.cc-devise-champs { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); align-items:start; gap:12px; } .cc-devise-champs > * { min-width:0; } .cc-devise-champs :is(input, select) { width:100%; min-width:0; box-sizing:border-box; }
-.cc-devise-champs select { height:40px; padding:0 12px; border:1px solid var(--ligne); border-radius:9px; background:var(--carte); color:var(--encre); font:inherit; }
-.cc-devise-champs select:focus { border-color:var(--encre); outline:2px solid var(--bleu-pale); }
+/* Enregistrer : au bas de la carte, visible tant qu'on fait défiler */
+.cc-enregistrer { position:sticky; bottom:0; z-index:5; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; padding:12px; border-top:1px solid rgba(255,255,255,.08); border-radius:0 0 14px 14px; background:#1b2129; }
+.cc-enregistrer p { margin:0 6px 0 0; color:#e9bd70; }
+.cc-enregistrer em { color:#f0a39c; font-style:normal; font-weight:600; }
 
-/* La feuille */
-.cc-feuille { margin-top:18px; border-radius:16px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); overflow:hidden; }
-.cc-defile { overflow-x:auto; }
-.cc-grille { width:100%; min-width:1180px; border-collapse:collapse; font-size:14px; }
-.cc-grille th, .cc-grille td { padding:4px; border-bottom:1px solid var(--filet); }
-.cc-grille thead th { padding:10px 8px; background:var(--pale); color:var(--gris); font-size:12.5px; font-weight:700; text-align:right; }
-.cc-grille thead th.is-courant { color:var(--encre); box-shadow:inset 0 -3px 0 var(--kraft-2); }
-.cc-grille td.is-courant { background:color-mix(in srgb, var(--kraft) 9%, var(--carte)); }
-.cc-grille__devise { position:sticky; left:0; z-index:1; width:190px; padding-left:16px !important; background:var(--carte); text-align:left !important; }
-thead .cc-grille__devise { background:var(--pale); }
-.cc-devise { display:flex; align-items:center; gap:6px; }
-.cc-devise > span { display:grid; min-width:0; flex:1; }
-.cc-devise b { font:800 18px/1.1 var(--titre); }
-.cc-devise small { overflow:hidden; color:var(--gris); font-size:12.5px; font-weight:500; text-overflow:ellipsis; white-space:nowrap; }
-.cc-retirer { display:grid; width:28px; height:28px; flex:none; place-items:center; border:0; border-radius:7px; background:none; color:var(--gris); }
-.cc-retirer:hover { background:var(--rouge-pale); color:var(--rouge); }
-.cc-retirer svg { width:15px; height:15px; }
-.cc-grille__moy { width:140px; padding-right:16px !important; text-align:right; }
-td.cc-grille__moy { vertical-align:middle; }
-td.cc-grille__moy b { display:block; font-variant-numeric:tabular-nums; }
-.cc-pied { margin:0; padding:10px 16px; color:var(--gris); font-size:13px; }
+/* Les écrans de saisie */
+.cc-coller { display:grid; gap:10px; padding:14px; }
+.cc-coller > label { color:#959ca6; font-size:12.5px; }
+.cc-coller textarea { width:100%; padding:10px 12px; border:1px solid rgba(255,255,255,.14); border-radius:10px; background:rgba(255,255,255,.05); color:#eef1f5; font:13px/1.6 ui-monospace, Consolas, monospace; resize:vertical; }
+.cc-coller textarea:focus-visible { outline:2px solid #7389f5; outline-offset:1px; }
+.cc-apercu { display:grid; gap:8px; font-size:13.5px; }
+.cc-apercu p { margin:0; }
+.cc-apercu ul { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:8px; margin:0; padding:0; list-style:none; }
+.cc-apercu li { padding:8px 12px; border:1px solid rgba(255,255,255,.12); border-radius:10px; background:rgba(10,13,17,.35); overflow-wrap:anywhere; }
+.cc-apercu li small { display:block; color:#959ca6; }
+.cc-erreur { color:#f0a39c; font-weight:600; }
+.cc-devise-champs { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); align-items:start; gap:12px; padding:16px; }
+.cc-devise-champs > * { min-width:0; }
+.sd-sombre .cc-devise-champs :is(input, select) { width:100%; min-width:0; height:38px; padding:0 12px; border:1px solid rgba(255,255,255,.14); border-radius:9px; background:rgba(255,255,255,.05); color:#eef1f5; color-scheme:dark; font:inherit; }
+.cc-devise-champs option { background:#232b35; color:#eef1f5; }
+.cc-pied-saisie { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:14px; }
 
-.cc-case { width:100%; min-width:0; height:32px; padding:0 6px; border:1px solid transparent; border-radius:6px; background:none; color:var(--encre); font:inherit; font-variant-numeric:tabular-nums; text-align:right; }
-.cc-case:hover { border-color:var(--ligne); }
-.cc-case:focus { border-color:var(--encre); background:var(--carte); outline:2px solid var(--bleu-voile); }
-.cc-case::placeholder { color:var(--gris); opacity:.6; }
-.cc-case.is-modifie { background:var(--ambre-pale); }
-.cc-case.is-faux { border-color:var(--rouge); background:var(--rouge-pale); }
-.cc-valeur { display:block; padding:6px; font-variant-numeric:tabular-nums; text-align:right; }
-.cc-valeur.is-vide { color:var(--gris); }
-
-.cc-evol { display:inline-flex; align-items:center; gap:2px; color:var(--encre); font-size:12.5px; font-weight:600; white-space:nowrap; }
-.cc-evol svg { width:14px; height:14px; }
-.cc-evol small { color:var(--gris); font-weight:500; }
-
-/* Enregistrer : n'apparaît qu'avec des cours changés, collée au bas de l'écran */
-.cc-enregistrer { position:sticky; bottom:12px; z-index:40; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 16px; width:max-content; max-width:100%; margin:14px 0 0 auto; padding:10px 14px; border-radius:12px; background:var(--carte); color:var(--encre); box-shadow:0 18px 36px -16px hsl(var(--sidebar-deep) / .7); }
-.cc-enregistrer p { margin:0; }
-.cc-enregistrer em { color:var(--rouge); font-style:normal; font-weight:600; }
-
-@keyframes cc-fondu { from { opacity:0; transform:translateY(-4px); } }
-@media (max-width: 767px) {
-  .cc-devise-champs { grid-template-columns:minmax(0, 1fr); }
-  .cc-grille__devise { width:120px; }
-  .cc-enregistrer { width:auto; margin-left:0; }
+/* Écrans étroits : une carte par devise, les mois sur quatre colonnes, sans défilement horizontal */
+@media (max-width: 1199px) {
+  .cc-grille, .cc-grille tbody { display:block; }
+  .cc-grille thead { display:none; }
+  .cc-grille tr { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; padding:12px; border-bottom:1px solid rgba(255,255,255,.08); }
+  .cc-grille tbody tr:last-child { border-bottom:0; }
+  .cc-grille tbody tr > * { padding:0; border:0; }
+  .cc-grille tbody tr > .cc-grille__devise { grid-column:1 / 3; grid-row:1; width:auto; padding:0; }
+  .cc-grille tbody tr > .cc-grille__moy { grid-column:3 / 5; grid-row:1; width:auto; padding:0; }
+  .cc-grille td.cc-mois::before { content:attr(data-mois); display:block; margin-bottom:2px; color:#959ca6; font-size:11.5px; }
+  .cc-grille tbody tr > .cc-grille__geste { grid-column:1 / -1; width:auto; margin-top:4px; padding:0; }
+  .sd-sombre .cc-grille__geste .efq-b { width:100%; min-height:38px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .cc-panneau { animation:none; }
+@media (max-width: 767px) {
+  .sd-sombre .sd-haut__gestes .efq-b:only-child { grid-column:1 / -1; }
+  .cc-annees { justify-content:space-between; }
+  .sd-sombre .cc-annees .sd-b { width:56px; min-height:40px; }
+  .cc-comptes { justify-content:space-between; margin:0; }
+  .cc-case, .cc-valeur { height:40px; }
+  .cc-valeur { line-height:38px; }
+  .cc-enregistrer { display:grid; grid-template-columns:1fr 1fr; }
+  .cc-enregistrer p { grid-column:1 / -1; margin:0; text-align:center; }
+  .sd-sombre .cc-enregistrer .efq-b { min-height:42px; }
+  .cc-devise-champs { grid-template-columns:minmax(0, 1fr); }
+  .sd-sombre .cc-devise-champs :is(input, select) { height:42px; }
+  .cc-pied-saisie { display:grid; grid-template-columns:1fr 1fr; }
+  .sd-sombre .cc-pied-saisie .efq-b { min-height:42px; }
 }

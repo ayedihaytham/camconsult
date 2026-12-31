@@ -1,32 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowRight, BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, FileStack, FolderOpen, IdCard, Plus, Receipt, Search, Truck, Upload, BellRing } from "lucide-react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { ArrowRight, Check, ChevronDown, FolderOpen, Plus, Search, Upload } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
   compteurs,
   dateFacture,
-  ETATS,
   garde,
-  jour,
   montant,
-  MOIS_TRIMESTRE,
-  SEUIL_HAUT,
   table,
   TRIMESTRES,
   vues,
-  type EtatFacture,
   type FactureVue,
-  type FiltreEtat,
 } from "@/lib/apurementAutorisations";
 import { cn } from "@/lib/utils";
 import { useSocieteById, useSocietes } from "@/store/data";
 import type { ApurementRecord, Quarter } from "@/types/apurement";
-import { EnteteModule, type TotalEntete } from "@/components/layout/tapis/EnteteModule";
 import { CoinEtats, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { DeclarationBande } from "./DeclarationBande";
+import { Periode } from "./Periode";
 import { Dossier, type Onglet } from "./Dossier";
-import { FicheFacture } from "./FicheFacture";
+import { CarteFacture } from "./FicheFacture";
 import { ImportAchats } from "./ImportAchats";
 import { SaisieFacture, type AchatStock } from "./SaisieFacture";
 import { annee0, trimestre0, useDossierApurement, type Ctx } from "./donnees";
@@ -39,10 +34,10 @@ import { parCodeClient } from "@/lib/societes/ordre";
 const REGISTRES: Record<string, Onglet> = { autorisations: "autorisations", bcs: "bcs", fournisseurs: "fournisseurs" };
 
 /**
- * L'apurement TVA d'une société pour un trimestre, « les autorisations » (docs/apurement-autorisations.md) : une chemise par autorisation
- * avec la jauge de son plafond, ses BC en intercalaires et les factures du trimestre dessous ; « À affecter » d'abord. Une facture s'ouvre
- * sur place avec ce qui reste à régler et le geste qui le règle. La bande Déclaration dit où en est le trimestre et propose le geste suivant.
- *
+ * L'apurement TVA d'une société pour un trimestre (docs/apurement-autorisations.md). La liste ne montre que l'essentiel : la ligne de la
+ * déclaration, puis une ligne par facture (« à affecter » d'abord). Une facture s'ouvre en carte par-dessus la liste, un point à régler
+ * à la fois. La saisie et le dossier (autorisations, plafonds, BC…) ont leur propre écran ; l'écran ouvert est dans l'adresse, la flèche
+ * du haut y revient.
  */
 export function ApurementAutorisations() {
   const { societeId = "", factureId, bcId, declarationId } = useParams();
@@ -70,18 +65,36 @@ export function ApurementAutorisations() {
 
   const { refs, factures, controles, plafonds, charge, erreur, recharger } = useDossierApurement(societeId, annee, trimestre);
 
+
   const [q, setQ] = useState("");
-  const [filtre, setFiltre] = useState<FiltreEtat>(null);
-  const [ouverte, setOuverte] = useState<string | null>(factureId ?? params.get("facture"));
-  const [edition, setEdition] = useState<string | null>(null);
-  const [nouveau, setNouveau] = useState<{ bcId?: string; stock?: AchatStock } | null>(null);
   const [importer, setImporter] = useState(location.pathname.endsWith("/imports"));
-  const [dossier, setDossier] = useState<{ onglet: Onglet; ouvert?: string | null } | null>(() =>
-    bcId ? { onglet: "bcs", ouvert: bcId } : params.get("vue") === "registre" && REGISTRES[params.get("registre") ?? ""] ? { onglet: REGISTRES[params.get("registre") ?? ""] } : null,
-  );
+  const [achat, setAchat] = useState<AchatStock | null>(null);
   const [version, setVersion] = useState<string | null>(declarationId ?? params.get("declaration"));
-  const haut = useRef<HTMLDivElement>(null);
-  const deplie = useRef(false);
+
+  // L'écran ouvert se lit dans l'adresse.
+  const ouverte = params.get("facture") ?? (params.get("ferme") ? null : (factureId ?? null));
+  const saisieDe = params.get("saisie");
+  const dossierDe: { onglet: Onglet; ouvert?: string | null } | null = params.get("dossier")
+    ? { onglet: params.get("dossier") as Onglet, ouvert: params.get("ouvert") }
+    : bcId
+      ? { onglet: "bcs", ouvert: bcId }
+      : params.get("vue") === "registre" && REGISTRES[params.get("registre") ?? ""]
+        ? { onglet: REGISTRES[params.get("registre") ?? ""] }
+        : null;
+
+  const changer = (modifs: Record<string, string | null | undefined>, remplacer = false) =>
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        for (const [k, v] of Object.entries(modifs)) if (v == null) n.delete(k);
+        else n.set(k, v);
+        return n;
+      },
+      { replace: remplacer, state: remplacer ? location.state : { ap: true } },
+    );
+  /** Ferme l'écran ouvert : retour d'un cran si on l'a ouvert d'ici, sinon (lien direct) on retire ses paramètres. */
+  const fermer = (cles: Record<string, null | string>) => ((location.state as { ap?: boolean } | null)?.ap ? navigate(-1) : changer(cles, true));
+  const fermerFacture = () => fermer({ facture: null, ferme: factureId ? "1" : null });
 
   // Lien profond vers une facture sans trimestre : on le lit sur la facture.
   useEffect(() => {
@@ -107,31 +120,20 @@ export function ApurementAutorisations() {
     stockVu.current = stockId;
     const liee = factures.find((f) => f.stockMouvementId === stockId);
     if (liee) {
-      setOuverte(liee.id);
-      deplie.current = false;
+      changer({ facture: liee.id }, true);
       return;
     }
-    api.get<AchatStock>(`/apurement/stock/${stockId}`).then(
-      (s) => {
-        setEdition(null);
-        setNouveau({ stock: s });
-      },
-      () => undefined,
-    );
+    api.get<AchatStock>(`/apurement/stock/${stockId}`).then(setAchat, () => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stockId, societeId, charge, factures]);
-
-  // Une facture ouverte par lien se montre au milieu de l'écran, une fois la table posée.
-  useEffect(() => {
-    if (!charge || !ouverte || deplie.current) return;
-    deplie.current = true;
-    requestAnimationFrame(() => document.getElementById(`ap-f-${ouverte}`)?.scrollIntoView({ block: "center" }));
-  }, [charge, ouverte]);
 
   const toutesVues = useMemo(() => vues(factures, refs, controles), [factures, refs, controles]);
   const autorisationsMap = useMemo(() => new Map(refs.autorisations.map((a) => [a.id, a])), [refs.autorisations]);
-  const filtrant = Boolean(q.trim() || filtre);
-  const visibles = useMemo(() => toutesVues.filter((v) => garde(v, q, filtre, autorisationsMap) || v.f.id === edition), [toutesVues, q, filtre, autorisationsMap, edition]);
-  const { aAffecter, chemises } = useMemo(() => table(visibles, refs, plafonds, filtrant), [visibles, refs, plafonds, filtrant]);
+  // « À affecter » d'abord, puis dans l'ordre des autorisations et de leurs BC.
+  const lignes = useMemo(() => {
+    const t = table(toutesVues.filter((v) => garde(v, q, null, autorisationsMap)), refs, plafonds, Boolean(q.trim()));
+    return [...t.aAffecter, ...t.chemises.flatMap((c) => c.intercalaires.flatMap((i) => i.factures))];
+  }, [toutesVues, q, autorisationsMap, refs, plafonds]);
   const cpt = useMemo(() => compteurs(toutesVues), [toutesVues]);
   const vide = charge && !erreur && factures.length === 0 && refs.autorisations.length === 0 && refs.bcs.length === 0;
 
@@ -140,389 +142,171 @@ export function ApurementAutorisations() {
     refs,
     manager: canManageCollaborateurs,
     recharger,
-    ouvrirDossier: (onglet, id) => {
-      setDossier({ onglet, ouvert: id });
-      requestAnimationFrame(() => haut.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
-    },
+    ouvrirDossier: (onglet, id) => changer({ dossier: onglet, ouvert: id }),
   };
 
-  const choisirFiltre = (e: EtatFacture) => setFiltre((v) => (v === e ? null : e));
-  const toutAfficher = () => (setQ(""), setFiltre(null));
-  const ouvrirNouveau = (bc?: string) => {
-    setEdition(null);
-    setNouveau({ bcId: bc });
+  const ouvrirNouveau = () => changer({ saisie: "nouveau" });
+  const aModifier = saisieDe && saisieDe !== "nouveau" ? factures.find((f) => f.id === saisieDe) : undefined;
+  const enSaisie = Boolean(achat || saisieDe === "nouveau" || aModifier);
+  const fermerSaisie = () => {
+    if (achat) {
+      setAchat(null);
+      changer({ stockId: null, vue: null, registre: null }, true);
+    } else fermer({ saisie: null });
   };
   const apresSaisie = (f: ApurementRecord) => {
-    setNouveau(null);
-    setEdition(null);
-    setOuverte(f.id);
-    if (stockId)
-      setParams(
-        (p) => {
-          const n = new URLSearchParams(p);
-          n.delete("stockId");
-          n.delete("vue");
-          n.delete("registre");
-          return n;
-        },
-        { replace: true },
-      );
-    if (f.annee && f.trimestre && (f.annee !== annee || f.trimestre !== trimestre)) periode(f.annee, f.trimestre);
-    else void recharger();
+    const ailleurs = Boolean(f.annee && f.trimestre && (f.annee !== annee || f.trimestre !== trimestre));
+    const suite = ailleurs ? { annee: String(f.annee), trimestre: f.trimestre } : {};
+    setAchat(null);
+    // Après une modification on revient à la carte d'où l'on venait ; après un ajout la nouvelle facture s'ouvre.
+    if (aModifier && !ailleurs && (location.state as { ap?: boolean } | null)?.ap) navigate(-1);
+    else changer({ saisie: null, stockId: null, vue: null, registre: null, facture: f.id, ...suite }, true);
+    if (!ailleurs) void recharger();
   };
-  const ouvrirFacture = (id: string, a: number, t: Quarter) => {
-    setDossier(null);
-    setOuverte(id);
-    deplie.current = false;
-    if (a !== annee || t !== trimestre) periode(a, t);
-  };
-
-  const phrase = "Une chemise par autorisation, ses bons de commande en intercalaires, les factures du trimestre dessous. Une facture s'ouvre sur ce qu'il reste à régler.";
-  const totaux: TotalEntete[] = vide
-    ? []
-    : [
-        { cle: "corriger", valeur: cpt.corriger, libelle: "à corriger", alerte: cpt.corriger > 0, actif: filtre === "corriger", onChoisir: () => choisirFiltre("corriger") },
-        { cle: "revoir", valeur: cpt.revoir, libelle: "à faire revoir", actif: filtre === "revoir", onChoisir: () => choisirFiltre("revoir") },
-        { cle: "pretes", valeur: cpt.pretes, libelle: cpt.pretes > 1 ? "prêtes" : "prête", actif: filtre === "prete", onChoisir: () => choisirFiltre("prete") },
-        { cle: "tva", valeur: montant(cpt.tva), libelle: "TND de TVA suspendue" },
-      ];
-
-  const sombre = true;
-  const choixPeriode = (
-    <div className={cn("ap-periode", sombre && "is-sombre")} data-tour="apurement-periode">
-      <button type="button" className={sombre ? "efq-lien-sombre" : "efq-lien"} aria-label={`Année ${annee - 1}`} onClick={() => periode(annee - 1, trimestre)}>
-        <ChevronLeft aria-hidden="true" />
-      </button>
-      <span>{annee}</span>
-      <button type="button" className={sombre ? "efq-lien-sombre" : "efq-lien"} aria-label={`Année ${annee + 1}`} onClick={() => periode(annee + 1, trimestre)}>
-        <ChevronRight aria-hidden="true" />
-      </button>
-      <div className={cn("ef2-choix", sombre && "is-sombre")} role="group" aria-label="Trimestre">
-        {TRIMESTRES.map((t) => (
-          <button key={t} type="button" aria-pressed={t === trimestre} onClick={() => periode(annee, t)}>
-            {t}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-  const outils = (
-    <>
-      {choixPeriode}
-      {factures.length > 0 && (
-        <label className="tt-recherche">
-          <Search aria-hidden="true" />
-          <span className="sr-only">Chercher une facture</span>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Facture, fournisseur, BC" />
-        </label>
-      )}
-      {filtrant && (
-        <button type="button" className="efq-lien-sombre" onClick={toutAfficher}>
-          Tout afficher
-        </button>
-      )}
-    </>
-  );
-
-  const bouton = "em-b";
-  const ouvrirOnglet = (onglet: Onglet) => () => setDossier({ onglet });
-  const actions = (
-    <>
-      <MenuEtats
-        libelle="Dossier de la société"
-        texte="Dossier"
-        icone={FolderOpen}
-        classe={bouton}
-        choix={[
-          { libelle: "Autorisations", icone: FileStack, onChoisir: ouvrirOnglet("autorisations") },
-          { libelle: "Bons de commande", icone: Receipt, onChoisir: ouvrirOnglet("bcs") },
-          { libelle: "Fournisseurs", icone: Truck, onChoisir: ouvrirOnglet("fournisseurs") },
-          { libelle: "Profil fiscal déclarant", icone: IdCard, onChoisir: ouvrirOnglet("profil") },
-          { libelle: "Rappel du trimestre", icone: BellRing, onChoisir: ouvrirOnglet("rappels") },
-          { libelle: "Guide du module", icone: BookOpen, onChoisir: ouvrirOnglet("guide") },
-        ]}
-      />
-      {!lectureSeule && (
-        <button type="button" className={bouton} onClick={() => setImporter(true)} data-tour="apurement-import">
-          <Upload aria-hidden="true" />
-          Importer des achats
-        </button>
-      )}
-      {!lectureSeule && (
-        <button type="button" data-tour="page-primary-action" className={cn(bouton, "is-plein")} onClick={() => ouvrirNouveau()}>
-          <Plus aria-hidden="true" />
-          Ajouter une facture
-        </button>
-      )}
-    </>
-  );
-
-  const saisie = (props: { f?: ApurementRecord; bcInitial?: ApurementRecord; stock?: AchatStock | null; onFermer: () => void }) => (
-    <SaisieFacture ctx={ctx} annee={annee} trimestre={trimestre} onEnregistre={apresSaisie} {...props} />
-  );
+  const ouvrirFacture = (id: string, a: number, t: Quarter) => changer({ dossier: null, ouvert: null, facture: id, annee: String(a), trimestre: t });
+  const vueOuverte = toutesVues.find((v) => v.f.id === ouverte);
 
   const ligne = (v: FactureVue) => {
     const { f } = v;
-    const ouv = ouverte === f.id;
-    const e = ETATS[v.etat];
     const reste = v.controles.filter((c) => c.severity === "blocage" || !c.ack).length;
-    if (edition === f.id)
-      return (
-        <li key={f.id} id={`ap-f-${f.id}`} className="ap-ligne is-edition">
-          {saisie({ f, onFermer: () => setEdition(null) })}
-        </li>
-      );
     return (
-      <li key={f.id} id={`ap-f-${f.id}`} className={cn("ap-ligne", `is-${v.etat}`, ouv && "is-ouvert")}>
-        <div className="ap-ligne__tete">
-          <span className="ap-ligne__date" title={dateFacture(f)}>{f.datePrecision === "day" && f.dateFacture ? jour(f.dateFacture) : f.dateBrute || "date ?"}</span>
-          <span className="ap-ligne__qui">
-            <h4>
-              <button type="button" aria-expanded={ouv} aria-controls={`ap-fiche-${f.id}`} onClick={() => setOuverte(ouv ? null : f.id)}>
-                {f.numeroFacture}
-              </button>
-            </h4>
-            <small>{v.fournisseur?.raisonSociale ?? "Fournisseur inconnu"}</small>
-          </span>
-          <span className="ap-mt">
-            {montant(f.montantHtMillimes)}
-            <small>HT</small>
-          </span>
-          <span className="ap-mt is-tva">
-            {montant(f.tvaSuspendueMillimes)}
-            <small>TVA</small>
-          </span>
-          <span className="ap-ligne__etat">
-            <span className={cn("efq-ton", e.ton)}>{e.libelle}</span>
-            {reste > 0 && <small>{reste === 1 ? "1 point" : `${reste} points`}</small>}
-          </span>
-          <ChevronDown aria-hidden="true" className="ap-fleche" />
-        </div>
-        {ouv && (
-          <div id={`ap-fiche-${f.id}`}>
-            <FicheFacture vue={v} ctx={ctx} onModifier={() => (setNouveau(null), setEdition(f.id))} />
-          </div>
-        )}
+      <li key={f.id} className={cn("ap-li", ouverte === f.id && "is-ouverte")}>
+        <b className="ap-li__num">{f.numeroFacture}</b>
+        <span className="ap-li__qui">
+          <b>{v.fournisseur?.raisonSociale ?? "Fournisseur inconnu"}</b>
+          <small>{v.bc ? `${v.bc.numero} · ${dateFacture(f)}` : "Sans bon de commande"}</small>
+        </span>
+        <span className="ap-li__mt">
+          {montant(f.tvaSuspendueMillimes)} <small>TVA</small>
+        </span>
+        <span className={cn("ap-point", v.etat === "prete" && "is-vert")}>
+          {v.etat === "prete" ? "Prête" : v.etat === "revoir" ? `${reste} à faire revoir` : reste === 1 ? "1 point à régler" : `${reste} points à régler`}
+        </span>
+        <button type="button" className="ap-b" aria-label={`Ouvrir ${f.numeroFacture}`} onClick={() => changer({ facture: f.id, ferme: null })}>
+          Ouvrir
+        </button>
       </li>
     );
   };
 
-  const nouveauSur = (bc?: string) => nouveau && !nouveau.stock && nouveau.bcId === bc;
+  const titre =
+    autres.length > 1 ? (
+      <MenuEtats
+        libelle="Changer de société"
+        texte={nom}
+        icone={ChevronDown}
+        inverse
+        classe="ap-titre-choix"
+        choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/apurement/${s.id}?annee=${annee}&trimestre=${trimestre}`) }))}
+      />
+    ) : (
+      nom
+    );
 
   return (
-    <div className="tt ef bq ap">
+    <div className="tt ef bq ap ap-sombre">
       <div className="tt__large">
         <CoinEtats retour={{ libelle: "Apurement", to: `/apurement?annee=${annee}&trimestre=${trimestre}` }} />
-        <EnteteModule
-          dataTour="page-identity"
-          surtitre={`${societe?.code ? `${societe.code}, ` : ""}achats en suspension de TVA, ${MOIS_TRIMESTRE[trimestre]} ${annee}`}
-          titre={
-            autres.length > 1 ? (
-              <MenuEtats
-                libelle="Changer de société"
-                texte={nom}
-                icone={ChevronDown}
-                inverse
-                choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/apurement/${s.id}?annee=${annee}&trimestre=${trimestre}`) }))}
-              />
-            ) : (
-              nom
-            )
-          }
-          titreReplie={`${nom}, ${trimestre} ${annee}`}
-          phrase={phrase}
-          libelleTotaux={`Les factures du ${trimestre} ${annee}`}
-          chargement={!charge}
-          totaux={totaux}
-          tours={{ outils: "apurement-filtres", actions: "apurement-actions" }}
-          outils={outils}
-          actions={actions}
-        />
 
-        <div ref={haut} className="ap-haut" />
-        {dossier && (
+        {dossierDe ? (
           <Dossier
             ctx={ctx}
+            societeNom={nom}
             plafonds={plafonds}
             annee={annee}
             trimestre={trimestre}
-            onglet={dossier.onglet}
-            ouvert={dossier.ouvert}
-            onOnglet={(o) => setDossier({ onglet: o })}
-            onFermer={() => setDossier(null)}
+            onglet={dossierDe.onglet}
+            ouvert={dossierDe.ouvert}
+            onOnglet={(o) => changer({ dossier: o, ouvert: null }, true)}
             onFacture={ouvrirFacture}
           />
-        )}
-
-        {!charge ? (
-          <p className="bq-attente is-sombre">Les autorisations arrivent sur la table…</p>
-        ) : erreur ? (
-          <div className="ef5-rien">
-            <p role="alert">{erreur}</p>
-            <button type="button" className="efq-b is-petit" onClick={() => void recharger()}>
-              Réessayer
-            </button>
+        ) : enSaisie ? (
+          <div className="ap-ecran">
+            <SaisieFacture
+              key={aModifier?.id ?? achat?.id ?? "nouveau"}
+              ctx={ctx}
+              f={aModifier}
+              stock={achat}
+              annee={annee}
+              trimestre={trimestre}
+              onFermer={fermerSaisie}
+              onEnregistre={apresSaisie}
+            />
           </div>
         ) : (
           <>
-            <DeclarationBande
-              ctx={ctx}
-              annee={annee}
-              trimestre={trimestre}
-              aCorriger={cpt.corriger}
-              aRevoir={cpt.revoir}
-              declarationId={version ?? undefined}
-              onVersion={setVersion}
-            />
-
-            {vide && !nouveau ? (
-              <div className="bq-vide">
-                <FileStack aria-hidden="true" />
-                <h2>Rien encore pour {nom}</h2>
-                <p>Saisissez une facture d'achat en suspension, ou importez le fichier du trimestre : chaque autorisation devient une chemise, chaque bon de commande un intercalaire.</p>
+            <header className="ap-haut-c" data-tour="page-identity">
+              <div className="ap-haut-c__titre">
+                <h1>{titre}</h1>
+                <p>
+                  Apurement TVA · {trimestre} {annee}
+                </p>
+              </div>
+              <div className="ap-haut-c__gestes" data-tour="apurement-actions">
+                <button type="button" className="ap-b" onClick={() => changer({ dossier: "autorisations", ouvert: null })}>
+                  <FolderOpen aria-hidden="true" />
+                  Dossier
+                </button>
                 {!lectureSeule && (
-                  <span className="ap-vide__gestes">
-                    <button type="button" className="efq-b" onClick={() => setImporter(true)}>
-                      <Upload aria-hidden="true" />
-                      Importer des achats
-                    </button>
-                    <button type="button" className="efq-b is-plein" onClick={() => ouvrirNouveau()}>
-                      <Plus aria-hidden="true" />
-                      Ajouter une facture
-                    </button>
-                  </span>
+                  <button type="button" className="ap-b" onClick={() => setImporter(true)} data-tour="apurement-import">
+                    <Upload aria-hidden="true" />
+                    Importer des achats
+                  </button>
+                )}
+                {!lectureSeule && (
+                  <button type="button" data-tour="page-primary-action" className="ap-b is-plein" onClick={ouvrirNouveau}>
+                    <Plus aria-hidden="true" />
+                    Ajouter une facture
+                  </button>
                 )}
               </div>
-            ) : (
-              <div className="ap-table" data-tour="apurement-table">
-                {nouveau && (nouveau.stock || !nouveau.bcId) && (
-                  <section className="ap-chemise is-nouveau" aria-label="Nouvelle facture">
-                    <ol className="ap-lignes">
-                      <li className="ap-ligne is-edition">{saisie({ stock: nouveau.stock ?? null, onFermer: () => setNouveau(null) })}</li>
-                    </ol>
-                  </section>
-                )}
+            </header>
 
-                {filtrant && aAffecter.length === 0 && chemises.every((c) => c.intercalaires.length === 0) && (
-                  <div className="ef5-rien">
-                    <p>Aucune facture ne répond à ces filtres.</p>
-                    <button type="button" className="efq-b is-petit" onClick={toutAfficher}>
-                      Tout afficher
-                    </button>
+            <div className="ap-liste-c">
+              <div className="ap-barre" data-tour="apurement-filtres">
+                <Periode annee={annee} trimestre={trimestre} onChoisir={periode} />
+                {factures.length > 0 && (
+                  <label className="ap-chercher">
+                    <Search aria-hidden="true" />
+                    <span className="sr-only">Chercher une facture</span>
+                    <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Facture, fournisseur, BC" />
+                  </label>
+                )}
+              </div>
+
+              {!charge ? (
+                <p className="ap-rien">Chargement…</p>
+              ) : erreur ? (
+                <div className="ap-rien">
+                  <p role="alert">{erreur}</p>
+                  <button type="button" className="ap-b" onClick={() => void recharger()}>
+                    Réessayer
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <DeclarationBande ctx={ctx} annee={annee} trimestre={trimestre} aCorriger={cpt.corriger} aRevoir={cpt.revoir} declarationId={version ?? undefined} onVersion={setVersion} />
+                  <div data-tour="apurement-table">
+                    {lignes.length > 0 ? (
+                      <ul className="ap-factures" aria-label="Factures du trimestre">
+                        {lignes.map(ligne)}
+                      </ul>
+                    ) : (
+                      <p className="ap-rien">{q.trim() ? "Aucune facture ne correspond." : vide ? `Rien encore pour ${nom} : ajoutez une facture ou importez le fichier du trimestre.` : "Aucune facture ce trimestre."}</p>
+                    )}
                   </div>
-                )}
-
-                {aAffecter.length > 0 && (
-                  <section className="ap-chemise is-affecter" aria-labelledby="ap-ch-affecter">
-                    <header className="ap-chemise__couv">
-                      <div>
-                        <h2 id="ap-ch-affecter">À affecter</h2>
-                        <small>
-                          {aAffecter.length} facture{aAffecter.length > 1 ? "s" : ""} sans bon de commande : rattachez chacune à son BC pour qu'elle compte sur une autorisation.
-                        </small>
-                      </div>
-                    </header>
-                    <ol className="ap-lignes">{aAffecter.map(ligne)}</ol>
-                  </section>
-                )}
-
-                {chemises.map((c, i) => {
-                  const a = c.autorisation;
-                  const validite = a.dateDebut || a.dateFin ? `valable ${a.dateDebut ? `du ${jour(a.dateDebut)} ` : ""}${a.dateFin ? `au ${jour(a.dateFin)}` : ""}` : "validité non renseignée";
-                  return (
-                    <section key={a.id || "inconnue"} className={cn("ap-chemise", (a.statutInterne === "fermee" || a.statutInterne === "annulee") && "is-close")} aria-labelledby={`ap-ch-${i}`}>
-                      <header className="ap-chemise__couv">
-                        <div>
-                          <h2 id={`ap-ch-${i}`}>{a.id ? `Autorisation ${a.numero}` : a.numero}</h2>
-                          <small>
-                            {a.id ? validite : "Des bons de commande renvoient à une autorisation introuvable."}
-                            {a.statutInterne === "annulee" ? ", annulée" : a.statutInterne === "fermee" ? ", fermée" : a.statutInterne === "brouillon" ? ", à compléter" : ""}
-                          </small>
-                        </div>
-                        {a.id && (
-                          <div className="ap-plafond">
-                            {c.pctHt != null ? (
-                              <>
-                                <p>
-                                  <b>{c.pctHt} %</b> du plafond HT consommé
-                                  <small>
-                                    {montant(c.consommeHt)} sur {montant(a.plafondHtMillimes)}
-                                  </small>
-                                </p>
-                                <span className="ap-plafond__barre" role="img" aria-label={`${c.pctHt} % du plafond HT consommé`}>
-                                  <span className={cn(c.pctHt >= SEUIL_HAUT && "is-haut")} style={{ width: `${Math.min(c.pctHt, 100)}%` }} />
-                                </span>
-                                {c.pctTva != null && <small className={cn(c.pctTva >= SEUIL_HAUT && "is-haut")}>TVA : {c.pctTva} % du plafond</small>}
-                              </>
-                            ) : (
-                              <button type="button" className="efq-lien" onClick={() => ctx.ouvrirDossier("autorisations", a.id)}>
-                                Plafond à renseigner
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </header>
-                      {c.intercalaires.map((it) => (
-                        <div key={it.bc.id} className="ap-bc">
-                          <p className="ap-bc__onglet">
-                            <span>{it.bc.numero}</span>
-                            <small>
-                              {it.fournisseur?.raisonSociale ?? "fournisseur inconnu"}
-                              {it.bc.dateBc ? `, du ${jour(it.bc.dateBc)}` : ", non daté"}
-                            </small>
-                          </p>
-                          <ol className="ap-lignes">
-                            {it.factures.map(ligne)}
-                            {nouveauSur(it.bc.id) && <li className="ap-ligne is-edition">{saisie({ bcInitial: it.bc, onFermer: () => setNouveau(null) })}</li>}
-                          </ol>
-                          {!lectureSeule && !nouveauSur(it.bc.id) && (
-                            <button type="button" className="ap-ajout" onClick={() => ouvrirNouveau(it.bc.id)}>
-                              <Plus aria-hidden="true" />
-                              Facture suivante sur {it.bc.numero}
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                      {c.bcsSansFacture.length > 0 && (
-                        <p className="ap-bc__vide">
-                          {c.intercalaires.length ? "Aussi " : ""}
-                          {c.bcsSansFacture.length} BC sans facture ce trimestre :{" "}
-                          {c.bcsSansFacture.slice(0, 6).map((b, j) => (
-                            <span key={b.id}>
-                              {j > 0 && ", "}
-                              {lectureSeule ? (
-                                b.numero
-                              ) : (
-                                <button type="button" className="efq-lien" onClick={() => ouvrirNouveau(b.id)} aria-label={`Ajouter une facture sur ${b.numero}`}>
-                                  {b.numero}
-                                </button>
-                              )}
-                            </span>
-                          ))}
-                          {c.bcsSansFacture.length > 6 && `, et ${c.bcsSansFacture.length - 6} autres`}
-                        </p>
-                      )}
-                      {c.bcsSansFacture.map(
-                        (b) =>
-                          nouveauSur(b.id) && (
-                            <div key={b.id} className="ap-bc">
-                              <p className="ap-bc__onglet">
-                                <span>{b.numero}</span>
-                              </p>
-                              <ol className="ap-lignes">
-                                <li className="ap-ligne is-edition">{saisie({ bcInitial: b, onFermer: () => setNouveau(null) })}</li>
-                              </ol>
-                            </div>
-                          ),
-                      )}
-                    </section>
-                  );
-                })}
-              </div>
-            )}
+                </>
+              )}
+            </div>
           </>
         )}
       </div>
+
+      {vueOuverte && !dossierDe && !enSaisie && (
+        <DialogPrimitive.Root open onOpenChange={(o) => !o && fermerFacture()}>
+          <CarteFacture key={vueOuverte.f.id} vue={vueOuverte} ctx={ctx} onModifier={() => changer({ saisie: vueOuverte.f.id })} />
+        </DialogPrimitive.Root>
+      )}
 
       {importer && (
         <ImportAchats

@@ -97,13 +97,13 @@ const sansAncienDesign = () => {
 };
 
 describe("État SWIFT, l'entrée", () => {
-  it("range les sociétés par urgence, avec le montant viré et ce qui attend", async () => {
+  it("une ligne par société, les plus urgentes d'abord, avec le montant viré et ce qui attend", async () => {
     monter("/etat-swift");
-    const aJustifier = await screen.findByRole("region", { name: /À justifier/ });
-    expect(within(aJustifier).getByText("Sahel Textile")).toBeTruthy();
-    expect(within(aJustifier).getByText("1 à justifier")).toBeTruthy();
-    const justifie = screen.getByRole("region", { name: /Tout justifié/ });
-    expect(within(justifie).getByText("Oléa Export")).toBeTruthy();
+    const liste = await screen.findByRole("list", { name: "Sociétés" });
+    const lignes = within(liste).getAllByRole("link");
+    expect(lignes.map((l) => l.querySelector("b")!.textContent)).toEqual(["Sahel Textile", "Oléa Export"]);
+    expect(lignes[0].textContent).toMatch(/1 à justifier/);
+    expect(lignes[1].textContent).toMatch(/Tout justifié/);
     fireEvent.change(screen.getByPlaceholderText("Société, code ou RNE"), { target: { value: "olea" } });
     expect(screen.queryByText("Sahel Textile")).toBeNull();
     sansAncienDesign();
@@ -111,36 +111,38 @@ describe("État SWIFT, l'entrée", () => {
   });
 });
 
+const ouvrir = async (libelle: RegExp) => fireEvent.click(await screen.findByRole("link", { name: libelle }));
+
 describe("État SWIFT, la balance", () => {
-  it("une ligne par virement, avec sa jauge et son reste ; les totaux filtrent", async () => {
+  it("une ligne par virement, avec sa jauge et son reste ; les boutons filtrent", async () => {
     monter("/etat-swift/s1");
-    const ligne = (await screen.findByRole("button", { name: "Import tissu denim" })).closest("li")!;
+    const ligne = await screen.findByRole("link", { name: /Import tissu denim/ });
     expect(ligne.textContent).toMatch(/reste 14\s600,00\sEUR/);
     expect(within(ligne).getByRole("img").getAttribute("aria-label")).toMatch(/59\s850,00 EUR justifiés sur 74\s450,00/);
-    expect(screen.getByRole("button", { name: "Fils et teintures" }).closest("li")!.textContent).toMatch(/pas encore envoyé/);
-    fireEvent.click(screen.getByRole("button", { name: /attend un geste/ }));
-    expect(screen.queryByRole("button", { name: "Import tissu denim" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Fils et teintures" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Fils et teintures/ }).textContent).toMatch(/pas encore envoyé/);
+    fireEvent.click(screen.getByRole("button", { name: "À traiter" }));
+    expect(screen.queryByRole("link", { name: /Import tissu denim/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /Fils et teintures/ })).toBeTruthy();
     sansAncienDesign();
     expect(await violationsAxe(document.body)).toEqual([]);
   });
 
-  it("le virement s'ouvre sur place : le calcul, puis les factures, corrigées d'un seul enregistrement", async () => {
+  it("le virement s'ouvre sur son écran : le calcul, puis les factures, corrigées d'un seul enregistrement", async () => {
     monter("/etat-swift/s1");
-    const bouton = await screen.findByRole("button", { name: "Import tissu denim" });
-    fireEvent.click(bouton);
-    expect(bouton.getAttribute("aria-expanded")).toBe("true");
-    const corps = document.getElementById(bouton.getAttribute("aria-controls")!)!;
-    expect(within(corps).getByRole("region", { name: "Reste" }).textContent).toMatch(/14\s600,00/);
-    expect(within(corps).getByRole("button", { name: /INV-0812\.pdf/ })).toBeTruthy();
+    await ouvrir(/Import tissu denim/);
+    expect(screen.getByRole("heading", { level: 1, name: "Import tissu denim" })).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Virements" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Reste" }).textContent).toMatch(/14\s600,00/);
+    expect(screen.getByRole("button", { name: /INV-0812\.pdf/ })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Enregistrer les factures" })).toBeNull();
+    expect(await violationsAxe(document.body)).toEqual([]);
 
-    fireEvent.click(within(corps).getByRole("button", { name: /Ajouter une facture/ }));
-    fireEvent.change(within(corps).getByLabelText("Numéro de la facture 3"), { target: { value: "INV-0901" } });
-    fireEvent.change(within(corps).getByLabelText("Montant devise de la facture 3"), { target: { value: "14600" } });
-    fireEvent.change(within(corps).getByLabelText("Taux de change de la facture 3"), { target: { value: "3,42" } });
-    expect((within(corps).getByLabelText("Montant en dinar de la facture 3") as HTMLInputElement).value).toBe("49932,000");
-    expect(within(corps).getByRole("region", { name: "Reste" }).textContent).toMatch(/Justifié/);
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter une facture/ }));
+    fireEvent.change(screen.getByLabelText("Numéro de la facture 3"), { target: { value: "INV-0901" } });
+    fireEvent.change(screen.getByLabelText("Montant devise de la facture 3"), { target: { value: "14600" } });
+    fireEvent.change(screen.getByLabelText("Taux de change de la facture 3"), { target: { value: "3,42" } });
+    expect((screen.getByLabelText("Montant en dinar de la facture 3") as HTMLInputElement).value).toBe("49932,000");
+    expect(screen.getByRole("region", { name: "Reste" }).textContent).toMatch(/Justifié/);
 
     const barre = screen.getByRole("region", { name: "Enregistrer les factures" });
     fireEvent.click(within(barre).getByRole("button", { name: /Enregistrer les corrections/ }));
@@ -153,50 +155,51 @@ describe("État SWIFT, la balance", () => {
     sansAncienDesign();
   });
 
-  it("refuse d'enregistrer une facture sans n°, et le dit dans la barre", async () => {
+  it("refuse d'enregistrer une facture sans n°, et le dit sous les factures", async () => {
     monter("/etat-swift/s1");
-    fireEvent.click(await screen.findByRole("button", { name: "Import coton" }));
+    await ouvrir(/Import coton/);
     fireEvent.click(screen.getByRole("button", { name: /Ajouter une facture/ }));
     fireEvent.click(screen.getByRole("button", { name: /Enregistrer les corrections/ }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/n° de chaque facture/);
     expect(appels.some((a) => a.path.endsWith("/factures"))).toBe(false);
   });
 
-  it("nouveau virement : la saisie s'ouvre sous la barre, puis part en brouillon ou à la société", async () => {
+  it("nouveau virement : la saisie a son écran, puis part en brouillon ou à la société", async () => {
     monter("/etat-swift/s1");
     fireEvent.click(await screen.findByRole("button", { name: /Nouveau virement/ }));
     const form = screen.getByRole("form", { name: "Nouveau virement" });
-    const liste = screen.getByRole("button", { name: "Import tissu denim" });
-    expect(form.compareDocumentPosition(liste) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Import tissu denim/ })).toBeNull();
     fireEvent.change(within(form).getByLabelText("Montant (TND)"), { target: { value: "98 740" } });
     fireEvent.change(within(form).getByLabelText("Libellé"), { target: { value: "Achat machines" } });
     fireEvent.change(within(form).getByLabelText("Banque"), { target: { value: "Attijari" } });
     fireEvent.click(within(form).getByRole("button", { name: /Envoyer à la société/ }));
     await waitFor(() => expect(appels.find((a) => a.methode === "post")?.data).toMatchObject({ societeId: "s1", montant: 98740, libelle: "Achat machines", banque: "Attijari", envoyer: true }));
+    expect(await screen.findByRole("list", { name: "Virements" })).toBeTruthy();
     sansAncienDesign();
   });
 
-  it("supprimer demande confirmation sur place, avec ce qui part", async () => {
+  it("supprimer demande confirmation, avec ce qui part, puis revient à la liste", async () => {
     monter("/etat-swift/s1");
-    fireEvent.click(await screen.findByRole("button", { name: "Import tissu denim" }));
-    fireEvent.click(within(screen.getByRole("group", { name: "Autres gestes : Import tissu denim" })).getByRole("button", { name: /Supprimer le virement/ }));
+    await ouvrir(/Import tissu denim/);
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
     const carte = await screen.findByRole("dialog");
     expect(carte.textContent).toMatch(/ses 2 factures/);
     fireEvent.click(within(carte).getByRole("button", { name: "Supprimer le virement" }));
     await waitFor(() => expect(appels.some((a) => a.methode === "del" && a.path === "/etat-swift/v3")).toBe(true));
+    expect(await screen.findByRole("list", { name: "Virements" })).toBeTruthy();
   });
 
-  it("vue de la société : pas de geste du cabinet, le premier virement à justifier est ouvert et s'envoie au cabinet", async () => {
+  it("vue de la société : pas de geste du cabinet ni de brouillon ; ses factures s'envoient au cabinet", async () => {
     perms.isResponsableSociete = true;
     perms.lectureSeule = true; // comme usePermissions pour un compte de société
     useEtatSwift.setState({ virements: [] });
     monter("/etat-swift/s1");
-    expect(await screen.findByText(/viennent du cabinet/)).toBeTruthy();
+    await screen.findByRole("list", { name: "Virements" });
     expect(screen.queryByRole("button", { name: /Nouveau virement/ })).toBeNull();
-    expect(screen.queryByRole("group", { name: /Autres gestes/ })).toBeNull();
     // Le serveur ne lui envoie que les virements envoyés ; un brouillon ne s'affiche jamais de son côté.
-    expect(screen.queryByRole("button", { name: "Fils et teintures" })).toBeNull();
-    expect(screen.getAllByRole("button", { expanded: true }).map((b) => b.textContent)).toEqual(["Import tissu denim"]);
+    expect(screen.queryByRole("link", { name: /Fils et teintures/ })).toBeNull();
+    await ouvrir(/Import tissu denim/);
+    expect(screen.queryByRole("button", { name: /Modifier le virement|Supprimer/ })).toBeNull();
     fireEvent.change(screen.getByLabelText("Équivalent du virement en devise"), { target: { value: "60000" } });
     fireEvent.click(screen.getByRole("button", { name: /Envoyer au cabinet/ }));
     await waitFor(() => expect((appels.find((a) => a.path === "/etat-swift/v3/factures")?.data as { equivalentDevise: number }).equivalentDevise).toBe(60000));

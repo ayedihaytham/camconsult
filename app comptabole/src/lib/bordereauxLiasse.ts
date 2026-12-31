@@ -5,7 +5,7 @@ import type { Bordereau, BordereauType, BordereauVolet } from "@/types";
  * avec son tampon « pointé » ; ouvert, la feuille de remise telle qu'elle part à la banque.
  */
 
-/** Au-delà, un bordereau pas encore pointé est signalé en rouge. */
+/** Au-delà, un bordereau pas encore pointé est signalé en orange. */
 export const JOURS_POINTAGE = 30;
 
 export const TYPE_UN: Record<BordereauType, string> = {
@@ -36,11 +36,19 @@ export interface FiltresLiasse {
   volet: BordereauVolet | null;
   aPointer: boolean;
   q: string;
+  /** À pointer depuis plus de JOURS_POINTAGE jours. */
+  retard?: boolean;
+  /** AAAA-MM, "" pour les bordereaux sans date ; null ou absent : tous les mois. */
+  mois?: string | null;
 }
 const sansAccents = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("fr");
 
+export const moisDe = (b: Pick<Bordereau, "dateOperation">) => b.dateOperation?.slice(0, 7) ?? "";
+
 /** Recherche dans le n°, la note et chaque ligne (effet, tiers, facture, remarque), sans tenir compte des accents. */
-export function garde(b: Bordereau, f: FiltresLiasse): boolean {
+export function garde(b: Bordereau, f: FiltresLiasse, jour?: string): boolean {
+  if (f.mois != null && moisDe(b) !== f.mois) return false;
+  if (f.retard && !pointageEnRetard(b, jour)) return false;
   if (f.type && b.type !== f.type) return false;
   if (f.volet && b.volet !== f.volet) return false;
   if (f.aPointer && b.pointe) return false;
@@ -72,7 +80,7 @@ export interface MoisLiasse {
 export function parMois(list: Bordereau[]): MoisLiasse[] {
   const par = new Map<string, Bordereau[]>();
   for (const b of list) {
-    const m = b.dateOperation?.slice(0, 7) ?? "";
+    const m = moisDe(b);
     par.set(m, [...(par.get(m) ?? []), b]);
   }
   return [...par.entries()]

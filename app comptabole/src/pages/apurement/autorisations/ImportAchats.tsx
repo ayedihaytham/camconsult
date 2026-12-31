@@ -169,7 +169,7 @@ export function ImportAchats({
   );
 
   return (
-    <CarteSaisie titre="Importer des achats" sous={`${societeNom ?? "La société"}, ${trimestre} ${annee}. Rien n'est écrit avant la confirmation.`} onFermer={onFermer} large pied={pied}>
+    <CarteSaisie className="ap ap-sombre ap-fen" titre="Importer des achats" sous={`${societeNom ?? "La société"}, ${trimestre} ${annee}. Rien n'est écrit avant la confirmation.`} onFermer={onFermer} large pied={pied}>
       <div className="ap-import" data-tour="apurement-import">
         <div className="ap-import__fichier">
           <label className={cn("efq-b ap-fichier", fige && "is-occupe")}>

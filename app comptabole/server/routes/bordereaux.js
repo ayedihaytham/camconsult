@@ -141,7 +141,7 @@ bordereauxRouter.patch("/:id", async (req, res) => {
          type = coalesce($1, type),
          volet = coalesce($2, volet),
          numero = coalesce($3, numero),
-         date_operation = case when $4::text is null then date_operation else $4::date end,
+         date_operation = case when $8::boolean then $4::date else date_operation end,
          pointe = coalesce($5, pointe),
          note = coalesce($6, note),
          maj_le = now()
@@ -150,10 +150,12 @@ bordereauxRouter.patch("/:id", async (req, res) => {
         v.type ?? null,
         v.volet ?? null,
         v.numero ?? null,
-        v.dateOperation === undefined ? null : (v.dateOperation || null),
+        v.dateOperation || null,
         v.pointe === undefined ? null : v.pointe,
         v.note ?? null,
         req.params.id,
+        // Absente : inchangée ; vide : la date est effacée.
+        v.dateOperation !== undefined,
       ],
     );
     if (v.lignes !== undefined)

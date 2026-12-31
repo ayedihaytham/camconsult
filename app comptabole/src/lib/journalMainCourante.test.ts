@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JournalEntry } from "@/store/journal";
-import { compteurs, garde, initiales, jourDe, nomJour, parJour, sensible } from "./journalMainCourante";
+import { compteurs, garde, initiales, jourDe, nomJour, parJour, sensible, libelleElement, libelleSujet } from "./journalMainCourante";
 
 // Données SYNTHÉTIQUES uniquement. Heures à midi pour rester dans le même jour quel que soit le fuseau.
 const e = (id: string, at: string, actor: string, action: string, entity: string, label: string) => ({ id, at, actor, action, entity, label }) as JournalEntry;
@@ -40,5 +40,13 @@ describe("journal, la main courante", () => {
     expect(nomJour("2026-12-12", jour)).toBe("Samedi 12 décembre");
     expect(nomJour("2025-12-31", jour)).toBe("Mercredi 31 décembre 2025");
     expect(initiales("Mohamed Ayedi")).toBe("MA");
+  });
+
+  it("remplace les codes internes par leur nom", () => {
+    expect(libelleElement({ entity: "bordereau", label: "remise_cheque RC-9" })).toBe("Remise de chèques RC-9");
+    expect(libelleElement({ entity: "bordereau", label: "virement OV-2" })).toBe("Ordre de virement OV-2");
+    expect(libelleElement({ entity: "collecte", label: "Tableau « detail_achats » modifié" })).toBe("Tableau « Détail des achats » modifié");
+    expect(libelleElement({ entity: "message", label: "Groupe 1b4e28ba-2fa1-11d2-883f-0016d3cca427" })).toBe("Groupe");
+    expect(libelleSujet("suivi_devise")).toBe("Suivi devise");
   });
 });

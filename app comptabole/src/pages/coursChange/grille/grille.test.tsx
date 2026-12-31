@@ -110,12 +110,12 @@ describe("Cours de change, la grille", () => {
     expect((screen.getByLabelText(`EUR, Janvier ${AN}`) as HTMLInputElement).value).toBe("1,0968");
   });
 
-  it("coller un tableau s'ouvre sous la barre, avec l'aperçu, et écrit les cours reconnus", async () => {
+  it("coller un tableau a son écran, avec l'aperçu, et écrit les cours reconnus", async () => {
     monter();
     fireEvent.click(await screen.findByRole("button", { name: /Coller un tableau/ }));
     const panneau = screen.getByRole("region", { name: "Coller un tableau de cours" });
     fireEvent.change(within(panneau).getByLabelText("Tableau copié"), { target: { value: `Dollar des USA (USD) Unité:1\tEURO (EUR) Unité:1\n30/11/${AN}\t3,0688\t3,4520` } });
-    expect(within(panneau).getByRole("status").textContent).toMatch(/novembre \d{4} : USD 3,0688, EUR 3,4520/);
+    expect(within(panneau).getByRole("status").textContent).toMatch(/novembre \d{4}USD 3,0688, EUR 3,4520/);
     fireEvent.click(within(panneau).getByRole("button", { name: "Écrire les 2 cours" }));
     await waitFor(() => expect(appels.find((a) => a.methode === "put")?.data).toEqual({ cours: [{ devise: "USD", mois: 11, cours: 3.0688 }, { devise: "EUR", mois: 11, cours: 3.452 }], base: "TND" }));
     sansAncienDesign();
@@ -125,7 +125,7 @@ describe("Cours de change, la grille", () => {
     monter();
     fireEvent.click(await screen.findByRole("button", { name: /Ajouter une devise/ }));
     const form = screen.getByRole("form", { name: "Ajouter une devise" });
-    const liste = within(form).getByRole("combobox", { name: /^Code/ });
+    const liste = within(form).getByRole("combobox", { name: /^Devise/ });
     // La liste ne propose pas une devise déjà suivie ; un code tapé à la main reste contrôlé.
     expect(within(liste).queryByRole("option", { name: /^EUR,/ })).toBeNull();
     fireEvent.change(liste, { target: { value: "__autre" } });
@@ -137,7 +137,8 @@ describe("Cours de change, la grille", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter CHF" }));
     await waitFor(() => expect(appels.find((a) => a.methode === "post")?.data).toEqual({ code: "CHF", libelle: "Franc suisse", unite: 1 }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Retirer la devise JPY" }));
+    // Après l'ajout, on revient à la grille.
+    fireEvent.click(await screen.findByRole("button", { name: "Retirer la devise JPY" }));
     const carte = await screen.findByRole("dialog");
     fireEvent.click(within(carte).getByRole("button", { name: "Retirer JPY" }));
     await waitFor(() => expect(appels.some((a) => a.methode === "del" && a.path === "/cours-change/devises/JPY")).toBe(true));

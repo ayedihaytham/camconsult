@@ -1,23 +1,26 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, ClipboardPaste, Download, FileSpreadsheet, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, ClipboardPaste, FileSpreadsheet, Plus, Trash2 } from "lucide-react";
 import { MOIS, lireCoursCollés, moyenneAnnee } from "@/lib/coursChange";
 import { apercuColle, bornesAnnees, casesDeLAnnee, changements, cleCase, devisesDuTableau, erreurCodeDevise, evolution, lireCours, moisAttendus, texteCours } from "@/lib/coursChangeGrille";
-import { exportRows, type ExportFormat } from "@/lib/export";
+import { exportRows } from "@/lib/export";
 import { AUTRE_CODE, DEVISES_CONNUES } from "@/lib/devisesConnues";
 import { cn } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useCoursChange } from "@/store/coursChange";
 import type { DeviseChange } from "@/types";
-import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
-import { Champ, CoinEtats, Confirmer, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
+import { useEcran } from "@/pages/suiviDevise/releve/ecran";
+import { Champ, CoinEtats, Confirmer } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
+import "@/pages/suiviDevise/releve/devise.css";
 import "./grille.css";
 
 type Base = "TND" | "USD";
 
-/** Coller un tableau : s'ouvre sous la barre d'outils, avec l'aperçu de ce qui sera écrit. */
+const abrege = (nom: string) => (nom.length > 4 ? `${nom.slice(0, 3)}.` : nom);
+
+/** Coller un tableau : son écran, avec l'aperçu de ce qui sera écrit. */
 function Coller({ devises, base, onFermer, onEcrire }: { devises: string[]; base: Base; onFermer: () => void; onEcrire: (liste: { devise: string; annee: number; mois: number; cours: number }[]) => Promise<void> }) {
   const [t, setT] = useState("");
   const [occupe, setOccupe] = useState(false);
@@ -26,50 +29,45 @@ function Coller({ devises, base, onFermer, onEcrire }: { devises: string[]; base
   const importables = lu.cours.filter((c) => devises.includes(c.devise));
   const groupes = apercuColle(importables);
   return (
-    <section className="cc-panneau" aria-label="Coller un tableau de cours">
-      <header>
-        <h2>Coller un tableau de cours</h2>
-        <p>
-          Copiez le tableau du marché interbancaire : les en-têtes des devises, puis une ligne par fin de mois (« 31/01/2025 »), valeurs dans l'ordre des colonnes. Les cours sont écrits
-          {base === "TND" ? " en dinars" : " en dollars"} ; ceux du même mois sont remplacés.
-        </p>
-      </header>
-      <textarea
-        value={t}
-        onChange={(e) => setT(e.target.value)}
-        rows={4}
-        aria-label="Tableau copié"
-        spellCheck={false}
-        placeholder={"Dollar des USA (USD) Unité:1\tLivre Sterling (GBP) Unité:1\tEURO (EUR) Unité:1\n31/01/2025\t3,2000\t3,9556\t3,3167"}
-      />
-      {t.trim() && (
-        <div className="cc-apercu" role="status">
-          {groupes.length === 0 ? (
-            <p>Aucun cours reconnu : vérifiez la ligne des devises et les dates.</p>
-          ) : (
-            <ul>
-              {groupes.slice(0, 6).map((g) => (
-                <li key={`${g.annee}-${g.mois}`}>
-                  <b>
-                    {MOIS[g.mois - 1].toLowerCase()} {g.annee}
-                  </b>{" "}
-                  : {g.cours.map((c) => `${c.devise} ${texteCours(c.cours)}`).join(", ")}
-                </li>
-              ))}
-              {groupes.length > 6 && <li>et {groupes.length - 6} mois de plus</li>}
-            </ul>
-          )}
-          {lu.ignorees > 0 && <p>{lu.ignorees > 1 ? `${lu.ignorees} lignes ignorées.` : "Une ligne ignorée."}</p>}
-          {inconnues.length > 0 && <p className="cc-erreur">Devise{inconnues.length > 1 ? "s" : ""} à ajouter d'abord : {inconnues.join(", ")}.</p>}
+    <section aria-label="Coller un tableau de cours">
+      <header className="sd-haut">
+        <div className="sd-haut__titre">
+          <h1>Coller un tableau</h1>
+          <p>Cours {base === "TND" ? "en dinars" : "en dollars"} · ceux du même mois sont remplacés</p>
         </div>
-      )}
-      <footer>
-        <button type="button" className="efq-b is-petit" onClick={onFermer}>
+      </header>
+      <div className="sd-carte cc-coller">
+        <label htmlFor="cc-colle">Tableau copié : les en-têtes des devises, puis une ligne par fin de mois</label>
+        <textarea id="cc-colle" value={t} onChange={(e) => setT(e.target.value)} rows={6} aria-label="Tableau copié" spellCheck={false} autoFocus />
+        {t.trim() && (
+          <div className="cc-apercu" role="status">
+            {groupes.length === 0 ? (
+              <p>Aucun cours reconnu : vérifiez la ligne des devises et les dates.</p>
+            ) : (
+              <ul>
+                {groupes.slice(0, 6).map((g) => (
+                  <li key={`${g.annee}-${g.mois}`}>
+                    <small>
+                      {MOIS[g.mois - 1].toLowerCase()} {g.annee}
+                    </small>
+                    {g.cours.map((c) => `${c.devise} ${texteCours(c.cours)}`).join(", ")}
+                  </li>
+                ))}
+                {groupes.length > 6 && <li>et {groupes.length - 6} mois de plus</li>}
+              </ul>
+            )}
+            {lu.ignorees > 0 && <p>{lu.ignorees > 1 ? `${lu.ignorees} lignes ignorées.` : "Une ligne ignorée."}</p>}
+            {inconnues.length > 0 && <p className="cc-erreur">Devise{inconnues.length > 1 ? "s" : ""} à ajouter d'abord : {inconnues.join(", ")}.</p>}
+          </div>
+        )}
+      </div>
+      <footer className="cc-pied-saisie">
+        <button type="button" className="efq-b" onClick={onFermer}>
           Annuler
         </button>
         <button
           type="button"
-          className="efq-b is-petit is-plein"
+          className="efq-b is-plein"
           disabled={importables.length === 0 || occupe}
           onClick={async () => {
             setOccupe(true);
@@ -110,7 +108,6 @@ function NouvelleDevise({ existantes, onFermer, onAjouter }: { existantes: strin
   const uniteOk = Number.isInteger(u) && u >= 1;
   return (
     <form
-      className="cc-panneau"
       aria-label="Ajouter une devise"
       onSubmit={async (e) => {
         e.preventDefault();
@@ -123,12 +120,14 @@ function NouvelleDevise({ existantes, onFermer, onAjouter }: { existantes: strin
         }
       }}
     >
-      <header>
-        <h2>Ajouter une devise</h2>
-        <p>Elle prend une ligne de plus dans la grille, pour toutes les années.</p>
+      <header className="sd-haut">
+        <div className="sd-haut__titre">
+          <h1>Ajouter une devise</h1>
+          <p>Une ligne de plus, pour toutes les années</p>
+        </div>
       </header>
-      <div className="cc-devise-champs">
-        <Champ libelle="Code" erreur={autre ? null : erreur || null}>
+      <div className="sd-carte cc-devise-champs">
+        <Champ libelle="Devise" erreur={autre ? null : erreur || null}>
           <select value={choix} onChange={(e) => choisir(e.target.value)} autoFocus>
             <option value="" disabled>Choisir une devise</option>
             {proposees.map((d) => (
@@ -141,21 +140,21 @@ function NouvelleDevise({ existantes, onFermer, onAjouter }: { existantes: strin
         </Champ>
         {autre && (
           <Champ libelle="Autre code" erreur={erreur || null}>
-            <input value={code} maxLength={3} onChange={(e) => setCode(e.target.value)} placeholder="XOF" autoFocus />
+            <input value={code} maxLength={3} onChange={(e) => setCode(e.target.value)} autoFocus />
           </Champ>
         )}
         <Champ libelle="Libellé">
-          <input value={libelle} onChange={(e) => setLibelle(e.target.value)} placeholder="Franc suisse" maxLength={80} />
+          <input value={libelle} onChange={(e) => setLibelle(e.target.value)} maxLength={80} />
         </Champ>
-        <Champ libelle="Cours pour" aide="1 en général, 1000 pour le yen" erreur={uniteOk ? null : "Un nombre entier, 1 au moins."}>
+        <Champ libelle="Cours pour (unités)" erreur={uniteOk ? null : "Un nombre entier, 1 au moins."}>
           <input inputMode="numeric" value={unite} onChange={(e) => setUnite(e.target.value)} />
         </Champ>
       </div>
-      <footer>
-        <button type="button" className="efq-b is-petit" onClick={onFermer}>
+      <footer className="cc-pied-saisie">
+        <button type="button" className="efq-b" onClick={onFermer}>
           Annuler
         </button>
-        <button type="submit" className="efq-b is-petit is-plein" disabled={!c || Boolean(erreur) || !uniteOk || occupe}>
+        <button type="submit" className="efq-b is-plein" disabled={!c || Boolean(erreur) || !uniteOk || occupe}>
           <Plus aria-hidden="true" />
           Ajouter {c && !erreur ? c : "la devise"}
         </button>
@@ -166,10 +165,8 @@ function NouvelleDevise({ existantes, onFermer, onAjouter }: { existantes: strin
 
 function Evolution({ p, annee }: { p: number | null; annee: number }) {
   if (p === null) return null;
-  const Icone = p >= 0 ? ArrowUpRight : ArrowDownRight;
   return (
     <span className="cc-evol" title={`Par rapport à la moyenne ${annee - 1}`}>
-      <Icone aria-hidden="true" />
       {p > 0 ? "+" : p < 0 ? "−" : ""}
       {String(Math.abs(p)).replace(".", ",")} %<small> sur {annee - 1}</small>
     </span>
@@ -177,8 +174,8 @@ function Evolution({ p, annee }: { p: number | null; annee: number }) {
 }
 
 /**
- * Cours de change, « la grille » (docs/cours-change-grille.md) : moyennes mensuelles du marché interbancaire, l'année en une feuille, devises
- * en lignes et mois en colonnes. Toute l'équipe consulte ; l'admin et le responsable des collaborateurs tapent les cases, collent un tableau,
+ * Cours de change, « la grille » (docs/cours-change-grille.md) : moyennes mensuelles du marché interbancaire, l'année en une carte, devises
+ * en lignes et mois en colonnes (une carte par devise sur les écrans étroits). Toute l'équipe consulte ; l'admin et le responsable des collaborateurs tapent les cases, collent un tableau,
  * ajoutent ou retirent une devise. Les factures du stock et les règlements fournisseurs proposent le cours du mois de leur date.
  */
 export function GrilleCours() {
@@ -197,7 +194,8 @@ export function GrilleCours() {
   const [annee, setAnnee] = useState(anneeCourante);
   const [base, setBase] = useState<Base>("TND");
   const [saisie, setSaisie] = useState<Record<string, string>>({});
-  const [panneau, setPanneau] = useState<"coller" | "devise" | null>(null);
+  const { params, aller, fermer } = useEcran();
+  const demande = params.get("saisie");
   const [aRetirer, setARetirer] = useState<DeviseChange | null>(null);
   const [occupe, setOccupe] = useState(false);
 
@@ -233,7 +231,7 @@ export function GrilleCours() {
     }
   }
 
-  function exporter(format: ExportFormat) {
+  function exporter() {
     const enregistres = casesDeLAnnee(cours, annee);
     exportRows(
       `cours-change-${base}-${annee}`,
@@ -244,231 +242,213 @@ export function GrilleCours() {
         ...MOIS.map((nom, i) => ({ header: nom, value: (d: DeviseChange) => enregistres[cleCase(d.code, i + 1)] ?? "" })),
         { header: `Moyenne ${annee}`, value: (d) => texteCours(moyenneAnnee(cours, d.code, annee)) },
       ],
-      format,
+      "xlsx",
     );
   }
 
   const courant = (i: number) => annee === anneeCourante && i + 1 === moisCourant;
   const nbModifs = ch.liste.length + ch.invalides;
+  const panneau = peutModifier && charge && (demande === "coller" || demande === "devise") ? demande : null;
+  const fermerSaisie = () => fermer({ saisie: null });
 
   return (
-    <div className="tt ef cc">
+    <div className="tt ef cc sd sd-sombre">
       <div className="tt__large">
-        <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
-        <EnteteModule
-          dataTour="page-identity"
-          surtitre="Banque et devises, marché interbancaire"
-          titre={
-            <>
-              Cours de change <span className="cc-annee">{annee}</span>
-            </>
-          }
-          titreReplie={`Cours de change ${annee}`}
-          phrase={`Les moyennes mensuelles ${base === "TND" ? "en dinars" : "en dollars"}, devises en lignes et mois en colonnes.${peutModifier ? " Une case se tape directement." : ""}`}
-          libelleTotaux={`Les cours ${annee}`}
-          chargement={!charge}
-          totaux={[
-            { cle: "devises", valeur: lignes.length, libelle: lignes.length > 1 ? "devises suivies" : "devise suivie" },
-            {
-              cle: "saisis",
-              valeur: (
-                <>
-                  {saisis}
-                  <small className="cc-sur">/{lignes.length * 12}</small>
-                </>
-              ),
-              libelle: `cours ${annee} saisis`,
-              alerte: saisis < attendus,
-            },
-            ...(moyPhare !== undefined ? [{ cle: "eur", valeur: texteCours(moyPhare), libelle: `moyenne EUR ${annee}` }] : []),
-          ]}
-          tours={{ outils: "page-recherche", actions: "cours-actions" }}
-          outils={
-            <>
-              <div className="cc-annees" role="group" aria-label="Année">
-                <button type="button" aria-label="Année précédente" disabled={annee <= min || retenu} title={pourquoi} onClick={() => setAnnee((a) => a - 1)}>
-                  <ChevronLeft aria-hidden="true" />
-                </button>
-                <b aria-live="polite">{annee}</b>
-                <button type="button" aria-label="Année suivante" disabled={annee >= max || retenu} title={pourquoi} onClick={() => setAnnee((a) => a + 1)}>
-                  <ChevronRight aria-hidden="true" />
-                </button>
-              </div>
-              <div className="ef2-choix is-sombre" role="group" aria-label="Tableau de cours">
-                <button type="button" aria-pressed={base === "TND"} disabled={retenu && base !== "TND"} title={pourquoi} onClick={() => setBase("TND")}>
-                  En dinars
-                </button>
-                <button type="button" aria-pressed={base === "USD"} disabled={retenu && base !== "USD"} title={pourquoi} onClick={() => setBase("USD")}>
-                  En dollars
-                </button>
-              </div>
-            </>
-          }
-          actions={
-            <>
-              <MenuEtats
-                libelle="Exporter la grille"
-                texte="Exporter"
-                icone={Download}
-                classe="em-b"
-                choix={[
-                  { libelle: `Classeur Excel (${annee})`, icone: FileSpreadsheet, onChoisir: () => exporter("xlsx"), desactive: lignes.length === 0 },
-                ]}
-              />
-              {peutModifier && (
-                <>
-                  <button type="button" className="em-b" aria-expanded={panneau === "coller"} onClick={() => setPanneau((p) => (p === "coller" ? null : "coller"))}>
-                    <ClipboardPaste aria-hidden="true" />
-                    Coller un tableau
-                  </button>
-                  <button type="button" data-tour="page-primary-action" className="em-b is-plein" aria-expanded={panneau === "devise"} onClick={() => setPanneau((p) => (p === "devise" ? null : "devise"))}>
-                    <Plus aria-hidden="true" />
-                    Ajouter une devise
-                  </button>
-                </>
-              )}
-            </>
-          }
-        />
+        <CoinEtats retour={panneau ? { libelle: "Cours de change", to: "/cours-change" } : { libelle: "Accueil", to: "/" }} />
 
-        {peutModifier && panneau === "coller" && (
+        {panneau === "coller" ? (
           <Coller
             devises={lignes.map((d) => d.code)}
             base={base}
-            onFermer={() => setPanneau(null)}
+            onFermer={fermerSaisie}
             onEcrire={async (liste) => {
               const parAnnee = new Map<number, { devise: string; mois: number; cours: number }[]>();
               for (const c of liste) parAnnee.set(c.annee, [...(parAnnee.get(c.annee) ?? []), { devise: c.devise, mois: c.mois, cours: c.cours }]);
               for (const [a, valeurs] of parAnnee) await saveAnnee(a, valeurs, base);
               const derniere = [...parAnnee.keys()].sort((x, y) => y - x)[0];
               if (derniere) setAnnee(derniere);
-              setPanneau(null);
+              fermerSaisie();
               toast.success(`${liste.length > 1 ? `${liste.length} cours écrits` : "Un cours écrit"}`);
             }}
           />
-        )}
-        {peutModifier && panneau === "devise" && (
+        ) : panneau === "devise" ? (
           <NouvelleDevise
             existantes={devises.map((d) => d.code)}
-            onFermer={() => setPanneau(null)}
+            onFermer={fermerSaisie}
             onAjouter={async (d) => {
               await addDevise(d);
-              setPanneau(null);
+              fermerSaisie();
               toast.success(`${d.code} ajoutée : une ligne de plus pour toutes les années`);
             }}
           />
-        )}
-
-        {!charge ? (
-          <p className="cc-attente">Les cours arrivent sur la table…</p>
-        ) : lignes.length === 0 ? (
-          <div className="ef5-rien">
-            <p>{base === "USD" && devises.length > 0 ? "Aucune devise autre que le dollar : ajoutez-en une pour saisir ses cours en dollars." : "Aucune devise suivie. Ajoutez-en une pour saisir ses cours."}</p>
-            {peutModifier && (
-              <button type="button" className="efq-b is-petit" onClick={() => setPanneau("devise")}>
-                <Plus aria-hidden="true" />
-                Ajouter une devise
-              </button>
-            )}
-          </div>
         ) : (
-          <section className="cc-feuille" aria-label={`Cours ${annee} ${base === "TND" ? "en dinars" : "en dollars"}`} data-tour="cours-grille">
-            <div className="cc-defile">
-              <table className={cn("cc-grille", !peutModifier && "is-lecture")}>
-                <thead>
-                  <tr>
-                    <th scope="col" className="cc-grille__devise">
-                      Devise
-                    </th>
-                    {MOIS.map((nom, i) => (
-                      <th key={nom} scope="col" className={cn(courant(i) && "is-courant")} title={nom}>
-                        {nom.length > 4 ? `${nom.slice(0, 3)}.` : nom}
-                      </th>
-                    ))}
-                    <th scope="col" className="cc-grille__moy">
-                      Moyenne
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {lignes.map((d) => {
-                    const moy = moyenneAnnee(cours, d.code, annee);
-                    return (
-                      <tr key={d.code}>
-                        <th scope="row" className="cc-grille__devise">
-                          <span className="cc-devise">
-                            <span>
-                              <b>{d.code}</b>
-                              <small>
-                                {d.libelle || d.code}
-                                {d.unite > 1 ? `, pour ${d.unite}` : ""}
-                              </small>
-                            </span>
-                            {peutModifier && (
-                              <button type="button" className="cc-retirer" aria-label={`Retirer la devise ${d.code}`} title={`Retirer ${d.code}`} onClick={() => setARetirer(d)}>
-                                <Trash2 aria-hidden="true" />
-                              </button>
-                            )}
-                          </span>
-                        </th>
-                        {MOIS.map((nom, i) => {
-                          const k = cleCase(d.code, i + 1);
-                          const v = saisie[k] ?? "";
-                          const faux = lireCours(v) === "invalide";
-                          return (
-                            <td key={nom} className={cn(courant(i) && "is-courant")} data-mois={nom.length > 4 ? `${nom.slice(0, 3)}.` : nom}>
-                              {peutModifier ? (
-                                <input
-                                  className={cn("cc-case", ch.modifiees.has(k) && "is-modifie", faux && "is-faux")}
-                                  inputMode="decimal"
-                                  value={v}
-                                  placeholder="–"
-                                  aria-label={`${d.code}, ${nom} ${annee}`}
-                                  aria-invalid={faux || undefined}
-                                  onChange={(e) => setSaisie((s) => ({ ...s, [k]: e.target.value }))}
-                                />
-                              ) : (
-                                <span className={cn("cc-valeur", !v && "is-vide")}>{v || "–"}</span>
-                              )}
-                            </td>
-                          );
-                        })}
-                        <td className="cc-grille__moy">
-                          <b>{texteCours(moy) || "–"}</b>
-                          <Evolution p={evolution(cours, d.code, annee)} annee={annee} />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <p className="cc-pied">
-              Cours {base === "TND" ? "en dinars" : "en dollars"} pour une unité de devise (ou pour l'unité indiquée, comme 1000 yens). Un mois laissé vide n'a pas de cours proposé ; les factures du stock et les règlements fournisseurs proposent le cours du mois de leur date.
-            </p>
-          </section>
-        )}
+          <>
+            <header className="sd-haut" data-tour="page-identity">
+              <div className="sd-haut__titre">
+                <h1>Cours de change</h1>
+                <p>Moyennes mensuelles du marché interbancaire</p>
+              </div>
+              <div className="sd-haut__gestes" data-tour="cours-actions">
+                <button type="button" className="efq-b" disabled={lignes.length === 0} onClick={exporter}>
+                  <FileSpreadsheet aria-hidden="true" />
+                  Exporter en Excel
+                </button>
+                {peutModifier && (
+                  <>
+                    <button type="button" className="efq-b" onClick={() => aller({ saisie: "coller" })}>
+                      <ClipboardPaste aria-hidden="true" />
+                      Coller un tableau
+                    </button>
+                    <button type="button" data-tour="page-primary-action" className="efq-b is-plein" onClick={() => aller({ saisie: "devise" })}>
+                      <Plus aria-hidden="true" />
+                      Ajouter une devise
+                    </button>
+                  </>
+                )}
+              </div>
+            </header>
 
-        {peutModifier && nbModifs > 0 && (
-          <div className="cc-enregistrer" role="region" aria-label="Cours modifiés">
-            <p>
-              <b>
-                {nbModifs} cours modifié{nbModifs > 1 ? "s" : ""}
-              </b>
-              {ch.invalides > 0 && <em>, dont {ch.invalides} à corriger (un nombre positif, par exemple 3,3167)</em>}
-            </p>
-            <button type="button" className="efq-lien" onClick={() => setSaisie(casesDeLAnnee(cours, annee))}>
-              Annuler
-            </button>
-            <button type="button" className="efq-b is-petit is-plein" disabled={ch.invalides > 0 || occupe} onClick={() => void enregistrer()}>
-              {occupe ? "Enregistrement…" : `Enregistrer ${annee}`}
-            </button>
-          </div>
+            <section className="sd-carte cc-feuille" aria-label={`Cours ${annee} ${base === "TND" ? "en dinars" : "en dollars"}`} data-tour="cours-grille">
+              <div className="sd-barre" data-tour="page-recherche">
+                <div className="cc-annees" role="group" aria-label="Année">
+                  <button type="button" className="sd-b" aria-label="Année précédente" disabled={annee <= min || retenu} title={pourquoi} onClick={() => setAnnee((a) => a - 1)}>
+                    <ChevronLeft aria-hidden="true" />
+                  </button>
+                  <b aria-live="polite">{annee}</b>
+                  <button type="button" className="sd-b" aria-label="Année suivante" disabled={annee >= max || retenu} title={pourquoi} onClick={() => setAnnee((a) => a + 1)}>
+                    <ChevronRight aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="ef2-choix" role="group" aria-label="Tableau de cours">
+                  <button type="button" aria-pressed={base === "TND"} disabled={retenu && base !== "TND"} title={pourquoi} onClick={() => setBase("TND")}>
+                    En dinars
+                  </button>
+                  <button type="button" aria-pressed={base === "USD"} disabled={retenu && base !== "USD"} title={pourquoi} onClick={() => setBase("USD")}>
+                    En dollars
+                  </button>
+                </div>
+                {charge && (
+                  <div className="cc-comptes">
+                    <p className={cn("sd-dus", saisis < attendus && "is-manque")}>
+                      Cours saisis{" "}
+                      <b>
+                        {saisis} / {lignes.length * 12}
+                      </b>
+                    </p>
+                    {moyPhare !== undefined && (
+                      <p className="sd-dus">
+                        Moyenne EUR <b>{texteCours(moyPhare)}</b>
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {!charge ? (
+                <p className="sd-vide">Les cours arrivent…</p>
+              ) : lignes.length === 0 ? (
+                <div className="sd-vide">
+                  <p>{base === "USD" && devises.length > 0 ? "Aucune devise autre que le dollar." : "Aucune devise suivie."}</p>
+                </div>
+              ) : (
+                <table className={cn("cc-grille", !peutModifier && "is-lecture")}>
+                  <thead>
+                    <tr>
+                      <th scope="col" className="cc-grille__devise">
+                        Devise
+                      </th>
+                      {MOIS.map((nom, i) => (
+                        <th key={nom} scope="col" className={cn(courant(i) && "is-courant")} title={nom}>
+                          {abrege(nom)}
+                        </th>
+                      ))}
+                      <th scope="col" className="cc-grille__moy">
+                        Moyenne
+                      </th>
+                      {peutModifier && (
+                        <th scope="col" className="cc-grille__geste">
+                          <span className="sr-only">Retirer</span>
+                        </th>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lignes.map((d) => {
+                      const moy = moyenneAnnee(cours, d.code, annee);
+                      return (
+                        <tr key={d.code}>
+                          <th scope="row" className="cc-grille__devise">
+                            <b>{d.code}</b>
+                            <small>
+                              {d.libelle || d.code}
+                              {d.unite > 1 ? `, pour ${d.unite}` : ""}
+                            </small>
+                          </th>
+                          {MOIS.map((nom, i) => {
+                            const k = cleCase(d.code, i + 1);
+                            const v = saisie[k] ?? "";
+                            const faux = lireCours(v) === "invalide";
+                            return (
+                              <td key={nom} className={cn("cc-mois", courant(i) && "is-courant")} data-mois={abrege(nom)}>
+                                {peutModifier ? (
+                                  <input
+                                    className={cn("cc-case", ch.modifiees.has(k) && "is-modifie", faux && "is-faux")}
+                                    inputMode="decimal"
+                                    value={v}
+                                    placeholder="–"
+                                    aria-label={`${d.code}, ${nom} ${annee}`}
+                                    aria-invalid={faux || undefined}
+                                    onChange={(e) => setSaisie((s) => ({ ...s, [k]: e.target.value }))}
+                                  />
+                                ) : (
+                                  <span className={cn("cc-valeur", !v && "is-vide")}>{v || "–"}</span>
+                                )}
+                              </td>
+                            );
+                          })}
+                          <td className="cc-grille__moy">
+                            <b>{texteCours(moy) || "–"}</b>
+                            <Evolution p={evolution(cours, d.code, annee)} annee={annee} />
+                          </td>
+                          {peutModifier && (
+                            <td className="cc-grille__geste">
+                              <button type="button" className="efq-b is-petit ef5-danger" aria-label={`Retirer la devise ${d.code}`} onClick={() => setARetirer(d)}>
+                                <Trash2 aria-hidden="true" />
+                                Retirer
+                              </button>
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+
+              {peutModifier && nbModifs > 0 && (
+                <div className="cc-enregistrer" role="region" aria-label="Cours modifiés">
+                  <p>
+                    <b>
+                      {nbModifs} cours modifié{nbModifs > 1 ? "s" : ""}
+                    </b>
+                    {ch.invalides > 0 && <em>, dont {ch.invalides} à corriger (un nombre positif, par exemple 3,3167)</em>}
+                  </p>
+                  <button type="button" className="efq-b" onClick={() => setSaisie(casesDeLAnnee(cours, annee))}>
+                    Annuler
+                  </button>
+                  <button type="button" className="efq-b is-plein" disabled={ch.invalides > 0 || occupe} onClick={() => void enregistrer()}>
+                    {occupe ? "Enregistrement…" : `Enregistrer ${annee}`}
+                  </button>
+                </div>
+              )}
+            </section>
+          </>
         )}
       </div>
 
       {aRetirer && (
         <Confirmer
+          className="sd-sombre sd-fen"
           titre={`Retirer la devise ${aRetirer.code} ?`}
           texte={`${aRetirer.libelle || aRetirer.code} et tous ses cours, toutes années et les deux tableaux, seront supprimés. Les factures déjà enregistrées gardent leur cours.`}
           action={`Retirer ${aRetirer.code}`}

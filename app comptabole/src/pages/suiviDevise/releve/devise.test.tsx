@@ -8,6 +8,7 @@ import { useSuiviDevise } from "@/store/suiviDevise";
 import { violationsAxe } from "@/test/axe";
 import { DeviseSocietes } from "./DeviseSocietes";
 import { ReleveDevise } from "./ReleveDevise";
+import { Calcul } from "./Fiche";
 
 // Données SYNTHÉTIQUES uniquement.
 const facture = (id: string, p: Record<string, unknown>) => ({
@@ -75,64 +76,77 @@ const monter = (adresse: string) =>
     </MemoryRouter>,
   );
 
-/** Aucune trace de l'ancien design : ni fenêtre modale, ni liste déroulante native, ni case à cocher. */
+/** Aucune trace de l'ancien design : ni liste déroulante native, ni case à cocher, ni menu caché. */
 const sansAncienDesign = () => {
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(document.querySelector("select, [role=combobox], input[type=checkbox], [role=switch]")).toBeNull();
+  expect(document.querySelector("select, [role=combobox], [role=menu], [aria-haspopup=menu], input[type=checkbox], [role=switch]")).toBeNull();
 };
 
 describe("suivi client devise, l'entrée", () => {
   it("met devant la société dont un client doit encore, avec son restant dû par devise", async () => {
     monter("/suivi-devise");
-    const suivre = await screen.findByRole("region", { name: /À suivre/ });
-    expect(within(suivre).getByText("Atlas Négoce")).toBeTruthy();
-    expect(within(suivre).getByText("1 vente du stock à reprendre")).toBeTruthy();
-    expect(within(suivre).getByRole("list", { name: "Restant dû par devise" }).textContent).toMatch(/50\s000,00\s*EUR/);
+    const liste = await screen.findByRole("list", { name: "Sociétés" });
+    expect(within(liste).getByText("Atlas Négoce")).toBeTruthy();
+    expect(within(liste).getByText("1 vente du stock à reprendre")).toBeTruthy();
+    expect(within(liste).getByText("À encaisser")).toBeTruthy();
+    expect(within(liste).getByRole("list", { name: "Restant dû par devise" }).textContent).toMatch(/50\s000,00\s*EUR/);
     expect(screen.queryByText("Béta Services")).toBeNull();
     sansAncienDesign();
     expect(await violationsAxe(document.body)).toEqual([]);
   });
 });
 
+const releveOuvert = () => screen.findByRole("list", { name: "Relevé de RUSPINA IMPORT" });
+
 describe("le relevé d'une fiche", () => {
-  it("ouvre la fiche sur place : le calcul, puis une ligne par pièce avec le solde courant", async () => {
+  it("s'ouvre sur son écran : le calcul, une ligne par pièce avec le solde courant, et tous les gestes visibles", async () => {
     monter("/suivi-devise/s1");
-    const client = await screen.findByRole("button", { name: "RUSPINA IMPORT" });
-    expect(client.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(client);
-    const releve = await screen.findByRole("list", { name: "Relevé de RUSPINA IMPORT" });
-    expect(screen.getByRole("button", { name: "RUSPINA IMPORT" }).getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(await screen.findByRole("button", { name: "Ouvrir RUSPINA IMPORT" }));
+    const releve = await releveOuvert();
     expect(screen.getByRole("region", { name: "Calcul du solde" }).textContent).toMatch(/Reste dû par le client/);
     const lignes = within(releve).getAllByRole("listitem");
-    expect(lignes.map((l) => within(l).getAllByRole("button")[0].textContent)).toEqual(["94/2026", "Règlement", "95/2026"]);
+    expect(lignes.map((l) => within(l).getByRole("button").getAttribute("aria-label"))).toEqual(["Ouvrir 94/2026", "Ouvrir Règlement", "Ouvrir 95/2026"]);
     expect(lignes[1].textContent).toMatch(/30\s000,00/);
     expect(lignes[2].textContent).toMatch(/50\s000,00/);
+    for (const nom of ["Ajouter une facture", "Règlement, avoir, charge", "Lettre de crédit", "Importer des factures", "Exporter en Excel", "Exporter en PDF", "Modifier la fiche", "Supprimer la fiche"])
+      expect(screen.getByRole("button", { name: nom })).toBeTruthy();
     sansAncienDesign();
     expect(await violationsAxe(document.body)).toEqual([]);
   });
 
-  it("une pièce ouvre son détail dessous, et une nouvelle facture s'ouvre en tête du relevé", async () => {
+  it("une ligne s'ouvre en carte ; la saisie a son écran et « Annuler » y revient", async () => {
     monter("/suivi-devise/s1/f1");
-    const piece = await screen.findByRole("button", { name: "94/2026" });
-    fireEvent.click(piece);
-    expect(piece.getAttribute("aria-expanded")).toBe("true");
-    const detail = document.getElementById(piece.getAttribute("aria-controls")!)!;
-    expect(within(detail).getByText("Reste à encaisser")).toBeTruthy();
-    expect(within(detail).getByText(/Règlement du 28\/02\/2026/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Ouvrir 94/2026" }));
+    let carte = screen.getByRole("dialog");
+    expect(within(carte).getByText("Reste à encaisser")).toBeTruthy();
+    expect(within(carte).getByText(/Règlement du 28\/02\/2026/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Facture" }));
-    const form = screen.getByRole("form", { name: "Nouvelle facture" });
-    const releve = screen.getByRole("list", { name: "Relevé de RUSPINA IMPORT" });
-    expect(form.compareDocumentPosition(releve) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    sansAncienDesign();
+    fireEvent.click(within(carte).getByRole("button", { name: "Modifier la facture" }));
+    expect(screen.getByRole("form", { name: "Modifier la facture 94/2026" })).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Relevé de RUSPINA IMPORT" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    carte = await screen.findByRole("dialog");
+    fireEvent.click(within(carte).getByRole("button", { name: "Fermer" }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Ajouter une facture" }));
+    expect(screen.getByRole("form", { name: "Nouvelle facture" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(await releveOuvert()).toBeTruthy();
   });
 
-  it("la reprise du stock s'ouvre sous les gestes de la fiche", async () => {
+  it("la reprise du stock a son écran", async () => {
     monter("/suivi-devise/s1/f1");
     fireEvent.click(await screen.findByRole("button", { name: /Reprendre du stock/ }));
     const panneau = await screen.findByRole("region", { name: /stock/i });
     expect(await within(panneau).findByText("96/2026")).toBeTruthy();
-    expect(within(panneau).getByRole("button", { name: /Reprendre/ })).toBeTruthy();
+    expect(within(panneau).getByRole("button", { name: /^Reprendre$/ })).toBeTruthy();
     sansAncienDesign();
+  });
+
+  it("chaque terme du calcul porte un seul signe, et les termes nuls ne s'écrivent pas", () => {
+    render(<Calcul full={{ ...FICHE, soldeOuverture: -1500, solde: 51500 } as never} />);
+    const texte = screen.getByRole("region", { name: "Calcul du solde" }).textContent ?? "";
+    expect(texte).toMatch(/Report dû\+ 1\s500,00/);
+    expect(texte).toMatch(/Règlements− 50\s000,00/);
+    expect(texte).not.toMatch(/−\s*-|Charges de transport|Avoirs/);
   });
 });

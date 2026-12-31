@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertTriangle, Check, ChevronDown, Paperclip, Pencil, Plus, Save, Send, Trash2 } from "lucide-react";
+import { Paperclip, Pencil, Plus, Save, Send, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { ecrireBrouillon, effacerBrouillon, lireBrouillon } from "@/lib/brouillons";
 import { lireMontant } from "@/lib/etatsFinanciers/cloture";
@@ -17,31 +18,28 @@ import {
   majLigne,
   segmentsJauge,
   texteReste,
-  TON_ETAT,
   tnd,
   type Balance,
+  type EtatSwift,
   type LigneFacture,
 } from "@/lib/etatSwiftBalance";
 import { downloadDataUrl, MAX_INLINE_FILE_BYTES, readFileAsDataUrl } from "@/lib/file";
 import { cn, formatDate } from "@/lib/utils";
 import type { VirementInput } from "@/store/etatSwift";
 import type { SwiftFacture, SwiftVirement } from "@/types";
-import { Champ, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
+import { Champ } from "@/pages/etatsFinanciers/cloture/pieces";
 
-/* Un virement de « la balance » (docs/etat-swift-balance.md) : sa ligne (date, libellé, jauge, reste) ; ouverte, le calcul
-   virement − factures = reste, puis ses factures d'achat, modifiables d'un seul enregistrement. */
+/* Un virement de « la balance » (docs/etat-swift-balance.md) : sa ligne dans la liste, puis son écran (le calcul virement − factures = reste
+   en cases, et ses factures d'achat, modifiables d'un seul enregistrement). Présentation du 31/12/2026 (maquette validée). */
 
 const texte = (n: number | null | undefined, decimales = 3) => (n == null || Math.abs(n) < 0.0005 ? "" : n.toFixed(decimales).replace(".", ","));
 const message = (e: unknown, defaut: string) => (e instanceof Error && e.message ? e.message : defaut);
 
+const CLASSE_ETAT: Record<EtatSwift, string> = { brouillon: "is-vide", a_justifier: "is-du", en_cours: "is-du", justifie: "is-solde", ecart: "is-ecart" };
+
 export function Etat({ v }: { v: Pick<SwiftVirement, "envoye" | "statut"> }) {
   const e = etatSwift(v);
-  return (
-    <span className={cn("efq-ton sw-etat", `is-${TON_ETAT[e]}`)}>
-      {e === "ecart" && <AlertTriangle aria-hidden="true" />}
-      {LIBELLE_ETAT[e]}
-    </span>
-  );
+  return <span className={cn("sd-etat", CLASSE_ETAT[e])}>{LIBELLE_ETAT[e]}</span>;
 }
 
 /** La jauge d'un virement : l'équivalent en devise vaut toute la piste ; chaque facture en est un segment, le dépassement déborde en rouge. */
@@ -50,7 +48,7 @@ export function Jauge({ b, factures, grande }: { b: Balance; factures: Pick<Swif
   if (!j)
     return (
       <div className={cn("sw-jauge is-vide", grande && "is-grande")}>
-        <span>équivalent en devise à indiquer</span>
+        {grande && <span>Équivalent en devise à indiquer</span>}
       </div>
     );
   const ton = b.statut === "ecart" ? "ton-rouge" : b.statut === "justifie" ? "ton-vert" : "";
@@ -67,16 +65,6 @@ export function Jauge({ b, factures, grande }: { b: Balance; factures: Pick<Swif
       </div>
       {j.borne !== null && <i className="sw-jauge__borne" style={{ left: `${j.borne}%` }} aria-hidden="true" />}
     </div>
-  );
-}
-
-function Reste({ envoye, b }: { envoye: boolean; b: Balance }) {
-  const ton = !envoye || b.reste === null ? "ton-gris" : b.statut === "justifie" ? "ton-vert" : b.statut === "ecart" ? "ton-rouge" : "";
-  return (
-    <span className={cn("sw-reste", ton)}>
-      {envoye && b.statut === "justifie" && b.reste !== null && <Check aria-hidden="true" />}
-      {texteReste(envoye, b)}
-    </span>
   );
 }
 
@@ -116,43 +104,43 @@ export function SaisieVirement({
   }
 
   return (
-    <form className="sw-saisie" aria-label={virement ? "Modifier le virement" : "Nouveau virement"} onSubmit={(e) => void envoyer(e, false)}>
-      <h3>{virement ? "Modifier le virement" : "Nouveau virement SWIFT"}</h3>
+    <form className="sd-carte sw-saisie" aria-label={virement ? "Modifier le virement" : "Nouveau virement"} onSubmit={(e) => void envoyer(e, false)}>
       <div className="sw-saisie__champs">
         <Champ libelle="Date">
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </Champ>
         <Champ libelle="Montant (TND)" erreur={lireMontant(montant) === null ? "Montant illisible." : null}>
-          <input className="sw-chiffre" inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} placeholder="0,000" />
-        </Champ>
-        <Champ libelle="Libellé">
-          <input value={libelle} onChange={(e) => setLibelle(e.target.value)} placeholder="Ex. Règlement fournisseurs import" maxLength={300} />
+          <input className="sd-chiffre" inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} />
         </Champ>
         <Champ libelle="Banque">
-          <input value={banque} onChange={(e) => setBanque(e.target.value)} placeholder="Ex. BIAT" maxLength={120} />
+          <input value={banque} onChange={(e) => setBanque(e.target.value)} maxLength={120} />
         </Champ>
+        <div className="is-large">
+          <Champ libelle="Libellé">
+            <input value={libelle} onChange={(e) => setLibelle(e.target.value)} maxLength={300} />
+          </Champ>
+        </div>
       </div>
       {erreur && (
-        <p role="alert" className="sw-note is-alerte">
+        <p role="alert" className="sd-erreur">
           {erreur}
         </p>
       )}
       <footer>
-        <small>{deja ? "La société voit déjà ce virement : la modification lui est visible tout de suite." : "La société ne voit le virement qu'une fois envoyé ; elle reçoit alors une notification avec le montant à justifier."}</small>
-        <button type="button" className="efq-b is-petit" onClick={onFermer}>
+        <button type="button" className="efq-b" onClick={onFermer}>
           Annuler
         </button>
         {deja ? (
-          <button type="submit" className="efq-b is-petit is-plein" disabled={occupe}>
+          <button type="submit" className="efq-b is-plein" disabled={occupe}>
             <Save aria-hidden="true" />
             Enregistrer
           </button>
         ) : (
           <>
-            <button type="submit" className="efq-b is-petit" disabled={occupe}>
+            <button type="submit" className="efq-b" disabled={occupe}>
               {virement ? "Enregistrer en brouillon" : "Garder en brouillon"}
             </button>
-            <button type="button" className="efq-b is-petit is-plein" disabled={occupe} onClick={(e) => void envoyer(e, true)}>
+            <button type="button" className="efq-b is-plein" disabled={occupe} onClick={(e) => void envoyer(e, true)}>
               <Send aria-hidden="true" />
               {virement ? "Enregistrer et envoyer" : "Envoyer à la société"}
             </button>
@@ -283,89 +271,54 @@ function Justification({
     }
   }
 
-  const ton = TON_ETAT[b.statut];
-  const nbModifs = modifie ? "Modifications non enregistrées" : "";
-
   return (
     <>
-      <Jauge b={b} factures={lignes} grande />
-      <div className="sw-balance">
-        <section aria-label="Le virement">
-          <h4>Le virement</h4>
-          <dl>
-            <div>
-              <dt>
-                Viré le {v.date ? formatDate(v.date) : "–"}, {v.banque}
-              </dt>
-              <dd>
-                {tnd(v.montant)} <small>TND</small>
-              </dd>
-            </div>
-            <div>
-              <dt>Équivalent en devise</dt>
-              <dd>
-                {b.equivalent === null ? (
-                  <span className="sw-doux">à indiquer</span>
-                ) : (
-                  <>
-                    {enDevise(b.equivalent)} <small>{b.devise}</small>
-                  </>
-                )}
-              </dd>
-            </div>
-          </dl>
-          {!lecture && (
-            <div className="sw-equiv">
-              <span>{vueSociete ? "À combien ce virement correspond-il en devise ? Vos factures sont comparées à ce montant." : "Équivalent indiqué par la société, à corriger au besoin."}</span>
-              <input
-                className="sw-chiffre"
-                inputMode="decimal"
-                aria-label="Équivalent du virement en devise"
-                aria-invalid={eq === null}
-                value={equivalent}
-                placeholder="0,00"
-                onChange={(e) => changer(() => setEquivalent(e.target.value))}
-              />
-              <ChoixDevise libelle="Devise du virement" valeur={devise} onChoisir={changerDevise} />
-            </div>
-          )}
-        </section>
-        <span className="sw-balance__signe" aria-hidden="true">
-          −
-        </span>
-        <section aria-label="Les factures">
-          <h4>
-            Les factures <small>{lignes.length}</small>
-          </h4>
-          <dl>
-            <div>
-              <dt>Total en devise</dt>
-              <dd>
-                {enDevise(b.justifieDevise)} <small>{b.devise}</small>
-              </dd>
-            </div>
-            <div>
-              <dt>Contre-valeur au taux des factures</dt>
-              <dd>
-                {tnd(b.justifieTnd)} <small>TND</small>
-              </dd>
-            </div>
-          </dl>
-          {b.autreDevise && <p className="sw-note">Les factures dans une autre devise ne sont pas comptées.</p>}
-        </section>
-        <span className="sw-balance__signe" aria-hidden="true">
-          =
-        </span>
-        <section className={cn("sw-balance__reste", `ton-${ton}`)} aria-label="Reste">
-          <h4>Reste</h4>
-          <b>
-            {b.reste === null ? "–" : enDevise(Math.abs(b.reste))} <small>{b.reste === null ? "" : b.reste < 0 ? `${b.devise} de trop` : b.devise}</small>
-          </b>
-          <Etat v={{ envoye: true, statut: b.statut }} />
-        </section>
+      <div className="sd-carte">
+        <div className="sw-cases">
+          <section aria-label="Le virement">
+            <h2>Le virement</h2>
+            <b>
+              {tnd(v.montant)} <em>TND</em>
+            </b>
+            <small>Équivalent en devise</small>
+            {lecture ? (
+              <strong>{b.equivalent === null ? "à indiquer" : `${enDevise(b.equivalent)} ${b.devise}`}</strong>
+            ) : (
+              <div className="sw-equiv">
+                <input
+                  className="sd-chiffre"
+                  inputMode="decimal"
+                  aria-label="Équivalent du virement en devise"
+                  aria-invalid={eq === null}
+                  value={equivalent}
+                  onChange={(e) => changer(() => setEquivalent(e.target.value))}
+                />
+                <ChoixDevise libelle="Devise du virement" valeur={devise} onChoisir={changerDevise} />
+              </div>
+            )}
+          </section>
+          <section aria-label="Les factures">
+            <h2>Les factures ({lignes.length})</h2>
+            <b>
+              {enDevise(b.justifieDevise)} <em>{b.devise}</em>
+            </b>
+            <small>{tnd(b.justifieTnd)} TND au taux des factures</small>
+            {b.autreDevise && <small className="sw-alerte">Les factures dans une autre devise ne sont pas comptées.</small>}
+          </section>
+          <section aria-label="Reste" className={cn("sw-reste", `is-${b.statut}`)}>
+            <h2>{b.statut === "ecart" ? "Dépassement" : "Reste à justifier"}</h2>
+            <b>
+              {b.reste === null ? "–" : enDevise(Math.abs(b.reste))} <em>{b.reste === null ? "" : b.devise}</em>
+            </b>
+            <Etat v={{ envoye: true, statut: b.statut }} />
+          </section>
+        </div>
+        <div className="sw-cases__jauge">
+          <Jauge b={b} factures={lignes} grande />
+        </div>
       </div>
 
-      <div className="sw-factures">
+      <div className="sd-carte sw-factures">
         <input
           ref={fichier}
           type="file"
@@ -428,31 +381,34 @@ function Justification({
                     )}
                   </td>
                   <td className="is-fin">
-                    {l.pieceNom ? (
-                      <button type="button" className="efq-lien sw-piece" title={l.pieceNom} onClick={() => void ouvrirPiece(l)}>
-                        <Paperclip aria-hidden="true" />
-                        <span>{l.pieceNom}</span>
-                      </button>
-                    ) : lecture ? (
-                      <span className="efq-ton is-ambre">pièce manquante</span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="efq-b is-petit"
-                        onClick={() => {
-                          setCible(l.cle);
-                          fichier.current?.click();
-                        }}
-                      >
-                        <Paperclip aria-hidden="true" />
-                        Joindre
-                      </button>
-                    )}
-                    {!lecture && (
-                      <button type="button" className="sw-x" aria-label={`Retirer la facture ${i + 1}`} onClick={() => changer(() => setLignes((ls) => ls.filter((x) => x.cle !== l.cle)))}>
-                        <Trash2 aria-hidden="true" />
-                      </button>
-                    )}
+                    <div className="sw-pieces">
+                      {l.pieceNom ? (
+                        <button type="button" className="efq-b is-petit sw-piece" onClick={() => void ouvrirPiece(l)}>
+                          <Paperclip aria-hidden="true" />
+                          <span>{l.pieceNom}</span>
+                        </button>
+                      ) : lecture ? (
+                        <span className="sd-etat is-du">pièce manquante</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="efq-b is-petit"
+                          onClick={() => {
+                            setCible(l.cle);
+                            fichier.current?.click();
+                          }}
+                        >
+                          <Paperclip aria-hidden="true" />
+                          Joindre
+                        </button>
+                      )}
+                      {!lecture && (
+                        <button type="button" className="efq-b is-petit ef5-danger" aria-label={`Retirer la facture ${i + 1}`} onClick={() => changer(() => setLignes((ls) => ls.filter((x) => x.cle !== l.cle)))}>
+                          <Trash2 aria-hidden="true" />
+                          Retirer
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -463,37 +419,27 @@ function Justification({
         )}
         {!lecture && (
           <div className="sw-factures__pied">
-            <button type="button" className="efq-b is-petit" onClick={() => changer(() => setLignes((ls) => [...ls, ligneVide(devise)]))}>
+            <button type="button" className="efq-b" onClick={() => changer(() => setLignes((ls) => [...ls, ligneVide(devise)]))}>
               <Plus aria-hidden="true" />
               Ajouter une facture
             </button>
-            <p>
-              {b.equivalent === null
-                ? "Indiquez d'abord l'équivalent du virement en devise : c'est avec lui que les factures sont comparées."
-                : b.statut === "justifie"
-                  ? `Le total des factures atteint l'équivalent (${enDevise(b.equivalent)} ${b.devise}).`
-                  : b.statut === "ecart"
-                    ? `Dépassement de ${enDevise(-(b.reste ?? 0))} ${b.devise} : vérifiez les montants ou retirez une facture.`
-                    : `Encore ${enDevise(b.reste ?? 0)} ${b.devise} à couvrir avec d'autres factures.`}
-            </p>
+            {modifie && (
+              <div className="sw-enregistrer" role="region" aria-label="Enregistrer les factures">
+                <p className={cn(erreur && "is-erreur")} role={erreur ? "alert" : undefined}>
+                  {erreur || "Modifications non enregistrées"}
+                </p>
+                <button type="button" className="efq-b" onClick={annuler}>
+                  Annuler
+                </button>
+                <button type="button" className="efq-b is-plein" disabled={occupe} onClick={() => void enregistrer()}>
+                  {vueSociete ? <Send aria-hidden="true" /> : <Save aria-hidden="true" />}
+                  {occupe ? "Enregistrement…" : vueSociete ? "Envoyer au cabinet" : "Enregistrer les corrections"}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
-
-      {!lecture && modifie && (
-        <div className="sw-enregistrer" role="region" aria-label="Enregistrer les factures">
-          <p className={cn(erreur && "is-erreur")} role={erreur ? "alert" : undefined}>
-            {erreur || nbModifs}
-          </p>
-          <button type="button" className="efq-lien-sombre" onClick={annuler}>
-            Annuler
-          </button>
-          <button type="button" className="efq-b is-petit is-plein" disabled={occupe} onClick={() => void enregistrer()}>
-            {vueSociete ? <Send aria-hidden="true" /> : <Save aria-hidden="true" />}
-            {occupe ? "Enregistrement…" : vueSociete ? "Envoyer au cabinet" : "Enregistrer les corrections"}
-          </button>
-        </div>
-      )}
     </>
   );
 }
@@ -524,11 +470,38 @@ function CaseNombre({ libelle, valeur, decimales, manuel, onChange, lire }: { li
   );
 }
 
-/* ---------------------------------------------------------------- La ligne */
-export function LigneVirement({
+/* ---------------------------------------------------------------- La ligne dans la liste */
+export function LigneVirement({ v }: { v: SwiftVirement }) {
+  const b = balanceDe(v);
+  return (
+    <li>
+      <Link className="sd-li sw-li" to={`?virement=${encodeURIComponent(v.id)}`} state={{ sd: true }}>
+        <span className="sw-li__date">
+          {v.date ? formatDate(v.date) : "–"}
+          <small>{v.banque}</small>
+        </span>
+        <span className="sd-li__qui">
+          <b>{v.libelle}</b>
+        </span>
+        <span className="sd-li__mt">
+          {tnd(v.montant)} <small>TND</small>
+        </span>
+        <Jauge b={b} factures={v.factures} />
+        <span className="sw-li__etat">
+          <Etat v={v} />
+          <small>{texteReste(v.envoye, b)}</small>
+        </span>
+        <span className="sd-b sd-li__ouvrir" aria-hidden="true">
+          Ouvrir
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/* ---------------------------------------------------------------- L'écran d'un virement */
+export function EcranVirement({
   v,
-  ouvert,
-  onBasculer,
   vueSociete,
   gerer,
   lecture,
@@ -538,86 +511,55 @@ export function LigneVirement({
   onEnregistrerFactures,
 }: {
   v: SwiftVirement;
-  ouvert: boolean;
-  onBasculer: () => void;
   vueSociete: boolean;
   /** Le cabinet, hors lecture seule : envoyer, modifier, supprimer. */
   gerer: boolean;
   lecture: boolean;
   onEnvoyer: () => Promise<void>;
-  onModifier: (data: VirementInput) => Promise<void>;
+  onModifier: () => void;
   onSupprimer: () => void;
   onEnregistrerFactures: (factures: SwiftFacture[], reference: { equivalentDevise: number; devise: string }) => Promise<SwiftVirement>;
 }) {
-  const [modif, setModif] = useState(false);
   const [envoi, setEnvoi] = useState(false);
-  const b = balanceDe(v);
   const cleJustif = `${v.id}:${JSON.stringify([v.factures, v.equivalentDevise, v.devise])}`;
   return (
-    <li id={`sw-v-${v.id}`} className={cn(ouvert && "is-ouvert")}>
-      <div className="sw-ligne">
-        <span className="sw-date">
-          {v.date ? formatDate(v.date) : "–"}
-          <small>{v.banque}</small>
-        </span>
-        <h3>
-          <button type="button" aria-expanded={ouvert} aria-controls={`sw-c-${v.id}`} onClick={onBasculer}>
-            {v.libelle}
-          </button>
-          <small>
-            {tnd(v.montant)} TND{!v.envoye && ", brouillon"}
-          </small>
-        </h3>
-        <Jauge b={b} factures={v.factures} />
-        <span className="sw-ligne__etat">
-          <Etat v={v} />
-          <Reste envoye={v.envoye} b={b} />
-        </span>
-        <ChevronDown className="sw-fleche" aria-hidden="true" />
-      </div>
-      {ouvert && (
-        <div id={`sw-c-${v.id}`} className="sw-ligne__corps">
-          {modif && (
-            <SaisieVirement
-              virement={v}
-              onFermer={() => setModif(false)}
-              onEnregistrer={async (data) => {
-                await onModifier(data);
-                setModif(false);
-              }}
-            />
-          )}
-          {v.envoye || !vueSociete ? (
-            <Justification key={cleJustif} v={v} vueSociete={vueSociete} lecture={lecture || (!v.envoye && !gerer)} onEnregistrer={onEnregistrerFactures} />
-          ) : null}
-          {!v.envoye && <p className="sw-note">Pas encore envoyé : la société ne voit pas ce virement.</p>}
-          {gerer && (
-            <div className="sw-gestes">
-              {!v.envoye && (
-                <button
-                  type="button"
-                  className="efq-b is-petit is-plein"
-                  disabled={envoi}
-                  onClick={() => {
-                    setEnvoi(true);
-                    void onEnvoyer().finally(() => setEnvoi(false));
-                  }}
-                >
-                  <Send aria-hidden="true" />
-                  Envoyer à la société
-                </button>
-              )}
-              {!modif && (
-                <button type="button" className="efq-b is-petit" onClick={() => setModif(true)}>
-                  <Pencil aria-hidden="true" />
-                  Modifier le virement
-                </button>
-              )}
-              <MenuEtats libelle={`Autres gestes : ${v.libelle}`} choix={[{ libelle: "Supprimer le virement", icone: Trash2, rouge: true, onChoisir: onSupprimer }]} />
-            </div>
-          )}
+    <>
+      <header className="sd-haut" data-tour="page-identity">
+        <div className="sd-haut__titre">
+          <h1>{v.libelle}</h1>
+          <p>
+            {v.date ? formatDate(v.date) : "–"} · {v.banque}
+            {!v.envoye && " · brouillon, pas encore envoyé"}
+          </p>
         </div>
-      )}
-    </li>
+        {gerer && (
+          <div className="sd-haut__gestes">
+            {!v.envoye && (
+              <button
+                type="button"
+                className="efq-b is-plein"
+                disabled={envoi}
+                onClick={() => {
+                  setEnvoi(true);
+                  void onEnvoyer().finally(() => setEnvoi(false));
+                }}
+              >
+                <Send aria-hidden="true" />
+                Envoyer à la société
+              </button>
+            )}
+            <button type="button" className="efq-b" onClick={onModifier}>
+              <Pencil aria-hidden="true" />
+              Modifier le virement
+            </button>
+            <button type="button" className="efq-b ef5-danger" onClick={onSupprimer}>
+              <Trash2 aria-hidden="true" />
+              Supprimer
+            </button>
+          </div>
+        )}
+      </header>
+      <Justification key={cleJustif} v={v} vueSociete={vueSociete} lecture={lecture || (!v.envoye && !gerer)} onEnregistrer={onEnregistrerFactures} />
+    </>
   );
 }

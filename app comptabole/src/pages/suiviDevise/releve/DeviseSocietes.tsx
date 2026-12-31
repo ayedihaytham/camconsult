@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteAOuvrir } from "@/hooks/useSocieteAOuvrir";
 import { aFaireDevise, etatSocieteDevise, montantDevise } from "@/lib/suiviDeviseReleve";
+import { cn } from "@/lib/utils";
 import { useData, useSocietes } from "@/store/data";
 import { useSuiviDevise } from "@/store/suiviDevise";
 import type { Societe, SyntheseDevise } from "@/types";
-import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
-import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
 import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
@@ -18,7 +17,7 @@ import { parCodeClient } from "@/lib/societes/ordre";
 
 const sansAccents = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-/** Suivi client devise, l'entrée : une chemise par société, ce que ses clients doivent encore devise par devise ; celles qui ont du travail
+/** Suivi client devise, l'entrée : une ligne par société, ce que ses clients doivent encore devise par devise ; celles qui ont du travail
  * d'abord (docs/suivi-devise-releve.md). Une seule lecture pour toutes les sociétés. */
 export function DeviseSocietes() {
   const { canSeeSociete } = usePermissions();
@@ -46,123 +45,96 @@ export function DeviseSocietes() {
   const aTraiter = groupe("traiter");
   const aJour = groupe("jour");
   const sans = groupe("sans");
+  const affichees = [...aTraiter, ...aJour, ...(toutesAffichees ? sans : [])];
   const chargement = !hydrate || synthese === null;
-
-  const cabinet = useMemo(() => {
-    const dus = new Map<string, number>();
-    let reprises = 0;
-    for (const s of visibles) {
-      const l = par.get(s.id);
-      if (!l) continue;
-      reprises += l.aReprendre + l.sansFiche;
-      for (const d of l.dus) dus.set(d.devise, Math.round(((dus.get(d.devise) ?? 0) + d.montant) * 100) / 100);
-    }
-    return { dus: [...dus.entries()].sort((a, b) => b[1] - a[1]), reprises };
-  }, [visibles, par]);
 
   // Une société est déjà choisie : ses fiches s'ouvrent directement.
   if (societeActive) return <Navigate to={`/suivi-devise/${societeActive.id}`} replace />;
 
-  const chemise = (s: Societe) => {
+  const ligne = (s: Societe) => {
     const l: SyntheseDevise | undefined = par.get(s.id);
     const taches = aFaireDevise(l);
     const avec = Boolean(l && l.fiches > 0);
-    const ouvertes = avec ? l!.fiches - l!.soldees : 0;
+    const du = Boolean(l && l.dus.length > 0);
+    const etat = du ? "À encaisser" : avec ? "Tout est réglé" : "Aucune fiche";
     return (
-      <RangSociete
-        key={s.id}
-        to={`/suivi-devise/${s.id}`}
-        nom={s.raisonSociale}
-        code={s.code}
-        vide={!avec}
-        detail={avec ? `${l!.fiches} fiche${l!.fiches > 1 ? "s" : ""} client${l!.soldees ? `, ${l!.soldees} soldée${l!.soldees > 1 ? "s" : ""}` : ""}` : "Aucune fiche client en devise"}
-        barre={avec ? [{ n: ouvertes, ton: "ambre" }, { n: l!.soldees, ton: "vert" }] : undefined}
-        barreTexte={avec ? `${ouvertes} en cours, ${l!.soldees} soldée${l!.soldees > 1 ? "s" : ""}` : undefined}
-        montant={
-          l && l.dus.length > 0 ? (
-            <ul className="sd-chemise__dus" aria-label="Restant dû par devise">
-              {l.dus.map((d) => (
-                <li key={d.devise}>
-                  {montantDevise(d.montant, d.devise)} <small>{d.devise}</small>
-                </li>
-              ))}
-            </ul>
-          ) : undefined
-        }
-        puces={
-          taches.length > 0 ? (
-            taches.map((t) => (
+      <li key={s.id}>
+        <Link className="sd-li is-societe" to={`/suivi-devise/${s.id}`} state={{ sd: true }}>
+          <span className="sd-li__qui">
+            <b>{s.raisonSociale}</b>
+            <small>{s.code}</small>
+          </span>
+          <span className="sd-li__sous">
+            {avec ? `${l!.fiches} fiche${l!.fiches > 1 ? "s" : ""}${l!.soldees ? ` · ${l!.soldees} soldée${l!.soldees > 1 ? "s" : ""}` : ""}` : "Aucune fiche client en devise"}
+            {taches.map((t) => (
               <span key={t} className="efq-ton is-ambre">
                 {t}
               </span>
-            ))
-          ) : avec ? (
-            <span className="efq-ton is-vert">{l!.dus.length ? "À jour" : "Tout est réglé"}</span>
-          ) : null
-        }
-      />
+            ))}
+          </span>
+          <span className="sd-li__mt">
+            {du && (
+              <span className="sd-li__dus" role="list" aria-label="Restant dû par devise">
+                {l!.dus.map((d) => (
+                  <span key={d.devise} role="listitem">
+                    {montantDevise(d.montant, d.devise)} <small>{d.devise}</small>
+                  </span>
+                ))}
+              </span>
+            )}
+          </span>
+          <span className={cn("sd-etat", du ? "is-du" : avec ? "is-solde" : "is-vide")}>{etat}</span>
+          <span className="sd-b sd-li__ouvrir" aria-hidden="true">
+            Ouvrir
+          </span>
+        </Link>
+      </li>
     );
   };
 
-  const rang = (id: string, titre: string, g: Societe[]) =>
-    g.length > 0 && (
-      <section className="ef5-groupe" aria-labelledby={id}>
-        <h2 id={id}>
-          {titre} <small>{g.length}</small>
-        </h2>
-        <RegistreSocietes>{g.map(chemise)}</RegistreSocietes>
-      </section>
-    );
-
   return (
-    <div className="tt ef bq sd">
+    <div className="tt ef bq sd sd-sombre">
       <div className="tt__large">
         <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
-        <EnteteModule
-          className="sd-entete"
-          dataTour="page-identity"
-          titre="Suivi client devise"
-          phrase={chargement ? "Les fiches clients arrivent sur la table…" : "Pour chaque société exportatrice, ce que ses clients étrangers doivent encore, devise par devise. Celles qui ont des soldes ou des ventes à reprendre passent devant."}
-          libelleTotaux="Ce que les clients du cabinet doivent"
-          chargement={chargement}
-          totaux={[
-            ...(cabinet.dus.length ? cabinet.dus.slice(0, 3).map(([devise, m]) => ({ cle: `du-${devise}`, valeur: montantDevise(m, devise), libelle: `${devise} restant dus` })) : [{ cle: "du", valeur: 0, libelle: "solde dû" }]),
-            { cle: "reprises", valeur: cabinet.reprises, libelle: cabinet.reprises > 1 ? "ventes du stock à reprendre" : "vente du stock à reprendre", alerte: cabinet.reprises > 0 },
-            ...(aTraiter.length ? [{ cle: "traiter", valeur: aTraiter.length, libelle: aTraiter.length > 1 ? "sociétés à suivre" : "société à suivre", vers: "sd-g-traiter" }] : []),
-          ]}
-          outils={
-            <>
-              <label className="tt-recherche" data-tour="page-recherche">
-                <Search aria-hidden="true" />
-                <span className="sr-only">Chercher une société</span>
-                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Société, code ou RNE" />
-              </label>
-              <div className="ef2-choix is-sombre" role="group" aria-label="Sociétés affichées">
-                <button type="button" aria-pressed={!toutesAffichees} onClick={() => setToutesAffichees(false)}>
-                  Avec des fiches
-                </button>
-                <button type="button" aria-pressed={toutesAffichees} onClick={() => setToutesAffichees(true)}>
-                  Toutes
-                </button>
-              </div>
-            </>
-          }
-        />
+        <header className="sd-haut" data-tour="page-identity">
+          <div className="sd-haut__titre">
+            <h1>Suivi devise</h1>
+            <p>Ventes en devises des clients</p>
+          </div>
+          <label className="sd-chercher" data-tour="page-recherche">
+            <Search aria-hidden="true" />
+            <span className="sr-only">Chercher une société</span>
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Société, code ou RNE" />
+          </label>
+        </header>
 
-        <div data-tour="devise-societes">
-          {!chargement && aTraiter.length + aJour.length + (toutesAffichees ? sans.length : 0) === 0 && (
-            <div className="ef5-rien">
-              <p>{visibles.length === 0 ? (q ? "Aucune société ne correspond." : "Aucune société dans votre périmètre.") : "Aucune société n'a encore de fiche client en devise. Affichez-les toutes pour en choisir une."}</p>
+        <div className="sd-carte" data-tour="devise-societes">
+          <div className="sd-barre">
+            <div className="ef2-choix" role="group" aria-label="Sociétés affichées">
+              <button type="button" aria-pressed={!toutesAffichees} onClick={() => setToutesAffichees(false)}>
+                Avec des fiches
+              </button>
+              <button type="button" aria-pressed={toutesAffichees} onClick={() => setToutesAffichees(true)}>
+                Toutes
+              </button>
+            </div>
+          </div>
+          {chargement ? (
+            <p className="sd-vide">Les fiches clients arrivent…</p>
+          ) : affichees.length === 0 ? (
+            <div className="sd-vide">
+              <p>{visibles.length === 0 ? (q ? "Aucune société ne correspond." : "Aucune société dans votre périmètre.") : "Aucune société n'a encore de fiche client en devise."}</p>
               {visibles.length > 0 && !toutesAffichees && (
-                <button type="button" className="efq-b is-petit" onClick={() => (setQ(""), setToutesAffichees(true))}>
+                <button type="button" className="efq-b" onClick={() => (setQ(""), setToutesAffichees(true))}>
                   Afficher toutes les sociétés
                 </button>
               )}
             </div>
+          ) : (
+            <ul className="sd-liste" aria-label="Sociétés">
+              {affichees.map(ligne)}
+            </ul>
           )}
-          {rang("sd-g-traiter", "À suivre", aTraiter)}
-          {rang("sd-g-jour", "À jour", aJour)}
-          {toutesAffichees && rang("sd-g-sans", "Sans fiche", sans)}
         </div>
       </div>
     </div>

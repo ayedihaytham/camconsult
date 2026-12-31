@@ -156,3 +156,14 @@ Depuis le 19/12/2026 (maquettes, section 11) :
 - un plateau « À traiter » en haut (`components/layout/tapis/Plateau.tsx`) : une ligne, une phrase, une action ;
 - une seule action par ligne (l'étape suivante) ; les autres gestes n'apparaissent que sur la ligne ouverte, en barre fine dessous.
 - Le plateau réunit les clients du stock sans fiche (« Oui, rattacher » quand un nom de fiche ressemble, « Autre client… », « Nouvelle fiche ») et les ventes sans n° de facture : le n° se saisit sur place (il s'écrit dans le lot du Stock, la vente rejoint seule la fiche). Les gestes secondaires de la fiche sont dans « Plus ».
+
+## Présentation du 31/12/2026 (maquette validée)
+
+Elle remplace la présentation décrite plus haut (en-tête à compteurs, fiche dépliée dans la liste, menu « Plus ») ; les calculs et les
+actions ne changent pas.
+
+- Sociétés et fiches : une carte de titre, puis une carte de lignes avec « Ouvrir ».
+- La fiche a son écran : solde en cases (un signe par terme, termes nuls absents), relevé, puis tous les gestes en boutons visibles.
+- Une ligne s'ouvre en carte par-dessus le relevé (`?ligne=`).
+- Saisies, import et reprise du stock ont leur écran (`?saisie=`, `piece`, `lot`, `enc`) : la flèche du haut revient en arrière.
+- Les filtres « À encaisser », « Soldées » et « À reprendre du stock » sont des boutons de la barre, affichés quand ils servent.

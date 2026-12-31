@@ -1,3 +1,4 @@
+import { TAB_BY_KEY } from "@/lib/collecte/tabs";
 import type { JournalEntry } from "@/store/journal";
 
 /*
@@ -35,10 +36,37 @@ export const LIBELLE_SUJET: Record<string, string> = {
   message: "Messages",
   donnees: "Données",
   facture: "Factures",
+  honoraires: "Honoraires",
+  paie: "Paie",
+  cabinet: "Cabinet",
+  souche_cheque: "Souche de chèques",
+  "suivi bancaire": "Banque",
+  banque: "Banque",
+  "suivi fournisseur": "Fournisseurs",
+  suivi_devise: "Suivi devise",
+  etat_swift: "État SWIFT",
+  cours_change: "Cours de change",
 };
 export const libelleSujet = (e: string) => LIBELLE_SUJET[e] ?? e;
 
-const estConnexion = (e: Pick<JournalEntry, "action">) => e.action === "connexion" || e.action === "deconnexion";
+/** Codes internes que le serveur a écrits dans des libellés, remplacés à la lecture (le journal ne se réécrit pas). */
+const CODES: Record<string, string> = {
+  remise_cheque: "Remise de chèques",
+  remise_traite: "Remise de traites",
+  en_cours: "En cours",
+  a_faire: "À faire",
+};
+export function libelleElement(e: Pick<JournalEntry, "entity" | "label">): string {
+  const texte = e.entity === "bordereau" ? e.label.replace(/^virement\b/, "Ordre de virement") : e.label;
+  return texte
+    .replace(/[a-z]+(?:_[a-z]+)+/g, (code) => CODES[code] ?? TAB_BY_KEY[code]?.label ?? code)
+    .replace(/\s*\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi, "")
+    .trim();
+}
+
+export const nomAuteur = (e: Pick<JournalEntry, "actor">) => e.actor || "Système";
+
+export const estConnexion = (e: Pick<JournalEntry, "action">) => e.action === "connexion" || e.action === "deconnexion";
 
 /** Ce qu'un administrateur veut relire : accès, suppressions, réinitialisations, double authentification retirée, compte désactivé. */
 export function sensible(e: Pick<JournalEntry, "action" | "label">): boolean {
@@ -66,7 +94,7 @@ export function garde(e: JournalEntry, f: FiltresJournal, jour = aujourdhui()): 
   if (f.filtre === "aujourdhui" && jourDe(e.at) !== jour) return false;
   if (f.sansConnexions && f.filtre !== "sensibles" && estConnexion(e)) return false;
   const t = sansAccents(f.q.trim());
-  return !t || sansAccents(`${e.actor} ${e.label} ${libelleAction(e.action)} ${libelleSujet(e.entity)}`).includes(t);
+  return !t || sansAccents(`${e.actor} ${e.label} ${libelleElement(e)} ${libelleAction(e.action)} ${libelleSujet(e.entity)}`).includes(t);
 }
 
 export interface CompteursJournal {

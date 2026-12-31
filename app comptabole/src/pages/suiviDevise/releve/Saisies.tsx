@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Landmark, Split, X } from "lucide-react";
+import { Landmark, Split } from "lucide-react";
 import { lireMontant } from "@/lib/etatsFinanciers/cloture";
 import type { EncaissementCandidat } from "@/lib/suiviDeviseBanque";
 import { ajouterAffectations, facturesARegler, montantDevise, proposerRepartition, REGIME_LOT, TYPE_MOUVEMENT } from "@/lib/suiviDeviseReleve";
@@ -7,36 +7,33 @@ import { cn, formatDate } from "@/lib/utils";
 import type { FactureInput, LotInput, MouvementInput } from "@/store/suiviDevise";
 import type { SuiviDevise, SuiviDeviseFacture, SuiviDeviseFull, SuiviDeviseLot, SuiviDeviseLotType, SuiviDeviseMouvement, SuiviDeviseMouvementType, SuiviDeviseStockClient } from "@/types";
 
-/* Les saisies du relevé, toutes posées à l'endroit où elles ont été demandées (docs/suivi-devise-releve.md). */
+/* Les saisies du relevé, chacune sur son écran (la flèche du haut revient au relevé) (docs/suivi-devise-releve.md). */
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const texteMontant = (n: number | null | undefined) => (n == null || Math.abs(n) < 0.0005 ? "" : String(n).replace(".", ","));
 const message = (e: unknown, defaut: string) => (e instanceof Error && e.message ? e.message : defaut);
 
-/** Cadre commun : titre, fermeture, corps, erreur et pied d'actions. */
+/** Cadre commun d'un écran de saisie : carte de titre, carte des champs, erreur et pied d'actions. */
 function Cadre({ titre, sous, erreur, occupe, action, onFermer, onEnvoyer, children }: { titre: string; sous?: ReactNode; erreur: string; occupe: boolean; action: string; onFermer: () => void; onEnvoyer: (e: FormEvent) => void; children: ReactNode }) {
   return (
     <form className="sd-saisie" onSubmit={onEnvoyer} aria-label={titre}>
-      <header className="sd-saisie__tete">
-        <div>
-          <h4>{titre}</h4>
+      <header className="sd-haut">
+        <div className="sd-haut__titre">
+          <h1>{titre}</h1>
           {sous && <p>{sous}</p>}
         </div>
-        <button type="button" className="efq-lien" onClick={onFermer} aria-label="Fermer la saisie">
-          <X aria-hidden="true" />
-        </button>
       </header>
-      {children}
+      <div className="sd-carte sd-corps">{children}</div>
       {erreur && (
         <p role="alert" className="sd-erreur">
           {erreur}
         </p>
       )}
       <div className="sd-saisie__pied">
-        <button type="button" className="efq-b is-petit" onClick={onFermer}>
+        <button type="button" className="efq-b" onClick={onFermer}>
           Annuler
         </button>
-        <button type="submit" className="efq-b is-petit is-plein" disabled={occupe}>
+        <button type="submit" className="efq-b is-plein" disabled={occupe}>
           {occupe ? "Enregistrement…" : action}
         </button>
       </div>
@@ -123,7 +120,7 @@ export function SaisieFiche({ fiche, clientsStock = [], onFermer, onEnregistrer 
   return (
     <Cadre
       titre={fiche ? `Modifier la fiche ${fiche.client}` : "Nouvelle fiche client"}
-      sous="Une fiche par client, par exercice et par devise : un même client en EUR et en USD, c'est deux fiches."
+      sous={fiche ? `${fiche.devise} ${fiche.exercice}` : "Une fiche par client, exercice et devise"}
       erreur={erreur}
       occupe={occupe}
       action={fiche ? "Enregistrer la fiche" : "Créer la fiche"}
@@ -222,13 +219,14 @@ export function SaisieFacture({ full, facture, lotInitial, onFermer, onEnregistr
   return (
     <Cadre
       titre={facture ? `Modifier la facture ${facture.nFacture || "sans n°"}` : "Nouvelle facture"}
-      sous={liee ? "Reprise du stock : le n°, la date, le produit, le fournisseur, la quantité, le PU et le montant se corrigent dans le stock. Le lot, le mode de paiement et l'avoir se règlent ici." : "Une vente export du client."}
+      sous={`${full.client} · ${[full.devise, full.exercice].filter(Boolean).join(" ")}`}
       erreur={erreur}
       occupe={occupe}
       action={facture ? "Enregistrer la facture" : "Ajouter la facture"}
       onFermer={onFermer}
       onEnvoyer={envoyer}
     >
+      {liee && <p className="sd-note">Reprise du stock : le n°, la date, le produit, le fournisseur, la quantité, le PU et le montant se corrigent dans le stock. Le lot, le mode de paiement et l'avoir se règlent ici.</p>}
       <div className="sd-saisie__grille">
         <label className="ef5-champ">
           <span>N° de facture</span>
@@ -293,7 +291,7 @@ export function SaisieFacture({ full, facture, lotInitial, onFermer, onEnregistr
 }
 
 /* ---------------------------------------------------------------- Un lot (lettre de crédit) */
-export function SaisieLot({ lot, devise, onFermer, onEnregistrer }: { lot?: SuiviDeviseLot; devise: string; onFermer: () => void; onEnregistrer: (v: LotInput) => Promise<void> }) {
+export function SaisieLot({ lot, devise, contexte, onFermer, onEnregistrer }: { lot?: SuiviDeviseLot; devise: string; contexte?: string; onFermer: () => void; onEnregistrer: (v: LotInput) => Promise<void> }) {
   const [libelle, setLibelle] = useState(lot?.libelle ?? "");
   const [quantite, setQuantite] = useState(texteMontant(lot?.quantiteTonnes));
   const [incoterm, setIncoterm] = useState(lot?.incoterm ?? "");
@@ -320,7 +318,7 @@ export function SaisieLot({ lot, devise, onFermer, onEnregistrer }: { lot?: Suiv
   return (
     <Cadre
       titre={lot ? `Modifier le lot ${lot.libelle || "sans nom"}` : "Nouvelle lettre de crédit"}
-      sous="Les factures payées par cette lettre de crédit n'entrent pas dans le solde ; seul l'écart du lot le diminue."
+      sous={contexte}
       erreur={erreur}
       occupe={occupe}
       action={lot ? "Enregistrer le lot" : "Ajouter le lot"}
@@ -434,7 +432,7 @@ export function SaisieMouvement({
   return (
     <Cadre
       titre={mouvement ? `Modifier ${TYPE_MOUVEMENT[mouvement.type].toLowerCase()} du ${mouvement.date ? formatDate(mouvement.date) : "sans date"}` : "Nouveau mouvement"}
-      sous="Un règlement reçu, un avoir accordé ou une charge de transport supportée : chacun diminue ce que le client doit."
+      sous={`${full.client} · ${[dev, full.exercice].filter(Boolean).join(" ")}`}
       erreur={erreur}
       occupe={occupe}
       action={mouvement ? "Enregistrer le mouvement" : "Ajouter le mouvement"}

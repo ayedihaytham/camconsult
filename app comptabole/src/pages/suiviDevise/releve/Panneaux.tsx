@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, Check, Upload, X } from "lucide-react";
+import { AlertTriangle, Check, Upload } from "lucide-react";
 import { lireTamponClasseur, messageImport } from "@/lib/fichierImport";
 import { cleNumero, doublonsFactures } from "@/lib/facturesDoublons";
 import { lireFacturesClasseur } from "@/lib/suiviDevise/importFactures";
@@ -9,21 +9,21 @@ import { cn, formatDate } from "@/lib/utils";
 import type { FactureInput } from "@/store/suiviDevise";
 import type { SuiviDeviseFull, SuiviDeviseStockVente } from "@/types";
 
-/* Les deux panneaux posés sous les gestes d'une fiche : reprendre les ventes du stock, importer des factures (docs/suivi-devise-releve.md). */
+/* Les deux écrans ouverts depuis une fiche : reprendre les ventes du stock, importer des factures (docs/suivi-devise-releve.md). */
 
 function Panneau({ titre, sous, onFermer, children }: { titre: string; sous: string; onFermer: () => void; children: React.ReactNode }) {
   return (
     <section className="sd-panneau" aria-label={titre}>
-      <header>
-        <div>
-          <h4>{titre}</h4>
+      <header className="sd-haut">
+        <div className="sd-haut__titre">
+          <h1>{titre}</h1>
           <p>{sous}</p>
         </div>
-        <button type="button" className="efq-lien" onClick={onFermer} aria-label={`Fermer : ${titre}`}>
-          <X aria-hidden="true" />
+        <button type="button" className="efq-b" onClick={onFermer} aria-label={`Fermer : ${titre}`}>
+          Fermer
         </button>
       </header>
-      {children}
+      <div className="sd-carte sd-corps">{children}</div>
     </section>
   );
 }
@@ -51,7 +51,7 @@ export function RepriseStock({ full, ventes, onFermer, onReprendre }: { full: Su
   return (
     <Panneau
       titre="Ventes du stock pas encore reprises"
-      sous={`Ventes à ${full.client} en ${dev}${full.exercice ? ` sur ${full.exercice}` : ""}, enregistrées dans le stock. Reprises, elles deviennent des factures de la fiche et suivent le stock : le montant, la quantité ou la date s'y corrigent.`}
+      sous={`${full.client} · ${[dev, full.exercice].filter(Boolean).join(" ")}`}
       onFermer={onFermer}
     >
       {ventes.length === 0 ? (
@@ -148,9 +148,10 @@ export function ImportFactures({ full, onFermer, onImporter }: { full: SuiviDevi
   return (
     <Panneau
       titre="Importer des factures"
-      sous="Colonnes reconnues : N° facture, N° secondaire, Date facture, Mode de paiement, Désignation, Fournisseur, Qté (T), PU, Montant, Lot (le nom d'un lot de la fiche). Les factures s'ajoutent à la fiche, rien n'est remplacé."
+      sous={`${full.client} · les factures s'ajoutent à la fiche, rien n'est remplacé`}
       onFermer={onFermer}
     >
+      {!lignes && <p className="sd-note">Colonnes reconnues : N° facture, N° secondaire, Date facture, Mode de paiement, Désignation, Fournisseur, Qté (T), PU, Montant, Lot (le nom d'un lot de la fiche).</p>}
       {!lignes ? (
         <label
           className={cn("ef5-depot sd-depot", survol && "is-survol")}

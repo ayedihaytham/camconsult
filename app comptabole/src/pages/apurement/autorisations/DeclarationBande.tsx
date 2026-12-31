@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Check, FileSpreadsheet, FileText, History, LockKeyhole, Paperclip, RotateCcw, Send, X } from "lucide-react";
+import { FileSpreadsheet, FileText, History, LockKeyhole, Paperclip, RotateCcw, Send, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { etatDeclaration, jour, montant } from "@/lib/apurementAutorisations";
 import { cn } from "@/lib/utils";
@@ -24,15 +24,6 @@ export type Declaration = {
   exports?: { id: string; nom: string; type: string }[];
   depots?: Depot[];
 };
-
-const ETAPES = ["Préparée", "Soumise", "Validée", "Déposée", "Réponse"] as const;
-function etape(d: Declaration | null): number {
-  if (!d) return -1;
-  const dernier = d.depots?.at(-1)?.statut ?? d.depot;
-  if (dernier === "accepte" || dernier === "rejete") return 4;
-  if (dernier === "depose") return 3;
-  return { brouillon: 0, pret_a_valider: 1, valide: 2 }[d.statut];
-}
 
 /**
  * La bande « Déclaration » du trimestre, au-dessus de la table : où elle en est, et le seul geste suivant (préparer, soumettre, valider,
@@ -123,13 +114,12 @@ export function DeclarationBande({
   const etat = etatDeclaration(d?.statut, depotCourant?.statut ?? d?.depot);
   const totaux = d?.snapshot?.totals ?? d?.apercu?.totals;
   const ecart = totaux && totaux.ecart !== "0";
-  const n = etape(d);
   const valide = d?.statut === "valide";
 
   let geste1: ReactNode = null;
   let note = "";
   if (liste && !d) {
-    note = aCorriger ? `${aCorriger} facture${aCorriger > 1 ? "s" : ""} à corriger d'abord ; la préparation reste possible.` : "Les factures prêtes forment la déclaration.";
+    note = aCorriger ? `${aCorriger} facture${aCorriger > 1 ? "s" : ""} à corriger avant de la déposer` : "Les factures prêtes forment la déclaration.";
     geste1 = (
       <button type="button" className="efq-b is-plein" disabled={occupe} onClick={() => void geste(() => api.post("/apurement/declarations", { societeId, annee, trimestre }).then((r) => onVersion((r as Declaration).id)), "Déclaration préparée")}>
         Préparer la déclaration
@@ -190,57 +180,36 @@ export function DeclarationBande({
   return (
     <section className={cn("ap-decl", etat.ton)} aria-labelledby="ap-decl-titre" data-tour="apurement-declaration">
       <div className="ap-decl__etat">
-        <p>
-          Déclaration {trimestre} {annee}
-          {d && ` · version ${d.version}`}
-          {d?.supersedeDeclarationId && " · rectificative"}
-        </p>
-        <h2 id="ap-decl-titre">{liste == null ? "…" : etat.libelle}</h2>
-        <ol className="ap-decl__etapes" aria-label="Circuit de la déclaration">
-          {ETAPES.map((e, i) => (
-            <li key={e} className={cn(i <= n && "is-fait", i === n + 1 && "is-suivante")}>
-              {i <= n && <Check aria-hidden="true" />}
-              {e}
-            </li>
-          ))}
-        </ol>
-      </div>
-      {totaux && (
-        <dl className="ap-decl__totaux">
-          <div>
-            <dt>Hors taxes</dt>
-            <dd>{montant(totaux.ht)}</dd>
-          </div>
-          <div>
-            <dt>TVA suspendue</dt>
-            <dd>{montant(totaux.tvaLignes)}</dd>
-          </div>
-          {ecart && (
-            <div>
-              <dt>Écart de calcul</dt>
-              <dd>{montant(totaux.ecart)}</dd>
-            </div>
-          )}
-        </dl>
-      )}
-      <div className="ap-decl__geste">
+        {d && (
+          <p>
+            Déclaration {trimestre} {annee} · version {d.version}
+            {d.supersedeDeclarationId && " · rectificative"}
+          </p>
+        )}
+        <h2 id="ap-decl-titre">{liste == null ? "…" : d ? etat.libelle : "Déclaration à préparer"}</h2>
         {note && <p>{note}</p>}
-        <span className="ap-decl__boutons">
-          {geste1}
-          {d && (
-            <MenuEtats
-              libelle="Déclaration : exports, justificatifs, versions"
-              choix={[
-                { libelle: valide ? "Excel interne" : "Excel brouillon non validé", icone: FileSpreadsheet, onChoisir: () => exporter("excel") },
-                { libelle: valide ? "PDF interne" : "PDF brouillon non validé", icone: FileText, onChoisir: () => exporter("pdf") },
-                { libelle: "Justificatifs et empreinte", icone: Paperclip, onChoisir: () => setVolet("details") },
-                (liste?.length ?? 0) > 1 && { libelle: "Versions du trimestre", icone: History, onChoisir: () => setVolet("versions") },
-                valide && manager && { libelle: "Préparer une rectificative", icone: RotateCcw, onChoisir: () => void geste(() => api.post(`/apurement/declarations/${d.id}/rectifier`), "Rectificative préparée") },
-              ]}
-            />
-          )}
-        </span>
+        {totaux && (
+          <p>
+            Hors taxes {montant(totaux.ht)} · TVA suspendue {montant(totaux.tvaLignes)}
+            {ecart && ` · écart de calcul ${montant(totaux.ecart)}`}
+          </p>
+        )}
       </div>
+      <span className="ap-decl__boutons">
+        {geste1}
+        {d && (
+          <MenuEtats
+            libelle="Déclaration : exports, justificatifs, versions"
+            choix={[
+              { libelle: valide ? "Excel interne" : "Excel brouillon non validé", icone: FileSpreadsheet, onChoisir: () => exporter("excel") },
+              { libelle: valide ? "PDF interne" : "PDF brouillon non validé", icone: FileText, onChoisir: () => exporter("pdf") },
+              { libelle: "Justificatifs et empreinte", icone: Paperclip, onChoisir: () => setVolet("details") },
+              (liste?.length ?? 0) > 1 && { libelle: "Versions du trimestre", icone: History, onChoisir: () => setVolet("versions") },
+              valide && manager && { libelle: "Préparer une rectificative", icone: RotateCcw, onChoisir: () => void geste(() => api.post(`/apurement/declarations/${d.id}/rectifier`), "Rectificative préparée") },
+            ]}
+          />
+        )}
+      </span>
 
       {erreur && (
         <p role="alert" className="ap-erreur ap-decl__plein">

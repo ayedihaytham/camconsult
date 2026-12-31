@@ -112,47 +112,64 @@ describe("Apurement, les autorisations", { timeout: 20_000 }, () => {
     expect(await violationsAxe(container)).toEqual([]);
   });
 
-  it("pose À affecter, puis la chemise de l'autorisation avec son plafond et ses intercalaires", async () => {
+  it("la liste ne montre que l'essentiel : à affecter d'abord, une ligne par facture, la déclaration au-dessus", async () => {
     const { container } = page();
-    const affecter = await screen.findByRole("region", { name: "À affecter" });
-    expect(within(affecter).getByRole("button", { name: "F-200" })).toBeTruthy();
-    const chemise = screen.getByRole("region", { name: "Autorisation AUT-10" });
-    expect(within(chemise).getByRole("img", { name: "95 % du plafond HT consommé" })).toBeTruthy();
-    expect(within(chemise).getByText("BC-1", { selector: ".ap-bc__onglet > span" })).toBeTruthy();
-    expect(within(chemise).getByRole("button", { name: "F-100" })).toBeTruthy();
-    expect(within(chemise).getByText(/1 BC sans facture ce trimestre/)).toBeTruthy();
+    const liste = await screen.findByRole("list", { name: "Factures du trimestre" });
+    const lignes = within(liste).getAllByRole("listitem");
+    expect(lignes.map((l) => l.querySelector(".ap-li__num")?.textContent)).toEqual(["F-200", "F-100", "F-101"]);
+    expect(within(lignes[0]).getByText("Sans bon de commande")).toBeTruthy();
+    expect(within(lignes[0]).getByText("2 points à régler")).toBeTruthy();
+    expect(within(lignes[1]).getByText("Prête")).toBeTruthy();
+    expect(within(lignes[2]).getByText("1 à faire revoir")).toBeTruthy();
     // La bande de la déclaration se charge à part (ses propres requêtes) : on attend son titre, au lieu de le lire pendant « … ».
-    expect(await screen.findByRole("heading", { name: "Pas encore préparée" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Déclaration à préparer" })).toBeTruthy();
     expect(await violationsAxe(container)).toEqual([]);
   });
 
-  it("filtre par état depuis les totaux", async () => {
+  it("cherche une facture par numéro ou par bon de commande", async () => {
     page();
-    await screen.findByRole("region", { name: "À affecter" });
-    fireEvent.click(screen.getByRole("button", { name: /1\s*à faire revoir/ }));
-    await waitFor(() => expect(screen.queryByRole("region", { name: "À affecter" })).toBeNull());
-    expect(screen.getByRole("button", { name: "F-101" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "F-100" })).toBeNull();
+    await screen.findByRole("list", { name: "Factures du trimestre" });
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "F-101" } });
+    expect(screen.getByRole("button", { name: "Ouvrir F-101" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ouvrir F-100" })).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "BC-1" } });
+    expect(screen.getByRole("button", { name: "Ouvrir F-100" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ouvrir F-200" })).toBeNull();
   });
 
-  it("une facture s'ouvre sur place ; rattacher au BC envoie la fiche entière avec sa version", async () => {
-    const { container } = page();
-    fireEvent.click(await screen.findByRole("button", { name: "F-200" }));
-    const gestes = await screen.findByRole("list", { name: "Ce qui reste à régler" });
+  it("une facture s'ouvre en carte, un point à la fois ; rattacher au BC envoie la fiche entière avec sa version", async () => {
+    page();
+    fireEvent.click(await screen.findByRole("button", { name: "Ouvrir F-200" }));
+    const carte = await screen.findByRole("dialog", { name: "F-200" });
+    const gestes = within(carte).getByRole("list", { name: "Ce qui reste à régler" });
     expect(within(gestes).getByText("Facture sans bon de commande.")).toBeTruthy();
-    expect(within(gestes).getByLabelText("Jour de la facture").getAttribute("min")).toBe("2026-02-01");
-    expect(await violationsAxe(container)).toEqual([]);
-    fireEvent.click(within(gestes).getByRole("button", { name: "Rattacher à BC-2" }));
+    expect(within(gestes).queryByLabelText("Jour de la facture")).toBeNull();
+    fireEvent.click(within(carte).getByRole("button", { name: "2. Date" }));
+    expect(within(carte).getByLabelText("Jour de la facture").getAttribute("min")).toBe("2026-02-01");
+    expect(await violationsAxe(carte)).toEqual([]);
+    fireEvent.click(within(carte).getByRole("button", { name: "1. Bon de commande" }));
+    fireEvent.click(within(carte).getByRole("button", { name: "Rattacher à BC-2" }));
     await waitFor(() => expect(appels.some((a) => a.path === "/apurement/factures/x3")).toBe(true));
     const envoi = appels.find((a) => a.path === "/apurement/factures/x3");
     expect(envoi?.methode).toBe("patch");
     expect(envoi?.data).toMatchObject({ expectedVersion: 1, bcId: "b2", fournisseurId: "f1", numeroFacture: "F-200", datePrecision: "month", dateBrute: "02/2026", annee: 2026, trimestre: "T1" });
-    expect(await screen.findByRole("region", { name: "Autorisation AUT-10" })).toBeTruthy();
+    fireEvent.click(within(carte).getByRole("button", { name: "Fermer" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("modifier la facture ouvre son écran de saisie, annuler revient à la carte", async () => {
+    page();
+    fireEvent.click(await screen.findByRole("button", { name: "Ouvrir F-100" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Modifier la facture" }));
+    const saisie = await screen.findByRole("form", { name: "Modifier la facture F-100" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(within(saisie).getByRole("button", { name: "Annuler" }));
+    expect(await screen.findByRole("dialog", { name: "F-100" })).toBeTruthy();
   });
 
   it("le responsable revoit un avertissement avec un motif", async () => {
     page();
-    fireEvent.click(await screen.findByRole("button", { name: "F-101" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ouvrir F-101" }));
     const motif = await screen.findByLabelText("Motif de la revue");
     fireEvent.change(motif, { target: { value: "Taux confirmé par le fournisseur" } });
     fireEvent.click(screen.getByRole("button", { name: "Revu" }));
@@ -173,5 +190,7 @@ describe("Apurement, les autorisations", { timeout: 20_000 }, () => {
     expect(within(dossier).getByRole("button", { name: "Bons de commande" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(dossier).getByRole("button", { name: /BC-1/, expanded: true })).toBeTruthy();
     expect(await within(dossier).findByText("Rapprochement")).toBeTruthy();
+    fireEvent.click(within(dossier).getByRole("button", { name: "Autorisations" }));
+    expect(await within(dossier).findByText("95 % du plafond HT")).toBeTruthy();
   });
 });

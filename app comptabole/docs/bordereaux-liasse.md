@@ -25,3 +25,15 @@ Choisi le 2026-12-14 (prototype `prototypes/zh-bordereaux.html`, direction 1), p
 - `src/pages/bordereaux/liasse/` : `Feuille.tsx` (lecture et saisie), `exportBordereaux.ts`, `liasse.css` (préfixe `bo-`).
 - Store inchangé : `src/store/bordereaux.ts` (avec ses données fictives désactivées).
 - Rendu testé dans `liasse.test.tsx`, avec axe.
+
+## Présentation du 31/12/2026
+
+Cette section remplace la présentation décrite plus haut là où elles diffèrent.
+
+- Une carte d'en-tête : titre, montant à pointer, recherche, Excel, « Nouveau bordereau ».
+- Les types sont des onglets avec leur total et leur nombre ; dessous, le pointage (à pointer, plus de 30 jours), le volet et le
+  **choix du mois**. Le mois choisi limite la liste, les totaux, le montant à pointer et l'export Excel.
+- Une ligne par bordereau, avec « Pointer / Dépointer » et « Ouvrir / Fermer » ; le retard est en orange, le rouge reste à la suppression.
+- La saisie est un écran à part (`/bordereaux?saisie=nouveau` ou l'identifiant du bordereau) : la flèche du haut ramène à la liste.
+- Un n° déjà pris affiche « Ce numéro existe déjà. » sans bloquer.
+- Effacer la date d'opération l'enregistre vide.

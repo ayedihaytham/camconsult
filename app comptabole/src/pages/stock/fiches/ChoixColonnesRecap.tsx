@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Columns3, X } from "lucide-react";
+import { X } from "lucide-react";
 
 /**
  * Le choix des colonnes du Récapitulatif (menu « Colonnes » d'app comptabole, maquette validée le 15/12/2026) : cours, montants en
@@ -104,9 +104,8 @@ export function ChoixColonnesRecap({
   };
 
   return (
-    <div ref={racine} className="sk-colonnes">
-      <button ref={bouton} type="button" className="sk-colonnes__bouton" aria-expanded={ouvert} aria-haspopup="dialog" onClick={() => setOuvert((o) => !o)}>
-        <Columns3 aria-hidden="true" />
+    <div ref={racine} className="sk-menu-colonnes">
+      <button ref={bouton} type="button" className="efq-b sk-colonnes__bouton" aria-expanded={ouvert} aria-haspopup="dialog" onClick={() => setOuvert((o) => !o)}>
         Colonnes
         {nbMasquees > 0 && <span className="sk-colonnes__compte">{nbMasquees} masquée{nbMasquees > 1 ? "s" : ""}</span>}
       </button>

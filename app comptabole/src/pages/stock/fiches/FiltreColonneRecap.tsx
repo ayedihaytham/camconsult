@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Filter } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -115,18 +115,13 @@ export function FiltreColonneRecap({
         <button
           type="button"
           aria-label={`Filtrer la colonne ${titre}${actif ? " (filtre actif)" : ""}`}
-          className={cn(
-            "relative inline-flex size-[18px] shrink-0 items-center justify-center rounded-[4px] border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-            actif || tri
-              ? "border-accent bg-accent text-accent-foreground"
-              : "border-transparent text-primary-foreground/60 hover:border-primary-foreground/30 hover:bg-primary-foreground/10 hover:text-primary-foreground",
-          )}
+          className={cn("sk-filtrer", (actif || tri) && "is-actif")}
         >
-          {tri === "asc" && !actif ? <ArrowUp className="size-3" aria-hidden="true" /> : tri === "desc" && !actif ? <ArrowDown className="size-3" aria-hidden="true" /> : <Filter className="size-3" aria-hidden="true" />}
-          {actif && nbFiltres > 1 && <span className="absolute -right-1.5 -top-1.5 min-w-3.5 rounded-full bg-card px-0.5 text-center text-[0.5625rem] font-bold leading-[14px] text-primary shadow">{nbFiltres}</span>}
+          {tri === "asc" ? <ArrowUp aria-hidden="true" /> : tri === "desc" ? <ArrowDown aria-hidden="true" /> : null}
+          Filtrer{actif && nbFiltres > 1 ? ` ${nbFiltres}` : ""}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" collisionPadding={8} className="flex max-h-[min(40rem,var(--radix-popover-content-available-height))] w-72 flex-col p-0 text-foreground">
+      <PopoverContent align="start" collisionPadding={8} className="sk-pop flex max-h-[min(40rem,var(--radix-popover-content-available-height))] w-72 flex-col p-0 text-foreground">
         <div className="min-h-0 flex-1 overflow-y-auto p-2.5 pb-1">
         <p className="px-1 pb-1.5 text-xs font-semibold text-muted-foreground">{titre}</p>
         <div className="grid grid-cols-2 gap-1.5 pb-2">

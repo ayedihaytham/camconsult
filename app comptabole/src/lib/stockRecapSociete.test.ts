@@ -29,6 +29,16 @@ describe("récapitulatif des mouvements d'une société", () => {
     expect(r.lignes[1].achat.present).toBe(false);
   });
 
+  it("unités différentes : le récapitulatif exporté donne un total par unité, jamais une somme de mètres et de pièces", () => {
+    const pieces = base("p", { venteDate: "2025-03-01", venteNumFacture: "2600090", venteLignes: [ligne(5000, "PCS", 100, 340)] });
+    const f = feuilleRecapSociete(recapSociete([complet, pieces]));
+    expect(f.totalRows).toBe(3);
+    const [pied, tonnes, unites] = f.rows.slice(-3);
+    expect([pied[3], pied[5], pied[9], pied[14]]).toEqual(["TOTAL", "", "", ""]);
+    expect([tonnes[3], tonnes[5], tonnes[9], tonnes[14]]).toEqual(["TOTAL T", 44, 0.277, 44.277]);
+    expect([unites[3], unites[5], unites[9], unites[14]]).toEqual(["TOTAL PCS", 5000, -5000, 0]);
+  });
+
   it("les totaux ne comptent que les côtés renseignés ; le total en devise est omis si les devises diffèrent", () => {
     const r = recapSociete([complet, venteSeule]);
     expect(r.totaux.vente).toEqual({ quantite: 54, enDevise: 1300, mtTnd: 4400 });

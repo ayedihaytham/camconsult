@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileText, Pencil, Plus, Trash2 } from "lucide-react";
+import { FileText, Pencil, Plus } from "lucide-react";
 import type { StatutFacture } from "@/lib/fournisseurs";
 import { coteRenseigne } from "@/lib/stockLot";
 import { changeDe, fmtMontant, fmtQuantiteUnite, totauxCote } from "@/lib/stockRecap";
@@ -27,7 +27,7 @@ const prix = (m: StockMouvement, cote: "achat" | "vente", unite: string) => {
   ));
 };
 
-export function VenteResume({ m, base, onModifier, onVoirPiece }: { m: StockMouvement; base: "TND" | "USD"; onModifier: () => void; onVoirPiece: () => void }) {
+export function VenteResume({ m, base, onModifier, onSupprimer, onVoirPiece }: { m: StockMouvement; base: "TND" | "USD"; onModifier: () => void; onSupprimer?: () => void; onVoirPiece: () => void }) {
   const present = coteRenseigne(m, "vente");
   const devise = m.venteDevise || "TND";
   const t = totauxCote(m.venteLignes, undefined, changeDe(m, "vente"));
@@ -44,6 +44,11 @@ export function VenteResume({ m, base, onModifier, onVoirPiece }: { m: StockMouv
         <button type="button" className="efq-b is-petit" onClick={onModifier}>
           {present ? "Modifier" : "Saisir la vente"}
         </button>
+        {onSupprimer && (
+          <button type="button" className="efq-b is-petit sk-rouge" onClick={onSupprimer}>
+            Supprimer la vente
+          </button>
+        )}
       </div>
       {present ? (
         <dl>
@@ -57,7 +62,7 @@ export function VenteResume({ m, base, onModifier, onVoirPiece }: { m: StockMouv
           {champ("Document", m.venteDocDataUrl ? <button type="button" className="sk-piece-etat" onClick={onVoirPiece}><FileText aria-hidden="true" />Pièce jointe</button> : <button type="button" className="sk-piece-etat is-manque" onClick={onModifier}><FileText aria-hidden="true" />Pièce à joindre</button>)}
         </dl>
       ) : (
-        <p className="efq-doux">Pas encore vendu.</p>
+        <p className="sk-doux">Pas encore vendu.</p>
       )}
     </section>
   );
@@ -128,8 +133,8 @@ export function TableAchats({ m, base, reglements, onAjouter, onModifier, onReti
                   <button type="button" className="efq-b is-petit" aria-label={`Modifier la facture ${nom}`} onClick={() => onModifier(a)}>
                     <Pencil aria-hidden="true" />Modifier
                   </button>
-                  <button type="button" className="efq-menu__bouton" aria-label={`Retirer la facture ${nom}`} onClick={() => onRetirer(a)}>
-                    <Trash2 aria-hidden="true" />
+                  <button type="button" className="efq-b is-petit sk-rouge" aria-label={`Retirer la facture ${nom}`} onClick={() => onRetirer(a)}>
+                    Retirer
                   </button>
                 </td>
               </tr>

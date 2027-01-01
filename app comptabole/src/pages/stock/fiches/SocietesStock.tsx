@@ -1,18 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight, Coins, Plus, Search } from "lucide-react";
+import { ArrowRight, Plus, Search } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteAOuvrir } from "@/hooks/useSocieteAOuvrir";
-import { aVerifier, ilYA, listerSocietes, resteTexte } from "@/lib/stock/societes";
-import { cn } from "@/lib/utils";
+import { aVerifier, listerSocietes, resteTexte } from "@/lib/stock/societes";
+import { cn, formatDate } from "@/lib/utils";
 import { useData, useSocietes } from "@/store/data";
 import { useStock } from "@/store/stock";
-import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
-import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
 import { CoinEtats, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
-import "@/components/layout/tapis/cartes.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
+import "@/pages/suiviDevise/releve/devise.css";
 import "./fiches.css";
 import { parCodeClient } from "@/lib/societes/ordre";
 
@@ -51,98 +49,97 @@ export function SocietesStock() {
   const deux = aRegarder.length > 0 && enOrdre.length > 0;
   const coursManquants = visibles.reduce((n, s) => n + (synthese[s.id]?.coursManquants ?? 0), 0);
 
+  const titres = (
+    <div className="sk-soc-titres" aria-hidden="true">
+      {["Société", "Lots", "Dernier lot", "Reste en stock", "À vérifier", ""].map((t, i) => <span key={i}>{t}</span>)}
+    </div>
+  );
+  /** Une case d'une ligne ; son libellé ne se voit que sur téléphone (sur ordinateur, le titre de colonne le porte). */
+  const cas = (libelle: string, valeur: React.ReactNode) => (
+    <span>
+      <small className="sk-soc__libelle">{libelle} </small>
+      {valeur}
+    </span>
+  );
   const groupe = (id: string, titre: string, g: typeof liste) =>
     g.length > 0 && (
-      <section className={cn("ef5-groupe", id === "sk-g-regarder" ? "is-regarder" : "is-ordre")} aria-labelledby={id}>
-        <h2 id={id}>
-          {titre} <small>{g.length}</small>
-        </h2>
-        <RegistreSocietes>
+      <section className={cn("sk-groupe-soc", id === "sk-g-regarder" ? "is-regarder" : "is-ordre")} aria-labelledby={id}>
+        <h2 id={id}>{titre}</h2>
+        {titres}
+        <ul className="sk-soc-liste">
           {g.map((s) => {
             const l = synthese[s.id];
             const v = aVerifier(l);
             return (
-              <RangSociete
-                key={s.id}
-                to={`/stock/${s.id}`}
-                nom={s.raisonSociale}
-                code={s.code}
-                vide={v.ton === "vide"}
-                detail={
-                  <>
-                    {l?.mouvements ? `${l.mouvements} lot${l.mouvements > 1 ? "s" : ""}` : "Aucun lot"}
-                    {l?.dernierLe && `, dernier lot ${ilYA(l.dernierLe)}`}
-                  </>
-                }
-                montant={
-                  l?.reste !== undefined && l.mouvements > 0 ? (
-                    <span>
-                      <small>reste</small> {resteTexte(l)}
-                    </span>
-                  ) : undefined
-                }
-                puces={<span className={cn("efq-ton", TON[v.ton])}>{v.texte}</span>}
-              />
+              <li key={s.id}>
+                <Link className="sk-soc" to={`/stock/${s.id}`}>
+                  <span className="sk-soc__nom">
+                    <b>{s.raisonSociale}</b>
+                    <small>{s.code}</small>
+                  </span>
+                  {cas("Lots", <b>{l?.mouvements ?? 0}</b>)}
+                  {cas("Dernier lot", l?.dernierLe ? formatDate(l.dernierLe) : "–")}
+                  {cas("Reste", <b>{l?.mouvements ? resteTexte(l) : "–"}</b>)}
+                  {cas("À vérifier", <span className={cn("efq-ton", TON[v.ton])}>{v.texte}</span>)}
+                  <span className="sk-soc__ouvrir">Ouvrir</span>
+                </Link>
+              </li>
             );
           })}
-        </RegistreSocietes>
+        </ul>
       </section>
     );
 
   return (
-    <div className="tt ef sk sk-entree">
+    <div className="tt ef sk sk-entree sd sd-sombre">
       <div className="tt__large">
         <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
-        <EnteteModule
-          dataTour="page-identity"
-          titre="Stock"
-          phrase={
-            chargement
-              ? "Les dossiers arrivent sur la table…"
-              : lots
-                ? "Choisissez la société dont vous suivez les lots."
-                : "Aucun lot pour l'instant. Choisissez une société pour saisir son premier lot."
-          }
-          outils={
-            <>
-              <label className="tt-recherche" data-tour="page-recherche">
-                <Search aria-hidden="true" />
-                <span className="sr-only">Chercher une société</span>
-                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Société, code ou RNE" />
-              </label>
-              <div className="ef2-choix is-sombre" role="group" aria-label="Sociétés affichées">
-                <button type="button" aria-pressed={!toutesAffichees} onClick={() => setToutesAffichees(false)}>
-                  Avec des lots
-                </button>
-                <button type="button" aria-pressed={toutesAffichees} onClick={() => setToutesAffichees(true)}>
-                  Toutes
-                </button>
-              </div>
-            </>
-          }
-          tours={{ actions: "stock-actions" }}
-          actions={
-            <>
-              <Link className="em-b" to="/cours-change">
-                <Coins aria-hidden="true" />
-                {coursManquants > 0 ? `Cours de change, ${coursManquants} à saisir` : "Cours de change"}
-              </Link>
-              {visibles.length > 0 && (
-                <MenuEtats
-                  classe="em-b is-plein"
-                  libelle="Nouveau lot : choisir la société"
-                  texte="Nouveau lot"
-                  icone={Plus}
-                  choix={visibles.map((s) => ({ libelle: s.raisonSociale, icone: ArrowRight, onChoisir: () => navigate(`/stock/${s.id}`, { state: { nouveauLot: true } }) }))}
-                />
-              )}
-            </>
-          }
-        />
+        <header className="sd-haut" data-tour="page-identity">
+          <div className="sd-haut__titre">
+            <h1>Stock</h1>
+            <p>{chargement ? "Les dossiers arrivent…" : lots ? "Les lots de marchandise de chaque société" : "Aucun lot pour l'instant. Choisissez une société pour saisir son premier lot."}</p>
+          </div>
+          <label className="sd-chercher" data-tour="page-recherche">
+            <Search aria-hidden="true" />
+            <span className="sr-only">Chercher une société</span>
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Société, code ou RNE" />
+          </label>
+          <div className="sd-haut__gestes" data-tour="stock-actions">
+            <Link className="sd-b sk-lien-cours" to="/cours-change">
+              {coursManquants > 0 ? `Cours de change, ${coursManquants} à saisir` : "Cours de change"}
+            </Link>
+            {visibles.length > 0 && (
+              <MenuEtats
+                classe="efq-b is-plein"
+                libelle="Nouveau lot : choisir la société"
+                texte="Nouveau lot"
+                icone={Plus}
+                choix={visibles.map((s) => ({ libelle: s.raisonSociale, icone: ArrowRight, onChoisir: () => navigate(`/stock/${s.id}`, { state: { nouveauLot: true } }) }))}
+              />
+            )}
+          </div>
+        </header>
 
-        <div data-tour="stock-register">
+        <div className="sd-carte" data-tour="stock-register">
+          <div className="sk-barre">
+            {deux && (
+              <div className="sk-seg" role="group" aria-label="Sociétés à regarder ou en ordre">
+                {([["regarder", "À regarder", aRegarder.length], ["ordre", "En ordre", enOrdre.length]] as const).map(([cle, libelle, nombre]) => (
+                  <button key={cle} type="button" aria-pressed={vue === cle} onClick={() => setVue(cle)}>
+                    {libelle} <b>{nombre}</b>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="sk-barre__sorties">
+              <div className="sk-seg" role="group" aria-label="Sociétés affichées">
+                <button type="button" aria-pressed={!toutesAffichees} onClick={() => setToutesAffichees(false)}>Avec des lots</button>
+                <button type="button" aria-pressed={toutesAffichees} onClick={() => setToutesAffichees(true)}>Toutes</button>
+              </div>
+            </div>
+          </div>
           {!chargement && liste.length === 0 && (
-            <div className="ef5-rien">
+            <div className="sd-vide">
               <p>
                 {visibles.length === 0
                   ? "Aucune société dans votre périmètre."
@@ -157,16 +154,7 @@ export function SocietesStock() {
               )}
             </div>
           )}
-          {deux && (
-            <div className="ct-onglets" role="group" aria-label="Sociétés à regarder ou en ordre">
-              {([["regarder", "À regarder", aRegarder.length], ["ordre", "En ordre", enOrdre.length]] as const).map(([cle, libelle, nombre]) => (
-                <button key={cle} type="button" className={cn("ct-onglet", vue === cle && "is-actif")} aria-pressed={vue === cle} onClick={() => setVue(cle)}>
-                  {libelle} <b>{nombre}</b>
-                </button>
-              ))}
-            </div>
-          )}
-          <div className={cn("sk-colonnes", deux && "is-deux")} data-vue={vue}>
+          <div className={cn(deux && "sk-vues-soc")} data-vue={vue}>
             {groupe("sk-g-regarder", "À regarder", aRegarder)}
             {groupe("sk-g-ordre", aRegarder.length ? "En ordre" : "Sociétés", enOrdre)}
           </div>

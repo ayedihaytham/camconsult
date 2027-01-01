@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  AlertTriangle, ArrowRight, Check, ChevronDown, Coins, FileSpreadsheet, FileText, Layers, Plus, type LucideIcon,
+  ArrowRight, Check, ChevronDown, Plus,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { classerDansStructuration } from "@/lib/classement";
@@ -33,7 +33,9 @@ import { StockRecapSocieteTable } from "./StockRecapSocieteTable";
 import { ChoixColonnesRecap, COLONNES_RECAP_PAR_DEFAUT, colonnesMasquees, ecrireColonnesRecap, lireColonnesRecap, type ColonnesRecap } from "./ChoixColonnesRecap";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
+import "@/pages/suiviDevise/releve/devise.css";
 import "./fiches.css";
+import { useEcran } from "@/pages/suiviDevise/releve/ecran";
 import { parCodeClient } from "@/lib/societes/ordre";
 
 const SITUATIONS: [FiltreSituation, string][] = [
@@ -98,8 +100,16 @@ export function LotsPage() {
   };
   // Lot ouvert depuis le récapitulatif : en le quittant, on revient au récapitulatif.
   const depuisRecap = useRef(false);
-  const [nouveau, setNouveau] = useState(false);
-  const [import_, setImport] = useState(false);
+  // « Nouveau lot » et « Depuis des pièces » sont des écrans à part, tenus dans l'adresse : la flèche du haut en revient.
+  const { params, aller, fermer } = useEcran();
+  const saisie = params.get("saisie");
+  const nouveau = saisie === "nouveau";
+  const import_ = saisie === "pieces";
+  const quitterSaisie = () => fermer({ saisie: null });
+  // Sur téléphone, les filtres s'ouvrent à la demande.
+  const [plusFiltres, setPlusFiltres] = useState(false);
+  // « À compléter » ou « Complets » : un groupe à la fois.
+  const [pileChoisie, setPile] = useState<"completer" | "complets" | null>(null);
   // Pièces envoyées par la Structuration : lues d'office, puis retour au dossier d'origine une fois les lots créés.
   const [depuis, setDepuis] = useState<{ fichiers: File[]; retour: string } | null>(null);
   const [recent, setRecent] = useState<string | null>(null);
@@ -114,9 +124,10 @@ export function LotsPage() {
   const [filtresRecap, setFiltresRecap] = useState<FiltresRecap>(FILTRES_RECAP_VIDES);
   const [douane, setDouane] = useState(() => {
     try {
-      return localStorage.getItem(CLE_DOUANE) !== "non";
+      // Masquée tant qu'on ne la demande pas.
+      return localStorage.getItem(CLE_DOUANE) === "oui";
     } catch {
-      return true;
+      return false;
     }
   });
   // Densité du tableau (app comptabole : « Compact » ou « Aéré »), gardée dans ce navigateur.
@@ -144,7 +155,7 @@ export function LotsPage() {
   const masquees = useMemo(() => colonnesMasquees(colonnesRecap), [colonnesRecap]);
   const retablirAffichage = () => {
     changerColonnesRecap(COLONNES_RECAP_PAR_DEFAUT);
-    if (!douane) basculerDouane();
+    if (douane) basculerDouane();
     changerDensite("compact");
   };
   const basculerDouane = () => {
@@ -172,8 +183,7 @@ export function LotsPage() {
   // « Nouveau lot » demandé depuis la liste des sociétés : la fiche vide s'ouvre une fois, puis l'adresse est nettoyée.
   useEffect(() => {
     if ((location.state as { nouveauLot?: boolean } | null)?.nouveauLot) {
-      setNouveau(true);
-      navigate(location.pathname, { replace: true, state: null });
+      navigate(`${location.pathname}?saisie=nouveau`, { replace: true, state: null });
     }
   }, [location.state, location.pathname, navigate]);
 
@@ -211,8 +221,7 @@ export function LotsPage() {
         return;
       }
       setDepuis({ fichiers, retour: envoi.retour });
-      setNouveau(false);
-      setImport(true);
+      navigate(`${location.pathname}?saisie=pieces`, { replace: true, state: null });
     })();
   }, [location.state, location.pathname, navigate]);
 
@@ -349,9 +358,10 @@ export function LotsPage() {
   async function creer(saisie: StockMouvementInput) {
     const m = await create(saisie);
     toast.success("Lot créé");
-    setNouveau(false);
     setCriteres(CRITERES_VIDES);
-    setOuvert(m.id);
+    setVue("fiches");
+    // Le lot créé prend la place de l'écran de saisie : la flèche du haut revient à la liste.
+    navigate(location.pathname, { replace: true, state: { lot: m.id, empile: true } });
     setRecent(m.id);
     void fetchCounts();
   }
@@ -453,73 +463,79 @@ export function LotsPage() {
     </div>
   );
   const entete = (
-    <header className="sk-entete" data-tour="page-identity">
-      <div className="sk-entete__titre">
-        <h1>
-          {autres.length > 1 ? (
-            <MenuEtats
-              libelle="Changer de société"
-              texte={societe?.raisonSociale ?? "Société"}
-              icone={ChevronDown}
-              inverse
-              choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/stock/${s.id}`) }))}
-            />
-          ) : (
-            (societe?.raisonSociale ?? "Stock")
-          )}
-        </h1>
+    <header className="sd-haut" data-tour="page-identity">
+      <div className="sd-haut__titre">
+        <h1>{societe?.raisonSociale ?? "Stock"}</h1>
         <p>{societe?.code ? `${societe.code} · ` : ""}stock</p>
       </div>
-      <div className="sk-actions" data-tour="stock-actions">
-        <button type="button" className="em-b" onClick={() => setImport(true)}>
-          <Layers aria-hidden="true" />
+      <div className="sd-haut__gestes" data-tour="stock-actions">
+        {autres.length > 1 && (
+          <MenuEtats
+            classe="efq-b"
+            libelle="Changer de société"
+            texte="Changer de société"
+            icone={ChevronDown}
+            inverse
+            choix={autres.map((s) => ({ libelle: s.raisonSociale, icone: s.id === societeId ? Check : ArrowRight, onChoisir: () => navigate(`/stock/${s.id}`) }))}
+          />
+        )}
+        <button type="button" className="efq-b sk-depuis" onClick={() => aller({ saisie: "pieces" })}>
           Depuis des pièces
         </button>
-        <button type="button" data-tour="page-primary-action" className="em-b is-plein" onClick={() => (setNouveau(true), setOuvert(null))}>
+        <button type="button" data-tour="page-primary-action" className="efq-b is-plein" onClick={() => aller({ saisie: "nouveau" })}>
           <Plus aria-hidden="true" />
           Nouveau lot
         </button>
       </div>
     </header>
   );
-  /* Une seule barre : à gauche la vue affichée, à droite ce qu'on peut en sortir. */
+  const pile = pileChoisie ?? (aCompleter.length === 0 && complets.length > 0 ? "complets" : "completer");
+  /* Une seule barre : à gauche la vue affichée, à droite le groupe de lots ou ce qu'on peut sortir du récapitulatif. */
   const vues = (
     <div className="sk-barre">
-      <div className="sk-barre__vues" role="group" aria-label="Présentation des lots">
+      <div className="sk-seg" role="group" aria-label="Présentation des lots">
         <button type="button" aria-pressed={vue === "fiches"} onClick={() => setVue("fiches")}>Liste des lots</button>
         <button type="button" aria-pressed={vue === "recap"} onClick={() => setVue("recap")}>Tableau récapitulatif</button>
       </div>
       <div className="sk-barre__sorties">
-        {vue === "recap" && (
-          <ChoixColonnesRecap
-            colonnes={colonnesRecap}
-            onColonnes={changerColonnesRecap}
-            douane={douane}
-            onDouane={(v) => v !== douane && basculerDouane()}
-            densite={densite}
-            onDensite={changerDensite}
-            onRetablir={retablirAffichage}
-          />
+        {vue === "fiches" && lots.length > 0 && (
+          <div className="sk-seg" role="group" aria-label="Lots à compléter ou complets">
+            <button type="button" aria-pressed={pile === "completer"} onClick={() => setPile("completer")}>À compléter <b>{aCompleter.length}</b></button>
+            <button type="button" aria-pressed={pile === "complets"} onClick={() => setPile("complets")}>Complets <b>{complets.length}</b></button>
+          </div>
         )}
-        <button type="button" className="em-b" onClick={() => exporter("recap-xlsx")}>
-          <FileSpreadsheet aria-hidden="true" />
-          Récapitulatif en Excel
-        </button>
-        <button type="button" className="em-b" onClick={() => exporter("recap-pdf")}>
-          <FileText aria-hidden="true" />
-          Récapitulatif en PDF
-        </button>
+        {vue === "recap" && (
+          <>
+            <ChoixColonnesRecap
+              colonnes={colonnesRecap}
+              onColonnes={changerColonnesRecap}
+              douane={douane}
+              onDouane={(v) => v !== douane && basculerDouane()}
+              densite={densite}
+              onDensite={changerDensite}
+              onRetablir={retablirAffichage}
+            />
+            <button type="button" className="efq-b" aria-pressed={douane} onClick={basculerDouane}>
+              {douane ? "Masquer la douane" : "Afficher la douane"}
+            </button>
+            <button type="button" className="efq-b" onClick={() => exporter("recap-xlsx")}>Récapitulatif en Excel</button>
+            <button type="button" className="efq-b" onClick={() => exporter("recap-pdf")}>Récapitulatif en PDF</button>
+          </>
+        )}
       </div>
     </div>
   );
   const filtres = (
-    <div className="sk-filtres" role="search" data-tour="page-recherche">
+    <div className={cn("sk-filtres", plusFiltres && "is-ouvert")} role="search" data-tour="page-recherche">
       <label className="sk-champ sk-champ--cherche">
         <span>Chercher un lot</span>
-        <input type="search" value={criteres.recherche} onChange={(e) => setCriteres((c) => ({ ...c, recherche: e.target.value }))} placeholder="Marchandise, facture, client, fournisseur" />
+        <input type="search" value={criteres.recherche} onChange={(e) => setCriteres((c) => ({ ...c, recherche: e.target.value }))} placeholder="Facture, tiers, marchandise" />
       </label>
+      <button type="button" className="efq-b sk-plus" aria-expanded={plusFiltres} onClick={() => setPlusFiltres((x) => !x)}>
+        Filtrer
+      </button>
       {champ("Lots affichés", <MenuEtats
-        classe="em-b"
+        classe="efq-b"
         inverse
         libelle="Situation des lots"
         texte={SITUATIONS.find(([k]) => k === criteres.situation)?.[1] ?? "Tous"}
@@ -527,7 +543,7 @@ export function LotsPage() {
         choix={SITUATIONS.map(([k, t]) => ({ libelle: t, icone: criteres.situation === k ? Check : ArrowRight, onChoisir: () => setCriteres((c) => ({ ...c, situation: k })) }))}
       />)}
       {clients.length > 1 && champ("Client", <MenuEtats
-        classe="em-b"
+        classe="efq-b"
         inverse
         libelle="Client"
         texte={criteres.clients.size ? clients.find((x) => criteres.clients.has(x.cle))?.nom ?? "Client" : "Tous"}
@@ -538,7 +554,7 @@ export function LotsPage() {
         ]}
       />)}
       {fournisseurs.length > 1 && champ("Fournisseur", <MenuEtats
-        classe="em-b"
+        classe="efq-b"
         inverse
         libelle="Fournisseur"
         texte={criteres.fournisseurs.size ? fournisseurs.find((x) => criteres.fournisseurs.has(x.cle))?.nom ?? "Fournisseur" : "Tous"}
@@ -549,7 +565,7 @@ export function LotsPage() {
         ]}
       />)}
       {champ("Montants en", <MenuEtats
-        classe="em-b"
+        classe="efq-b"
         inverse
         libelle="Monnaie des montants"
         texte={base}
@@ -557,7 +573,7 @@ export function LotsPage() {
         choix={(["TND", "USD"] as const).map((m) => ({ libelle: `En ${m}`, icone: base === m ? Check : ArrowRight, onChoisir: () => setBase(m) }))}
       />)}
       {filtre && (
-        <button type="button" className="efq-lien-sombre" onClick={() => setCriteres(CRITERES_VIDES)}>
+        <button type="button" className="efq-lien" onClick={() => setCriteres(CRITERES_VIDES)}>
           Tout afficher
         </button>
       )}
@@ -566,43 +582,53 @@ export function LotsPage() {
   /** Les titres des colonnes, au-dessus de chaque pile (les cellules portent aussi leur libellé pour les lecteurs d'écran et le téléphone). */
   const colonnesListe = (
     <div className="sk-colonnes-titres" aria-hidden="true">
-      {["Facture", "Marchandise", "Fournisseur", "Client", "Quantité achetée", "Quantité vendue", "Reste en stock", "À faire"].map((t) => <span key={t}>{t}</span>)}
+      {["Facture", "Marchandise", "Achetée", "Vendue", "Reste", "À faire", ""].map((t) => <span key={t}>{t}</span>)}
     </div>
   );
 
   if (interdit) return <Navigate to="/stock" replace />;
 
-  return (
-    <div className={seul ? "tt ef sk is-seul" : "tt ef sk"}>
-      <div className="tt__large">
-        <CoinEtats retour={{ libelle: "Stock", to: "/stock" }} precedent={seul && etatLot?.empile ? "la liste des lots" : undefined} />
-        {/* Un lot ouvert occupe seul l'écran : la flèche du haut ramène à la liste. */}
-        {!seul && entete}
-        {!seul && vues}
-        {!seul && filtres}
+  // L'écran affiché : la liste, un lot seul, ou l'une des deux saisies.
+  const enListe = !seul && !nouveau && !import_;
+  const pileDe = (id: string, cle: "completer" | "complets", titre: string, g: typeof aCompleter) =>
+    (!seul || g.some((x) => x.id === ouvert)) && (
+      <section className={cn("sk-pile", `is-${cle}`)} aria-labelledby={id}>
+        <h2 id={id}>{titre} <small>{g.length}</small></h2>
+        {!seul && g.length > 0 && colonnesListe}
+        {!seul && g.length === 0 && <p className="sk-pile__vide">{cle === "completer" ? "Aucun lot à compléter." : "Aucun lot complet."}</p>}
+        <ul className="sk-fiches">{g.filter((x) => !seul || x.id === ouvert).map(fiche)}</ul>
+      </section>
+    );
 
-        {!seul && (
+  return (
+    <div className={cn("tt ef sk sd sd-sombre", seul && "is-seul")}>
+      <div className="tt__large">
+        <CoinEtats retour={{ libelle: "Stock", to: "/stock" }} precedent={(seul && etatLot?.empile) || nouveau || import_ ? "la liste des lots" : undefined} />
+        {/* Un lot ouvert occupe seul l'écran : la flèche du haut ramène à la liste. */}
+        {enListe && entete}
+        {enListe && (
           <dl className="sk-dus" data-tour="stock-summary">
-            <Du icone={Coins} libelle="Reste à payer aux fournisseurs">
-              {resteAPayer === null ? <span className="efq-doux">Suivi fournisseur indisponible</span> : resteAPayer.length === 0 ? "Rien" : resteAPayer.map((r) => <span key={r.devise}>{fmtMontant(r.montant)} <small>{r.devise}</small></span>)}
+            <Du libelle="Reste à payer aux fournisseurs">
+              {resteAPayer === null ? <span className="sk-doux">Suivi fournisseur indisponible</span> : resteAPayer.length === 0 ? "Rien" : resteAPayer.map((r) => <span key={r.devise}>{fmtMontant(r.montant)} <small>{r.devise}</small></span>)}
             </Du>
-            <Du icone={Check} libelle="Marge des lots vendus">
+            <Du libelle="Marge des lots vendus">
               <span>{marge.marge > 0 ? "+" : ""}{fmtMontant(marge.marge)} <small>{base}</small></span>
               {marge.inconnus > 0 && <small className="sk-dus__note">{marge.inconnus} lot{marge.inconnus > 1 ? "s" : ""} sans cours, non compté{marge.inconnus > 1 ? "s" : ""}</small>}
             </Du>
-            <Du icone={AlertTriangle} libelle="Cours de change" alerte={coursManquants > 0}>
+            <Du libelle="Cours de change" alerte={coursManquants > 0}>
               {coursManquants > 0 ? <span>{coursManquants} <small>à saisir</small></span> : <span>À jour</span>}
-              {completables.length > 0 && (
-                <button type="button" className="sk-dus__lien" onClick={() => setACompleterCours(true)}>
-                  Appliquer à {completables.length} lot{completables.length > 1 ? "s" : ""}
-                </button>
-              )}
-              {/* La page des cours est réservée à l'équipe du cabinet. */}
-              {poste !== "societe_employe" && <Link className="sk-dus__lien" to="/cours-change">Cours de change<ArrowRight aria-hidden="true" /></Link>}
+              <span className="sk-du__gestes">
+                {completables.length > 0 && (
+                  <button type="button" className="efq-b is-petit" onClick={() => setACompleterCours(true)}>
+                    Appliquer à {completables.length} lot{completables.length > 1 ? "s" : ""}
+                  </button>
+                )}
+                {/* La page des cours est réservée à l'équipe du cabinet. */}
+                {poste !== "societe_employe" && <Link className="efq-lien" to="/cours-change">Ouvrir les cours</Link>}
+              </span>
             </Du>
           </dl>
         )}
-
 
         {nouveau && (
           <div className="sk-nouveau">
@@ -611,90 +637,79 @@ export function LotsPage() {
               portee="tout"
               societeId={societeId}
               titre="Nouveau lot"
-              onAnnuler={() => setNouveau(false)}
+              onAnnuler={quitterSaisie}
               onEnregistrer={creer}
             />
           </div>
         )}
 
-        <div data-tour="stock-register">
-          {loading && lots.length === 0 ? (
-            <p className="sk-attente is-sombre">Les lots arrivent sur la table…</p>
-          ) : lots.length === 0 ? (
-            <div className="sk-vide">
-              <h2>Aucun lot pour cette société</h2>
-              <p>Un lot réunit les pièces d'une même marchandise : la facture d'achat, la déclaration douanière et la facture de vente. L'écart et la marge se calculent dès que les quantités et les cours sont connus.</p>
-              <span className="efu-tete__actions">
-                <button type="button" className="efq-b is-plein" onClick={() => setNouveau(true)}><Plus aria-hidden="true" />Nouveau lot</button>
-                {<button type="button" className="efq-b" onClick={() => setImport(true)}><Layers aria-hidden="true" />Depuis des pièces</button>}
-              </span>
-            </div>
-          ) : affiches.length === 0 ? (
-            <p className="ef5-vide sk-vide-filtre is-sombre">Aucun lot ne répond à ces critères.</p>
-          ) : vue === "recap" ? (
-            <section className="sk-recap" data-densite={densite} aria-label="Récapitulatif des lots">
-              <StockRecapSocieteTable
-                douane={douane}
-                masquees={masquees}
-                base={recapBase}
-                recap={recapAffiche}
-                filtres={filtresRecap}
-                onFiltres={setFiltresRecap}
-                onOuvrir={(id) => {
-                  const lot = lots.find((x) => x.id === id)?.lotId || id;
-                  depuisRecap.current = true;
-                  setVue("fiches");
-                  setOuvert(lot);
-                  setRecent(lot);
-                }}
-              />
-            </section>
-          ) : (
-            <>
-              {aCompleter.length > 0 && (!seul || aCompleter.some((x) => x.id === ouvert)) && (
-                <section className="sk-pile" aria-labelledby="sk-a-completer">
-                  <h2 id="sk-a-completer" className={seul ? "sr-only" : undefined}>À compléter <small>{aCompleter.length}</small></h2>
-                  {!seul && colonnesListe}
-                  <ul className="sk-fiches">{aCompleter.filter((x) => !seul || x.id === ouvert).map(fiche)}</ul>
-                </section>
-              )}
-              {complets.length > 0 && (!seul || complets.some((x) => x.id === ouvert)) && (
-                <section className="sk-pile" aria-labelledby="sk-complets">
-                  <h2 id="sk-complets" className={seul ? "sr-only" : undefined}>Complets <small>{complets.length}</small></h2>
-                  {!seul && colonnesListe}
-                  <ul className="sk-fiches">{complets.filter((x) => !seul || x.id === ouvert).map(fiche)}</ul>
-                </section>
-              )}
-            </>
-          )}
-        </div>
+        {import_ && (
+          <ImportPieces
+            societeId={societeId}
+            initiaux={depuis?.fichiers}
+            onFermer={() => {
+              setDepuis(null);
+              // Venu de la Structuration : fermer y ramène aussi.
+              if (depuis) navigate(depuis.retour);
+              else quitterSaisie();
+            }}
+            onCrees={(faits) => {
+              const dernier = faits[faits.length - 1];
+              if (dernier) setRecent(dernier.id);
+              void fetchCounts();
+              // Venu de la Structuration : retour direct au dossier des pièces.
+              if (depuis) {
+                setDepuis(null);
+                navigate(depuis.retour);
+              }
+            }}
+          />
+        )}
+
+        {!nouveau && !import_ && (
+          <div className={seul ? undefined : "sd-carte"} data-tour="stock-register">
+            {!seul && vues}
+            {!seul && filtres}
+            {loading && lots.length === 0 ? (
+              <p className="sk-vide-filtre">Les lots arrivent…</p>
+            ) : lots.length === 0 ? (
+              <div className="sk-vide">
+                <h2>Aucun lot pour cette société</h2>
+                <p>Un lot réunit les pièces d'une même marchandise : la facture d'achat, la déclaration douanière et la facture de vente.</p>
+              </div>
+            ) : affiches.length === 0 ? (
+              <p className="sk-vide-filtre">Aucun lot ne répond à ces critères.</p>
+            ) : vue === "recap" ? (
+              <section className={cn("sk-recap", plusFiltres && "is-filtres")} data-densite={densite} aria-label="Récapitulatif des lots">
+                <StockRecapSocieteTable
+                  douane={douane}
+                  masquees={masquees}
+                  base={recapBase}
+                  recap={recapAffiche}
+                  filtres={filtresRecap}
+                  onFiltres={setFiltresRecap}
+                  onOuvrir={(id) => {
+                    const lot = lots.find((x) => x.id === id)?.lotId || id;
+                    depuisRecap.current = true;
+                    setVue("fiches");
+                    setOuvert(lot);
+                    setRecent(lot);
+                  }}
+                />
+              </section>
+            ) : (
+              <div className={cn("sk-vues-lots", seul && "is-seul")} data-vue={pile}>
+                {pileDe("sk-a-completer", "completer", "À compléter", aCompleter)}
+                {pileDe("sk-complets", "complets", "Complets", complets)}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {import_ && (
-        <ImportPieces
-          societeId={societeId}
-          initiaux={depuis?.fichiers}
-          onFermer={() => {
-            setImport(false);
-            setDepuis(null);
-            // Venu de la Structuration : fermer y ramène aussi.
-            if (depuis) navigate(depuis.retour);
-          }}
-          onCrees={(faits) => {
-            const dernier = faits[faits.length - 1];
-            if (dernier) setRecent(dernier.id);
-            void fetchCounts();
-            // Venu de la Structuration : retour direct au dossier des pièces.
-            if (depuis) {
-              setImport(false);
-              setDepuis(null);
-              navigate(depuis.retour);
-            }
-          }}
-        />
-      )}
       {confirmerCours && (
         <Confirmer
+          className="sd-sombre sd-fen"
           titre={`Appliquer les cours de change à ${completables.length} lot${completables.length > 1 ? "s" : ""} ?`}
           texte="Dans l'ordre : le cours de la facture, sinon le taux de la douane, sinon le cours moyen du mois (page Cours de change). Un cours saisi à la main n'est jamais remplacé."
           action="Appliquer les cours"
@@ -712,6 +727,7 @@ export function LotsPage() {
       )}
       {aSupprimer && (
         <Confirmer
+          className="sd-sombre sd-fen"
           titre={aSupprimer.lotId ? `Retirer la facture d'achat ${aSupprimer.achatNumFacture || aSupprimer.fournisseur || "sans numéro"} du lot ?` : `Supprimer le lot « ${nomDuLot(aSupprimer) || "sans marchandise"} » ?`}
           action={reglesInfo.has(aSupprimer.id) ? "Supprimer avec les règlements" : aSupprimer.lotId ? "Supprimer la facture" : "Supprimer le lot"}
           onFermer={() => setASupprimer(null)}
@@ -734,6 +750,7 @@ export function LotsPage() {
       )}
       {aRetirer && (
         <Confirmer
+          className="sd-sombre sd-fen"
           titre={`Supprimer ${aRetirer.cote === "douane" ? "la déclaration" : aRetirer.cote === "achat" ? "l'achat" : "la vente"} du lot ?`}
           action={aRetirer.cote === "achat" && reglesInfo.has(aRetirer.m.id) ? "Supprimer avec les règlements" : "Supprimer"}
           onFermer={() => setARetirer(null)}
@@ -754,10 +771,9 @@ export function LotsPage() {
   );
 }
 
-function Du({ icone: Icone, libelle, alerte, children }: { icone: LucideIcon; libelle: string; alerte?: boolean; children: React.ReactNode }) {
+function Du({ libelle, alerte, children }: { libelle: string; alerte?: boolean; children: React.ReactNode }) {
   return (
     <div className={cn("sk-du", alerte && "is-alerte")}>
-      <Icone aria-hidden="true" />
       <dt>{libelle}</dt>
       <dd>{children}</dd>
     </div>

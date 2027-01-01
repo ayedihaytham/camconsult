@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, Check, ChevronDown, Eye, Loader2, Ship, ShoppingCart, Truck, Upload, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Eye, Loader2, Ship, ShoppingCart, Truck, Upload } from "lucide-react";
 import { coursAutoInitial } from "@/lib/coursStock";
 import { readFileAsDataUrl } from "@/lib/file";
 import { alleger } from "@/lib/image";
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { useCoursChange } from "@/store/coursChange";
 import { useStock, type StockMouvementInput } from "@/store/stock";
 import type { StockDocType, StockMouvement } from "@/types";
-import { CarteSaisie, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
+import { MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { Document } from "./pieces";
 
 /** Plafond de fichiers : chaque page lue est un appel au moteur d'extraction. */
@@ -87,6 +87,14 @@ export function ImportPieces({ societeId, initiaux, onFermer, onCrees }: {
   const aCreer = groupes.filter(coche);
   const restants = groupes.filter((g) => !crees.has(g.cle));
   const nb = (s: GroupeLot["statut"]) => restants.filter((g) => g.statut === s).length;
+
+  // La flèche du haut quitte l'écran pendant une lecture : la lecture s'arrête.
+  useEffect(() => {
+    annule.current = false;
+    return () => {
+      annule.current = true;
+    };
+  }, []);
 
   function fermer() {
     annule.current = true;
@@ -197,15 +205,20 @@ export function ImportPieces({ societeId, initiaux, onFermer, onCrees }: {
     );
 
   return (
-    <CarteSaisie
-      titre="Nouveaux lots depuis des pièces"
-      sous="Factures d'achat, de vente et déclarations, scannées ensemble ou à part : chaque page est lue, puis les pièces d'une même opération forment un lot. Rien n'est enregistré avant « Créer »."
-      onFermer={fermer}
-      large
-      pied={pied}
-    >
+    <section className="sk-import" aria-label="Nouveaux lots depuis des pièces">
+      <header className="sd-haut">
+        <div className="sd-haut__titre">
+          <h1>Lots depuis des pièces</h1>
+          <p>
+            {etape === "resultat"
+              ? `${groupes.length} lot${groupes.length > 1 ? "s" : ""} proposé${groupes.length > 1 ? "s" : ""} : ${nb("pret")} prêt${nb("pret") > 1 ? "s" : ""} (cochés d'office), ${nb("verifier")} à vérifier${nb("doublon") > 0 ? `, ${nb("doublon")} refusé${nb("doublon") > 1 ? "s" : ""} car la facture existe déjà` : ""}`
+              : "Rien n'est enregistré avant « Créer »."}
+          </p>
+        </div>
+        <div className="sd-haut__gestes">{pied}</div>
+      </header>
       {etape === "choix" && (
-        <>
+        <div className="sk-bloc">
           <input ref={entree} type="file" multiple accept="application/pdf,image/*" hidden onChange={(e) => choisir(e.target.files)} />
           <button
             type="button"
@@ -216,26 +229,26 @@ export function ImportPieces({ societeId, initiaux, onFermer, onCrees }: {
             onDrop={(e) => (e.preventDefault(), setSurvol(false), choisir(e.dataTransfer.files))}
           >
             <Upload aria-hidden="true" />
-            <p><b>Déposez les PDF ou les images ici</b>, ou cliquez pour les choisir ({MAX_FICHIERS_LOT} fichiers au plus).</p>
+            <p>Déposez les PDF ou les images ici, ou cliquez pour les choisir ({MAX_FICHIERS_LOT} fichiers au plus).</p>
           </button>
           {choisis.length > 0 && (
             <ul className="sk-fichiers">
               {choisis.map((f, i) => (
                 <li key={`${f.name}-${i}`}>
                   <span>{f.name}</span>
-                  <button type="button" className="efq-menu__bouton" aria-label={`Retirer ${f.name}`} onClick={() => setChoisis((x) => x.filter((_, j) => j !== i))}>
-                    <X aria-hidden="true" />
+                  <button type="button" className="efq-b is-petit sk-rouge" aria-label={`Retirer ${f.name}`} onClick={() => setChoisis((x) => x.filter((_, j) => j !== i))}>
+                    Retirer
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <p className="efq-doux">Chaque page lue est un appel au moteur d'extraction, payant pour certaines sociétés. Un fichier se lit en quelques dizaines de secondes.</p>
-        </>
+          <p className="sk-doux">Chaque page lue est un appel au moteur d'extraction, payant pour certaines sociétés.</p>
+        </div>
       )}
 
       {etape === "lecture" && (
-        <>
+        <div className="sk-bloc">
           <p><b>Lecture : {lusFini} sur {fichiers.length}</b></p>
           <ul className="sk-fichiers">
             {fichiers.map((f, i) => (
@@ -248,7 +261,7 @@ export function ImportPieces({ societeId, initiaux, onFermer, onCrees }: {
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
 
       {etape === "resultat" && (
@@ -262,10 +275,6 @@ export function ImportPieces({ societeId, initiaux, onFermer, onCrees }: {
               </span>
             </div>
           )}
-          <p>
-            <b>{groupes.length} lot{groupes.length > 1 ? "s" : ""} proposé{groupes.length > 1 ? "s" : ""}</b> : {nb("pret")} prêt{nb("pret") > 1 ? "s" : ""} (cochés d'office), {nb("verifier")} à vérifier (à cocher après relecture)
-            {nb("doublon") > 0 && <>, {nb("doublon")} refusé{nb("doublon") > 1 ? "s" : ""} car la facture existe déjà</>}.
-          </p>
           <ol className="sk-groupes">
             {groupes.map((g, rang) => {
               const cree = crees.has(g.cle);
@@ -308,10 +317,10 @@ export function ImportPieces({ societeId, initiaux, onFermer, onCrees }: {
                                   </button>
                                 )}
                               </span>
-                              <small className="efq-doux">{p.fichier}, page {p.page + 1}</small>
+                              <small className="sk-doux">{p.fichier}, page {p.page + 1}</small>
                             </>
                           ) : (
-                            <small className="efq-doux">Aucune</small>
+                            <small className="sk-doux">Aucune</small>
                           )}
                         </div>
                       );
@@ -326,9 +335,9 @@ export function ImportPieces({ societeId, initiaux, onFermer, onCrees }: {
               );
             })}
           </ol>
-          {pieces.every((p) => (affectations[p.id] ?? p.typeDevine ?? "ignorer") === "ignorer") && <p className="efq-doux">Toutes les pages sont ignorées.</p>}
+          {pieces.every((p) => (affectations[p.id] ?? p.typeDevine ?? "ignorer") === "ignorer") && <p className="sk-doux">Toutes les pages sont ignorées.</p>}
         </>
       )}
-    </CarteSaisie>
+    </section>
   );
 }

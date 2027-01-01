@@ -64,6 +64,7 @@ export function ilYA(iso: string, maintenant = new Date()): string {
 /** « +200 u. », « +12,5 t » : quantité restante d'une société, signée. */
 export function resteTexte(ligne: SyntheseStock | undefined): string {
   if (!ligne || ligne.reste === undefined) return "—";
+  if (ligne.resteParUnite) return Object.entries(ligne.resteParUnite).map(([u, q]) => `${q.toLocaleString("fr-FR", { maximumFractionDigits: 3 })} ${u}`).join(" · ");
   const unite = ligne.resteUnite === "T" ? "t" : ligne.resteUnite === "KG" ? "kg" : ligne.resteUnite === "mixte" ? "(unités mixtes)" : "u.";
   const n = ligne.reste.toLocaleString("fr-FR", { maximumFractionDigits: 3 });
   return `${ligne.reste > 0 ? "+" : ""}${n} ${unite}`;

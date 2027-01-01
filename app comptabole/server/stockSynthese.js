@@ -32,6 +32,7 @@ export function syntheseStock(mouvements, lignes, peutVoir = () => true) {
   const parMouvement = new Map();
   for (const l of lignes) parMouvement.set(l.mouvement_id, [...(parMouvement.get(l.mouvement_id) ?? []), l]);
   const synthese = {};
+  const unites = {};
   // Les factures d'achat rattachées à un lot comptent avec lui : un seul mouvement, des quantités additionnées.
   const lots = new Set(mouvements.map((m) => m.id));
   const rattaches = new Map();
@@ -48,9 +49,28 @@ export function syntheseStock(mouvements, lignes, peutVoir = () => true) {
     s.reste = r3(s.reste + (dto.ecart || 0));
     const unite = dto.ecartUnite || "";
     s.resteUnite = s.resteUnite === null || s.resteUnite === unite ? unite : "mixte";
+    const parUnite = (unites[m.societe_id] ??= new Map());
+    for (const [liste, signe] of [[dto.achatLignes, 1], [dto.venteLignes, -1]]) {
+      for (const l of liste) {
+        const u = String(l.unite ?? "").trim() || "u.";
+        parUnite.set(u, r3((parUnite.get(u) ?? 0) + signe * (l.quantite || 0)));
+      }
+    }
     s.coursManquants += coursASaisir(achats.length ? stockMouvementDto(m, parMouvement.get(m.id) ?? []) : dto);
     for (const a of achats) s.coursManquants += coursASaisir(stockMouvementDto(a, parMouvement.get(a.id) ?? []));
     s.enDevise += Number((estDevise(dto.achatDevise) && dto.achatLignes.length > 0) || (estDevise(dto.venteDevise) && dto.venteLignes.length > 0));
+  }
+  // Des mètres et des pièces ne s'additionnent pas : le reste est alors donné unité par unité (des kilos avec des tonnes se convertissent).
+  for (const [societeId, s] of Object.entries(synthese)) {
+    const q = unites[societeId];
+    if (q.has("T") && q.has("KG")) {
+      q.set("T", r3(q.get("T") + q.get("KG") / 1000));
+      q.delete("KG");
+    }
+    if (q.size > 1) {
+      s.resteUnite = "mixte";
+      s.resteParUnite = Object.fromEntries(q);
+    }
   }
   return synthese;
 }

@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { fmtMontant, fmtQuantite } from "@/lib/stockRecap";
-import { dateJourMoisAnnee, sansCoursTnd, type CoteRecap, type LigneRecapSociete, type RecapSociete } from "@/lib/stockRecapSociete";
+import { dateJourMoisAnnee, ecartsUnites, sansCoursTnd, type CoteRecap, type LigneRecapSociete, type RecapSociete } from "@/lib/stockRecapSociete";
 import { COLONNES_RECAP, FILTRES_RECAP_VIDES, nombreFiltresRecap, valeursDeColonne, type ColonneRecap, type FiltresRecap } from "@/lib/filtresRecapSociete";
 import { FiltreColonneRecap } from "./FiltreColonneRecap";
 
@@ -14,9 +14,9 @@ import { FiltreColonneRecap } from "./FiltreColonneRecap";
  * ligne). Titres au-dessus de leur filtre : chaque colonne ne prend que ce que demande sa valeur. Sans la douane, Vente, Écart et Achat
  * tiennent sans défilement dès 1 280 px ; avec la douane, le tableau défile de côté (choix du cabinet). */
 const LARGEUR: Record<string, number | undefined> = {
-  "vente.date": 70, "vente.facture": 84, "vente.nature": undefined, "vente.tiers": undefined, "vente.quantite": 56, "vente.devise-montant": 80, "vente.devise": 40, "vente.mt-tnd": 84,
-  ecart: 62,
-  "achat.date": 70, "achat.facture": 84, "achat.nature": undefined, "achat.tiers": undefined, "achat.quantite": 56, "achat.devise-montant": 80, "achat.devise": 40, "achat.cours": 58, "achat.mt-tnd": 84,
+  "vente.date": 70, "vente.facture": 84, "vente.nature": undefined, "vente.tiers": undefined, "vente.quantite": 68, "vente.devise-montant": 80, "vente.devise": 40, "vente.mt-tnd": 84,
+  ecart: 72,
+  "achat.date": 70, "achat.facture": 84, "achat.nature": undefined, "achat.tiers": undefined, "achat.quantite": 68, "achat.devise-montant": 80, "achat.devise": 40, "achat.cours": 58, "achat.mt-tnd": 84,
   "douane.declaration": 92, "douane.date": 72, "douane.type": 56, "douane.taux": 64, "douane.valeur": 90,
 };
 const LARGEUR_RANG = 30;
@@ -56,18 +56,22 @@ function Nature({ valeur }: { valeur: string }) {
   );
 }
 
-function Cote({ c, nature, achat, td, voir, monnaie }: { c: CoteRecap; nature: string; achat: boolean; td: string; voir: (colonne: string) => boolean; monnaie?: "TND" | "USD" }) {
+/** Des quantités d'unités différentes : chacune avec la sienne. */
+const dites = (q: [string, number][]) => q.map(([u, n]) => <span key={u} className="block">{fmtQuantite(n)} {u}</span>);
+
+function Cote({ c, nature, achat, td, voir, monnaie, mixte }: { c: CoteRecap; nature: string; achat: boolean; td: string; voir: (colonne: string) => boolean; monnaie?: "TND" | "USD"; mixte: boolean }) {
+  const ou = (l: string) => ({ "data-bloc": achat ? "achat" : "vente", "data-l": l });
   return (
     <>
-      <td className={cn(td, "tabular-nums", achat && bloc)}>{dateJourMoisAnnee(c.date) || vide}</td>
-      <td className={cn(td, "break-all font-mono text-[0.6875rem]")}>{c.numFacture || vide}</td>
-      <td className={td}>{c.present ? <Nature valeur={nature} /> : vide}</td>
-      <td className={td}><Texte valeur={c.tiers} /></td>
-      <td className={cn(td, num)}>{c.present ? fmtQuantite(c.quantite) : vide}</td>
-      {voir("devise-montant") && <td className={cn(td, num)}>{c.present ? fmtMontant(c.enDevise) : vide}</td>}
-      {voir("devise") && <td className={td}>{(c.present && c.devise) || vide}</td>}
-      {achat && voir("cours") && <td className={cn(td, num)}>{c.cours ? c.cours.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 6 }) : vide}</td>}
-      {voir("mt-tnd") && <td className={cn(td, num, "font-medium")}>{!c.present ? vide : sansCoursTnd(c) ? <span className="text-muted-foreground/60" title={monnaie === "USD" ? "Pas de cours en dollars : le montant en dollars n'est pas calculé" : "Cours non saisi : le montant en dinars n'est pas calculé"}>—</span> : fmtMontant(c.mtTnd)}</td>}
+      <td {...ou(achat ? "Achat du" : "Vente du")} className={cn(td, "tabular-nums", achat && bloc)}>{dateJourMoisAnnee(c.date) || vide}</td>
+      <td {...ou("Facture")} className={cn(td, "break-all font-mono text-[0.6875rem]")}>{c.numFacture || vide}</td>
+      <td {...ou("Marchandise")} className={td}>{c.present ? <Nature valeur={nature} /> : vide}</td>
+      <td {...ou(achat ? "Fournisseur" : "Client")} className={td}><Texte valeur={c.tiers} /></td>
+      <td {...ou("Quantité")} className={cn(td, num)}>{!c.present ? vide : mixte && c.unites?.length ? dites(c.unites) : fmtQuantite(c.quantite)}</td>
+      {voir("devise-montant") && <td {...ou("En devise")} className={cn(td, num)}>{c.present ? fmtMontant(c.enDevise) : vide}</td>}
+      {voir("devise") && <td {...ou("Devise")} className={td}>{(c.present && c.devise) || vide}</td>}
+      {achat && voir("cours") && <td {...ou("Cours")} className={cn(td, num)}>{c.cours ? c.cours.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 6 }) : vide}</td>}
+      {voir("mt-tnd") && <td {...ou(`MT ${monnaie ?? "TND"}`)} className={cn(td, num, "font-medium")}>{!c.present ? vide : sansCoursTnd(c) ? <span className="text-muted-foreground/60" title={monnaie === "USD" ? "Pas de cours en dollars : le montant en dollars n'est pas calculé" : "Cours non saisi : le montant en dinars n'est pas calculé"}>—</span> : fmtMontant(c.mtTnd)}</td>}
     </>
   );
 }
@@ -76,11 +80,11 @@ function Douane({ l, td }: { l: LigneRecapSociete; td: string }) {
   const d = l.douane;
   return (
     <>
-      <td className={cn(td, bloc, "break-all font-mono text-[0.6875rem]")}>{d.numDeclaration || vide}</td>
-      <td className={cn(td, "tabular-nums")}>{dateJourMoisAnnee(d.date) || vide}</td>
-      <td className={td}>{d.type || vide}</td>
-      <td className={cn(td, num)}>{d.tauxChange ? d.tauxChange.toLocaleString("fr-FR", { maximumFractionDigits: 5 }) : vide}</td>
-      <td className={cn(td, num, "font-medium")}>{d.valeurTnd ? fmtMontant(d.valeurTnd) : vide}</td>
+      <td data-bloc="douane" data-l="N° déclaration" className={cn(td, bloc, "break-all font-mono text-[0.6875rem]")}>{d.numDeclaration || vide}</td>
+      <td data-bloc="douane" data-l="Date de douane" className={cn(td, "tabular-nums")}>{dateJourMoisAnnee(d.date) || vide}</td>
+      <td data-bloc="douane" data-l="Type" className={td}>{d.type || vide}</td>
+      <td data-bloc="douane" data-l="Taux" className={cn(td, num)}>{d.tauxChange ? d.tauxChange.toLocaleString("fr-FR", { maximumFractionDigits: 5 }) : vide}</td>
+      <td data-bloc="douane" data-l="Valeur TND" className={cn(td, num, "font-medium")}>{d.valeurTnd ? fmtMontant(d.valeurTnd) : vide}</td>
     </>
   );
 }
@@ -108,6 +112,7 @@ export function StockRecapSocieteTable({
 }) {
   const q = recap.unite ? ` (${recap.unite})` : "";
   const t = recap.totaux;
+  const mixte = Boolean(base.totaux.parUnite);
   const nbFiltres = nombreFiltresRecap(filtres);
   const colonnes = COLONNES_RECAP.filter((c) => (douane || c.bloc !== "douane") && !masquees?.has(c.id));
   const voirVente = (id: string) => !masquees?.has(`vente.${id}`);
@@ -135,7 +140,7 @@ export function StockRecapSocieteTable({
     </div>
   );
   const entete = (c: ColonneRecap, debutDeBloc = false) => (
-    <th key={c.id} scope="col" className={cn(th, debutDeBloc && bloc)}>{contenuEntete(c)}</th>
+    <th key={c.id} scope="col" data-bloc={c.bloc === "vente" ? "Vente" : c.bloc === "achat" ? "Achat" : c.bloc === "douane" ? "Douane" : undefined} className={cn(th, debutDeBloc && bloc)}>{contenuEntete(c)}</th>
   );
   const colVente = colonnes.filter((c) => c.bloc === "vente");
   const colAchat = colonnes.filter((c) => c.bloc === "achat");
@@ -182,10 +187,10 @@ export function StockRecapSocieteTable({
                 className={cn("border-b border-border/70", i % 2 === 1 && "bg-muted/40", onOuvrir && "cursor-pointer hover:bg-accent/10")}
                 onClick={onOuvrir ? () => onOuvrir(l.id) : undefined}
               >
-                <td className={cn(td, "text-center font-mono text-muted-foreground")}>{l.rang}</td>
-                <Cote c={l.vente} nature={l.vente.nature || l.nature} achat={false} td={td} voir={voirVente} monnaie={base.monnaie} />
-                <td className={cn(td, num, bloc, "font-semibold", l.ecart !== 0 ? "text-destructive" : "text-success")}>{fmtMontant(l.ecart)}</td>
-                <Cote c={l.achat} nature={l.achat.nature || l.nature} achat td={td} voir={voirAchat} monnaie={base.monnaie} />
+                <td data-bloc="tout" data-l="Lot" className={cn(td, "text-center font-mono text-muted-foreground")}>{l.rang}</td>
+                <Cote c={l.vente} nature={l.vente.nature || l.nature} achat={false} td={td} voir={voirVente} monnaie={base.monnaie} mixte={mixte} />
+                <td data-bloc="tout" data-l="Écart" className={cn(td, num, bloc, "font-semibold", l.ecart !== 0 ? "text-destructive" : "text-success")}>{mixte ? dites(ecartsUnites(l)) : fmtMontant(l.ecart)}</td>
+                <Cote c={l.achat} nature={l.achat.nature || l.nature} achat td={td} voir={voirAchat} monnaie={base.monnaie} mixte={mixte} />
                 {douane && <Douane l={l} td={td} />}
               </tr>
             ))}
@@ -200,23 +205,23 @@ export function StockRecapSocieteTable({
           </tbody>
           <tfoot>
             <tr className="border-t-2 border-primary/40 bg-primary/10 font-semibold text-primary">
-              <td className={td} colSpan={4}>TOTAL</td>
+              <td data-l="Total" className={td} colSpan={4}>TOTAL</td>
               <td className={td} />
-              <td className={cn(td, num)}>{fmtQuantite(t.vente.quantite)}</td>
+              <td data-l="Quantité vendue" className={cn(td, num)}>{t.parUnite ? dites(t.parUnite.map((u) => [u.unite, u.vente])) : fmtQuantite(t.vente.quantite)}</td>
               {voirVente("devise-montant") && <td className={cn(td, num)}>{t.vente.enDevise === null ? "" : fmtMontant(t.vente.enDevise)}</td>}
               {voirVente("devise") && <td className={td} />}
-              {voirVente("mt-tnd") && <td className={cn(td, num)}>{fmtMontant(t.vente.mtTnd)}</td>}
-              <td className={cn(td, num, bloc, t.ecart !== 0 && "text-destructive")}>{fmtMontant(t.ecart)}</td>
+              {voirVente("mt-tnd") && <td data-l="Vendu" className={cn(td, num)}>{fmtMontant(t.vente.mtTnd)}</td>}
+              <td data-l="Écart" className={cn(td, num, bloc, t.ecart !== 0 && "text-destructive")}>{t.parUnite ? dites(t.parUnite.map((u) => [u.unite, u.ecart])) : fmtMontant(t.ecart)}</td>
               <td className={cn(td, bloc)} colSpan={4} />
-              <td className={cn(td, num)}>{fmtQuantite(t.achat.quantite)}</td>
+              <td data-l="Quantité achetée" className={cn(td, num)}>{t.parUnite ? dites(t.parUnite.map((u) => [u.unite, u.achat])) : fmtQuantite(t.achat.quantite)}</td>
               {voirAchat("devise-montant") && <td className={cn(td, num)}>{t.achat.enDevise === null ? "" : fmtMontant(t.achat.enDevise)}</td>}
               {voirAchat("devise") && <td className={td} />}
               {voirAchat("cours") && <td className={td} />}
-              {voirAchat("mt-tnd") && <td className={cn(td, num)}>{fmtMontant(t.achat.mtTnd)}</td>}
+              {voirAchat("mt-tnd") && <td data-l="Acheté" className={cn(td, num)}>{fmtMontant(t.achat.mtTnd)}</td>}
               {douane && (
                 <>
                   <td className={cn(td, bloc)} colSpan={4} />
-                  <td className={cn(td, num)}>{t.douaneValeurTnd ? fmtMontant(t.douaneValeurTnd) : ""}</td>
+                  <td data-l="Valeur en douane TND" className={cn(td, num)}>{t.douaneValeurTnd ? fmtMontant(t.douaneValeurTnd) : ""}</td>
                 </>
               )}
             </tr>

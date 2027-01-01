@@ -150,11 +150,11 @@ export function EditeurLot({ depart, portee, societeId, titre, onAnnuler, onEnre
         <div className="sk-editeur__lot">
           <label className="ef5-champ is-large">
             <span>Marchandise</span>
-            <input value={v.natureMarchandise} onChange={(e) => changer({ natureMarchandise: e.target.value })} placeholder="Dattes Deglet Nour, huile d'olive…" />
+            <input value={v.natureMarchandise} onChange={(e) => changer({ natureMarchandise: e.target.value })} />
           </label>
           <label className="ef5-champ is-large">
-            <span>Note du lot</span>
-            <input value={v.note} onChange={(e) => changer({ note: e.target.value })} placeholder="Facultative" />
+            <span>Note du lot (facultative)</span>
+            <input value={v.note} onChange={(e) => changer({ note: e.target.value })} />
           </label>
           <div className="sk-editeur__cotes" role="group" aria-label="Pièces du lot">
             {(["vente", "achat", "douane"] as const).map((c) => (
@@ -163,11 +163,11 @@ export function EditeurLot({ depart, portee, societeId, titre, onAnnuler, onEnre
                 type="button"
                 aria-pressed={presents[c]}
                 disabled={presents[c] && coteRenseigne(lot, c)}
-                title={presents[c] && coteRenseigne(lot, c) ? "Pour retirer une pièce déjà saisie, utilisez le menu de la fiche." : undefined}
+                title={presents[c] && coteRenseigne(lot, c) ? "Pour retirer une pièce déjà saisie, utilisez son bouton « Supprimer » sur la fiche." : undefined}
                 onClick={() => setPresents((p) => ({ ...p, [c]: !p[c] }))}
               >
                 {presents[c] ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
-                {NOM_COTE[c]}
+                {presents[c] ? NOM_COTE[c] : `Ajouter ${c === "douane" ? "la douane" : c === "achat" ? "l'achat" : "la vente"}`}
               </button>
             ))}
           </div>

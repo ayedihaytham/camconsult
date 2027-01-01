@@ -68,6 +68,8 @@ export interface SyntheseStock {
   /** Quantité restante (somme des écarts achat − vente) et son unité ; « mixte » si les lots n'ont pas la même unité. */
   reste?: number;
   resteUnite?: string | null;
+  /** Reste unité par unité, quand elles diffèrent (des mètres et des pièces ne s'additionnent pas). */
+  resteParUnite?: Record<string, number>;
 }
 
 interface StockState {

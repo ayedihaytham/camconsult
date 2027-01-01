@@ -340,14 +340,14 @@ button.em-total.is-actif > small { color: var(--tt-fort); font-weight: 700; }
   .pl-plateau__actions input { flex: 1 1 120px; width: auto; font-size: 16px; }
 }
 /* L'étape suivante, en bleu du cabinet (section 11), dans le plateau comme sur les lignes. */
-.bq-etape.efq-b.is-plein, .sk-ligne__etat .efq-b.is-plein, .sk-ligne__numero .efq-b.is-plein { border-color: #3046b8; background: #3046b8; color: #fff; }
+.bq-etape.efq-b.is-plein { border-color: #3046b8; background: #3046b8; color: #fff; }
 .tt .pl-plateau .efq-b { height: 40px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: var(--tt-fort); font-weight: 700; }
 .tt .pl-plateau .efq-b.is-plein { border-color: #ef7d66; background: #ef7d66; color: #1b1210; font-weight: 800; }
 .tt .pl-plateau .efq-b.is-plein:hover:not(:disabled) { background: #f39582; }
 .tt .pl-plateau .pl-plateau__actions :is(input, select) { min-height: 40px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(0, 0, 0, .3); color: var(--tt-fort); }
 .pl-plateau__actions select option { color: #161b22; }
 .pl-plateau__actions a { color: #f3b3a5; }
-.pl-plateau .efq-b.is-plein:disabled, .sk-ligne__numero .efq-b.is-plein:disabled { opacity: .55; }
+.pl-plateau .efq-b.is-plein:disabled { opacity: .55; }
 
 /* Pages d'une société, maquette Y « tout en verre » : les feuilles blanches deviennent des rangées de verre.
    Les jetons des feuilles (--carte, --encre, --gris…) sont réaccordés sur l'encre ; le contenu des modules ne change pas. */

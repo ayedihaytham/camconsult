@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
-  AlertTriangle, ArrowRight, Check, ChevronDown, FileText, FolderInput, Loader2, Pencil, Receipt, Ship, ShoppingCart, Trash2, Truck, type LucideIcon,
+  AlertTriangle, ArrowRight, Check, FileText, FolderInput, Loader2, Pencil, Receipt, Ship, ShoppingCart, Trash2, Truck, type LucideIcon,
   Plus,
 } from "lucide-react";
 import { origineCours } from "@/lib/coursStock";
@@ -12,7 +12,6 @@ import { bilanLot, manquesLot, margeUsd, nomDuLot, sansCoursUsd, NOM_COTE, PIECE
 import { cn, formatDate } from "@/lib/utils";
 import type { StockMouvementInput } from "@/store/stock";
 import type { StockLigne, StockMouvement } from "@/types";
-import { MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { Circuit, Document } from "./pieces";
 import { Replis, TableAchats, VenteResume } from "./Achats";
 import { EditeurLot, useTables } from "./saisie";
@@ -151,6 +150,10 @@ export function FicheLot(p: FicheLotProps) {
     </span>
   );
 
+  const fournisseur = coteRenseigne(m, "achat") ? m.fournisseur : "";
+  const client = coteRenseigne(m, "vente") ? m.client : "";
+  const tiers = fournisseur && client ? `${fournisseur} → ${client}` : fournisseur ? `Fournisseur : ${fournisseur}` : client ? `Client : ${client}` : "";
+
   if (!ouverte)
     return (
       // Toute la ligne ouvre la fiche (le bouton du nom reste l'accès au clavier) ; les boutons et le champ de la ligne gardent leur action.
@@ -167,11 +170,12 @@ export function FicheLot(p: FicheLotProps) {
             <b>{m.venteNumFacture || m.achatNumFacture || "Sans n°"}</b>
             <small>{date ? formatDate(date) : "Sans date"}</small>
           </span>
-          <span className="sk-ligne__nom">{nomDuLot(m) || "Lot sans marchandise"}</span>
+          <span className="sk-ligne__qui">
+            <span className="sk-ligne__nom">{nomDuLot(m) || "Lot sans marchandise"}</span>
+            <span className="sk-ligne__tiers">{tiers}</span>
+          </span>
         </button>
-        {cellule("Fournisseur", coteRenseigne(m, "achat") ? m.fournisseur : "")}
-        {cellule("Client", coteRenseigne(m, "vente") ? m.client : "")}
-        {cellule("Quantité achetée", b.achat ? fmtQuantiteUnite(b.achat.quantite, b.unite || "u.") : "", "is-n")}
+        {cellule("Quantité achetée", b.achat ? fmtQuantiteUnite(b.achat.quantite, b.unite || "u.") : "", "is-n", "–")}
         {cellule("Quantité vendue", b.vente ? fmtQuantiteUnite(b.vente.quantite, b.unite || "u.") : "", "is-n", "non vendu")}
         {cellule("Reste en stock", reste === null ? "" : fmtQuantiteUnite(reste, b.unite || "u."), cn("is-n is-reste", reste !== null && reste < 0 && "is-negatif"), "–")}
         <p className="sk-ligne__etat">
@@ -192,6 +196,9 @@ export function FicheLot(p: FicheLotProps) {
             </button>
           )}
         </p>
+        <button type="button" className="efq-b is-petit sk-ligne__ouvrir" onClick={() => p.onOuvrir(true)}>
+          Ouvrir
+        </button>
         {saisieNumero && (
           <form
             className="sk-ligne__numero"
@@ -219,18 +226,32 @@ export function FicheLot(p: FicheLotProps) {
 
   return (
     <li ref={racine} id={`lot-${m.id}`} className={cn("sk-fiche", "is-ouverte", manques.length > 0 && "is-a-completer", p.nouveau && "is-nouveau")}>
-      <button type="button" className="sk-fiche__tete" aria-expanded={ouverte} onClick={() => p.onOuvrir(!ouverte)}>
-        <span className="sk-fiche__titre">
-          <span className="sk-fiche__meta">
-            <small>{m.venteNumFacture || m.achatNumFacture ? `Facture ${m.venteNumFacture || m.achatNumFacture}` : "Lot sans numéro"}{date ? ` du ${formatDate(date)}` : ""}</small>
-          </span>
-          <b>{nomDuLot(m) || "Lot sans marchandise"}</b>
-        </span>
-        <ChevronDown className="sk-fiche__fleche" aria-hidden="true" />
-      </button>
-
       {ouverte && (
         <div className="sk-ouverte">
+          <header className="sd-haut">
+            <div className="sd-haut__titre">
+              <h1>{m.venteNumFacture || m.achatNumFacture ? `Facture ${m.venteNumFacture || m.achatNumFacture}` : "Lot sans numéro"}{date ? ` du ${formatDate(date)}` : ""}</h1>
+              <p>{nomDuLot(m) || "Lot sans marchandise"}</p>
+            </div>
+            {!enSaisie && (
+              <div className="sd-haut__gestes">
+                <button type="button" className="efq-b" onClick={() => (setVue("lot"), setEdition("tout"))}>
+                  <Pencil aria-hidden="true" />
+                  Tout modifier
+                </button>
+                {LIEN_APUREMENT_TVA && m.achatDate && (
+                  <button type="button" className="efq-b" onClick={() => p.onApurement(brut)}>
+                    <Receipt aria-hidden="true" />
+                    Voir dans l'apurement TVA
+                  </button>
+                )}
+                <button type="button" className="efq-b sk-rouge" onClick={() => p.onSupprimer(brut)}>
+                  <Trash2 aria-hidden="true" />
+                  Supprimer le lot
+                </button>
+              </div>
+            )}
+          </header>
           {!enSaisie && manques.length > 0 && (
             <ul className="sk-manques" aria-label="À compléter">
               <li className="sk-manques__titre" aria-hidden="true">
@@ -239,7 +260,7 @@ export function FicheLot(p: FicheLotProps) {
               </li>
               {manques.map((x) => (
                 <li key={x.cle}>
-                  <button type="button" onClick={() => completer(x)}>
+                  <button type="button" className="efq-b is-petit" onClick={() => completer(x)}>
                     {aFaire(x)}
                     <ArrowRight aria-hidden="true" />
                   </button>
@@ -248,18 +269,13 @@ export function FicheLot(p: FicheLotProps) {
             </ul>
           )}
           {!enSaisie && <div className="sk-ouverte__barre">
-            <div className="ef2-choix" role="group" aria-label="Contenu du lot">
+            <div className="sk-seg" role="group" aria-label="Contenu du lot">
               {([["lot", "Le lot"], ["pieces", "Les pièces"], ["argent", "L'argent"]] as const).filter(([k]) => k !== "argent" || ONGLET_ARGENT).map(([k, t]) => (
                 <button key={k} type="button" aria-pressed={vue === k} onClick={() => (setVue(k), fermerSaisie(), setPieceVoulue(null))}>
                   {t}
                 </button>
               ))}
             </div>
-            <span className="sk-reste-place" />
-            <button type="button" className="efq-b is-petit" onClick={() => (setVue("lot"), setEdition("tout"))}>
-              <Pencil aria-hidden="true" />
-              Tout modifier
-            </button>
           </div>}
 
           {vue === "lot" &&
@@ -301,7 +317,7 @@ export function FicheLot(p: FicheLotProps) {
               <>
                 {m.achats ? (
                   <>
-                    <VenteResume m={brut} base={p.base} onModifier={() => setEdition("vente")} onVoirPiece={() => (setPieceVoulue("vente"), setVue("pieces"))} />
+                    <VenteResume m={brut} base={p.base} onModifier={() => setEdition("vente")} onSupprimer={coteRenseigne(brut, "vente") ? () => p.onRetirerCote(brut, "vente") : undefined} onVoirPiece={() => (setPieceVoulue("vente"), setVue("pieces"))} />
                     <TableAchats m={m} base={p.base} reglements={p.reglements} onAjouter={ajouterAchat} onModifier={modifierAchat} onRetirer={retirerAchat} />
                   </>
                 ) : (
@@ -311,15 +327,19 @@ export function FicheLot(p: FicheLotProps) {
                         {["", "Client ou fournisseur", "N° de facture", "Date", "Quantité × prix", "Montant total", "Cours de change", "Document"].map((t, i) => <span key={i}>{t}</span>)}
                       </div>
                       {(["vente", "achat"] as const).map((c) => (
-                        <Cote key={c} m={m} cote={c} base={p.base} reglement={c === "achat" ? p.reglement : undefined} onModifier={() => setEdition(c)} onVoirPiece={() => (setPieceVoulue(c), setVue("pieces"))} />
+                        <Cote
+                          key={c}
+                          m={m}
+                          cote={c}
+                          base={p.base}
+                          reglement={c === "achat" ? p.reglement : undefined}
+                          onModifier={() => setEdition(c)}
+                          onSupprimer={coteRenseigne(brut, c) ? () => p.onRetirerCote(brut, c) : undefined}
+                          onAjouterAchat={c === "achat" && coteRenseigne(m, "achat") ? ajouterAchat : undefined}
+                          onVoirPiece={() => (setPieceVoulue(c), setVue("pieces"))}
+                        />
                       ))}
                     </div>
-                    {coteRenseigne(m, "achat") && (
-                      <button type="button" className="sk-ajout" onClick={ajouterAchat}>
-                        <Plus aria-hidden="true" />
-                        Ajouter une facture d'achat
-                      </button>
-                    )}
                   </>
                 )}
                 <div className={cn("sk-douane", !douanePresente && "is-vide")}>
@@ -339,6 +359,11 @@ export function FicheLot(p: FicheLotProps) {
                       Ajouter la déclaration
                     </button>
                   )}
+                  {douanePresente && (
+                    <button type="button" className="efq-b is-petit sk-rouge" onClick={() => p.onRetirerCote(brut, "douane")}>
+                      Supprimer la déclaration
+                    </button>
+                  )}
                   {douanePresente && voirDouane && <Cote m={m} cote="douane" base={p.base} onModifier={() => setEdition("douane")} onVoirPiece={() => (setPieceVoulue("douane"), setVue("pieces"))} />}
                 </div>
                 {m.note && <p className="sk-note">{m.note}</p>}
@@ -349,16 +374,6 @@ export function FicheLot(p: FicheLotProps) {
 
           {vue === "pieces" && <Pieces key={pieceVoulue ?? "toutes"} m={brut} initiale={pieceVoulue} classing={p.classing} onClasser={(c) => p.onClasser(brut, c)} />}
           {vue === "argent" && <Circuit mouvementId={m.id} societeId={p.societeId} />}
-          {!enSaisie && <div className="sk-suppressions">
-            <MenuEtats
-              libelle={`Plus d'actions sur le lot ${nomDuLot(m)}`}
-              choix={[
-                LIEN_APUREMENT_TVA && m.achatDate ? { libelle: "Voir dans l'apurement TVA", icone: Receipt, onChoisir: () => p.onApurement(brut) } : null,
-                ...(["achat", "vente", "douane"] as const).map((c) => coteRenseigne(brut, c) && !(c === "achat" && m.achats) && { libelle: `Supprimer ${c === "douane" ? "la déclaration" : c === "achat" ? "l'achat" : "la vente"}`, icone: Trash2, rouge: true, onChoisir: () => p.onRetirerCote(brut, c) }),
-                { libelle: "Supprimer le lot", icone: Trash2, rouge: true, onChoisir: () => p.onSupprimer(brut) },
-              ]}
-            />
-          </div>}
         </div>
       )}
     </li>
@@ -368,7 +383,7 @@ export function FicheLot(p: FicheLotProps) {
 /** Marge dans la monnaie choisie (En TND / En USD), chacune avec son propre tableau de cours. */
 const margeEn = (m: StockMouvement, base: "TND" | "USD", margeTnd: number | null) => (base === "USD" ? margeUsd(m) : margeTnd);
 
-function Cote({ m, cote, base, reglement, onModifier, onVoirPiece }: { m: StockMouvement; cote: CoteMouvement; base: "TND" | "USD"; reglement?: StatutFacture; onModifier: () => void; onVoirPiece: () => void }) {
+function Cote({ m, cote, base, reglement, onModifier, onSupprimer, onAjouterAchat, onVoirPiece }: { m: StockMouvement; cote: CoteMouvement; base: "TND" | "USD"; reglement?: StatutFacture; onModifier: () => void; onSupprimer?: () => void; onAjouterAchat?: () => void; onVoirPiece: () => void }) {
   const Icone = ICONE[cote];
   const tables = useTables();
   const present = coteRenseigne(m, cote);
@@ -384,8 +399,8 @@ function Cote({ m, cote, base, reglement, onModifier, onVoirPiece }: { m: StockM
     );
   }
   const modifier = (
-    <button type="button" className="efq-menu__bouton" aria-label={`Modifier ${cote === "douane" ? "la déclaration" : cote === "achat" ? "l'achat" : "la vente"}`} onClick={onModifier}>
-      <Pencil aria-hidden="true" />
+    <button type="button" className="efq-b is-petit" aria-label={`Modifier ${cote === "douane" ? "la déclaration" : cote === "achat" ? "l'achat" : "la vente"}`} onClick={onModifier}>
+      Modifier
     </button>
   );
   if (cote === "douane") {
@@ -437,6 +452,19 @@ function Cote({ m, cote, base, reglement, onModifier, onVoirPiece }: { m: StockM
       {rang("Montant total", <strong>{t.montantDevise ? `${fmtMontant(t.montantDevise)} ${devise}` : "–"}</strong>)}
       {rang("Cours de change", absent ? <span className="efq-ton is-ambre">{absent}</span> : coursLu)}
       {rang("Document", <PieceEtat m={m} cote={cote} onVoir={onVoirPiece} onJoindre={onModifier} />)}
+      <div className="sk-cote__pied">
+        {onAjouterAchat && (
+          <button type="button" className="efq-b is-petit" onClick={onAjouterAchat}>
+            <Plus aria-hidden="true" />
+            Ajouter une facture d'achat
+          </button>
+        )}
+        {onSupprimer && (
+          <button type="button" className="efq-b is-petit sk-rouge" onClick={onSupprimer}>
+            Supprimer {a ? "l'achat" : "la vente"}
+          </button>
+        )}
+      </div>
     </section>
   );
 }
@@ -475,10 +503,19 @@ function Bilan({ m, base }: { m: StockMouvement; base: "TND" | "USD" }) {
   const b = bilanLot(m);
   const u = b.unite || "u.";
   const marge = margeEn(m, base, b.marge);
+  // En dinars : le montant, la quantité dessous ; en dollars, les quantités seules (les montants sont au récapitulatif).
+  const cote = (x: typeof b.achat) =>
+    !x ? "–" : base === "TND" && x.montantTnd ? (
+      <>
+        {fmtMontant(x.montantTnd)} TND<small>{fmtQuantiteUnite(x.quantite, u)}</small>
+      </>
+    ) : (
+      fmtQuantiteUnite(x.quantite, u)
+    );
   return (
     <dl className="sk-bilan" aria-label="Bilan du lot">
-      <div><dt>Acheté</dt><dd>{b.achat ? fmtQuantiteUnite(b.achat.quantite, u) : "–"}</dd></div>
-      <div><dt>Vendu</dt><dd>{b.vente ? fmtQuantiteUnite(b.vente.quantite, u) : "–"}</dd></div>
+      <div><dt>Acheté</dt><dd>{cote(b.achat)}</dd></div>
+      <div><dt>Vendu</dt><dd>{cote(b.vente)}</dd></div>
       <div className={b.ecart !== null && Math.abs(b.ecart) > 0.0005 ? "is-alerte" : ""}>
         <dt>Reste en stock</dt>
         <dd>{b.ecart === null ? "–" : Math.abs(b.ecart) < 0.0005 ? "Rien" : `${fmtQuantite(b.ecart)} ${u}`}</dd>
@@ -494,12 +531,12 @@ function Bilan({ m, base }: { m: StockMouvement; base: "TND" | "USD" }) {
 function Pieces({ m, initiale, classing, onClasser }: { m: StockMouvement; initiale?: CoteMouvement | null; classing: string | null; onClasser: (c: CoteMouvement) => void }) {
   const dispo = (["achat", "vente", "douane"] as const).filter((c) => docDe(m, c));
   const [c, setC] = useState<CoteMouvement | null>(initiale && docDe(m, initiale) ? initiale : (dispo[0] ?? null));
-  if (!c) return <p className="ef5-vide">Aucune pièce jointe à ce lot. Joignez-la en modifiant l'achat, la vente ou la déclaration.</p>;
+  if (!c) return <p className="sk-pieces sk-doux">Aucune pièce jointe à ce lot. Joignez-la en modifiant l'achat, la vente ou la déclaration.</p>;
   const enCours = classing === `${m.id}-${c}`;
   return (
     <div className="sk-pieces">
       <div className="sk-ouverte__barre">
-        <div className="ef2-choix" role="group" aria-label="Pièce affichée">
+        <div className="sk-seg" role="group" aria-label="Pièce affichée">
           {(["achat", "vente", "douane"] as const).map((x) => (
             <button key={x} type="button" aria-pressed={c === x} disabled={!docDe(m, x)} onClick={() => setC(x)}>
               {NOM_COTE[x]}

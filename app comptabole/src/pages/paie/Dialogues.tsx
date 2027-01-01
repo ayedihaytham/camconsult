@@ -14,9 +14,9 @@ export const versSaisie = (millimes: number) => (millimes / 1000).toFixed(3).rep
 
 const messageErreur = (e: unknown) => (e instanceof Error ? e.message : "Enregistrement impossible");
 
-function Champ({ label, aide, children }: { label: string; aide?: string; children: ReactNode }) {
+function Champ({ label, aide, className, children }: { label: string; aide?: string; className?: string; children: ReactNode }) {
   return (
-    <label className="pa-champ">
+    <label className={className ? `pa-champ ${className}` : "pa-champ"}>
       {label}
       {children}
       {aide ? <small className="font-normal">{aide}</small> : null}
@@ -137,12 +137,12 @@ export function DialogueSalarie({
 
   return (
     <Dialog open={ouvert} onOpenChange={onOuvert}>
-      <DialogContent className="max-w-2xl">
-        <form onSubmit={enregistrer} className="grid gap-4">
-          <DialogHeader>
+      <DialogContent className="pa-dlg pa-fs max-w-3xl" aria-describedby={undefined}>
+        <form onSubmit={enregistrer} className="pa-fs__form">
+          <DialogHeader className="pa-fs__tete">
             <DialogTitle>{salarie ? "Fiche du salarié" : "Nouveau salarié"}</DialogTitle>
-            <DialogDescription>Le salaire de base, le transport et la prime fixe reviennent chaque mois ; le reste se saisit dans les variables du mois.</DialogDescription>
           </DialogHeader>
+          <div className="pa-fs__corps">
           {salarie && !infosOuvertes ? (
             <section className="pa-infos" aria-label="Informations du salarié">
               <dl>
@@ -179,65 +179,65 @@ export function DialogueSalarie({
               </Button>
             </section>
           ) : (
-            <section className={salarie ? "pa-infos is-ouverte" : undefined} aria-label="Informations du salarié">
-              {salarie ? <h3 className="pa-infos__titre">Informations du salarié</h3> : null}
-              <div className="grid gap-3 sm:grid-cols-2">
-              <Champ label="Nom">
-                <input required value={f.nom} onChange={(e) => maj("nom", e.target.value)} />
-              </Champ>
-              <Champ label="Prénom">
-                <input value={f.prenom} onChange={(e) => maj("prenom", e.target.value)} />
-              </Champ>
-              <Champ label="Fonction">
-                <input value={f.fonction} onChange={(e) => maj("fonction", e.target.value)} />
-              </Champ>
-              <Champ label="N° de CIN" aide="8 chiffres">
-                <input inputMode="numeric" maxLength={8} value={f.cin} onChange={(e) => maj("cin", e.target.value.replace(/\D/g, ""))} />
-              </Champ>
-              <div className="grid grid-cols-[1fr_88px] gap-2">
-                <Champ label="N° CNSS" aide="8 chiffres">
+            <>
+              <section className="pa-gr" aria-label="Identité">
+                <h3>Identité</h3>
+                <Champ className="pa-c3" label="Nom">
+                  <input required value={f.nom} onChange={(e) => maj("nom", e.target.value)} />
+                </Champ>
+                <Champ className="pa-c3" label="Prénom">
+                  <input value={f.prenom} onChange={(e) => maj("prenom", e.target.value)} />
+                </Champ>
+                <Champ className="pa-c3" label="N° de CIN (8 chiffres)">
+                  <input inputMode="numeric" maxLength={8} value={f.cin} onChange={(e) => maj("cin", e.target.value.replace(/\D/g, ""))} />
+                </Champ>
+                <Champ className="pa-c2 pa-cnss" label="N° CNSS (8 chiffres)">
                   <input inputMode="numeric" maxLength={8} value={f.cnssMatricule} onChange={(e) => maj("cnssMatricule", e.target.value.replace(/\D/g, ""))} />
                 </Champ>
-                <Champ label="Clé">
+                <Champ className="pa-c1 pa-cle" label="Clé">
                   <input inputMode="numeric" maxLength={2} value={f.cnssCle} onChange={(e) => maj("cnssCle", e.target.value.replace(/\D/g, ""))} />
                 </Champ>
-              </div>
-              <Champ label="Régime horaire">
-                <select value={f.regime} onChange={(e) => maj("regime", Number(e.target.value) === 40 ? 40 : 48)}>
-                  <option value={48}>48 heures</option>
-                  <option value={40}>40 heures</option>
-                </select>
-              </Champ>
-              <Champ label="Date d'entrée">
-                <input type="date" value={f.dateEntree ?? ""} onChange={(e) => maj("dateEntree", e.target.value || null)} />
-              </Champ>
-              <Champ label="Date de sortie" aide="Le salarié ne figure plus dans la paie après ce mois">
-                <input type="date" value={f.dateSortie ?? ""} onChange={(e) => maj("dateSortie", e.target.value || null)} />
-              </Champ>
-              <Champ label="Salaire de base mensuel (DT)">
-                <input inputMode="decimal" value={montants.base} onChange={(e) => setMontants((m) => ({ ...m, base: e.target.value }))} />
-              </Champ>
-              <Champ label="Indemnité de transport (DT)">
-                <input inputMode="decimal" value={montants.transport} onChange={(e) => setMontants((m) => ({ ...m, transport: e.target.value }))} />
-              </Champ>
-              <Champ label="Prime fixe mensuelle (DT)">
-                <input inputMode="decimal" value={montants.primeFixe} onChange={(e) => setMontants((m) => ({ ...m, primeFixe: e.target.value }))} />
-              </Champ>
-              </div>
-            </section>
+              </section>
+              <section className="pa-gr" aria-label="Contrat">
+                <h3>Contrat</h3>
+                <Champ className="pa-c3" label="Fonction">
+                  <input value={f.fonction} onChange={(e) => maj("fonction", e.target.value)} />
+                </Champ>
+                <Champ className="pa-c3" label="Régime horaire">
+                  <select value={f.regime} onChange={(e) => maj("regime", Number(e.target.value) === 40 ? 40 : 48)}>
+                    <option value={48}>48 heures</option>
+                    <option value={40}>40 heures</option>
+                  </select>
+                </Champ>
+                <Champ className="pa-c3" label="Date d'entrée">
+                  <input type="date" value={f.dateEntree ?? ""} onChange={(e) => maj("dateEntree", e.target.value || null)} />
+                </Champ>
+                <Champ className="pa-c3" label="Date de sortie" aide="Le salarié ne figure plus dans la paie après ce mois">
+                  <input type="date" value={f.dateSortie ?? ""} onChange={(e) => maj("dateSortie", e.target.value || null)} />
+                </Champ>
+              </section>
+            </>
           )}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <section className="pa-convenu" aria-label="Complément de salaire">
-              <label className="pa-champ">
-                Net mensuel convenu (DT, facultatif)
-                <input inputMode="decimal" value={montants.netConvenu} onChange={(e) => setMontants((m) => ({ ...m, netConvenu: e.target.value }))} />
-              </label>
-              <p>
-                Rempli, un <b>complément de salaire</b> est calculé chaque mois pour que le net atteigne ce montant. Le complément ne fait qu'ajouter : si la
-                base donne déjà plus, le net reste au-dessus. Vide, le net découle de la base comme aujourd'hui.
-              </p>
-              {depasse && (
-                <p className="pa-convenu__alerte" role="status">
+          <section className="pa-gr" aria-label="Salaire mensuel">
+            <h3>Salaire mensuel (DT)</h3>
+            {salarie && !infosOuvertes ? null : (
+              <>
+                <Champ className="pa-c2" label="Salaire de base">
+                  <input inputMode="decimal" value={montants.base} onChange={(e) => setMontants((m) => ({ ...m, base: e.target.value }))} />
+                </Champ>
+                <Champ className="pa-c2" label="Transport">
+                  <input inputMode="decimal" value={montants.transport} onChange={(e) => setMontants((m) => ({ ...m, transport: e.target.value }))} />
+                </Champ>
+                <Champ className="pa-c2" label="Prime fixe">
+                  <input inputMode="decimal" value={montants.primeFixe} onChange={(e) => setMontants((m) => ({ ...m, primeFixe: e.target.value }))} />
+                </Champ>
+              </>
+            )}
+            <Champ className="pa-c6" label="Net convenu (facultatif)" aide="Net convenu : un complément est ajouté pour atteindre ce montant.">
+              <input inputMode="decimal" value={montants.netConvenu} onChange={(e) => setMontants((m) => ({ ...m, netConvenu: e.target.value }))} />
+            </Champ>
+            {depasse && (
+                <p className="pa-gr__alerte pa-c6" role="status">
                   Avec cette fiche, le net d'un mois complet est déjà de <b className="whitespace-nowrap">{enDinars(depasse.netMoisComplet)}</b> : aucun
                   complément ne sera versé et le net restera au-dessus de <b className="whitespace-nowrap">{enDinars(versMillimes(montants.netConvenu))}</b>. Pour
                   l'atteindre, le salaire de base mensuel serait d'environ <b className="whitespace-nowrap">{enDinars(depasse.baseProposee)}</b> (
@@ -248,21 +248,13 @@ export function DialogueSalarie({
                   </Button>
                 </p>
               )}
-              <p className="pa-convenu__note">
-                {versMillimes(montants.netConvenu) > 0 ? (
-                  <>
-                    Chaque mois, net de <b className="whitespace-nowrap">{enDinars(versMillimes(montants.netConvenu))}</b>, quels que soient les jours
-                    payés : les absences ne le réduisent pas. L'avance est retirée ensuite.
-                  </>
-                ) : (
-                  <>Le net convenu est versé chaque mois tel quel, absences comprises. L'avance est retirée ensuite.</>
-                )}
-              </p>
-            </section>
-            <Champ label="Enfants à charge">
+          </section>
+          <section className="pa-gr" aria-label="Famille">
+            <h3>Famille</h3>
+            <Champ className="pa-c2" label="Enfants à charge">
               <input type="number" min={0} max={20} value={f.enfants} onChange={(e) => maj("enfants", Math.max(0, Math.trunc(Number(e.target.value)) || 0))} />
             </Champ>
-            <Champ label="État civil" aide={f.etatCivil === "celibataire" ? "Un célibataire n'est pas chef de famille" : undefined}>
+            <Champ className="pa-c2" label="État civil" aide={f.etatCivil === "celibataire" ? "Un célibataire n'est pas chef de famille" : undefined}>
               <select
                 value={f.etatCivil}
                 onChange={(e) => {
@@ -278,27 +270,31 @@ export function DialogueSalarie({
                 ))}
               </select>
             </Champ>
-            <label className="flex items-center gap-2 self-end pb-2 text-sm font-semibold">
-              <input type="checkbox" className="size-4" checked={f.chefFamille} disabled={f.etatCivil === "celibataire"} onChange={(e) => maj("chefFamille", e.target.checked)} />
+            <label className="pa-coche pa-c2">
+              <input type="checkbox" checked={f.chefFamille} disabled={f.etatCivil === "celibataire"} onChange={(e) => maj("chefFamille", e.target.checked)} />
               Chef de famille
             </label>
-            <Champ label="Banque">
+          </section>
+          <section className="pa-gr" aria-label="Banque">
+            <h3>Banque</h3>
+            <Champ className="pa-c2" label="Banque">
               <input value={f.banque} onChange={(e) => maj("banque", e.target.value)} />
             </Champ>
-            <Champ label="RIB" aide="20 chiffres, pour l'ordre de virement">
+            <Champ className="pa-c4" label="RIB (20 chiffres)" aide="Pour l'ordre de virement">
               <input inputMode="numeric" maxLength={40} value={f.rib} onChange={(e) => maj("rib", e.target.value)} />
             </Champ>
-          </div>
+          </section>
           <PrimesFiche primes={primes} groupeId={f.groupeId ?? null} onGroupe={(g) => maj("groupeId", g)} indiv={indiv} onIndiv={setIndiv} />
-          <DialogFooter className="gap-2 sm:justify-between">
+          </div>
+          <DialogFooter className="pa-fs__pied">
             {salarie ? (
-              <Button type="button" variant="ghost" className="text-destructive" disabled={envoi} onClick={() => void supprimer()}>
+              <Button type="button" variant="outline" className="pa-fs__suppr" disabled={envoi} onClick={() => void supprimer()}>
                 Supprimer la fiche
               </Button>
             ) : (
               <span />
             )}
-            <div className="flex gap-2">
+            <div className="pa-fs__actions">
               <Button type="button" variant="outline" onClick={() => onOuvert(false)}>
                 Annuler
               </Button>
@@ -456,7 +452,7 @@ export function DialogueParametresSociete({
 
   return (
     <Dialog open={ouvert} onOpenChange={onOuvert}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="pa-dlg max-w-xl">
         <form onSubmit={enregistrer} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Paramètres de paie de la société</DialogTitle>
@@ -552,7 +548,7 @@ export function DialogueDepot({
 
   return (
     <Dialog open={ouvert} onOpenChange={onOuvert}>
-      <DialogContent>
+      <DialogContent className="pa-dlg">
         <form
           className="grid gap-4"
           onSubmit={(e) => {
@@ -616,7 +612,7 @@ export function DialogueJournal({
   const credit = lignes.reduce((s, l) => s + l.credit, 0);
   return (
     <Dialog open={ouvert} onOpenChange={onOuvert}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="pa-dlg max-w-2xl">
         <DialogHeader>
           <DialogTitle>Journal de paie · {titre}</DialogTitle>
           <DialogDescription>Écriture du mois, agrégée sur tous les salariés. Comptes proposés, à valider par l'expert-comptable.</DialogDescription>

@@ -55,7 +55,7 @@ const monter = () =>
   );
 
 // Le contrôle axe peut dépasser 5 s quand toute la suite tourne.
-describe("facturation, le carnet à souches", { timeout: 20_000 }, () => {
+describe("facturation, la liste des factures", { timeout: 20_000 }, () => {
   it("range une souche par facture sous son mois, et l'ouvre sur place", async () => {
     monter();
     const atlas = await screen.findByRole("button", { name: /Facture 2026-0002, Atlas Négoce/ });
@@ -68,15 +68,15 @@ describe("facturation, le carnet à souches", { timeout: 20_000 }, () => {
     expect(await violationsAxe(document.body)).toEqual([]);
   });
 
-  it("filtre par le total de l'en-tête : les factures à déposer chez TTN", async () => {
+  it("filtre par la liste des gestes : les factures à déposer chez TTN", async () => {
     monter();
     await screen.findByRole("button", { name: /Atlas Négoce/ });
-    fireEvent.click(screen.getByRole("button", { name: /à déposer/ }));
+    fireEvent.click(screen.getByRole("button", { name: /à déposer/i }));
     expect(screen.queryByRole("button", { name: /Atlas Négoce/ })).toBeNull();
     expect(screen.getByRole("button", { name: /Béta Services/ })).toBeTruthy();
   });
 
-  it("ouvre la saisie d'une nouvelle facture en haut du carnet", async () => {
+  it("ouvre la saisie d'une nouvelle facture sur son écran", async () => {
     monter();
     await screen.findByRole("button", { name: /Atlas Négoce/ });
     fireEvent.click(screen.getAllByRole("button", { name: "Nouvelle facture" })[0]);

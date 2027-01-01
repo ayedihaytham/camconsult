@@ -2,38 +2,38 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
-import { RangSociete, RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
+import { RegistreSocietes } from "@/components/layout/tapis/RegistreSocietes";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSocieteAOuvrir } from "@/hooks/useSocieteAOuvrir";
-import { paieApi } from "@/lib/paie/donnees";
-import { libelleMois } from "@/lib/paie/mois";
-import { useData, useSocietes } from "@/store/data";
+import { etatCarte } from "@/lib/paie/accueil";
+import { paieApi, type SyntheseSociete } from "@/lib/paie/donnees";
+import { useSocietes } from "@/store/data";
 import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "@/components/layout/tapis/tapis.css";
 import "./paie.css";
 import { parCodeClient } from "@/lib/societes/ordre";
 
-type Synthese = Record<string, { salaries: number; dernierCloture: string | null }>;
+type Synthese = Record<string, SyntheseSociete>;
 
-/** Paie, l'entrée du cabinet : une chemise par société, avec ses salariés et son dernier mois clôturé (docs/paie/README.md). */
+/** Paie, l'entrée du cabinet : une carte par société, avec ses salariés et où en est le mois (docs/paie/README.md). */
 export function PaieAccueil() {
   const { canSeeSociete, isAdmin } = usePermissions();
   const societeActive = useSocieteAOuvrir();
   const toutes = useSocietes();
-  const chargement = useData((s) => !s.hydrated);
   const [synthese, setSynthese] = useState<Synthese>({});
   const [q, setQ] = useState("");
+  const mois = new Date().toISOString().slice(0, 7);
 
   useEffect(() => {
     let actif = true;
     paieApi
-      .synthese()
+      .synthese(mois)
       .then((s) => actif && s && typeof s === "object" && !Array.isArray(s) && setSynthese(s))
       .catch(() => undefined);
     return () => {
       actif = false;
     };
-  }, []);
+  }, [mois]);
 
   const visibles = useMemo(() => {
     const t = q.trim().toLocaleLowerCase("fr");
@@ -46,9 +46,6 @@ export function PaieAccueil() {
 
   if (societeActive) return <Navigate to={`/paie/${societeActive.id}`} replace />;
 
-  const salaries = Object.values(synthese).reduce((n, s) => n + (Number(s?.salaries) || 0), 0);
-  const avec = Object.values(synthese).filter((s) => s.salaries > 0).length;
-
   return (
     <div className="tt pa">
       <div className="tt__large">
@@ -57,12 +54,6 @@ export function PaieAccueil() {
           dataTour="page-identity"
           titre="Paie"
           phrase="Variables du mois, bulletins, clôture et déclarations de chaque société cliente."
-          libelleTotaux="La paie du cabinet"
-          chargement={chargement}
-          totaux={[
-            { cle: "salaries", valeur: salaries, libelle: salaries > 1 ? "salariés" : "salarié" },
-            { cle: "societes", valeur: avec, libelle: avec > 1 ? "sociétés en paie" : "société en paie" },
-          ]}
           outils={
             <label className="tt-recherche">
               <Search aria-hidden="true" />
@@ -81,23 +72,22 @@ export function PaieAccueil() {
         {visibles.length === 0 ? (
           <p className="pa-vide">{q ? "Aucune société ne correspond à cette recherche." : "Aucune société dans votre portefeuille."}</p>
         ) : (
-          <RegistreSocietes aria-label="Sociétés">
+          <RegistreSocietes aria-label="Sociétés" className="pa-socs" parPage={12}>
             {visibles.map((s) => {
               const l = synthese[s.id];
+              const etat = etatCarte(l, mois);
               return (
-                <RangSociete
-                  key={s.id}
-                  to={`/paie/${s.id}`}
-                  nom={s.raisonSociale}
-                  code={s.code}
-                  vide={!l?.salaries}
-                  detail={
-                    <>
-                      {l?.salaries ? `${l.salaries} salarié${l.salaries > 1 ? "s" : ""}` : "Aucun salarié"}
-                      {l?.dernierCloture ? ` · ${libelleMois(l.dernierCloture)} clôturé` : ""}
-                    </>
-                  }
-                />
+                <li key={s.id}>
+                  <Link className="pa-soc" to={etat.vue ? `/paie/${s.id}/${etat.vue}` : `/paie/${s.id}`}>
+                    <b>{s.raisonSociale}</b>
+                    <small>
+                      {s.code} · {l?.salaries ? `${l.salaries} salarié${l.salaries > 1 ? "s" : ""}` : "aucun salarié"}
+                    </small>
+                    <span className={`pa-soc__etat is-${etat.ton}`}>{etat.pastille}</span>
+                    <span className="pa-soc__detail">{etat.detail}</span>
+                    <span className="pa-soc__aller">{etat.bouton} ›</span>
+                  </Link>
+                </li>
               );
             })}
           </RegistreSocietes>

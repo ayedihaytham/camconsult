@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Check, FileCheck2, Lock, LockOpen, Upload } from "lucide-react";
 import { normaliserMatriculeFiscal, validerMatriculeFiscal } from "../../../../shared/mf.js";
 import { composerAdresse } from "@/lib/facturationCarnet";
+import { preparerCachet } from "@/lib/cachet";
 import { cn, formatDate } from "@/lib/utils";
 import { useFacturation } from "@/store/facturation";
 import type { FactureCabinet, TtnEnvironnement } from "@/types";
@@ -33,7 +34,7 @@ export function ReglageCabinet({ onFermer }: { onFermer: () => void }) {
   const saveCabinet = useFacturation((s) => s.saveCabinet);
   const [v, setV] = useState<ChampsCabinet>(() => {
     // Le nom d'usage (`nom`) vient du compte administrateur : il n'est ni saisi ni renvoyé.
-    const { nom: _nom, ...reste } = cabinet ?? ({} as FactureCabinet);
+    const { nom: _nom, cachet: _cachet, ...reste } = cabinet ?? ({} as FactureCabinet);
     const base: ChampsCabinet = { ...VIDE, ...reste };
     // Ancienne adresse en une ligne : reprise comme rue quand elle tient dans le champ, pour ne pas la perdre.
     if (!base.rue?.trim() && base.adresse?.trim() && base.adresse.trim().length <= 35) base.rue = base.adresse.trim();
@@ -86,6 +87,7 @@ export function ReglageCabinet({ onFermer }: { onFermer: () => void }) {
           </li>
         ))}
       </ul>
+      <Cachet />
       <div className="fa-volet__champs">
         <Champ libelle="Raison sociale" aide="Telle qu'elle figure sur la déclaration fiscale." large>
           <input value={v.raisonSociale ?? ""} onChange={(e) => set({ raisonSociale: e.target.value })} />
@@ -122,6 +124,51 @@ export function ReglageCabinet({ onFermer }: { onFermer: () => void }) {
         </Champ>
       </div>
     </Volet>
+  );
+}
+
+/** Cachet et signature apposés sur chaque facture : une photo suffit, le papier est effacé. Enregistré dès qu'il est choisi. */
+function Cachet() {
+  const cachet = useFacturation((s) => s.cabinet?.cachet ?? "");
+  const saveCachet = useFacturation((s) => s.saveCachet);
+  const champ = useRef<HTMLInputElement>(null);
+  const [envoi, setEnvoi] = useState(false);
+
+  async function choisir(fichier: File | undefined) {
+    if (!fichier) return;
+    setEnvoi(true);
+    try {
+      await saveCachet(await preparerCachet(fichier));
+      toast.success("Cachet et signature enregistrés : ils figurent sur les factures");
+    } catch (e) {
+      // Une erreur du serveur est déjà affichée par le magasin ; on ne dit que celles de l'image.
+      if (e instanceof Error && /image|cachet/i.test(e.message)) toast.error(e.message);
+    } finally {
+      setEnvoi(false);
+      if (champ.current) champ.current.value = "";
+    }
+  }
+
+  return (
+    <div className="fa-cachet" role="group" aria-label="Cachet et signature">
+      <div className="fa-cachet__apercu">{cachet ? <img src={cachet} alt="Cachet et signature enregistrés" /> : <span>Aucun cachet</span>}</div>
+      <div className="fa-cachet__texte">
+        <b>Cachet et signature</b>
+        <small>Apposés automatiquement sur le PDF et l'impression des factures.</small>
+        <span>
+          <input ref={champ} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" tabIndex={-1} aria-label="Image du cachet et de la signature" onChange={(e) => void choisir(e.target.files?.[0])} />
+          <button type="button" className="efq-b is-petit" disabled={envoi} onClick={() => champ.current?.click()}>
+            <Upload aria-hidden="true" />
+            {envoi ? "Préparation…" : cachet ? "Remplacer l'image" : "Choisir l'image"}
+          </button>
+          {cachet && (
+            <button type="button" className="efq-b is-petit is-retrait" disabled={envoi} onClick={() => void saveCachet("")}>
+              Retirer
+            </button>
+          )}
+        </span>
+      </div>
+    </div>
   );
 }
 

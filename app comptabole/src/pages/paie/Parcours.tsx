@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { libelleMois } from "@/lib/paie/mois";
 import { cn } from "@/lib/utils";
 import type { ContextePaie } from "./contexte";
-import { FilPaie, SelecteurMois } from "./PaieSociete";
+import { SelecteurMois } from "./PaieSociete";
 
 /*
  * Parcours du mois (maquettes « Paie : interfaces des 5 étapes du mois », validées le 2026-12-15) : une page par étape, avec le même
@@ -95,12 +95,11 @@ export function ParcoursMois({ ctx, parcours, ici, children }: { ctx: ContextePa
 }
 
 /** En-tête commun aux pages du mois : titre, société, barème et sélecteur de mois. */
-export function EnteteMois({ ctx, ici }: { ctx: ContextePaie; ici?: string }) {
+export function EnteteMois({ ctx }: { ctx: ContextePaie }) {
   const { societe, mois, calcul, dossier } = ctx;
   const n = calcul.lignes.length;
   return (
     <>
-      <FilPaie ctx={ctx} ici={ici} />
       <header className="em is-fixe pa-capsule">
         <span className="em__icone" aria-hidden="true">
           <Wallet />
@@ -177,7 +176,7 @@ export function PageEtape({
   const etape = parcours.etapes[rang - 1];
   return (
     <>
-      <EnteteMois ctx={ctx} ici={`${etape.titre} · ${libelleMois(ctx.mois)}`} />
+      <EnteteMois ctx={ctx} />
       <ParcoursMois ctx={ctx} parcours={parcours} ici={cle} />
       {avant}
       <div className="pa-corps">

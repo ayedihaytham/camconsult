@@ -112,44 +112,10 @@
 .fa-saisie__pied > p { margin-right:auto; }
 .fa-saisie__pied > p.is-ok { color:var(--vert); font-weight:600; }
 
-/* Le carnet : un mois, ses souches. */
-.fa-carnet { display:grid; grid-template-columns:minmax(0, 1fr); gap:22px; margin-top:22px; scroll-margin-top:90px; }
-.fa-mois h2 { margin:0 0 8px 6px; color:var(--clair); font:800 20px/1.15 var(--titre); }
-.fa-mois h2::first-letter { }
-.fa-mois h2 small { color:var(--doux); font:500 13.5px var(--corps); }
-.fa-mois ol { margin:0; padding:0; list-style:none; border-radius:16px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); }
-.fa-souche { border-bottom:1px dashed var(--ligne); }
-.fa-souche:last-child { border-bottom:0; }
-.fa-souche:first-child { border-radius:16px 16px 0 0; }
-.fa-souche.is-ouvert { background:linear-gradient(var(--pale), var(--carte) 160px); }
-.fa-souche__ligne { position:relative; display:grid; grid-template-columns:72px minmax(150px, 1fr) minmax(0, 1.4fr) 120px auto 150px 22px; align-items:center; gap:12px; padding:7px 14px 7px 0; }
-.fa-num { align-self:stretch; display:grid; place-items:center; border-right:2px dotted var(--ligne); color:var(--kraft-2); font:800 15px var(--titre); font-variant-numeric:tabular-nums; }
-.fa-souche h3 { min-width:0; margin:0; font:inherit; }
-.fa-souche h3 button { padding:0; border:0; background:none; color:inherit; font:800 15px/1.15 var(--titre); text-align:left; overflow-wrap:anywhere; }
-.fa-souche h3 button::after { content:""; position:absolute; inset:0; }
-.fa-souche h3 button:focus-visible { outline:none; }
-.fa-souche h3 button:focus-visible::after { outline:2px solid var(--bleu); outline-offset:-3px; border-radius:12px; }
-.fa-souche__ligne:hover h3 button { text-decoration:underline; text-underline-offset:3px; }
-.fa-souche__objet { overflow:hidden; color:var(--gris); font-size:12.5px; text-overflow:ellipsis; white-space:nowrap; }
-.fa-souche__mt { text-align:right; font-size:13.5px; font-weight:700; font-variant-numeric:tabular-nums; }
-.fa-souche.is-annulee .fa-souche__ligne h3, .fa-souche.is-annulee .fa-souche__objet, .fa-souche.is-annulee .fa-souche__mt { color:var(--gris); text-decoration:line-through; }
-.fa-souche.is-ouvert .fa-fleche { transform:rotate(180deg); }
-.fa-souche__corps { padding:4px 18px 20px 86px; animation:q-fondu .18s ease-out; }
-.fa-souche__corps > .fa-saisie { max-width:980px; }
-
 .fa-chaine { display:inline-grid; grid-template-columns:repeat(4, auto); gap:3px; justify-self:start; }
 .fa-chaine > span { padding:2px 8px; border-radius:4px; background:var(--pale); color:var(--gris); font-size:12.5px; font-weight:600; }
 .fa-chaine > span.is-fait { background:var(--bleu-pale); color:var(--bleu); }
 .fa-chaine > span.is-rejet { background:var(--rouge); color:var(--sur-encre, var(--carte)); }
-.fa-chaine.is-compacte > span { width:12px; height:4px; padding:0; border-radius:3px; background:var(--filet); }
-.fa-chaine.is-compacte > span.is-fait { background:var(--bleu); }
-.fa-chaine.is-compacte > span.is-rejet { background:var(--rouge); }
-.fa-chaine.is-compacte > em { grid-column:1 / -1; color:var(--gris); font-size:12.5px; font-style:normal; font-weight:600; white-space:nowrap; }
-.fa-tampon { display:inline-flex; justify-self:start; padding:1px 7px; border:1.5px solid currentColor; border-radius:5px; font:800 13.5px/1.15 var(--titre); white-space:nowrap; transform:rotate(-2deg); }
-.fa-tampon.is-vert { color:var(--vert); }
-.fa-tampon.is-rouge { color:var(--rouge); }
-.fa-tampon.is-bleu { color:var(--bleu); }
-.fa-tampon.is-gris { color:var(--gris); }
 
 /* La facture « papier ». */
 .fa-papier { display:grid; gap:14px; max-width:880px; padding:20px 22px; border:1px solid var(--filet); border-radius:4px 14px 14px 14px; background:var(--carte); color:var(--encre); box-shadow:0 1px 0 var(--filet), 0 12px 24px -18px rgb(0 0 0 / .5); }
@@ -201,15 +167,6 @@
   .fa-route ol { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   .fa-volet__champs, .fa-saisie__champs { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   .fa-certificat dl { grid-template-columns:repeat(2, minmax(0, 1fr)); }
-  .fa-souche__ligne { grid-template-columns:60px minmax(0, 1fr) auto 22px; gap:4px 12px; }
-  .fa-num { grid-row:1 / 4; }
-  .fa-souche__ligne h3 { grid-column:2; grid-row:1; }
-  .fa-souche__objet { grid-column:2 / 4; grid-row:2; white-space:normal; }
-  .fa-souche__mt { grid-column:3; grid-row:1; }
-  .fa-souche__ligne .fa-chaine { grid-column:2; grid-row:3; align-self:center; }
-  .fa-souche__ligne .fa-tampon { grid-column:3; grid-row:3; justify-self:end; }
-  .fa-souche__ligne .fa-fleche { grid-column:4; grid-row:1; }
-  .fa-souche__corps { padding-left:18px; }
 }
 @media (max-width: 767px) {
   .fa-route__ligne { padding-left:18px; }
@@ -223,10 +180,6 @@
   .fa-saisie__total::before { content:"Total HT "; color:var(--gris); font-weight:500; }
   .fa-saisie__ligne .efq-menu__bouton { grid-column:3; grid-row:2 / 4; }
   .fa-saisie__ligne { padding-bottom:8px; border-bottom:1px solid var(--filet); }
-  .fa-mois h2 { font-size:20px; }
-  .fa-souche__ligne { padding-right:12px; }
-  .fa-souche h3 button { font-size:15px; }
-  .fa-souche__corps { padding:0 8px 14px; }
   .fa-papier { padding:14px; }
   .fa-papier > header { grid-template-columns:minmax(0, 1fr); }
   .fa-papier address { justify-self:start; text-align:left; }
@@ -247,12 +200,12 @@
 @media (prefers-reduced-motion: reduce) {
   .fa-fleche { transition:none; }
   .fa-tourne { animation:none; }
-  .fa-route__corps, .fa-volet, .fa-saisie, .fa-souche__corps { animation:none; }
+  .fa-route__corps, .fa-volet, .fa-saisie { animation:none; }
 }
 
 /* ---------- Facturation « tout en verre » (2026-12-21), comme les autres modules : bandeau, barre de lot, carnet et saisie passent
    en verre sombre ; la facture ouverte (« telle qu'elle sort ») reste une feuille blanche, comme le bulletin de paie. ---------- */
-.tt.fa :is(.fa-route, .fa-lot, .fa-mois > ol, .fa-saisie) {
+.tt.fa :is(.fa-route, .fa-lot, .fa-detail, .fa-saisie) {
   --encre: #eef1f5; --encre-2: #c9ced6; --gris: #959ca6; --filet: rgba(255, 255, 255, .08); --ligne: rgba(255, 255, 255, .16);
   --pale: rgba(255, 255, 255, .05); --carte: rgba(255, 255, 255, .04); --sur-encre: #10141a; --sur-clair: #10141a; --clair: #fff; --kraft-2: #edcd8c;
   --rouge: #f3a493; --rouge-pale: rgba(243, 164, 147, .15); --vert: #8edcb9; --vert-pale: rgba(142, 220, 185, .14);
@@ -261,17 +214,12 @@
   color: var(--encre);
 }
 .tt.fa .fa-route, .tt.fa .fa-lot { border: 1px solid rgba(255, 255, 255, .08); border-radius: 22px; background: rgba(255, 255, 255, .03); }
-.tt.fa .fa-mois > ol { border: 1px solid rgba(255, 255, 255, .08); border-radius: 22px; background: rgba(255, 255, 255, .03); overflow: hidden; }
-.tt.fa .fa-souche { border-bottom-color: rgba(255, 255, 255, .08); }
-.tt.fa .fa-souche__ligne:hover { background: rgba(255, 255, 255, .03); }
-.tt.fa .fa-souche.is-ouvert { background: rgba(255, 255, 255, .04); }
-.tt.fa .fa-souche h3 button { color: #fff; }
 .tt.fa .fa-saisie { border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .03); }
-.tt.fa :is(.fa-route, .fa-lot, .fa-mois > ol, .fa-saisie) .efq-b { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font-weight: 700; }
-.tt.fa :is(.fa-route, .fa-lot, .fa-mois > ol, .fa-saisie) .efq-b.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; }
-.tt.fa :is(.fa-route, .fa-lot, .fa-mois > ol, .fa-saisie) .efq-lien { color: #9fb0ff; }
-.tt.fa :is(.fa-route, .fa-lot, .fa-mois > ol, .fa-saisie) :is(input, select, textarea) { border-color: rgba(255, 255, 255, .14); background: rgba(0, 0, 0, .3); color: var(--encre); color-scheme: dark; }
-.tt.fa :is(.fa-route, .fa-lot, .fa-mois > ol, .fa-saisie) select option { color: #161b22; }
+.tt.fa :is(.fa-route, .fa-lot, .fa-detail, .fa-saisie) .efq-b { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font-weight: 700; }
+.tt.fa :is(.fa-route, .fa-lot, .fa-detail, .fa-saisie) .efq-b.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; }
+.tt.fa :is(.fa-route, .fa-lot, .fa-detail, .fa-saisie) .efq-lien { color: #9fb0ff; }
+.tt.fa :is(.fa-route, .fa-lot, .fa-detail, .fa-saisie) :is(input, select, textarea) { border-color: rgba(255, 255, 255, .14); background: rgba(0, 0, 0, .3); color: var(--encre); color-scheme: dark; }
+.tt.fa :is(.fa-route, .fa-lot, .fa-detail, .fa-saisie) select option { color: #161b22; }
 /* La feuille de la facture garde l'encre claire du papier. */
 .tt.fa .fa-papier {
   --encre: var(--tt-encre); --encre-2: hsl(var(--foreground-soft)); --gris: var(--tt-gris); --filet: var(--tt-filet); --ligne: hsl(var(--input));
@@ -280,17 +228,42 @@
   --bleu: hsl(var(--info)); --bleu-pale: hsl(var(--info) / .1); --ambre: hsl(var(--warning)); --ambre-pale: hsl(var(--warning) / .12);
   color: var(--encre);
 }
-/* L'objet d'une facture s'affiche entier (passe à la ligne au lieu d'être coupé). */
-.tt.fa .fa-souche__objet { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+/* ---- Facturation : revue du 01/01/2027 ---- */
+.fa-papier { max-width: none; }
+.tt.fa .fa-detail .efq-b.is-retrait, .tt.fa .fa-route .efq-b.is-retrait { border-color: rgba(243, 164, 147, .5); background: none; color: #f3a493; }
+.fa-papier__gestes .efq-b.is-retrait { border-color: rgba(190, 60, 45, .5); color: #b23a2b; }
+/* Réglage du cabinet ouvert seul, et son cachet. */
+.fa-route.is-seul { box-shadow: var(--ombre); }
+.fa-cachet { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 14px; padding: 14px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px; }
+.fa-cachet__apercu { display: grid; width: 220px; max-width: 100%; height: 132px; place-items: center; border-radius: 10px; background: #fff; color: #6b7280; font-size: 13.5px; }
+.fa-cachet__apercu img { max-width: 92%; max-height: 120px; }
+.fa-cachet__texte { display: grid; flex: 1 1 260px; gap: 6px; }
+.fa-cachet__texte small { color: var(--gris); font-size: 13.5px; }
+.fa-cachet__texte > span { display: flex; flex-wrap: wrap; gap: 8px; }
+.fa-cachet { margin: 0 0 14px; }
+.fa-volet__champs > * { align-content: start; }
+.tt.fa #fa-route.is-seul { border-style: solid; }
+.tt.fa .fa-detail .fa-papier .efq-lien { color: #2f4fb3; }
+.tt.fa .fa-saisie { margin-top: 14px; border-style: solid; }
+.tt.fa .fa-detail .fa-saisie { margin-top: 0; }
+.tt.fa #fa-route.is-seul, .tt.fa .fa-route { margin-top: 14px; }
 
-/* ---------- Écran fixe (ordinateur) : le carnet tient dans la fenêtre, paginé (pagination.ts). Facture ouverte, saisie ou
-   mise en route dépliée : la page défile normalement. ---------- */
-@media screen and (min-width: 1024px) and (min-height: 520px) {
-  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 16px; }
-  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .tt__large { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-route { margin-top: 14px; }
-  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-carnet { --pagine: 1; display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; margin-top: 14px; overflow: hidden; }
-  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-mois h2 { margin-bottom: 6px; font-size: 20px; }
-  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-souche__ligne { min-height: 42px; padding-top: 5px; padding-bottom: 5px; }
-  .tt.fa:not(:has(.fa-souche.is-ouvert, .fa-saisie, .fa-route__corps)) .fa-carnet > .rg-pages { flex: none; margin-top: auto; }
+/* ---- La liste, sur le modèle des bordereaux (liasse.css) : mêmes pièces, colonnes propres à la facture. ---- */
+.tt.fa .bo-ligne__tete { grid-template-columns: 52px 92px minmax(0, 1fr) 150px 150px 262px; }
+.tt.fa .bo-mois h2::first-letter { text-transform: uppercase; }
+.tt.fa .bo-ligne.is-annulee :is(h3, .bo-qui b, .bo-mt) { color: #959ca6; text-decoration: line-through; }
+.tt.fa .fa-detail { padding: 4px 16px 14px; }
+@media (max-width: 1240px) {
+  .tt.fa .bo-ligne__tete { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "num mt" "qui qui" "etat gestes"; gap: 4px 12px; }
+  .tt.fa .bo-date { display: none; }
+  .tt.fa .bo-date-tel { display: inline; }
 }
+@media (max-width: 767px) {
+  .tt.fa .bo-ligne__tete { grid-template-areas: "num mt" "qui qui" "etat etat" "gestes gestes"; }
+  .tt.fa .bo-onglet:first-child { grid-column: 1 / -1; }
+  .tt.fa .fa-detail { padding: 0 8px 12px; }
+}
+/* Saisie, réglage et barre de lot : mêmes cartes et mêmes boutons que la liste. */
+.tt.fa :is(.fa-route, .fa-lot, .fa-saisie, .fa-volet) { border: 1px solid rgba(255, 255, 255, .09); border-radius: 14px; background: rgba(255, 255, 255, .028); }
+.tt.fa #fa-route.is-seul { border: 0; background: none; box-shadow: none; }
+.tt.fa :is(.fa-route, .fa-lot, .fa-detail, .fa-saisie) .efq-b { min-height: 34px; border-radius: 9px; }

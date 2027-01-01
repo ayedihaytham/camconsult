@@ -8,7 +8,6 @@ import { libelleMois, majuscule } from "@/lib/paie/mois";
 import { telechargerBulletins } from "@/lib/paie/pdf";
 import type { ContextePaie } from "./contexte";
 import { DialogueSalarie } from "./Dialogues";
-import { FilPaie } from "./PaieSociete";
 
 
 /** La feuille A4 d'un bulletin, telle qu'imprimée. */
@@ -113,7 +112,6 @@ export function VueBulletin({ ctx, salarieId, onSalarie }: { ctx: ContextePaie; 
   if (!ligne)
     return (
       <>
-        <FilPaie ctx={ctx} ici="Bulletin" />
         <p className="pa-vide">
           Aucun bulletin pour ce salarié en {libelleMois(mois)}. <Link to={ctx.lien()}>Revenir à la paie du mois</Link>
         </p>
@@ -133,7 +131,6 @@ export function VueBulletin({ ctx, salarieId, onSalarie }: { ctx: ContextePaie; 
 
   return (
     <>
-      <FilPaie ctx={ctx} ici={`Bulletin de ${d.nom}`} />
       <header className="pa-tete">
         <h1>Bulletin de {libelleMois(mois)}</h1>
         <div className="pa-actions">

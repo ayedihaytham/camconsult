@@ -27,6 +27,8 @@ interface FacturationState {
   /** `silencieux` : pas de message d'erreur (l'appelant gère l'échec, par exemple pour l'en-tête d'un PDF). */
   fetchCabinet: (silencieux?: boolean) => Promise<void>;
   saveCabinet: (data: Omit<FactureCabinet, "nom">) => Promise<void>;
+  /** Enregistre ou retire (chaîne vide) le cachet et signature des factures. */
+  saveCachet: (cachet: string) => Promise<void>;
   create: (data: FactureInput) => Promise<Facture>;
   /** Remplace l'en-tête et les lignes d'une facture émise (numéro conservé). */
   modifier: (id: string, data: FactureInput) => Promise<Facture>;
@@ -85,6 +87,14 @@ export const useFacturation = create<FacturationState>((set) => ({
   saveCabinet: async (data) => {
     try {
       set({ cabinet: await api.put<FactureCabinet>("/facturation/cabinet", data) });
+    } catch (e) {
+      fail(e);
+    }
+  },
+
+  saveCachet: async (cachet) => {
+    try {
+      set({ cabinet: await api.put<FactureCabinet>("/facturation/cabinet/cachet", { cachet }) });
     } catch (e) {
       fail(e);
     }

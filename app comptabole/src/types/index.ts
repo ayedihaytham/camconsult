@@ -455,6 +455,8 @@ export interface FactureCabinet {
   email: string;
   rib: string;
   mentions: string;
+  /** Cachet et signature du cabinet (PNG en data URL), apposés sur les factures ; vide tant qu'ils ne sont pas chargés. */
+  cachet?: string;
 }
 
 export const FACTURE_STATUT_LABELS: Record<FactureStatut, string> = {

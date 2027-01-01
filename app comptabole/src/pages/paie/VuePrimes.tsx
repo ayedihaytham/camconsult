@@ -5,7 +5,6 @@ import { paieApi, type GroupePaie, type PrimeCatalogue } from "@/lib/paie/donnee
 import { versMillimes } from "@/lib/paie/saisie";
 import type { ContextePaie } from "./contexte";
 import { versSaisie } from "./Dialogues";
-import { FilPaie } from "./PaieSociete";
 
 const messageErreur = (e: unknown) => (e instanceof Error ? e.message : "Enregistrement impossible");
 const uniteDe = (p: PrimeCatalogue) => (p.calcul === "jour" ? "TND par jour" : "TND");
@@ -77,7 +76,6 @@ export function VuePrimes({ ctx }: { ctx: ContextePaie }) {
 
   return (
     <>
-      <FilPaie ctx={ctx} ici="Primes de la société" />
       <header className="em is-fixe pa-capsule">
         <span className="em__icone" aria-hidden="true">
           <Gift />

@@ -40,6 +40,16 @@ const STATIC_ROUTES: Record<string, string> = {
   "/parametres": "Paramètres",
 };
 
+const VUES_PAIE: Record<string, string> = {
+  variables: "Variables",
+  calcul: "Calcul",
+  controle: "Contrôle",
+  cloture: "Clôture",
+  declaration: "Déclaration du mois",
+  declarations: "Déclarations",
+  primes: "Primes de la société",
+};
+
 /** Libellé court d'une adresse de l'application (« Collecte de pièces », « Suivi bancaire »…), pour les raccourcis qui y ramènent. */
 export function labelDeChemin(chemin: string): string {
   const sansRequete = chemin.split("?")[0];
@@ -101,6 +111,23 @@ export function getAppBreadcrumbs(
     return [
       { label: "États financiers", to: "/etats-financiers" },
       { label: societeName(financialParams.societeId) },
+    ];
+  }
+
+  if (pathname === "/paie/parametres") return [{ label: "Paramètres", to: "/parametres" }, { label: "Paie" }];
+
+  // Paie › société › vue : tout le chemin se lit dans la barre du haut.
+  const paieParams =
+    paramsFor("/paie/:societeId/bulletins/:salarieId", pathname) ??
+    paramsFor("/paie/:societeId/:vue", pathname) ??
+    paramsFor("/paie/:societeId", pathname);
+  if (paieParams) {
+    const { societeId, salarieId, vue } = paieParams as Record<string, string | undefined>;
+    const ici = salarieId ? "Bulletin" : vue ? VUES_PAIE[vue] : undefined;
+    return [
+      { label: "Paie", to: "/paie" },
+      { label: societeName(societeId), ...(ici ? { to: `/paie/${societeId}` } : {}) },
+      ...(ici ? [{ label: ici }] : []),
     ];
   }
 

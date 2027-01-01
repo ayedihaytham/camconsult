@@ -139,7 +139,7 @@ export function MaPaie({ societe, saisie = false }: { societe: Societe; saisie?:
 
   return (
     <div className="tt pa">
-      <div className="tt__large">
+      <div className="tt__large pa-verre-cartes">
         <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
         <p className="pa-surtitre">{saisie ? "Compte de la société · vous ajoutez les salariés" : "Compte de la société · lecture seule"}</p>
         <header className="pa-tete">

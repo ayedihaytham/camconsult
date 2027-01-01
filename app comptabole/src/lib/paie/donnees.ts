@@ -12,6 +12,17 @@ export interface ParametresSociete extends TauxSociete {
   echeanceMensuelle: 15 | 28;
 }
 
+/** Une société sur l'accueil de la paie : ses salariés et où en est le mois demandé. */
+export interface SyntheseSociete {
+  salaries: number;
+  dernierCloture: string | null;
+  actifs: number;
+  saisis: number;
+  cloture: boolean;
+  declaree: boolean;
+  echeance: 15 | 28;
+}
+
 export const PARAMETRES_DEFAUT: ParametresSociete = { cnssMatricule: "", cnssCle: "", codeExploitation: "0000", tauxAtBp: 50, tauxTfpBp: 200, tauxFoprolosBp: 100, echeanceMensuelle: 28 };
 
 export interface Salarie {
@@ -144,7 +155,7 @@ export function primesDuSalarie(s: Pick<Salarie, "groupeId" | "primes">, d: Pick
 export const nomComplet = (s: { nom: string; prenom: string }) => [s.prenom, s.nom].filter(Boolean).join(" ");
 
 export const paieApi = {
-  synthese: () => api.get<Record<string, { salaries: number; dernierCloture: string | null }>>("/paie/synthese"),
+  synthese: (mois: string) => api.get<Record<string, SyntheseSociete>>(`/paie/synthese?mois=${mois}`),
   dossier: (societeId: string, mois: string) => api.get<DossierPaie>(`/paie/societes/${societeId}?mois=${mois}`),
   periode: (societeId: string, de: string, a: string) => api.get<{ mois: EtatMois[]; bulletins: BulletinFige[] }>(`/paie/societes/${societeId}/periode?de=${de}&a=${a}`),
   enregistrerParametres: (societeId: string, p: ParametresSociete) => api.put<ParametresSociete>(`/paie/societes/${societeId}/parametres`, p),

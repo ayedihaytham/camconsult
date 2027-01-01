@@ -154,19 +154,36 @@ async function moisCloture(societeId, mois) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-// Synthèse : une ligne par société visible (salariés actifs, dernier mois clôturé).
+// Synthèse : une ligne par société visible (salariés actifs, dernier mois clôturé et où en est le mois demandé). Lecture seule.
 paieRouter.get("/synthese", async (req, res) => {
   const s = req.session;
   const toutes = s.role === "admin" || s.poste === "responsable_collaborateurs";
+  const mois = MOIS.test(String(req.query.mois ?? "")) ? String(req.query.mois) : new Date().toISOString().slice(0, 7);
+  // Salarié de la paie du mois : entré avant le mois suivant, pas sorti avant le premier (comme actifDansMois côté client).
+  const duMois = `ps.societe_id = so.id
+     and (ps.date_entree is null or ps.date_entree < ($2 || '-01')::date + interval '1 month')
+     and (ps.date_sortie is null or ps.date_sortie >= ($2 || '-01')::date)`;
   const { rows } = await query(
     `select so.id as societe_id,
             (select count(*)::int from paie_salaries ps where ps.societe_id = so.id and ps.date_sortie is null) as salaries,
-            (select max(pm.mois) from paie_mois pm where pm.societe_id = so.id and pm.statut = 'cloture') as dernier_cloture
+            (select max(pm.mois) from paie_mois pm where pm.societe_id = so.id and pm.statut = 'cloture') as dernier_cloture,
+            (select count(*)::int from paie_salaries ps where ${duMois}) as actifs,
+            (select count(*)::int from paie_salaries ps join paie_variables v on v.salarie_id = ps.id and v.mois = $2 where ${duMois}) as saisis,
+            exists (select 1 from paie_mois pm where pm.societe_id = so.id and pm.mois = $2 and pm.statut = 'cloture') as cloture,
+            exists (select 1 from paie_declarations d where d.societe_id = so.id and d.type = 'mensuelle' and d.periode = $2) as declaree,
+            coalesce((select p.echeance_mensuelle from paie_societes p where p.societe_id = so.id), 28) as echeance
        from societes so
       where ($1::uuid[] is null or so.id = any($1::uuid[]))`,
-    [toutes ? null : s.societeIds || []],
+    [toutes ? null : s.societeIds || [], mois],
   );
-  res.json(Object.fromEntries(rows.map((r) => [r.societe_id, { salaries: r.salaries, dernierCloture: r.dernier_cloture }])));
+  res.json(
+    Object.fromEntries(
+      rows.map((r) => [
+        r.societe_id,
+        { salaries: r.salaries, dernierCloture: r.dernier_cloture, actifs: r.actifs, saisis: r.saisis, cloture: r.cloture, declaree: r.declaree, echeance: r.echeance },
+      ]),
+    ),
+  );
 });
 
 // Le dossier d'un mois : paramètres, salariés, variables, état du mois, bulletins figés et déclarations déposées.

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -151,11 +151,6 @@ export function ParametresPaie() {
     <div className="tt pa">
       <div className="tt__large">
         <CoinEtats retour={{ libelle: "Paie", to: "/paie" }} />
-        <nav className="pa-fil" aria-label="Fil d'Ariane">
-          <Link to="/parametres">Paramètres</Link>
-          <span aria-hidden="true">›</span>
-          <span aria-current="page">Paie</span>
-        </nav>
         <header className="em is-fixe pa-capsule">
           <span className="em__icone" aria-hidden="true">
             <SlidersHorizontal />

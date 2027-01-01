@@ -101,6 +101,7 @@ const cabinetDto = (m) => ({
   email: m?.cabinet_email ?? "",
   rib: m?.cabinet_rib ?? "",
   mentions: m?.cabinet_mentions ?? "",
+  cachet: m?.cabinet_cachet ?? "",
 });
 
 // Coordonnées du cabinet imprimées en en-tête et pied des factures.
@@ -120,6 +121,22 @@ facturationRouter.put("/cabinet", async (req, res) => {
     [v.adresse, v.matriculeFiscal, v.telephone, v.email, v.rib, v.mentions, v.raisonSociale, v.rue, v.ville, v.codePostal, v.pays || "TN", v.rc],
   );
   logAction(req.session.nom, "modification", "cabinet", "Coordonnées du cabinet (factures)");
+  res.json(cabinetDto(rows[0]));
+});
+
+// Cachet et signature : une image PNG (déjà détourée par l'écran), ou vide pour la retirer.
+const cachetSchema = z.object({
+  cachet: z
+    .string()
+    .max(1_500_000, "Image trop lourde : choisissez une photo plus petite")
+    .regex(/^(data:image\/png;base64,[A-Za-z0-9+/]+=*)?$/, "Image PNG attendue"),
+});
+
+facturationRouter.put("/cabinet/cachet", async (req, res) => {
+  const parsed = cachetSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
+  const { rows } = await query("update app_meta set cabinet_cachet = $1 where id = 1 returning *", [parsed.data.cachet]);
+  logAction(req.session.nom, "modification", "cabinet", parsed.data.cachet ? "Cachet et signature des factures" : "Cachet et signature retirés");
   res.json(cabinetDto(rows[0]));
 });
 

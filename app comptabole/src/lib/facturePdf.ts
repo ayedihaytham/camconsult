@@ -54,8 +54,11 @@ interface Options {
   filigrane?: string;
 }
 
+/** Lignes emmenées sur la page suivante quand les totaux n'y tiennent pas : ils ne sont jamais seuls sur une page. */
+const LIGNES_REPORTEES = 2;
+
 /** Construit le PDF de la facture (sans le télécharger). Maquette AR « Capsule claire » (26). */
-export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet | null, options: Options = {}): Promise<JsPDF> {
+export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet | null, options: Options = {}, reporter = 0): Promise<JsPDF> {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   await chargerPolicesPdf(doc);
@@ -67,6 +70,11 @@ export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet |
   const villeCabinet = [c.codePostal, c.ville].filter(Boolean).join(" ");
   const adresseCabinet = propre(c.adresse?.trim() || [c.rue, villeCabinet].filter(Boolean).join(", "));
   const taux = `${f.tvaTaux.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
+  // Une facture annulée porte son filigrane et ne reçoit jamais le cachet.
+  const annulee = f.statut === "annulee";
+  const filigrane = options.filigrane ?? (annulee ? "Annulée" : undefined);
+  const cachet = !annulee && /^data:image\/png;base64,/.test(c.cachet ?? "") ? (c.cachet as string) : null;
+  const hCadre = cachet ? 128 : 46;
 
   const ecrire = (texte: string, x: number, y: number, o: { taille?: number; gras?: boolean; couleur?: [number, number, number]; align?: "left" | "right" | "center"; maxLargeur?: number; titre?: boolean } = {}) => {
     police(doc, o.titre ? "titre" : o.gras ? "fort" : "texte");
@@ -149,40 +157,83 @@ export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet |
 
   // ── Lignes de la facture, dans un cadre arrondi ──
   const cadres = new Map<number, { haut: number; bas: number }>();
-  autoTable(doc, {
+  const colonnes = new Set<number>();
+  const corps = f.lignes.map((l, i) => [String(i + 1), propre(l.description), quantite(l.quantite), nombre(l.montantHt), propre(taux), nombre(l.quantite * l.montantHt)]);
+  const table: Parameters<typeof autoTable>[1] = {
     startY: y,
+    rowPageBreak: "avoid",
     margin: { left: MARGE, right: MARGE, bottom: 120 },
     head: [["#", "Désignation", "Qté", "P.U. HT", "TVA", "Total HT"]],
-    body: f.lignes.map((l, i) => [String(i + 1), propre(l.description), quantite(l.quantite), nombre(l.montantHt), propre(taux), nombre(l.quantite * l.montantHt)]),
+    // Bandeau d'en-tête aux coins arrondis, comme le cadre qui l'entoure.
+    willDrawCell: (d) => {
+      if (d.section !== "head" || d.column.index !== 0) return;
+      doc.setFillColor(...PALE);
+      doc.roundedRect(MARGE, d.cell.y, utile, d.cell.height, 12, 12, "F");
+      doc.rect(MARGE, d.cell.y + 12, utile, Math.max(0, d.cell.height - 12), "F");
+      doc.setTextColor(...GRIS);
+    },
+    body: reporter ? corps.slice(0, -reporter) : corps,
     theme: "plain",
     styles: { font: familleTexte(doc), fontSize: 9, textColor: ENCRE, cellPadding: { top: 7, bottom: 7, left: 10, right: 10 }, lineColor: FILET, lineWidth: { bottom: 0.6 } },
-    headStyles: { fillColor: PALE, textColor: GRIS, fontSize: 8, fontStyle: "bold", lineWidth: 0 },
+    headStyles: { fillColor: false, textColor: GRIS, fontSize: 8, fontStyle: "bold", lineWidth: 0 },
     columnStyles: { 0: { cellWidth: 34, textColor: GRIS, cellPadding: { top: 7, bottom: 7, left: 10, right: 4 } }, 2: { halign: "right", cellWidth: 46 }, 3: { halign: "right", cellWidth: 74 }, 4: { halign: "right", cellWidth: 46 }, 5: { halign: "right", cellWidth: 82, fontStyle: "bold" } },
     didParseCell: (d) => {
       if (d.section === "head" && [2, 3, 4, 5].includes(d.column.index)) d.cell.styles.halign = "right";
     },
     didDrawCell: (d) => {
-      const b = cadres.get(d.pageNumber);
-      cadres.set(d.pageNumber, b ? { haut: Math.min(b.haut, d.cell.y), bas: Math.max(b.bas, d.cell.y + d.cell.height) } : { haut: d.cell.y, bas: d.cell.y + d.cell.height });
+      if (d.section === "head" && d.column.index > 0) colonnes.add(d.cell.x);
+      // Page du document (et non du tableau) : les lignes reportées forment un second tableau.
+      const page = doc.getCurrentPageInfo().pageNumber;
+      const b = cadres.get(page);
+      cadres.set(page, b ? { haut: Math.min(b.haut, d.cell.y), bas: Math.max(b.bas, d.cell.y + d.cell.height) } : { haut: d.cell.y, bas: d.cell.y + d.cell.height });
     },
-  });
+  };
+  autoTable(doc, table);
+  if (reporter) {
+    doc.addPage();
+    autoTable(doc, { ...table, startY: MARGE, body: corps.slice(-reporter) });
+  }
+  // ── La page est tenue jusqu'en bas : totaux et cachet ancrés au pied, le tableau s'étire jusqu'à eux ──
+  const ei = f.einvoice;
+  const validee = ei?.statut === "validee" && Boolean(ei.refTtn);
+  const signee = Boolean(ei && STADES_SIGNES.includes(ei.statut) && ei.shaSigne);
+  const hElectronique = ei && (validee || signee) ? 94 : 0;
+  const largeurDroite = 210;
+  const largeurGauche = utile - largeurDroite - 22;
+  const hTotaux = 3 * 15 + 34 + 46;
+  const hDroite = hTotaux + 14 + 10 + hCadre;
+  // Hauteur du règlement, du montant en lettres et de la note (une note longue remonte le bloc).
+  const mesure = (texte: string, taille: number) => {
+    police(doc, "texte");
+    doc.setFontSize(taille);
+    return (doc.splitTextToSize(propre(texte), largeurGauche) as string[]).length * taille * 1.25;
+  };
+  const hGauche = (c.rib || f.echeance ? 60 : 0) + 34 + mesure(montantEnLettres(f.netAPayer), 10) + (f.note ? 16 + mesure(f.note, 8.5) : 0);
+  const basZone = H - MARGE - 24 - hElectronique;
+  const hautZone = basZone - Math.max(hDroite, hGauche);
+
+  const finTable = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y;
+  const pageTable = doc.getNumberOfPages();
+  doc.setPage(pageTable);
   doc.setDrawColor(...FILET);
   doc.setLineWidth(0.75);
+  if (finTable + 14 > hautZone && !reporter && f.lignes.length > LIGNES_REPORTEES) return construireFacturePdf(f, cabinet, options, LIGNES_REPORTEES);
+  if (finTable + 14 <= hautZone) {
+    const b = cadres.get(pageTable);
+    if (b) {
+      for (const x of colonnes) doc.line(x, b.bas, x, hautZone - 14);
+      b.bas = hautZone - 14;
+    }
+  }
   for (const [page, b] of cadres) {
     doc.setPage(page);
     doc.roundedRect(MARGE, b.haut, utile, b.bas - b.haut, 12, 12, "S");
   }
-  doc.setPage(doc.getNumberOfPages());
-  y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y) + 18;
+  doc.setPage(pageTable);
+  if (finTable + 14 > hautZone) doc.addPage();
+  y = hautZone;
 
-  // ── Règlement et montant en lettres (gauche), totaux et récapitulatif de TVA (droite) ──
-  const hBas = 190;
-  if (y + hBas > H - MARGE - 70) {
-    doc.addPage();
-    y = MARGE;
-  }
-  const largeurDroite = 210;
-  const largeurGauche = utile - largeurDroite - 22;
+  // ── Règlement et montant en lettres (gauche) ; totaux, récapitulatif de TVA puis cachet (droite) ──
   let yg = y;
   if (c.rib || f.echeance) {
     const lignes: string[] = [];
@@ -196,10 +247,9 @@ export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet |
   }
   etiquette("Arrêtée la présente facture à la somme de", MARGE, yg + 8);
   yg += 12 + ecrire(montantEnLettres(f.netAPayer), MARGE, yg + 22, { taille: 10, gras: true, maxLargeur: largeurGauche });
-  if (f.note) yg += 8 + ecrire(f.note, MARGE, yg + 22, { taille: 8.5, couleur: GRIS, maxLargeur: largeurGauche });
+  if (f.note) ecrire(f.note, MARGE, yg + 30, { taille: 8.5, couleur: GRIS, maxLargeur: largeurGauche });
 
   const xd = L - MARGE - largeurDroite;
-  const hTotaux = 3 * 15 + 34 + 46;
   doc.setFillColor(...PALE);
   doc.roundedRect(xd, y, largeurDroite, hTotaux + 14, 14, 14, "F");
   const xi = xd + 12;
@@ -229,20 +279,10 @@ export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet |
   ecrire(taux, xi, yd + 16, { taille: 8.5 });
   ecrire(nombre(f.totalHt), xi + 112, yd + 16, { taille: 8.5, align: "right" });
   ecrire(nombre(f.tva), xf, yd + 16, { taille: 8.5, align: "right" });
-  y = Math.max(yg, y + hTotaux + 14) + 14;
-
   // ── Facture électronique : QR officiel TTN (validée) ou QR de contrôle (signée), en bas de page ──
-  const ei = f.einvoice;
-  const piedY = H - MARGE - 60;
-  const validee = ei?.statut === "validee" && Boolean(ei.refTtn);
-  const signee = Boolean(ei && STADES_SIGNES.includes(ei.statut) && ei.shaSigne);
   if (ei && (validee || signee)) {
     const hBloc = 84;
-    let yb = Math.max(y, piedY - hBloc - 12);
-    if (yb + hBloc > H - MARGE - 68) {
-      doc.addPage();
-      yb = MARGE;
-    }
+    const yb = basZone + 10;
     doc.setDrawColor(...FILET);
     doc.setLineWidth(0.75);
     doc.roundedRect(MARGE, yb, utile, hBloc, 16, 16, "S");
@@ -288,11 +328,23 @@ export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet |
     }
   }
 
-  // ── Pied de page : mentions légales et cadre de cachet (dernière page), page dans sa pastille encre (chaque page) ──
+  // ── Cadre du cachet, sous les totaux ; mentions légales au pied de la dernière page ──
   const pied = c.mentions?.trim() || [nomCabinet, c.rc && `RC ${c.rc}`, c.matriculeFiscal && `MF ${c.matriculeFiscal}`].filter(Boolean).join(" · ") || `Facture ${f.numero}`;
-  ecrire(pied, MARGE, piedY + 18, { taille: 7.5, couleur: GRIS, maxLargeur: utile - 170 });
-  doc.setDrawColor(196, 204, 214).setLineWidth(0.75).setLineDashPattern([2, 2], 0).roundedRect(L - MARGE - 150, piedY - 4, 150, 46, 12, 12, "S").setLineDashPattern([], 0);
-  etiquette("Cachet et signature", L - MARGE - 138, piedY + 10);
+  ecrire(pied, MARGE, H - MARGE - 4, { taille: 7.5, couleur: GRIS, maxLargeur: utile - 120 });
+  const yCadre = hautZone + hTotaux + 14 + 10;
+  doc.setDrawColor(196, 204, 214).setLineWidth(0.75).setLineDashPattern([2, 2], 0).roundedRect(xd, yCadre, largeurDroite, hCadre, 12, 12, "S").setLineDashPattern([], 0);
+  etiquette("Cachet et signature", xd + 12, yCadre + 14);
+  if (cachet) {
+    try {
+      const p = doc.getImageProperties(cachet);
+      const echelle = Math.min((largeurDroite - 12) / p.width, (hCadre - 22) / p.height);
+      const l = p.width * echelle;
+      const h = p.height * echelle;
+      doc.addImage(cachet, "PNG", xd + (largeurDroite - l) / 2, yCadre + 18 + (hCadre - 22 - h) / 2, l, h, undefined, "FAST");
+    } catch {
+      // image illisible : le cadre reste vide
+    }
+  }
   const pages = doc.getNumberOfPages();
   if (pages > 1)
     for (let page = 1; page <= pages; page++) {
@@ -300,7 +352,7 @@ export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet |
       piedDePage(doc, "", `Page ${page} / ${pages}`);
     }
 
-  if (options.filigrane) {
+  if (filigrane) {
     const GState = (doc as unknown as { GState: new (o: { opacity: number }) => unknown }).GState;
     const setGState = (doc as unknown as { setGState: (g: unknown) => void }).setGState.bind(doc);
     for (let page = 1; page <= doc.getNumberOfPages(); page++) {
@@ -308,7 +360,7 @@ export async function construireFacturePdf(f: Facture, cabinet: FactureCabinet |
       setGState(new GState({ opacity: 0.08 }));
       police(doc, "titre");
       doc.setFontSize(110).setTextColor(...ENCRE);
-      doc.text(propre(options.filigrane).toUpperCase(), L / 2, H / 2, { align: "center", angle: 35 });
+      doc.text(propre(filigrane).toUpperCase(), L / 2, H / 2, { align: "center", angle: 35 });
       setGState(new GState({ opacity: 1 }));
     }
   }

@@ -424,6 +424,40 @@ export function TachesPage() {
     />
   );
 
+  // Onglets et recherche : dans la carte du titre (sur la même ligne à l'ordinateur, dessous au téléphone).
+  const barre = (
+    <div className="kt-barre">
+      <div className="kt-onglets" role="tablist" aria-label="Statut des tâches" data-tour="tasks-board">
+        {PILES.map((s, i) => (
+          <button
+            key={s}
+            id={`kt-pile-${s}`}
+            type="button"
+            role="tab"
+            aria-selected={pile === s}
+            aria-controls="kt-cartes"
+            tabIndex={pile === s ? 0 : -1}
+            onClick={() => setPile(s)}
+            onKeyDown={(e) => fleches(e, i)}
+          >
+            <b>{piles[s].length}</b>
+            {telephone && s === "termine" ? "Finies" : LIBELLE_PILE[s]}
+          </button>
+        ))}
+      </div>
+      <label className="kt-chercher" data-tour={telephone ? "page-search-mobile" : "page-search-desktop"}>
+        <Search aria-hidden="true" />
+        <span className="sr-only">Chercher une tâche</span>
+        <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher" autoComplete="off" />
+      </label>
+      {filtresActifs > 0 && (
+        <button type="button" className="tt-lien kt-vider" onClick={vider}>
+          Tout afficher
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className="tt kt">
       <div className="tt__large">
@@ -431,102 +465,72 @@ export function TachesPage() {
         <header className="kt-tete" data-tour="page-identity">
           <h1>{titre}</h1>
           {societeActive && <span className="sr-only">Pour {societeActive.raisonSociale}.</span>}
+          {barre}
           {EXPORT_EXCEL && <ExportDouble desactive={filtrees.length === 0} onExporter={exporter} />}
           <button type="button" className="kt-bouton" aria-expanded={filtresOuverts} aria-controls="kt-filtres" onClick={() => setFiltresOuverts((o) => !o)}>
             <SlidersHorizontal aria-hidden="true" />
             Filtrer
             {nbFiltres > 0 && <span className="kt-nb">{nbFiltres}</span>}
           </button>
+          <div id="kt-filtres" className="kt-filtres" hidden={!filtresOuverts}>
+            {canManageCollaborateurs && (
+              <ChoixTable
+                ton="sombre"
+                aria-label="Filtrer par collaborateur"
+                icone={<Users aria-hidden="true" />}
+                className="kt-filtre"
+                value={personneFiltre}
+                onChange={setPersonneFiltre}
+                options={[
+                  { value: TOUS, label: "Toute l'équipe" },
+                  { value: "personne", label: "Sans personne" },
+                  ...collaborateurs.map((c) => ({ value: c.id, label: `${c.prenom} ${c.nom}` })),
+                ]}
+              />
+            )}
+            {!societeActive && !ownSocieteId && (
+              <ChoixTable
+                ton="sombre"
+                aria-label="Filtrer par société"
+                icone={<Building2 aria-hidden="true" />}
+                className="kt-filtre"
+                value={societeFiltre}
+                onChange={setSocieteFiltre}
+                options={[{ value: TOUS, label: "Toutes les sociétés" }, ...societes.map((x) => ({ value: x.id, label: x.raisonSociale }))]}
+              />
+            )}
+            {voitOrigines && (
+              <ChoixTable
+                ton="sombre"
+                aria-label="Filtrer par origine"
+                className="kt-filtre"
+                value={origineFiltre}
+                onChange={setOrigineFiltre}
+                options={[
+                  { value: TOUS, label: "Cabinet et sociétés" },
+                  { value: "cabinet", label: "Tâches du cabinet" },
+                  { value: "societe", label: "Tâches des sociétés" },
+                ]}
+              />
+            )}
+            <ChoixTable
+              ton="sombre"
+              aria-label="Filtrer par échéance"
+              className="kt-filtre"
+              value={echeanceFiltre}
+              onChange={setEcheanceFiltre}
+              options={[
+                { value: TOUS, label: "Toutes les échéances" },
+                { value: "avec", label: "Avec échéance" },
+                { value: "sans", label: "Sans échéance" },
+              ]}
+            />
+            <ChoixTable ton="sombre" aria-label="Trier les tâches" className="kt-filtre" value={tri} onChange={(v) => setTri(v as TriFiches)} options={TRIS_FICHES} />
+          </div>
         </header>
 
-        <div id="kt-filtres" className="kt-filtres" hidden={!filtresOuverts}>
-          {canManageCollaborateurs && (
-            <ChoixTable
-              ton="sombre"
-              aria-label="Filtrer par collaborateur"
-              icone={<Users aria-hidden="true" />}
-              className="kt-filtre"
-              value={personneFiltre}
-              onChange={setPersonneFiltre}
-              options={[
-                { value: TOUS, label: "Toute l'équipe" },
-                { value: "personne", label: "Sans personne" },
-                ...collaborateurs.map((c) => ({ value: c.id, label: `${c.prenom} ${c.nom}` })),
-              ]}
-            />
-          )}
-          {!societeActive && !ownSocieteId && (
-            <ChoixTable
-              ton="sombre"
-              aria-label="Filtrer par société"
-              icone={<Building2 aria-hidden="true" />}
-              className="kt-filtre"
-              value={societeFiltre}
-              onChange={setSocieteFiltre}
-              options={[{ value: TOUS, label: "Toutes les sociétés" }, ...societes.map((x) => ({ value: x.id, label: x.raisonSociale }))]}
-            />
-          )}
-          {voitOrigines && (
-            <ChoixTable
-              ton="sombre"
-              aria-label="Filtrer par origine"
-              className="kt-filtre"
-              value={origineFiltre}
-              onChange={setOrigineFiltre}
-              options={[
-                { value: TOUS, label: "Cabinet et sociétés" },
-                { value: "cabinet", label: "Tâches du cabinet" },
-                { value: "societe", label: "Tâches des sociétés" },
-              ]}
-            />
-          )}
-          <ChoixTable
-            ton="sombre"
-            aria-label="Filtrer par échéance"
-            className="kt-filtre"
-            value={echeanceFiltre}
-            onChange={setEcheanceFiltre}
-            options={[
-              { value: TOUS, label: "Toutes les échéances" },
-              { value: "avec", label: "Avec échéance" },
-              { value: "sans", label: "Sans échéance" },
-            ]}
-          />
-          <ChoixTable ton="sombre" aria-label="Trier les tâches" className="kt-filtre" value={tri} onChange={(v) => setTri(v as TriFiches)} options={TRIS_FICHES} />
-        </div>
 
         {isManager && !telephone && ajout(false)}
-
-        <div className="kt-barre">
-          <div className="kt-onglets" role="tablist" aria-label="Statut des tâches" data-tour="tasks-board">
-            {PILES.map((s, i) => (
-              <button
-                key={s}
-                id={`kt-pile-${s}`}
-                type="button"
-                role="tab"
-                aria-selected={pile === s}
-                aria-controls="kt-cartes"
-                tabIndex={pile === s ? 0 : -1}
-                onClick={() => setPile(s)}
-                onKeyDown={(e) => fleches(e, i)}
-              >
-                <b>{piles[s].length}</b>
-                {telephone && s === "termine" ? "Finies" : LIBELLE_PILE[s]}
-              </button>
-            ))}
-          </div>
-          <label className="kt-chercher" data-tour={telephone ? "page-search-mobile" : "page-search-desktop"}>
-            <Search aria-hidden="true" />
-            <span className="sr-only">Chercher une tâche</span>
-            <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Chercher" autoComplete="off" />
-          </label>
-          {filtresActifs > 0 && (
-            <button type="button" className="tt-lien kt-vider" onClick={vider}>
-              Tout afficher
-            </button>
-          )}
-        </div>
 
         <div id="kt-cartes" role="tabpanel" aria-labelledby={`kt-pile-${pile}`}>
           <ul className={telephone ? "kt-rangees" : "kt-cartes"}>
@@ -805,9 +809,8 @@ function AjoutLigne({
         <button type="submit" className="kt-bouton is-plein" disabled={!pret}>
           {envoi ? "Ajout…" : "Ajouter"}
         </button>
+        {!empile && complements}
       </div>
-
-      {!empile && complements}
 
       <p className="kt-ajout__pied">
         <span aria-live="polite">{commence && manque ? `Il manque : ${manque}` : "Écrivez, choisissez la société, appuyez sur Entrée."}</span>

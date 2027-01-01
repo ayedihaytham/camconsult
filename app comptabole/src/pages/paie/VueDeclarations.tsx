@@ -24,7 +24,7 @@ import { download } from "@/lib/export";
 import { cn } from "@/lib/utils";
 import type { ContextePaie } from "./contexte";
 import { DialogueDepot } from "./Dialogues";
-import { FilPaie, SelecteurMois } from "./PaieSociete";
+import { SelecteurMois } from "./PaieSociete";
 
 const pctCourt = (bp: number) => `${(bp / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 const dateFr = (iso: string) => iso.split("-").reverse().join("/");
@@ -187,7 +187,6 @@ export function VueDeclarations({ ctx }: { ctx: ContextePaie }) {
 
   return (
     <>
-      <FilPaie ctx={ctx} ici="Déclarations" />
       <header className="em is-fixe pa-capsule">
         <span className="em__icone" aria-hidden="true">
           <FileText />

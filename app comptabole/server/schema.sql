@@ -1793,3 +1793,6 @@ create table if not exists societe_logos (
   image      text not null,
   maj_le     timestamptz not null default now()
 );
+
+-- Cachet et signature du cabinet (image PNG détourée, en data URL), apposés sur les factures. Ajout seulement.
+alter table app_meta add column if not exists cabinet_cachet text not null default '';

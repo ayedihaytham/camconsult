@@ -138,3 +138,16 @@ describe("getAppBreadcrumbs", () => {
     }
   });
 });
+
+describe("fil d'Ariane de la paie", () => {
+  const data = { societes: [{ id: "s1", raisonSociale: "Démo" }], collectes: [], balances: [], suiviDevise: [] };
+  const libelles = (chemin: string) => getAppBreadcrumbs(chemin, data).map((c) => c.label);
+  it("montre la société puis la vue", () => {
+    expect(libelles("/paie")).toEqual(["Paie"]);
+    expect(libelles("/paie/s1")).toEqual(["Paie", "Démo"]);
+    expect(libelles("/paie/s1/variables")).toEqual(["Paie", "Démo", "Variables"]);
+    expect(libelles("/paie/s1/bulletins/e1")).toEqual(["Paie", "Démo", "Bulletin"]);
+    expect(libelles("/paie/parametres")).toEqual(["Paramètres", "Paie"]);
+    expect(getAppBreadcrumbs("/paie/s1/primes", data)[1]).toEqual({ label: "Démo", to: "/paie/s1" });
+  });
+});

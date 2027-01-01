@@ -11,7 +11,6 @@ import { enDinars, versMillimes } from "@/lib/paie/saisie";
 import { cn } from "@/lib/utils";
 import type { ContextePaie } from "./contexte";
 import { versSaisie } from "./Dialogues";
-import { FilPaie } from "./PaieSociete";
 import { PageEtape, PiedEtape, etatParcours } from "./Parcours";
 
 type Saisie = Record<keyof VariablesMois, string>;
@@ -222,7 +221,7 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
 
   const feuille = (
     <Sheet open={Boolean(salarieEdite)} onOpenChange={(o) => !o && setEdite(null)}>
-      <SheetContent side="bottom">
+      <SheetContent side="bottom" className="pa-dlg">
         {salarieEdite ? (
           <>
             <SheetHeader>
@@ -316,7 +315,6 @@ export function VueVariables({ ctx }: { ctx: ContextePaie }) {
   // Responsable de la société : la saisie seule.
   return (
     <>
-      <FilPaie ctx={ctx} ici={`Variables de ${libelleMois(mois)}`} />
       <header className="em is-fixe pa-capsule">
         <span className="em__icone" aria-hidden="true">
           <Wallet />

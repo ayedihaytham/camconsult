@@ -20,7 +20,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { PARAMETRES_APERCU, chargerLogo, construireFacturePdf } from "@/lib/facturePdf";
-import { estEnRetard, formatTnd } from "@/lib/facturation";
+import { formatTnd } from "@/lib/facturation";
 import { ETAPES_EI, LIBELLE_GESTE, chronologieEinvoice, gesteEi, modifiable, rangEi } from "@/lib/facturationCarnet";
 import { cn, formatDate } from "@/lib/utils";
 import { useFacturation, type FactureInput } from "@/store/facturation";
@@ -33,7 +33,6 @@ import { reglageMasque } from "../reglagesVisibles";
 
 const quantite = (q: number) => q.toLocaleString("fr-FR", { maximumFractionDigits: 3 });
 const jjmm = (iso: string) => formatDate(iso).slice(0, 5);
-const joursDepuis = (iso: string) => Math.max(1, Math.round((Date.now() - new Date(`${iso}T12:00:00`).getTime()) / 86400000));
 
 /** La chaîne TTN en quatre cases ; la case rejetée prend la place de « Déposée ». */
 export function Chaine({ f, compacte }: { f: Facture; compacte?: boolean }) {
@@ -53,14 +52,6 @@ export function Chaine({ f, compacte }: { f: Facture; compacte?: boolean }) {
       {compacte && <em>{texte.charAt(0).toUpperCase() + texte.slice(1)}</em>}
     </span>
   );
-}
-
-/** Le tampon de la souche : annulée, payée, en retard (en jours) ou l'échéance. */
-export function Tampon({ f }: { f: Facture }) {
-  if (f.statut === "annulee") return <span className="fa-tampon is-gris">Annulée</span>;
-  if (f.statut === "payee") return <span className="fa-tampon is-vert">Payée{f.payeLe ? ` ${jjmm(f.payeLe)}` : ""}</span>;
-  if (estEnRetard(f) && f.echeance) return <span className="fa-tampon is-rouge">{joursDepuis(f.echeance)} j de retard</span>;
-  return <span className="fa-tampon is-bleu">{f.echeance ? `Échéance ${jjmm(f.echeance)}` : "Émise"}</span>;
 }
 
 const OU: Record<EinvoiceProbleme["ou"], string> = { cabinet: "Cabinet", societe: "Client", facture: "Facture" };
@@ -480,11 +471,7 @@ export function FactureOuverte({ f, g }: { f: Facture; g: GestesFacture }) {
               signee && { libelle: "XML signé", icone: FileCode2, onChoisir: xml("signe") },
               signee && { libelle: "XML sans signature", icone: FileCode2, onChoisir: xml("non-signe") },
               statutEi === "validee" && { libelle: "XML validé par TTN", icone: FileCode2, onChoisir: xml("ttn") },
-              f.statut !== "annulee" && {
-                libelle: f.statut === "payee" ? "Retirer le paiement" : "Marquer payée",
-                icone: f.statut === "payee" ? RotateCcw : Wallet,
-                onChoisir: () => void g.onPayer(f),
-              },
+              f.statut === "payee" && { libelle: "Retirer le paiement", icone: RotateCcw, onChoisir: () => void g.onPayer(f) },
               f.statut !== "annulee" && { libelle: f.signeeLe ? "Retirer la signature papier" : "Marquer signée (papier)", icone: PenLine, onChoisir: () => void g.onSignerPapier(f) },
               f.statut !== "annulee" && { libelle: "Annuler la facture", icone: Ban, rouge: true, onChoisir: () => g.onAnnuler(f) },
             ]}

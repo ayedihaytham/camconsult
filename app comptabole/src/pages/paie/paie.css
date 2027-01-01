@@ -6,10 +6,6 @@
 .pa .tt__large { display: flex; flex-direction: column; gap: 18px; }
 .pa h1, .pa h2 { font-family: var(--cs-titre); font-weight: 800; letter-spacing: 0; }
 
-.pa-fil { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; color: var(--tt-doux); font-size: 13.5px; }
-.pa-fil a { color: var(--tt-doux); }
-.pa-fil a:hover { color: var(--tt-texte); }
-.pa-fil [aria-current] { color: var(--tt-texte); }
 
 .pa-tete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
 .pa-tete h1 { margin: 0; color: var(--tt-fort); font-size: 28px; line-height: 1; }
@@ -653,7 +649,6 @@
 @media screen and (min-width: 1024px) and (min-height: 680px) {
   .tt.pa:has(.pa-corps.is-bulletin) { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 18px; }
   .pa:has(.pa-corps.is-bulletin) .tt__large { flex: 1; min-height: 0; gap: 12px; }
-  .pa:has(.pa-corps.is-bulletin) .pa-fil { margin-top: 4px; }
   .pa:has(.pa-corps.is-bulletin) .pa-tete h1 { font-size: 30px; }
   .pa-corps.is-bulletin { flex: 1; flex-wrap: nowrap; align-items: stretch; min-height: 0; gap: 16px; }
   .pa-corps.is-bulletin .pa-cote { flex: 0 0 270px; }
@@ -723,3 +718,79 @@
   .pr-catalogue .pr-table thead th { font-size: 12.5px; }
   .pr-catalogue .pr-table .pr-select { width: 92px; }
 }
+
+/* Les fenêtres de la paie : sombres comme le reste (elles s'ouvrent hors de la page). */
+.pa-dlg {
+  --background:215 19% 14%; --card:214 21% 17%; --card-foreground:216 20% 95%; --popover:214 21% 17%; --popover-foreground:216 20% 95%; --foreground:216 20% 95%; --foreground-soft:216 12% 80%; --muted:213 15% 22%; --muted-foreground:214 9% 62%; --border:213 15% 24%; --input:213 15% 30%; --primary:229 87% 71%; --primary-foreground:215 22% 8%; --destructive:5 74% 78%; --success:151 51% 69%; --warning:37 75% 68%; --ring:229 87% 71%;
+  color-scheme: dark;
+}
+.pa-dlg :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { border-color: rgba(255, 255, 255, .18); background-color: rgba(255, 255, 255, .06); color: #eef1f5; }
+.pa-dlg select option { background: #232b35; }
+
+/* ---- Paie : cinq points validés le 2027-01-01 ---- */
+/* 1. Saisie : champs clairs bordés. */
+.tt.pa input:not([type="month"], [type="search"], [type="checkbox"]) { border: 1px solid rgba(255, 255, 255, .2); border-radius: 9px; background: #2b343f; color: #eef1f5; color-scheme: dark; }
+.tt.pa input:not([type="month"], [type="search"], [type="checkbox"]):focus { outline: 0; border-color: #7389f5; box-shadow: 0 0 0 3px rgba(115, 137, 245, .25); }
+/* 2. En-tête du mois : boutons bordés. */
+.tt.pa .em-actions .em-b:not(.is-plein) { border: 1px solid rgba(255, 255, 255, .22); }
+/* 4. Téléphone : « Saisir » est un bouton. */
+@media (max-width: 767px) {
+  .pa .pa-liste__l2 { flex-wrap: wrap; }
+  .pa .pa-liste__l2 .pa-liste__ouvrir { flex: 1 0 100%; box-sizing: border-box; display: flex; justify-content: center; align-items: center; min-height: 36px; margin-top: 6px; border: 1px solid #7389f5; border-radius: 99px; color: #eef1f5; text-decoration: none; }
+}
+/* 5. Accueil : une carte par société. */
+.tt.pa .em .tt-b { border: 1px solid rgba(255, 255, 255, .22); background: none; color: #eef1f5; }
+.pa .rg-liste.pa-socs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.pa-socs > li { display: grid; min-width: 0; }
+.pa-soc { display: grid; grid-template-rows: auto auto auto 1fr auto; gap: 8px; padding: 18px 16px 12px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 16px; background: rgba(255, 255, 255, .04); color: #dce0e6; text-decoration: none; }
+.pa-soc:hover { border-color: rgba(115, 137, 245, .55); }
+.pa-soc:focus-visible { outline: 2px solid #7389f5; outline-offset: 2px; }
+.pa-soc > b { font-size: 15px; color: #eef1f5; overflow-wrap: anywhere; }
+.pa-soc > small { color: #959ca6; font-size: 12.5px; }
+.pa-soc__etat { justify-self: start; padding: 4px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 700; }
+.pa-soc__etat.is-ambre { background: rgba(240, 190, 90, .16); color: #f4cf85; }
+.pa-soc__etat.is-corail { background: rgba(240, 130, 110, .18); color: #ffb3a4; }
+.pa-soc__etat.is-vert { background: rgba(80, 200, 140, .16); color: #8fe3b5; }
+.pa-soc__etat.is-gris { background: rgba(255, 255, 255, .08); color: #aeb5bf; }
+.pa-soc__detail { font-size: 13.5px; }
+.pa-soc__aller { display: flex; justify-content: center; align-items: center; min-height: 36px; margin-top: 4px; border: 1px solid #7389f5; border-radius: 99px; background: rgba(115, 137, 245, .16); color: #eef1f5; font-size: 13px; font-weight: 700; }
+/* 3. Fiche du salarié : sections, corps défilant, pied fixe. */
+.pa-dlg.pa-fs { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
+.pa-fs__form { display: flex; flex-direction: column; min-height: 0; }
+.pa-fs__tete { padding: 20px 20px 12px; }
+.pa-fs__corps { display: grid; gap: 10px; min-height: 0; overflow-y: auto; padding: 0 20px 14px; }
+.pa-gr, .pa-fs .pr-fiche, .pa-fs .pa-infos { border: 1px solid rgba(255, 255, 255, .1); border-radius: 12px; padding: 14px; }
+.pa-gr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; align-items: start; }
+.pa-gr h3, .pa-fs .pa-infos__titre { grid-column: 1 / -1; margin: 0; color: #aab6ff; font-size: 13.5px; font-weight: 700; }
+.pa-c1 { grid-column: span 1; } .pa-c2 { grid-column: span 2; } .pa-c3 { grid-column: span 3; } .pa-c4 { grid-column: span 4; } .pa-c6 { grid-column: 1 / -1; }
+.pa-fs .pa-champ { min-width: 0; color: #959ca6; font-size: 12.5px; font-weight: 500; align-content: start; }
+.pa-fs .pa-champ input, .pa-fs .pa-champ select { height: 36px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px; background: #2b343f; color: #eef1f5; font-size: 14px; }
+.pa-coche { display: flex; align-items: center; gap: 8px; align-self: start; height: 36px; margin-top: 23px; font-size: 13.5px; font-weight: 600; }
+.pa-coche input { width: 18px; height: 18px; accent-color: #7389f5; }
+.pa-gr__alerte { margin: 0; padding: 10px 12px; border-radius: 9px; border: 1px solid hsl(var(--warning, 38 92% 50%)); background: hsl(var(--warning, 38 92% 50%) / 0.08); font-size: 13.5px; line-height: 1.45; }
+.pa-fs__pied { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 0; padding: 10px 20px 12px; border-top: 1px solid rgba(255, 255, 255, .1); }
+.pa-fs__actions { display: flex; gap: 8px; margin-left: auto; }
+.pa-fs__pied button { height: 36px; margin: 0; padding: 0 18px; border-radius: 99px; }
+.pa-fs__pied button[type="submit"] { background: #7389f5; color: #10141a; font-weight: 700; }
+.pa-fs__pied .pa-fs__suppr { border-color: rgba(240, 110, 100, .6); background: none; color: #ff9d92; }
+@media (max-width: 639px) {
+  .pa-gr > * { grid-column: 1 / -1; }
+  .pa-gr > .pa-cnss { grid-column: span 4; }
+  .pa-gr > .pa-cle { grid-column: span 2; }
+  .pa-coche { margin-top: 0; }
+  .pa-fs__corps { padding: 0 12px 12px; }
+  .pa-fs__actions { width: 100%; }
+  .pa-fs__actions button { flex: 1; }
+  .pa-fs__pied .pa-fs__suppr { width: 100%; }
+}
+.pa-dlg.pa-fs h2 { color: #eef1f5; }
+.pa-fs__pied button[type="button"]:not(.pa-fs__suppr) { border: 1px solid rgba(255, 255, 255, .22); background: none; color: #eef1f5; }
+/* Panneau de saisie au téléphone : même habillage sombre que la fiche. */
+.pa-dlg .pa-champ { color: #959ca6; }
+.pa-dlg .pa-champ input { height: 40px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 9px; background: #2b343f; color: #eef1f5; }
+.pa-dlg .bg-ivoire button { border-radius: 99px; }
+.pa-dlg .bg-ivoire button { background: #7389f5; color: #10141a; font-weight: 700; }
+@media (max-width: 767px) {
+  .pa .em-actions .em-b.is-plein { order: 1; flex: 1 0 100%; }
+}
+.pa-dlg .bg-ivoire { border-top: 1px solid rgba(255, 255, 255, .1); background: transparent; }

@@ -255,7 +255,7 @@ export function Saisie({
           <dd>{formatTnd(totaux.netAPayer)} TND</dd>
         </div>
       </dl>
-      <p className="fa-saisie__lettres">Arrêtée à la somme de {montantEnLettres(totaux.netAPayer)}.</p>
+      <p className="fa-saisie__lettres">Arrêtée à la somme de {montantEnLettres(totaux.netAPayer).replace(/^./, (l) => l.toLocaleLowerCase("fr"))}.</p>
 
       <footer className="fa-saisie__pied">
         <p role="status" className={cn("efq-doux", !message && "is-ok")}>

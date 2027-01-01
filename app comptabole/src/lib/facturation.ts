@@ -146,6 +146,8 @@ export function htmlFacture(f: Facture, cabinet: FactureCabinet | null, origine 
   .partie dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:1px 9px;font-size:11px;color:#5a6676}
   .partie dd{margin:0;color:#1b2a3d}
   table{width:100%;border-collapse:collapse}
+  /* Le cadre des lignes prend la place libre : la facture remplit la page jusqu'aux totaux. */
+  .cadre-lignes{flex:1 0 auto;border:1px solid #dfe3e8;border-radius:4px}
   th{background:#17325c;color:#fff;text-align:left;padding:7px 8px;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em}
   td{padding:8px;border-bottom:1px solid #dfe3e8;vertical-align:top}
   .n{text-align:right;white-space:nowrap}
@@ -170,6 +172,8 @@ export function htmlFacture(f: Facture, cabinet: FactureCabinet | null, origine 
   .pied-ligne{display:grid;grid-template-columns:1fr 200px;gap:14px;align-items:end}
   .legal{font-size:9.5px;line-height:1.4;color:#7a838c;border-top:1px solid #dfe3e8;padding-top:8px}
   .signature{height:58px;border:1px dashed #c4ccd6;border-radius:4px;padding:6px 8px}
+  .signature.is-cachet{height:auto;text-align:center}.signature.is-cachet .eyebrow{display:block;text-align:left}
+  .signature.is-cachet img{display:inline-block;max-width:100%;max-height:120px;margin-top:4px}
 </style></head><body><div class="page">
 <div class="tete">
   <div class="cabinet"><img src="${echapper(origine)}/brand/logo-cabinet-navy.png" alt="">
@@ -181,8 +185,8 @@ export function htmlFacture(f: Facture, cabinet: FactureCabinet | null, origine 
   <div class="partie"><span class="eyebrow">Émetteur</span><b>${echapper(nomCabinet || "Cabinet")}</b>${champs(identiteCabinet.filter(([k]) => k !== "Adresse"))}</div>
   <div class="partie client"><span class="eyebrow">Facturé à</span><b>${echapper(f.societeNom)}</b>${champs(identiteClient)}</div>
 </div>
-<table><thead><tr><th>#</th><th>Désignation</th><th class="n">Qté</th><th class="n">P.U. HT</th><th class="n">TVA</th><th class="n">Total HT</th></tr></thead>
-<tbody>${lignes}</tbody></table>
+<div class="cadre-lignes"><table><thead><tr><th>#</th><th>Désignation</th><th class="n">Qté</th><th class="n">P.U. HT</th><th class="n">TVA</th><th class="n">Total HT</th></tr></thead>
+<tbody>${lignes}</tbody></table></div>
 <div class="bas">
   <div class="gauche">${reglement}
     <div class="lettres"><span class="eyebrow">Arrêtée la présente facture à la somme de</span><br><b>${echapper(montantEnLettres(f.netAPayer))}</b>.</div>
@@ -198,9 +202,15 @@ export function htmlFacture(f: Facture, cabinet: FactureCabinet | null, origine 
 </div>
 <div class="bas-page">
 ${blocSignatureElectronique(f, c)}
-<div class="pied-ligne"><div class="legal">${pied}</div><div class="signature"><span class="eyebrow">Cachet et signature</span></div></div>
+<div class="pied-ligne"><div class="legal">${pied}</div>${cadreCachet(f, c)}</div>
 </div>
 </div></body></html>`;
+}
+
+/** Cadre « Cachet et signature », rempli avec l'image du cabinet (jamais sur une facture annulée). */
+function cadreCachet(f: Facture, c: Pick<FactureCabinet, "cachet">): string {
+  const image = f.statut !== "annulee" && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(c.cachet ?? "") ? c.cachet : "";
+  return `<div class="signature${image ? " is-cachet" : ""}"><span class="eyebrow">Cachet et signature</span>${image ? `<img src="${image}" alt="Cachet et signature du cabinet">` : ""}</div>`;
 }
 
 /** Facture VALIDÉE par TTN : référence, date de validation et QR officiel (PNG renvoyé par TTN, jamais fabriqué ici). */
@@ -261,12 +271,10 @@ export function imprimerFacture(f: Facture, cabinet: FactureCabinet | null): boo
     fenetre.focus();
     fenetre.print();
   };
-  // Le logo doit être chargé avant l'ouverture de l'aperçu.
-  const logo = doc.images[0];
-  if (logo && !logo.complete) {
-    logo.onload = logo.onerror = lancer;
-  } else {
-    lancer();
-  }
+  // Le logo et le cachet doivent être chargés avant l'ouverture de l'aperçu.
+  const enAttente = Array.from(doc.images).filter((i) => !i.complete);
+  let reste = enAttente.length;
+  if (!reste) lancer();
+  else for (const image of enAttente) image.onload = image.onerror = () => --reste === 0 && lancer();
   return true;
 }

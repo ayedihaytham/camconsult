@@ -1,27 +1,28 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ChevronDown, Download, FileKey2, FileSpreadsheet, FileText, Network, Plus, Printer, Search, Send, Settings2 } from "lucide-react";
+import { FileKey2, Network, Search, Send, Settings2 } from "lucide-react";
 import { exportRows, type ExportFormat } from "@/lib/export";
 import { estEnRetard, formatTnd, imprimerFacture } from "@/lib/facturation";
-import { cherche, compteurs, garde, numeroCourt, nomMois, parMois, type FiltreCarnet } from "@/lib/facturationCarnet";
+import { cherche, compteurs, garde, nomMois, parMois, type FiltreCarnet } from "@/lib/facturationCarnet";
 import { telechargerFacturePdf } from "@/lib/facturePdf";
 import { printTable } from "@/lib/print";
 import { cn, formatDate } from "@/lib/utils";
 import { useSocieteActive } from "@/hooks/useSocieteActive";
 import { useFacturation, type FactureInput } from "@/store/facturation";
 import { FACTURE_STATUT_LABELS, type Facture } from "@/types";
-import { EnteteModule, type TotalEntete } from "@/components/layout/tapis/EnteteModule";
+import { ChoixListe } from "@/components/layout/tapis/ChoixListe";
 import { CoinEtats, Confirmer, MenuEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import { etapesMiseEnRoute } from "../miseEnRoute";
 import { REGLAGES_EI_VISIBLES, reglageMasque } from "../reglagesVisibles";
-import { Chaine, FactureOuverte, Tampon, type GestesFacture } from "./Facture";
+import { FactureOuverte, type GestesFacture } from "./Facture";
 import { MiseEnRoute, type Reglage } from "./MiseEnRoute";
-import { moisDeLaPage, useCarnetPagine } from "./pagination";
-import { PagesRegistre } from "@/components/layout/tapis/RegistreSocietes";
+import { ReglageCabinet } from "./Reglages";
 import { Saisie, type ModeSaisie } from "./Saisie";
 import "@/components/layout/tapis/tapis.css";
 import "@/pages/etatsFinanciers/cloture/cloture.css";
 import "@/pages/banque/releve/releve.css";
+import "@/pages/bordereaux/liasse/liasse.css";
 import "./carnet.css";
 
 const LIBELLE_EI: Record<string, string> = { prete: "Préparée", signee: "Signée", deposee: "Déposée", validee: "Validée", rejetee: "Rejetée" };
@@ -42,10 +43,33 @@ const COLONNES = [
 ];
 
 type Lot = "signer" | "deposer";
+type Onglet = "toutes" | "encaisser" | "retard" | "payees" | "annulees";
+
+const TOUS = "tous";
+const ONGLETS: { cle: Onglet; libelle: string; garde: (f: Facture) => boolean }[] = [
+  { cle: "toutes", libelle: "Toutes", garde: () => true },
+  { cle: "encaisser", libelle: "À encaisser", garde: (f) => f.statut === "emise" },
+  { cle: "retard", libelle: "En retard", garde: (f) => estEnRetard(f) },
+  { cle: "payees", libelle: "Payées", garde: (f) => f.statut === "payee" },
+  { cle: "annulees", libelle: "Annulées", garde: (f) => f.statut === "annulee" },
+];
+const pluriel = (n: number) => `${n} facture${n > 1 ? "s" : ""}`;
+/** Somme des nets à payer ; les annulées ne comptent que dans leur propre onglet. */
+const somme = (fs: Facture[], annulees = false) => Math.round(fs.filter((f) => annulees || f.statut !== "annulee").reduce((t, f) => t + f.netAPayer, 0) * 1000) / 1000;
+const jjmm = (iso: string) => formatDate(iso).slice(0, 5);
+const joursDepuis = (iso: string) => Math.max(1, Math.round((Date.now() - new Date(`${iso}T12:00:00`).getTime()) / 86400000));
+
+/** État d'une ligne : le même repère à point coloré que les bordereaux. */
+function etatLigne(f: Facture): { ton: string; texte: string } {
+  if (f.statut === "annulee") return { ton: "", texte: "Annulée" };
+  if (f.statut === "payee") return { ton: "is-vert", texte: f.payeLe ? `Payée le ${jjmm(f.payeLe)}` : "Payée" };
+  if (estEnRetard(f) && f.echeance) return { ton: "is-ambre", texte: `${joursDepuis(f.echeance)} j de retard` };
+  return { ton: "", texte: f.echeance ? `Échéance le ${jjmm(f.echeance)}` : "À encaisser" };
+}
 
 /**
- * Facturation du cabinet, « le carnet à souches » (docs/facturation-carnet.md) : les factures par mois d'émission, une souche par facture
- * dans l'ordre des n° ; une souche s'ouvre sur place sur la facture telle qu'elle sort, sa chaîne TTN et le geste qui l'attend.
+ * Facturation du cabinet (docs/facturation-carnet.md), présentée comme les bordereaux : carte d'en-tête, états en onglets, filtres et
+ * mois, lignes par mois d'émission ; une ligne s'ouvre sur place sur la facture telle qu'elle sort. La saisie est un écran à part.
  */
 export function CarnetFactures() {
   const list = useFacturation((s) => s.list);
@@ -69,7 +93,14 @@ export function CarnetFactures() {
   const [q, setQ] = useState("");
   const [filtre, setFiltre] = useState<FiltreCarnet | null>(null);
   const [ouvert, setOuvert] = useState<string | null>(null);
-  const [saisie, setSaisie] = useState<{ mode: ModeSaisie; source: Facture | null } | null>(null);
+  const [onglet, setOnglet] = useState<Onglet>("toutes");
+  const [choixMois, setChoixMois] = useState(TOUS);
+  // La saisie est un écran à part, porté par l'adresse : la flèche du haut ramène à la liste.
+  const [params, setParams] = useSearchParams();
+  const saisie = params.get("saisie");
+  const source = list.find((f) => f.id === saisie) ?? null;
+  const modeSaisie: ModeSaisie = source ? "copie" : "nouvelle";
+  const fermerSaisie = () => setParams({}, { replace: true });
   const [route, setRoute] = useState(false);
   const [reglage, setReglage] = useState<Reglage | null>(null);
   const [essai, setEssai] = useState(false);
@@ -92,12 +123,14 @@ export function CarnetFactures() {
   }, [fetchList, fetchCabinet, fetchSignature, fetchTtn]);
 
   const portee = useMemo(() => (societeActive ? list.filter((f) => f.societeId === societeActive.id) : list), [list, societeActive]);
-  const c = useMemo(() => compteurs(portee), [portee]);
-  const affichees = useMemo(() => portee.filter((f) => garde(f, filtre) && cherche(f, q)), [portee, filtre, q]);
+  const tousMois = useMemo(() => parMois(portee), [portee]);
+  // Un mois absent de la société choisie ne reste pas sélectionné.
+  const moisChoisi = tousMois.some((m) => m.mois === choixMois) ? choixMois : null;
+  const duMois = useMemo(() => (moisChoisi === null ? portee : portee.filter((f) => f.dateEmission.startsWith(moisChoisi))), [portee, moisChoisi]);
+  const c = useMemo(() => compteurs(duMois), [duMois]);
+  const deLOnglet = ONGLETS.find((o) => o.cle === onglet)!.garde;
+  const affichees = useMemo(() => duMois.filter((f) => deLOnglet(f) && garde(f, filtre) && cherche(f, q)), [duMois, deLOnglet, filtre, q]);
   const mois = useMemo(() => parMois(affichees), [affichees]);
-  // Écran fixe : le carnet se pagine à la hauteur de la fenêtre (pagination.ts) ; sinon tout le carnet s'affiche.
-  const { ref: refCarnet, parPage, page: pageCarnet, setPage: setPageCarnet } = useCarnetPagine(`${filtre ?? ""}|${q}|${societeActive?.id ?? ""}|${affichees.length}`);
-  const pagine = useMemo(() => moisDeLaPage(mois, parPage, pageCarnet), [mois, parPage, pageCarnet]);
   const toutesEtapes = useMemo(() => etapesMiseEnRoute({ cabinet, signature, ttn }), [cabinet, signature, ttn]);
   // Certificat, accès TTN et essai de connexion masqués (reglagesVisibles.ts) : seule l'identité du cabinet reste, et le bandeau
   // ne s'affiche que si elle est à compléter.
@@ -195,7 +228,7 @@ export function CarnetFactures() {
   async function enregistrerNouvelle(data: FactureInput) {
     const f = await create(data);
     toast.success(`Facture ${f.numero} émise`);
-    setFiltre(null);
+    toutAfficher();
     setOuvert(f.id);
   }
 
@@ -205,14 +238,13 @@ export function CarnetFactures() {
       const m = await modifier(f.id, data);
       toast.success(f.einvoice?.statut === "prete" ? `Facture ${m.numero} enregistrée : régénérez son message avant de la signer` : `Facture ${m.numero} enregistrée`);
     },
-    onDupliquer: (f) => {
-      setSaisie({ mode: "copie", source: f });
-      requestAnimationFrame(() => document.getElementById("fa-carnet")?.scrollIntoView({ block: "start", behavior: "smooth" }));
-    },
+    onDupliquer: (f) => setParams({ saisie: f.id }),
     onPayer: async (f) => {
       try {
         await update(f.id, { statut: f.statut === "payee" ? "emise" : "payee" });
-        toast.success(f.statut === "payee" ? `Paiement retiré de la facture ${f.numero}` : `Facture ${f.numero} payée`);
+        toast.success(f.statut === "payee" ? `Paiement retiré de la facture ${f.numero}` : `Facture ${f.numero} payée`, {
+          action: { label: "Annuler", onClick: () => void update(f.id, { statut: f.statut }) },
+        });
       } catch {
         // Message déjà affiché par le magasin.
       }
@@ -234,80 +266,95 @@ export function CarnetFactures() {
   };
 
   const basculer = (f: FiltreCarnet) => setFiltre(filtre === f ? null : f);
-  const totaux: TotalEntete[] = [
-        { cle: "signer", valeur: c.signer, libelle: "à préparer ou signer", actif: filtre === "signer", onChoisir: () => basculer("signer") },
-        { cle: "deposer", valeur: c.deposer, libelle: "à déposer chez TTN", actif: filtre === "deposer", onChoisir: () => basculer("deposer") },
-        { cle: "rejetees", valeur: c.rejetees, libelle: c.rejetees > 1 ? "rejetées par TTN" : "rejetée par TTN", alerte: c.rejetees > 0, actif: filtre === "rejetees", onChoisir: () => basculer("rejetees") },
-        { cle: "retard", valeur: c.retard, libelle: "en retard de paiement", alerte: c.retard > 0, actif: filtre === "retard", onChoisir: () => basculer("retard") },
-        { cle: "encaisser", valeur: formatTnd(c.aEncaisser), libelle: "TND à encaisser" },
-      ];
+  function toutAfficher() {
+    setOnglet("toutes");
+    setFiltre(null);
+    setChoixMois(TOUS);
+    setQ("");
+  }
+  // Dépôt chez TTN pas encore ouvert : ses deux filtres ne paraissent que s'ils comptent quelque chose.
+  const gestes = [
+    { cle: "signer" as const, libelle: "À préparer ou signer", n: c.signer, visible: true },
+    { cle: "deposer" as const, libelle: "À déposer chez TTN", n: c.deposer, visible: REGLAGES_EI_VISIBLES || c.deposer > 0 },
+    { cle: "rejetees" as const, libelle: "Rejetées par TTN", n: c.rejetees, visible: REGLAGES_EI_VISIBLES || c.rejetees > 0 },
+  ].filter((x) => x.visible);
 
   const nbLot = filtre === "signer" ? ciblesLot("signer").length : filtre === "deposer" ? ciblesLot("deposer").length : 0;
-  const phrase = societeActive
-    ? `Les factures de ${societeActive.raisonSociale}, une souche par facture dans l'ordre des n°. Ouverte, c'est la facture et sa chaîne TTN.`
-    : "Le carnet du cabinet : une souche par facture, dans l'ordre des n°. Ouverte, c'est la facture telle qu'elle sort et sa chaîne TTN.";
+
+  if (saisie === "nouveau" || source)
+    return (
+      <div className="tt ef bq bo fa">
+        <div className="tt__large">
+          <CoinEtats retour={{ libelle: "Facturation", to: "/facturation" }} precedent="Facturation" />
+          <Saisie
+            key={saisie}
+            mode={modeSaisie}
+            source={source}
+            societeParDefaut={societeActive?.id}
+            numeros={numeros}
+            onEnregistrer={enregistrerNouvelle}
+            onFermer={fermerSaisie}
+          />
+        </div>
+      </div>
+    );
 
   return (
-    <div className="tt ef bq fa">
+    <div className="tt ef bq bo fa">
       <div className="tt__large">
         <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
-        <EnteteModule
-          dataTour="page-identity"
-          surtitre="Cabinet, honoraires facturés"
-          titre="Facturation"
-          phrase={phrase}
-          libelleTotaux="Ce qui attend un geste"
-          chargement={!aCharge}
-          totaux={totaux}
-          tours={{ outils: "page-recherche", actions: "facturation-actions" }}
-          outils={
-            <>
-              <label className="tt-recherche">
-                <Search aria-hidden="true" />
-                <span className="sr-only">Chercher une facture</span>
-                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="N°, client, prestation" />
-              </label>
-              {(filtre || q.trim()) && (
-                <button type="button" className="efq-lien-sombre" onClick={() => (setFiltre(null), setQ(""))}>
-                  Tout afficher
-                </button>
-              )}
-            </>
-          }
-          actions={
-            <>
+        <header className="bo-haut" data-tour="page-identity">
+          <div className="bo-haut__titre">
+            <h1>Facturation</h1>
+            <p>
+              {societeActive ? societeActive.raisonSociale : "Honoraires du cabinet"}
+              {aCharge && ` · ${formatTnd(c.aEncaisser)} TND à encaisser`}
+            </p>
+          </div>
+          <label className="tt-recherche bo-haut__recherche" data-tour="page-recherche">
+            <Search aria-hidden="true" />
+            <span className="sr-only">Chercher une facture</span>
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="N°, client, prestation" />
+          </label>
+          <span className="bo-haut__sep" aria-hidden="true" />
+          <div className="bo-haut__gestes" data-tour="facturation-actions">
+            {REGLAGES_EI_VISIBLES ? (
               <MenuEtats
-                classe="em-b"
+                classe="bo-b"
                 libelle="Réglages de la facture électronique"
                 texte="Réglages"
                 icone={Settings2}
                 choix={[
                   { libelle: "Identité du cabinet", icone: Settings2, onChoisir: () => ouvrirReglage("cabinet") },
-                  ...(REGLAGES_EI_VISIBLES
-                    ? [
-                        { libelle: "Certificat de signature", icone: FileKey2, onChoisir: () => ouvrirReglage("signature") },
-                        { libelle: "Accès TTN (El Fatoora)", icone: Network, onChoisir: () => ouvrirReglage("ttn") },
-                      ]
-                    : []),
+                  { libelle: "Certificat de signature", icone: FileKey2, onChoisir: () => ouvrirReglage("signature") },
+                  { libelle: "Accès TTN (El Fatoora)", icone: Network, onChoisir: () => ouvrirReglage("ttn") },
                 ]}
               />
-              <MenuEtats
-                classe="em-b"
-                libelle="Exporter le carnet"
-                texte="Exporter"
-                icone={Download}
-                choix={[
-                  { libelle: "En Excel", icone: FileSpreadsheet, onChoisir: () => exporter("xlsx") },
-                  { libelle: "Imprimer la liste", icone: Printer, onChoisir: imprimerListe },
-                ]}
-              />
-              <button type="button" data-tour="page-primary-action" className="em-b is-plein" onClick={() => setSaisie({ mode: "nouvelle", source: null })}>
-                <Plus aria-hidden="true" />
-                Nouvelle facture
+            ) : (
+              <button type="button" className="bo-b" aria-expanded={reglage === "cabinet"} onClick={() => ouvrirReglage(reglage === "cabinet" ? null : "cabinet")}>
+                Identité et cachet
               </button>
-            </>
-          }
-        />
+            )}
+            <button type="button" className="bo-b" aria-label="Exporter en Excel" disabled={!affichees.length} onClick={() => exporter("xlsx")}>
+              <span className="bo-court">Excel</span>
+              <span className="bo-long">Exporter en Excel</span>
+            </button>
+            <button type="button" className="bo-b" aria-label="Imprimer la liste" disabled={!affichees.length} onClick={imprimerListe}>
+              <span className="bo-court">Imprimer</span>
+              <span className="bo-long">Imprimer la liste</span>
+            </button>
+            <button type="button" data-tour="page-primary-action" className="bo-b is-plein" onClick={() => setParams({ saisie: "nouveau" })}>
+              Nouvelle facture
+            </button>
+          </div>
+        </header>
+
+        {/* Sans le bandeau, l'identité du cabinet s'ouvre seule à la demande. */}
+        {!bandeauVisible && reglage === "cabinet" && (
+          <section id="fa-route" className="fa-route is-seul" aria-label="Réglage du cabinet">
+            <ReglageCabinet onFermer={() => setReglage(null)} />
+          </section>
+        )}
 
         {bandeauVisible && <MiseEnRoute etapes={etapes} ouverte={route} onOuvrir={setRoute} reglage={reglage} onReglage={ouvrirReglage} essai={essai} onTester={() => void tester()} />}
 
@@ -323,82 +370,123 @@ export function CarnetFactures() {
           </p>
         )}
 
-        <section id="fa-carnet" ref={refCarnet} className="fa-carnet" aria-label="Carnet des factures">
-          {saisie && (
-            <Saisie
-              key={`${saisie.mode}-${saisie.source?.id ?? ""}`}
-              mode={saisie.mode}
-              source={saisie.source}
-              societeParDefaut={societeActive?.id}
-              numeros={numeros}
-              onEnregistrer={enregistrerNouvelle}
-              onFermer={() => setSaisie(null)}
-            />
-          )}
-          {!aCharge && loading ? (
-            <p className="bq-attente is-sombre">Le carnet des factures arrive sur la table…</p>
-          ) : portee.length === 0 ? (
-            !saisie && (
-              <div className="bq-vide">
-                <FileText aria-hidden="true" />
-                <h2>Aucune facture</h2>
-                <p>Une facture d'honoraires porte la société facturée, ses prestations, la TVA et le timbre ; son n° est attribué à l'émission.</p>
-                <button type="button" className="efq-b is-plein" onClick={() => setSaisie({ mode: "nouvelle", source: null })}>
-                  <Plus aria-hidden="true" />
-                  Nouvelle facture
+        <div className="bo-carte">
+          <div>
+            <div className="bo-onglets" role="group" aria-label="État des factures">
+              {ONGLETS.map((o) => {
+                const fs = duMois.filter(o.garde);
+                return (
+                  <button key={o.cle} type="button" className="bo-onglet" aria-pressed={onglet === o.cle} onClick={() => setOnglet(onglet === o.cle ? "toutes" : o.cle)}>
+                    <b>{o.libelle}</b>
+                    <em>
+                      {formatTnd(somme(fs, o.cle === "annulees"))} <i>TND</i>
+                    </em>
+                    <small>{pluriel(fs.length)}</small>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="bo-outils">
+              <div className="bo-filtres" role="group" aria-label="Facture électronique">
+                <button type="button" aria-pressed={!filtre} onClick={() => setFiltre(null)}>
+                  Toutes
                 </button>
+                {gestes.map((x) => (
+                  <button key={x.cle} type="button" aria-pressed={filtre === x.cle} onClick={() => basculer(x.cle)}>
+                    {x.libelle} ({x.n})
+                  </button>
+                ))}
               </div>
-            )
-          ) : mois.length === 0 ? (
-            <p className="bq-attente is-sombre">Aucune facture ne correspond.</p>
-          ) : (
-            pagine.vues.map((m) => (
-              <div key={m.mois} className="fa-mois">
-                <h2>
-                  {nomMois(m.mois)}{" "}
-                  <small>
-                    {m.factures.length} facture{m.factures.length > 1 ? "s" : ""}, {formatTnd(m.total)} TND
-                  </small>
-                </h2>
-                <ol>
-                  {m.factures.map((f) => {
-                    const o = ouvert === f.id;
-                    const autres = f.lignes.length - 1;
-                    return (
-                      <li key={f.id} className={cn("fa-souche", o && "is-ouvert", f.statut === "annulee" && "is-annulee")}>
-                        <div className="fa-souche__ligne">
-                          <span className="fa-num" aria-hidden="true">
-                            {numeroCourt(f.numero)}
-                          </span>
-                          <h3>
-                            <button type="button" aria-expanded={o} aria-controls={`fa-f-${f.id}`} onClick={() => setOuvert(o ? null : f.id)}>
-                              <span className="sr-only">Facture {f.numero}, </span>
-                              {f.societeNom}
-                            </button>
-                          </h3>
-                          <small className="fa-souche__objet">
-                            {f.lignes[0]?.description ?? "Sans prestation"}
-                            {autres > 0 ? ` et ${autres} autre${autres > 1 ? "s" : ""}` : ""}
-                          </small>
-                          <b className="fa-souche__mt">{formatTnd(f.netAPayer)}</b>
-                          <Chaine f={f} compacte />
-                          <Tampon f={f} />
-                          <ChevronDown className="fa-fleche" aria-hidden="true" />
-                        </div>
-                        {o && (
-                          <div id={`fa-f-${f.id}`} className="fa-souche__corps">
-                            <FactureOuverte f={f} g={g} />
+              <ChoixListe
+                nom="Mois"
+                className="bo-mois-choix"
+                valeur={moisChoisi ?? TOUS}
+                onChoisir={setChoixMois}
+                options={[
+                  { valeur: TOUS, libelle: "Tous les mois", detail: pluriel(portee.length) },
+                  ...tousMois.map((m) => ({ valeur: m.mois, libelle: nomMois(m.mois), detail: `${m.factures.length} · ${formatTnd(m.total)}` })),
+                ]}
+              />
+            </div>
+          </div>
+
+          <div>
+            {!aCharge && loading ? (
+              <p className="bo-vide">Les factures arrivent…</p>
+            ) : portee.length === 0 ? (
+              <p className="bo-vide">Aucune facture.</p>
+            ) : mois.length === 0 ? (
+              <p className="bo-vide">
+                Aucune facture ne répond.{" "}
+                <button type="button" className="bo-b" onClick={toutAfficher}>
+                  Tout afficher
+                </button>
+              </p>
+            ) : (
+              mois.map((m) => (
+                <section key={m.mois} aria-labelledby={`fa-m-${m.mois}`}>
+                  <div className="bo-mois">
+                    <h2 id={`fa-m-${m.mois}`}>{nomMois(m.mois)}</h2>
+                    <span>
+                      {pluriel(m.factures.length)} · {formatTnd(m.total)} TND
+                    </span>
+                  </div>
+                  <ol className="bo-liste">
+                    {m.factures.map((f) => {
+                      const o = ouvert === f.id;
+                      const autres = f.lignes.length - 1;
+                      const etat = etatLigne(f);
+                      return (
+                        <li key={f.id} className={cn("bo-ligne", o && "is-ouvert", f.statut === "annulee" && "is-annulee")}>
+                          <div className="bo-ligne__tete">
+                            <span className="bo-date" aria-hidden="true">
+                              {jjmm(f.dateEmission)}
+                            </span>
+                            <h3>{f.numero}</h3>
+                            <div className="bo-qui">
+                              <b>{f.societeNom}</b>
+                              <small>
+                                <span className="bo-date-tel">{jjmm(f.dateEmission)} · </span>
+                                {f.lignes[0]?.description ?? "Sans prestation"}
+                                {autres > 0 ? ` et ${autres} autre${autres > 1 ? "s" : ""}` : ""}
+                                {f.einvoice ? ` · El Fatoora : ${libelleEi(f)}` : ""}
+                              </small>
+                            </div>
+                            <span className="bo-mt">
+                              {formatTnd(f.netAPayer)} <i>TND</i>
+                            </span>
+                            <span className={cn("bo-etat", etat.ton)}>{etat.texte}</span>
+                            {/* Facture ouverte : ses gestes sont au pied de la feuille, jamais en double. */}
+                            <span className="bo-gestes">
+                              {!o && f.statut === "emise" && (
+                                <button type="button" className="bo-b is-petit is-action" aria-label={`Marquer payée la facture ${f.numero}`} onClick={() => void g.onPayer(f)}>
+                                  Marquer payée
+                                </button>
+                              )}
+                              {!o && (
+                                <button type="button" className="bo-b is-petit" aria-label={`PDF de la facture ${f.numero}`} onClick={() => void telechargerPdf(f)}>
+                                  PDF
+                                </button>
+                              )}
+                              <button type="button" className="bo-b is-petit bo-ouvrir" aria-label={`Facture ${f.numero}, ${f.societeNom} : ${o ? "fermer" : "ouvrir"}`} aria-expanded={o} aria-controls={`fa-f-${f.id}`} onClick={() => setOuvert(o ? null : f.id)}>
+                                {o ? "Fermer" : "Ouvrir"}
+                              </button>
+                            </span>
                           </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-            ))
-          )}
-          {parPage > 0 && mois.length > 0 && <PagesRegistre page={pagine.page} total={pagine.total} parPage={parPage} unite="factures" onPage={setPageCarnet} />}
-        </section>
+                          {o && (
+                            <div id={`fa-f-${f.id}`} className="bo-ligne__corps fa-detail">
+                              <FactureOuverte f={f} g={g} />
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+              ))
+            )}
+          </div>
+        </div>
       </div>
 
       {aAnnuler && (

@@ -32,23 +32,6 @@ export type VuePaie = "mois" | "variables" | "calcul" | "controle" | "cloture" |
 const MOIS_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const moisCourant = () => new Date().toISOString().slice(0, 7);
 
-/** Fil d'Ariane du module : Paie › société › vue. Le retour est la flèche du haut. */
-export function FilPaie({ ctx, ici }: { ctx: Pick<ContextePaie, "societe" | "lien">; ici?: string }) {
-  return (
-    <nav className="pa-fil" aria-label="Fil d'Ariane">
-      <Link to="/paie">Paie</Link>
-      <span aria-hidden="true">›</span>
-      {ici ? <Link to={ctx.lien()}>{ctx.societe.raisonSociale}</Link> : <span aria-current="page">{ctx.societe.raisonSociale}</span>}
-      {ici ? (
-        <>
-          <span aria-hidden="true">›</span>
-          <span aria-current="page">{ici}</span>
-        </>
-      ) : null}
-    </nav>
-  );
-}
-
 /** Mois précédent, mois choisi, mois suivant. */
 export function SelecteurMois({ mois, onMois }: { mois: string; onMois: (m: string) => void }) {
   return (
@@ -276,7 +259,6 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
 
   return (
     <>
-      <FilPaie ctx={ctx} />
       <header className="em is-fixe pa-capsule">
         <span className="em__icone" aria-hidden="true">
           <Wallet />
@@ -297,7 +279,7 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
           <Link className="em-b" to={ctx.lien("primes")}>
             Primes de la société
           </Link>
-          <button type="button" className="em-b" onClick={() => setFiche({ ouvert: true, salarie: null })}>
+          <button type="button" className="em-b is-plein" onClick={() => setFiche({ ouvert: true, salarie: null })}>
             + Salarié
           </button>
         </div>

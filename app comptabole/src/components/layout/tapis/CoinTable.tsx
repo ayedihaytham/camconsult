@@ -1,10 +1,11 @@
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ChevronRight, House } from "lucide-react";
 import { OutilsCasier } from "@/components/layout/casier/OutilsCasier";
 import { NAV_GROUPS } from "@/components/layout/sidebar/navigation";
 import { moduleDuChemin } from "@/components/layout/shell/pioche";
-import { labelDeChemin } from "@/components/layout/breadcrumbs";
+import { getAppBreadcrumbs, labelDeChemin } from "@/components/layout/breadcrumbs";
+import { useSocietes } from "@/store/data";
 import { useUi } from "@/store/ui";
 import "./tapis.css";
 
@@ -18,6 +19,9 @@ export function RailCoin({ retour, precedent }: { retour: { libelle: string; to:
   const module = useMemo(() => moduleDuChemin(NAV_GROUPS, pathname), [pathname]);
   const navigate = useNavigate();
   const precedente = useUi((s) => s.pagePrecedente);
+  // Paie : le chemin entier (société, puis écran) se lit dans la barre, pas dessous.
+  const societes = useSocietes();
+  const chemin = pathname.startsWith("/paie/") ? getAppBreadcrumbs(pathname, { societes: societes ?? [], collectes: [], balances: [], suiviDevise: [] }) : null;
   // `precedent` : la page d'avant est une étape de la même page (un élément ouvert), à nommer comme telle.
   const versListe = retour && retour.to !== "/";
   // React Router numérote l'historique de l'onglet : idx > 0, il y a une page à laquelle revenir.
@@ -43,7 +47,18 @@ export function RailCoin({ retour, precedent }: { retour: { libelle: string; to:
           Accueil
         </Link>
         <ChevronRight className="tt-fil__sep" aria-hidden="true" />
-        {versListe ? <Link to={retour.to}>{retour.libelle}</Link> : <b aria-current="page">{module.libelle}</b>}
+        {chemin ? (
+          chemin.map((c, i) => (
+            <Fragment key={c.label}>
+              {i > 0 && <ChevronRight className="tt-fil__sep" aria-hidden="true" />}
+              {i < chemin.length - 1 && c.to ? <Link to={c.to}>{c.label}</Link> : <b aria-current="page">{c.label}</b>}
+            </Fragment>
+          ))
+        ) : versListe ? (
+          <Link to={retour.to}>{retour.libelle}</Link>
+        ) : (
+          <b aria-current="page">{module.libelle}</b>
+        )}
       </nav>
       <div className="cs-coin">
         <OutilsCasier />

@@ -1,104 +1,109 @@
 /* Sociétés : les cartes de visite (docs/cartes-table.md). Jetons de la table (tapis.css) et des cartes (cartes.css). */
-.cv-recherche input { width: 280px; font-size: 16px; }
+.cdv-recherche input { width: 280px; font-size: 16px; }
 
 /* Une carte par client, au format des badges de l'Équipe (badges.css) : fente, monogramme teinté du type, nom, code et suivi. */
-.cv-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
-.cv-carte {
+.cdv-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+.cdv-carte {
   position: relative; display: flex; width: 100%; height: 100%; min-height: 270px; flex-direction: column; align-items: center; gap: 4px; padding: 30px 14px 16px;
   overflow: hidden; border: 0; border-radius: 14px; background: var(--tt-carte); color: var(--tt-encre); text-align: center; box-shadow: var(--tt-ombre);
   cursor: pointer; transition: transform 0.22s var(--cs-courbe, ease);
   animation: ct-pose 0.4s var(--cs-courbe, ease) both; animation-delay: calc(min(var(--k, 0), 12) * 35ms);
 }
-.cv-carte::after { content: ""; position: absolute; inset: auto 0 0 0; height: 7px; background: var(--ct-teinte); }
-.cv-carte:hover { transform: translateY(-4px) rotate(0.8deg); }
-.cv-carte__fente { position: absolute; top: 10px; left: 50%; width: 38px; height: 7px; border-radius: 99px; background: var(--tt-profond); box-shadow: inset 0 1px 2px hsl(var(--sidebar-deep) / 0.6); transform: translateX(-50%); }
-.cv-carte__visage { display: grid; width: 72px; height: 72px; margin: 8px 0 6px; place-items: center; border-radius: 18px; background: var(--ct-teinte); color: #fff; font: 800 31px var(--cs-titre); }
-.cv-carte__nom { font: 800 23px/1.02 var(--cs-titre); overflow-wrap: anywhere; }
-.cv-carte__ou { color: var(--tt-gris); font-size: 13px; }
+.cdv-carte::after { content: ""; position: absolute; inset: auto 0 0 0; height: 7px; background: var(--ct-teinte); }
+.cdv-carte:hover { transform: translateY(-4px) rotate(0.8deg); }
+.cdv-carte__fente { position: absolute; top: 10px; left: 50%; width: 38px; height: 7px; border-radius: 99px; background: var(--tt-profond); box-shadow: inset 0 1px 2px hsl(var(--sidebar-deep) / 0.6); transform: translateX(-50%); }
+.cdv-carte__visage { display: grid; width: 72px; height: 72px; margin: 8px 0 6px; place-items: center; border-radius: 18px; background: var(--ct-teinte); color: #fff; font: 800 31px var(--cs-titre); }
+.cdv-carte__nom { font: 800 23px/1.02 var(--cs-titre); overflow-wrap: anywhere; }
+.cdv-carte__ou { color: var(--tt-gris); font-size: 13px; }
 /* Ce qui manque à une fiche est un rappel, pas une erreur : orange lisible sur la carte claire. */
-.cv-carte { --cv-rappel: hsl(var(--warning)); }
-.cv-carte__pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: auto; padding-top: 8px; }
-.cv-carte__code { padding: 0 6px; border-radius: 5px; background: var(--tt-pale); font-size: 12px; letter-spacing: 0.04em; }
-.cv-carte__pied .ct-ini { width: 26px; height: 26px; font-size: 10.5px; }
-.cv-carte__libre { padding: 1px 8px; border: 1px dashed var(--cv-rappel); border-radius: 6px; color: var(--cv-rappel); font-size: 12px; font-weight: 600; }
-.cv-carte__contact { display: grid; width: 100%; gap: 1px; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--tt-filet); font-size: 12.5px; }
-.cv-carte__contact span { display: flex; align-items: center; justify-content: center; gap: 6px; overflow-wrap: anywhere; }
-.cv-carte__contact svg { width: 13px; height: 13px; flex: none; color: var(--tt-gris); }
-.cv-carte__manque { width: 100%; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--tt-filet); color: var(--cv-rappel); font-size: 12.5px; font-weight: 600; }
-.cv-carte > .cv-ton { margin-top: 6px; margin-bottom: 4px; }
-.cv-carte.is-sommeil { background: var(--tt-pale); }
-.cv-carte.is-sommeil .cv-carte__visage { background: var(--tt-gris); }
-.cv-carte.is-vierge { justify-content: center; gap: 6px; border: 2px dashed var(--tt-trait); background: none; color: var(--tt-texte); box-shadow: none; }
-.cv-carte.is-vierge::after { display: none; }
-.cv-carte.is-vierge .cv-carte__fente { background: var(--tt-trait); }
-.cv-carte.is-vierge:hover { border-color: var(--tt-vif); }
-.cv-carte.is-vierge svg { width: 30px; height: 30px; color: var(--tt-vif); }
-.cv-carte.is-vierge b { font: 800 24px var(--cs-titre); }
-.cv-carte.is-vierge small { color: var(--tt-doux); }
-.cv-vide { margin: 14px 0 0; color: var(--tt-doux); }
+.cdv-carte { --cdv-rappel: hsl(var(--warning)); }
+.cdv-carte__pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: auto; padding-top: 8px; }
+.cdv-carte__code { padding: 0 6px; border-radius: 5px; background: var(--tt-pale); font-size: 12px; letter-spacing: 0.04em; }
+.cdv-carte__pied .ct-ini { width: 26px; height: 26px; font-size: 10.5px; }
+.cdv-carte__libre { padding: 1px 8px; border: 1px dashed var(--cdv-rappel); border-radius: 6px; color: var(--cdv-rappel); font-size: 12px; font-weight: 600; }
+.cdv-carte__contact { display: grid; width: 100%; gap: 1px; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--tt-filet); font-size: 12.5px; }
+.cdv-carte__contact span { display: flex; align-items: center; justify-content: center; gap: 6px; overflow-wrap: anywhere; }
+.cdv-carte__contact svg { width: 13px; height: 13px; flex: none; color: var(--tt-gris); }
+.cdv-carte__manque { width: 100%; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--tt-filet); color: var(--cdv-rappel); font-size: 12.5px; font-weight: 600; }
+.cdv-carte > .cdv-ton { margin-top: 6px; margin-bottom: 4px; }
+.cdv-carte.is-sommeil { background: var(--tt-pale); }
+.cdv-carte.is-sommeil .cdv-carte__visage { background: var(--tt-gris); }
+.cdv-carte.is-vierge { justify-content: center; gap: 6px; border: 2px dashed var(--tt-trait); background: none; color: var(--tt-texte); box-shadow: none; }
+.cdv-carte.is-vierge::after { display: none; }
+.cdv-carte.is-vierge .cdv-carte__fente { background: var(--tt-trait); }
+.cdv-carte.is-vierge:hover { border-color: var(--tt-vif); }
+.cdv-carte.is-vierge svg { width: 30px; height: 30px; color: var(--tt-vif); }
+.cdv-carte.is-vierge b { font: 800 24px var(--cs-titre); }
+.cdv-carte.is-vierge small { color: var(--tt-doux); }
+.cdv-vide { margin: 14px 0 0; color: var(--tt-doux); }
 
 /* État de la collecte du mois : toujours écrit, la couleur ne fait que doubler le mot. */
-.cv-ton { display: inline-block; padding: 1px 9px; border-radius: 6px; font-size: 12.5px; font-weight: 600; }
-.cv-ton.is-retard { background: var(--cs-tampon-pale, #fbeae6); color: var(--tt-rouge); }
-.cv-ton.is-corriger { background: hsl(var(--warning) / 0.12); color: hsl(var(--warning)); }
-.cv-ton.is-valider { background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); }
-.cv-ton.is-validee { background: hsl(var(--success) / 0.12); color: hsl(var(--success)); }
-.cv-ton.is-client { background: var(--tt-pale); color: var(--tt-gris); }
+.cdv-ton { display: inline-block; padding: 1px 9px; border-radius: 6px; font-size: 12.5px; font-weight: 600; }
+.cdv-ton.is-retard { background: var(--cs-tampon-pale, #fbeae6); color: var(--tt-rouge); }
+.cdv-ton.is-corriger { background: hsl(var(--warning) / 0.12); color: hsl(var(--warning)); }
+.cdv-ton.is-valider { background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); }
+.cdv-ton.is-validee { background: hsl(var(--success) / 0.12); color: hsl(var(--success)); }
+.cdv-ton.is-client { background: var(--tt-pale); color: var(--tt-gris); }
 
 /* Carte ouverte */
-.cv-grande__depuis { margin: 0; color: var(--tt-gris); }
-.cv-rouge { color: var(--tt-rouge); }
-.cv-fiscal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; margin: 0; }
-.cv-fiscal .is-large { grid-column: 1 / -1; }
-.cv-fiscal dt { color: var(--tt-gris); font-size: 13px; }
-.cv-fiscal dd { margin: 4px 0 0; font-size: 21px; font-weight: 700; }
-.cv-comptes { display: grid; gap: 12px; }
-.cv-comptes ul { display: grid; margin: 0; padding: 0; list-style: none; }
-.cv-comptes li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--tt-filet); }
-.cv-comptes li:last-child { border-bottom: 0; }
-.cv-comptes__qui { display: grid; min-width: min(180px, 100%); flex: 1; }
-.cv-comptes__qui small { color: var(--tt-gris); font-size: 13px; }
-.cv-comptes__lien { display: inline-flex; align-items: center; gap: 6px; justify-self: start; font-size: 14px; }
-.cv-comptes__lien svg { width: 15px; height: 15px; }
-.cv-doux { margin: 0; color: var(--tt-gris); }
-.cv-ajout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; padding: 14px; border: 1px solid var(--tt-filet); border-radius: 12px; animation: ct-deroule 0.2s ease both; }
-.cv-ajout__role, .cv-ajout .ct-erreur, .cv-ajout__boutons { grid-column: 1 / -1; }
-.cv-ajout__boutons { display: flex; justify-content: flex-end; gap: 8px; }
-.cv-nouvelle { display: contents; }
-.cv-nouvelle__titre { margin-right: auto; font: 800 26px var(--cs-titre); }
-.cv-nouvelle__code { max-width: 180px; }
+.cdv-grande__depuis { margin: 0; color: var(--tt-gris); }
+.cdv-rouge { color: var(--tt-rouge); }
+.cdv-fiscal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; margin: 0; }
+.cdv-fiscal .is-large { grid-column: 1 / -1; }
+.cdv-fiscal dt { color: var(--tt-gris); font-size: 13px; }
+.cdv-fiscal dd { margin: 4px 0 0; font-size: 21px; font-weight: 700; }
+.cdv-comptes { display: grid; gap: 12px; }
+.cdv-comptes ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.cdv-comptes li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--tt-filet); }
+.cdv-comptes li:last-child { border-bottom: 0; }
+.cdv-comptes__qui { display: grid; min-width: min(180px, 100%); flex: 1; }
+.cdv-comptes__qui small { color: var(--tt-gris); font-size: 13px; }
+.cdv-comptes__lien { display: inline-flex; align-items: center; gap: 6px; justify-self: start; font-size: 14px; }
+.cdv-comptes__lien svg { width: 15px; height: 15px; }
+.cdv-doux { margin: 0; color: var(--tt-gris); }
+.cdv-ajout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; padding: 14px; border: 1px solid var(--tt-filet); border-radius: 12px; animation: ct-deroule 0.2s ease both; }
+.cdv-ajout__role, .cdv-ajout .ct-erreur, .cdv-ajout__boutons { grid-column: 1 / -1; }
+.cdv-ajout__boutons { display: flex; justify-content: flex-end; gap: 8px; }
+.cdv-nouvelle { display: contents; }
+.cdv-nouvelle__titre { margin-right: auto; font: 800 26px var(--cs-titre); }
+.cdv-nouvelle__code { max-width: 180px; }
 
 @media (max-width: 767px) {
-  .cv-recherche, .cv-recherche input { width: 100%; }
-  .cv-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .cv-carte { min-height: 240px; }
-  .cv-carte__visage { width: 56px; height: 56px; font-size: 24px; }
-  .cv-carte__nom { font-size: 19px; }
-  .cv-fiscal, .cv-ajout { grid-template-columns: minmax(0, 1fr); }
+  .cdv-recherche, .cdv-recherche input { width: 100%; }
+  .cdv-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .cdv-carte { min-height: 240px; }
+  .cdv-carte__visage { width: 56px; height: 56px; font-size: 24px; }
+  .cdv-carte__nom { font-size: 19px; }
+  .cdv-fiscal, .cdv-ajout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cv-carte { animation: none; transition: none; }
+  .cdv-carte { animation: none; transition: none; }
 }
 
 /* Page fixe : en-tête, onglets des rangées, puis seules les cartes défilent. */
-.tt.cv { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 16px; }
-.tt.cv > .tt__large { display: flex; min-height: 0; flex: 1; flex-direction: column; }
-.cv-zone { min-height: 0; flex: 1; overflow: auto; margin: 0 -8px; padding: 8px 8px 12px; overscroll-behavior: contain; }
-.cv-zone:focus-visible { outline-offset: -2px; }
+.tt.cdv { flex: none; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 16px; }
+.tt.cdv > .tt__large { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+.cdv-zone { min-height: 0; flex: 1; overflow: auto; margin: 0 -8px; padding: 8px 8px 12px; overscroll-behavior: contain; }
+.cdv-zone:focus-visible { outline-offset: -2px; }
 @media (max-width: 767px) {
-  .cv-cartes { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .cdv-cartes { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 }
 /* Téléphone : l'en-tête prend presque tout l'écran ; la page entière défile au lieu d'enfermer les cartes dans une fenêtre de 250 px. */
 @media (max-width: 767px) {
-  .tt.cv { height: auto; min-height: 100dvh; overflow: visible; }
-  .cv-zone { flex: none; overflow: visible; overscroll-behavior: auto; }
+  .tt.cdv { height: auto; min-height: 100dvh; overflow: visible; }
+  .cdv-zone { flex: none; overflow: visible; overscroll-behavior: auto; }
 }
 
 /* Fiche ouverte : sur téléphone, un petit portrait à côté du nom, le code et l'ancienneté côte à côte. */
-.cv-grande__petit { display: none; }
+.cdv-grande__petit { display: none; }
 @media (max-width: 767px) {
-  .cv-grande__tete { display: flex; align-items: center; gap: 14px; }
-  .cv-grande__petit { display: grid; width: 58px; height: 58px; flex: none; place-items: center; border-radius: 15px; background: var(--ct-teinte); color: #fff; font: 800 25px var(--cs-titre); transform: rotate(-3deg); box-shadow: 3px 4px 0 var(--cs-kraft); }
-  .cv-infos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cv-infos > div:nth-child(n + 3) { grid-column: 1 / -1; }
+  .cdv-grande__tete { display: flex; align-items: center; gap: 14px; }
+  .cdv-grande__petit { display: grid; width: 58px; height: 58px; flex: none; place-items: center; border-radius: 15px; background: var(--ct-teinte); color: #fff; font: 800 25px var(--cs-titre); transform: rotate(-3deg); box-shadow: 3px 4px 0 var(--cs-kraft); }
+  .cdv-infos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cdv-infos > div:nth-child(n + 3) { grid-column: 1 / -1; }
 }
+
+/* Cartes sombres (01/01/2027) : nom en blanc, initiales sombres sur la teinte claire du type. */
+.tt .cdv-carte:not(.is-vierge) { border:1px solid rgba(255,255,255,.1); background:#232b35; color:#eef1f5; --tt-encre:#eef1f5; --tt-gris:#959ca6; --tt-pale:rgba(255,255,255,.08); --tt-filet:rgba(255,255,255,.14); --cdv-rappel:#e9bd70; }
+.tt .cdv-carte:not(.is-vierge):hover { border-color:#7389f5; }
+.tt .cdv-carte:not(.is-sommeil) .cdv-carte__visage { background:var(--ct-teinte); color:#10141a; }

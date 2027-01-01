@@ -1,15 +1,15 @@
 import { Link, useLocation } from "react-router-dom";
 import { House } from "lucide-react";
-import "@/components/layout/tapis/tapis.css";
+import { CoinEtats } from "@/pages/etatsFinanciers/cloture/pieces";
 import "./introuvable.css";
 
-/** Adresse inconnue : sur la table, la place vide d'une carte, l'adresse demandée et le chemin du retour. La barre du casier (accueil,
- * outils du compte) reste en haut : la coque ne distingue pas une adresse inconnue d'un module, la page ne double donc pas son coin. */
+/** Adresse inconnue : la place vide d'une carte, l'adresse demandée et le chemin du retour, sous la même barre du haut que les autres écrans. */
 export function NotFoundPage() {
   const { pathname } = useLocation();
   return (
-    <div className="tt">
+    <div className="tt ef sd sd-sombre">
       <div className="tt__large">
+        <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
         <section className="nf" aria-labelledby="nf-titre">
           <span className="nf-place" aria-hidden="true" />
           <h1 id="nf-titre">Page introuvable</h1>

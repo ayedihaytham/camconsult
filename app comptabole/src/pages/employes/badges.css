@@ -101,3 +101,11 @@
 @media (prefers-reduced-motion: reduce) {
   .bd-badge { animation: none; transition: none; }
 }
+
+/* Badges sombres (01/01/2027), comme les cartes des Sociétés. */
+.tt .bd-badge:not(.is-nouveau) { border:1px solid rgba(255,255,255,.1); background:#232b35; color:#eef1f5; --tt-encre:#eef1f5; --tt-gris:#959ca6; --tt-pale:rgba(255,255,255,.08); --tt-filet:rgba(255,255,255,.14); }
+.tt .bd-badge:not(.is-nouveau):hover { border-color:#7389f5; }
+.tt .bd-badge:not(.is-rendu) .bd-badge__visage { background:var(--ct-teinte); color:#10141a; }
+.tt .bd-badge .bd-rouge { color:#f7b3a4; }
+.tt .bd-badge .bd-badge__acces.is-actif { color:#8edcb9; }
+.tt .bd-badge .bd-badge__acces.is-lien { color:#e9bd70; }

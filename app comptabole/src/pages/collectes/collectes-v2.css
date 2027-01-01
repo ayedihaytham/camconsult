@@ -1,8 +1,8 @@
 /* Collectes, présentation du 30/12/2026 (maquette « version allégée ») : une chose à la fois, une action principale par écran. */
-.tt.cv, .tt.tt.cl { --cv-filet: rgba(255, 255, 255, .09); --cv-fond: rgba(255, 255, 255, .035); --cv-gris: #959ca6; --cv-bleu: #7389f5; }
-.tt.cv, .tt.tt.cl { --cs-titre: var(--cs-texte, "Familjen Grotesk", system-ui, sans-serif); }
-.cv h1, .cv h2 { color: #fff; font-weight: 700; }
-.cv ul { margin: 0; padding: 0; list-style: none; }
+.tt.ev.cv, .tt.tt.cl { --cv-filet: rgba(255, 255, 255, .09); --cv-fond: rgba(255, 255, 255, .035); --cv-gris: #959ca6; --cv-bleu: #7389f5; }
+.tt.ev.cv, .tt.tt.cl { --cs-titre: var(--cs-texte, "Familjen Grotesk", system-ui, sans-serif); }
+.ev.cv h1, .ev.cv h2 { color: #fff; font-weight: 700; }
+.ev.cv ul { margin: 0; padding: 0; list-style: none; }
 .cv-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
 .cv-tete h1 { margin: 0 auto 0 0; font-size: 24px; line-height: 1.2; }
 .cv-recherche { display: flex; flex: 0 1 320px; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--cv-filet); border-radius: 12px; background: rgba(0, 0, 0, .3); color: var(--cv-gris); }
@@ -222,7 +222,7 @@
 .cv-entete { margin-top: 14px; }
 
 /* La liste, les pièces et le suivi : les mêmes cartes et les mêmes boutons que la page de garde. */
-.cv .cv-liste ul { display: grid; gap: 8px; }
+.ev.cv .cv-liste ul { display: grid; gap: 8px; }
 .cv-rang { padding: 12px 16px; border: 1px solid var(--cv-filet); border-radius: 14px; background: var(--cv-fond); }
 .cv-rang:hover { border-color: rgba(115, 137, 245, .65); background: var(--cv-fond); }
 .cv-rang__action { justify-items: stretch; }
@@ -278,7 +278,7 @@
 /* Saisie : « Enregistrer » bien visible ; la barre du client ne se remplit que de ce qui est parti. */
 .tt.tt.cl .cl-grille .cl-sous .tt-b.is-plein { border-color: var(--cv-bleu); background: var(--cv-bleu); color: #0f1318; }
 .tt.tt.cl .cl-grille .cl-sous .tt-b.is-plein:disabled { border-color: rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06); color: #959ca6; opacity: 1; }
-.cv .cv-barre .is-client { background: rgba(255, 255, 255, .14); }
+.ev.cv .cv-barre .is-client { background: rgba(255, 255, 255, .14); }
 
 /* Saisie sur téléphone : le nom au-dessus du champ, les montants deux par deux, une case à compléter seulement soulignée en ambre. */
 @media (max-width: 767px) {
@@ -341,8 +341,8 @@
 }
 
 /* Client : titre et avancement dans la même carte. */
-.cv .cv-avancement { margin-top: 14px; }
-.cv .cv-avancement > .cv-tete { margin: 0 0 4px; padding-bottom: 12px; border-bottom: 1px solid var(--cv-filet); }
+.ev.cv .cv-avancement { margin-top: 14px; }
+.ev.cv .cv-avancement > .cv-tete { margin: 0 0 4px; padding-bottom: 12px; border-bottom: 1px solid var(--cv-filet); }
 
 /* Aperçu avant export : fenêtre sombre comme le reste, le document lui-même reste une feuille blanche. */
 .ct-grande.cl-apx.cl-apx { --tt-carte: #1b2129; --tt-encre: #eef1f5; --tt-gris: #959ca6; --tt-filet: rgba(255, 255, 255, .14); --tt-pale: rgba(255, 255, 255, .06); background: #1b2129; color: #dce0e6; color-scheme: dark; }
@@ -382,11 +382,11 @@
 .cl-sombre.cl-sombre .tt-b:disabled { border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .06); color: #959ca6; opacity: 1; }
 
 /* Filtres de la liste : rien ne sort de la carte. */
-.cv .ev-filtres { grid-template-columns: minmax(0, 1fr); background: rgba(255, 255, 255, .04); }
-.cv .ev-filtres__ligne { min-width: 0; }
-.cv .ev-filtres .ev-select { border-color: rgba(255, 255, 255, .18); background: #2c343f; color: #eef1f5; color-scheme: dark; }
+.ev.cv .ev-filtres { grid-template-columns: minmax(0, 1fr); background: rgba(255, 255, 255, .04); }
+.ev.cv .ev-filtres__ligne { min-width: 0; }
+.ev.cv .ev-filtres .ev-select { border-color: rgba(255, 255, 255, .18); background: #2c343f; color: #eef1f5; color-scheme: dark; }
 @media (max-width: 767px) {
-  .cv .ev-filtres .ev-choix { flex-wrap: wrap; overflow: visible; }
+  .ev.cv .ev-filtres .ev-choix { flex-wrap: wrap; overflow: visible; }
 }
 
 @media (max-width: 767px) {

@@ -151,16 +151,16 @@ button.ct-ed:hover { background: hsl(var(--primary) / 0.08); box-shadow: inset 0
   .ct-onglet b { padding: 1px 6px; }
 }
 @media (max-width: 767px) {
-  .tt.cv .em, .tt.bd .em { display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; align-items: center; gap: 8px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .tt.cv .em__icone, .tt.bd .em__icone { grid-area: 1 / 1; width: 36px; height: 36px; }
-  .tt.cv .em__texte, .tt.bd .em__texte { grid-area: 1 / 2; }
-  .tt.cv .em h1, .tt.bd .em h1 { font-size: 23px; line-height: 1.1; }
-  .tt.cv .em-outils, .tt.bd .em-outils { display: contents; }
-  .tt.cv .em-outils .tt-recherche, .tt.bd .em-outils .tt-recherche { grid-area: 2 / 1 / 3 / 4; width: 100%; }
+  .tt.cdv .em, .tt.bd .em { display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; align-items: center; gap: 8px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tt.cdv .em__icone, .tt.bd .em__icone { grid-area: 1 / 1; width: 36px; height: 36px; }
+  .tt.cdv .em__texte, .tt.bd .em__texte { grid-area: 1 / 2; }
+  .tt.cdv .em h1, .tt.bd .em h1 { font-size: 23px; line-height: 1.1; }
+  .tt.cdv .em-outils, .tt.bd .em-outils { display: contents; }
+  .tt.cdv .em-outils .tt-recherche, .tt.bd .em-outils .tt-recherche { grid-area: 2 / 1 / 3 / 4; width: 100%; }
   /* Le filtre par type se réduit à son icône ; son cadre passe en couleur quand un type est choisi. */
-  .tt.cv .em-outils .tt-choix, .tt.bd .em-outils .tt-choix { grid-area: 1 / 3; width: 44px; height: 44px; justify-content: center; gap: 0; padding: 0; }
-  .tt.cv .em-outils .tt-choix__valeur, .tt.cv .em-outils .tt-choix__fleche, .tt.bd .em-outils .tt-choix__valeur, .tt.bd .em-outils .tt-choix__fleche { display: none; }
-  .tt.cv .em-outils .tt-choix.is-filtre, .tt.bd .em-outils .tt-choix.is-filtre { border-color: var(--tt-vif); box-shadow: inset 0 0 0 1px var(--tt-vif); }
+  .tt.cdv .em-outils .tt-choix, .tt.bd .em-outils .tt-choix { grid-area: 1 / 3; width: 44px; height: 44px; justify-content: center; gap: 0; padding: 0; }
+  .tt.cdv .em-outils .tt-choix__valeur, .tt.cdv .em-outils .tt-choix__fleche, .tt.bd .em-outils .tt-choix__valeur, .tt.bd .em-outils .tt-choix__fleche { display: none; }
+  .tt.cdv .em-outils .tt-choix.is-filtre, .tt.bd .em-outils .tt-choix.is-filtre { border-color: var(--tt-vif); box-shadow: inset 0 0 0 1px var(--tt-vif); }
 }
 
 /* Le corps d'une fiche à portrait (Équipe et Sociétés) : le carré incliné à gauche, le grand nom, des informations étiquetées. */
@@ -181,3 +181,38 @@ button.ct-ed:hover { background: hsl(var(--primary) / 0.08); box-shadow: inset 0
   .ct-corps .ct-face { padding-left: 26px; }
   .ct-infos { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Toutes les fenêtres en sombre, comme les écrans (01/01/2027). Deux classes : un module qui règle sa propre fenêtre garde la main. */
+.ct-grande.ct-grande {
+  --tt-carte:#232b35; --tt-encre:#eef1f5; --tt-gris:#959ca6; --tt-filet:rgba(255,255,255,.1); --tt-pale:rgba(255,255,255,.05); --tt-sur-encre:#10141a; --tt-fort:#fff; --tt-texte:#dce0e6; --tt-doux:#959ca6; --tt-vif:#7389f5;
+  --encre:#eef1f5; --encre-2:#c9ced6; --gris:#959ca6; --filet:rgba(255,255,255,.1); --ligne:rgba(255,255,255,.18); --pale:rgba(255,255,255,.05); --carte:#232b35; --clair:#fff; --texte:#eef1f5; --doux:#959ca6;
+  --background:215 19% 14%; --card:214 21% 17%; --card-foreground:216 20% 95%; --popover:214 21% 17%; --popover-foreground:216 20% 95%; --foreground:216 20% 95%; --foreground-soft:216 12% 80%; --muted:213 15% 22%; --muted-foreground:214 9% 62%; --border:213 15% 24%; --input:213 15% 30%; --primary:229 87% 71%; --primary-foreground:215 22% 8%; --destructive:5 74% 78%; --success:151 51% 69%; --warning:37 75% 68%; --ring:229 87% 71%;
+  border:1px solid rgba(255,255,255,.1); background:#232b35; color:#dce0e6; color-scheme:dark;
+}
+.ct-grande.ct-grande::before { display:none; }
+.ct-grande.ct-grande .ct-faces button[aria-selected="true"] { background:rgba(115,137,245,.24); color:#fff; box-shadow:none; }
+.ct-grande.ct-grande .ct-pastilles button[aria-checked="true"] { border-color:#7389f5; background:rgba(115,137,245,.24); color:#fff; }
+.ct-grande.ct-grande :is(.ct-fermer, .ct-points, .efq-fermer) { border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06); color:#fff; }
+.ct-grande.ct-grande .efq-b.is-plein:not(.is-rouge, .is-vert), .ct-grande.ct-grande .ct-grande__pied .tt-b.is-plein { border-color:#7389f5; background:#7389f5; color:#10141a; }
+.ct-grande.ct-grande :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { border-color:rgba(255,255,255,.18); background-color:rgba(255,255,255,.06); color:#eef1f5; }
+
+/* Teintes claires des types et des fonctions, lisibles sur le sombre (cartes, badges et fenêtres). */
+.tt.cdv, .tt.bd, .ct-grande.ct-grande { --chart-1:229 90% 74%; --chart-2:199 85% 66%; --chart-3:152 52% 64%; --chart-4:266 80% 77%; --chart-5:38 85% 66%; --cs-tampon:#f08a76; }
+.tt.cdv, .ct-grande.ct-grande.cdv-fiche { --warning:18 90% 70%; }
+.ct-grande.ct-grande .ct-visage { border:0; background:var(--ct-teinte); color:#10141a; }
+
+/* Les dernières feuilles blanches des écrans : Paramètres, Structuration et l'onglet choisi des listes. */
+.tt.ef.pm, .tt.mb {
+  --tt-carte:#232b35; --tt-encre:#eef1f5; --tt-gris:#959ca6; --tt-filet:rgba(255,255,255,.1); --tt-pale:rgba(255,255,255,.05); --tt-sur-encre:#10141a;
+  --encre:#eef1f5; --encre-2:#c9ced6; --gris:#959ca6; --filet:rgba(255,255,255,.1); --ligne:rgba(255,255,255,.18); --pale:rgba(255,255,255,.05); --carte:#232b35;
+  --rouge:#f7b3a4; --rouge-pale:rgba(239,125,102,.16); --vert:#8edcb9; --vert-pale:rgba(142,220,185,.14); --ambre:#edcd8c; --ambre-pale:rgba(237,205,140,.15); --bleu:#9fb0ff; --bleu-pale:rgba(115,137,245,.16);
+  --card:214 21% 17%; --card-foreground:216 20% 95%; --foreground:216 20% 95%; --foreground-soft:216 12% 80%; --muted:213 15% 22%; --muted-foreground:214 9% 62%; --border:213 15% 24%; --input:213 15% 30%; --primary:229 87% 71%; --primary-foreground:215 22% 8%; --destructive:5 74% 78%; --success:151 51% 69%; --warning:37 75% 68%; --ring:229 87% 71%;
+  color-scheme:dark;
+}
+.tt.ef.pm .efq-b.is-plein:not(.is-rouge, .is-vert), .tt.mb .mb-poser :is(.efq-b.is-plein, .tt-b.is-plein) { border-color:#7389f5; background:#7389f5; color:#10141a; }
+.tt .ct-onglet.is-actif { border-color:#7389f5; background:#7389f5; color:#10141a; }
+.tt.ef.pm .pm-onglets button[aria-current="page"]:hover:not(:disabled) { background:#7389f5; color:#10141a; }
+.tt.ef.pm .efq-b.is-vif { border-color:#7389f5; background:#7389f5; color:#10141a; }
+.tt.mb .mb-tiroir { background:#1d242d; box-shadow:inset 0 0 0 1px rgba(255,255,255,.1), inset 0 -4px 0 rgba(255,255,255,.1), 0 10px 18px -12px var(--tt-profond); }
+.tt.mb .mb-tiroir.is-survol, .tt.mb .mb-tiroir:hover { box-shadow:inset 0 0 0 2px #7389f5, 0 18px 26px -14px var(--tt-profond); }
+.tt.mb .mb-exercices button[aria-pressed="true"] { background:#7389f5; color:#10141a; }

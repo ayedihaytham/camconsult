@@ -8,28 +8,13 @@ import { useSocieteRouteSync } from "@/hooks/useSocieteActive";
 import { useSuiviReprise } from "@/store/reprise";
 import { useConfig } from "@/store/config";
 import { Sommaire } from "./shell/Sommaire";
-import { BarreCasier } from "./casier/BarreCasier";
 import { echapOuvreSommaire } from "./shell/raccourcis";
 import { useSuiviPagesRecentes } from "./sidebar/PagesRecentes";
 import { useNavigationGroups } from "./sidebar/useNavigationGroups";
 
-/** Pages du cabinet posées sur la table de l'accueil : pas de barre, elles portent leur propre coin (src/components/layout/tapis). */
-const PAGES_TABLE = new Set(["/", "/tableau-de-bord", "/taches", "/societes", "/employes", "/messagerie", "/collectes", "/structuration", "/conversions", "/parametres"]);
-/** Le classeur d'une collecte (/collectes/:id) est posé sur la table, comme la liste des enveloppes. */
-const estClasseur = (pathname: string) => /^\/collectes\/[^/]+$/.test(pathname);
-/** Les États financiers (sociétés, clôture, liasse) et la grille AFFECTAT sont posés sur la table (docs/etats-financiers-cloture.md). */
-const estEtats = (pathname: string) => pathname === "/etats-financiers" || pathname.startsWith("/etats-financiers/") || pathname === "/grille-affectat";
-/** Le stock (sociétés et fiches de lot) est posé sur la table (docs/stock-fiches.md). */
-const estStock = (pathname: string) => pathname === "/stock" || pathname.startsWith("/stock/");
-/** Modules posés sur la table, qui portent leur coin (CoinEtats) : banque, fournisseurs, souche de chèques, facturation, honoraires,
- * bordereaux, journal, apurement, suivi devise (docs/banque-releve.md, fournisseurs-compte.md, souche-carnets.md, facturation-carnet.md, honoraires-compte.md,
- * bordereaux-liasse.md, journal-main-courante.md, apurement-autorisations.md, suivi-devise-releve.md). */
-const MODULES_TABLE = ["/banque", "/fournisseurs", "/souche-cheques", "/ma-souche", "/facturation", "/honoraires", "/bordereaux", "/journal", "/apurement", "/suivi-devise", "/etat-swift", "/cours-change", "/paie"];
-const estModuleTable = (pathname: string) => MODULES_TABLE.some((r) => pathname === r || pathname.startsWith(`${r}/`));
-
 /**
- * Coque « Sommaire → plein écran » : chaque module occupe toute la fenêtre, sous la barre du casier (poignée du Sommaire,
- * porte-étiquette, ruban de recherche, outils) ; l'accueil du cabinet n'a pas de barre. La poignée et Échap ramènent à l'accueil (tous les modules), pour le cabinet comme pour un compte de société. Ctrl K ouvre « Aller à… ».
+ * Coque « Sommaire → plein écran » : chaque module occupe toute la fenêtre et porte son propre coin (flèche de retour, outils du compte).
+ * Échap ramène à l'accueil (tous les modules), pour le cabinet comme pour un compte de société. Ctrl K ouvre « Aller à… ».
  */
 export function AppLayout() {
   const { pathname, search, key } = useLocation();
@@ -66,8 +51,6 @@ export function AppLayout() {
         </div>
       )}
       <div className="shell flex h-full min-h-0 flex-col bg-[hsl(var(--sheet))] print:bg-card">
-        {/* L'accueil, le tableau de bord et Mes tâches du cabinet n'ont pas de barre : la table porte son propre coin du compte. */}
-        {!((PAGES_TABLE.has(pathname) || estClasseur(pathname) || estEtats(pathname) || estStock(pathname) || estModuleTable(pathname)) ) && <BarreCasier />}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto print-full">
           {/* Module Collectes seulement : dans la zone qui défile, même largeur utile que le tableau, et reste en haut. */}
           {/* flex-1 plutôt que min-h-full (%) : une page courte remplit vraiment la hauteur restante. */}

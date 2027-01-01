@@ -40,9 +40,9 @@ export function useSocieteRouteSync() {
   const setSocieteId = useSocieteActiveStore((s) => s.setSocieteId);
 
   // `/?societe=` (lien « ouvrir la société » : tâche, courrier, sommaire) : la société devient active, le paramètre disparaît.
-  // Seulement sur l'accueil : Collectes et Structuration lisent leur propre `?societe=`.
+  // Sur l'accueil et la Structuration (courrier, justificatifs d'apurement) ; Collectes lit son propre `?societe=`.
   useEffect(() => {
-    if (pathname !== "/") return;
+    if (pathname !== "/" && pathname !== "/structuration") return;
     const params = new URLSearchParams(search);
     const demandee = params.get("societe");
     if (demandee === null || societes.length === 0) return;

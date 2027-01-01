@@ -102,31 +102,31 @@ export function SocietesPage() {
     <li key={c.societe.id} style={{ "--k": k, "--ct-teinte": TEINTE_TYPE[c.societe.theme] } as CSSProperties}>
       <button
         type="button"
-        className={cn("cv-carte", c.societe.statut === "inactif" && "is-sommeil")}
+        className={cn("cdv-carte", c.societe.statut === "inactif" && "is-sommeil")}
         onClick={() => setOuverte(c.societe.id)}
       >
-        <span className="cv-carte__fente" aria-hidden="true" />
-        <span className="cv-carte__visage" aria-hidden="true">
+        <span className="cdv-carte__fente" aria-hidden="true" />
+        <span className="cdv-carte__visage" aria-hidden="true">
           {monogramme(c.societe.raisonSociale)}
         </span>
-        <span className="cv-carte__nom">{c.societe.raisonSociale}</span>
-        <span className="cv-carte__ou">
+        <span className="cdv-carte__nom">{c.societe.raisonSociale}</span>
+        <span className="cdv-carte__ou">
           {c.societe.theme}, {c.ville || "ville à préciser"}
         </span>
-        <span className="cv-carte__pied">
-          <b className="cv-carte__code">{c.societe.code || "···"}</b>
+        <span className="cdv-carte__pied">
+          <b className="cdv-carte__code">{c.societe.code || "···"}</b>
           {c.suivie.length > 0 ? (
             <span className="ct-ini" title={`Suivie par ${c.suivie.map((e) => `${e.prenom} ${e.nom}`).join(", ")}`}>
               {initials(`${c.suivie[0].prenom} ${c.suivie[0].nom}`)}
             </span>
           ) : (
-            <span className="cv-carte__libre">À confier</span>
+            <span className="cdv-carte__libre">À confier</span>
           )}
         </span>
         {c.manques.length > 0 ? (
-          <span className="cv-carte__manque">Il manque {enPhrase(c.manques)}</span>
+          <span className="cdv-carte__manque">Il manque {enPhrase(c.manques)}</span>
         ) : (
-          <span className="cv-carte__contact">
+          <span className="cdv-carte__contact">
             <span>
               <Phone aria-hidden="true" />
               {c.societe.telephone}
@@ -137,7 +137,7 @@ export function SocietesPage() {
             </span>
           </span>
         )}
-        {c.collecte && <span className={cn("cv-ton", `is-${c.collecte.ton}`)}>Collecte : {c.collecte.libelle}</span>}
+        {c.collecte && <span className={cn("cdv-ton", `is-${c.collecte.ton}`)}>Collecte : {c.collecte.libelle}</span>}
       </button>
     </li>
   );
@@ -146,8 +146,8 @@ export function SocietesPage() {
   const nouvelleCarte = (onglet: string) =>
     droits.creer && !recherche ? (
       <li key={`nouvelle-${onglet}`}>
-        <button type="button" data-tour={onglet === "completer" ? "page-nouveau" : undefined} className="cv-carte is-vierge" onClick={() => setNouvelle(true)}>
-          <span className="cv-carte__fente" aria-hidden="true" />
+        <button type="button" data-tour={onglet === "completer" ? "page-nouveau" : undefined} className="cdv-carte is-vierge" onClick={() => setNouvelle(true)}>
+          <span className="cdv-carte__fente" aria-hidden="true" />
           <Plus aria-hidden="true" />
           <b>Nouvelle société</b>
           <small>Une carte vierge, à remplir sur place</small>
@@ -156,7 +156,7 @@ export function SocietesPage() {
     ) : null;
 
   return (
-    <div className="tt cv">
+    <div className="tt cdv">
       <div className="tt__large">
         <CoinTable />
         <EnteteModule
@@ -165,7 +165,7 @@ export function SocietesPage() {
           phrase={chargement ? "Les cartes arrivent sur la table…" : "Un clic sur la carte ouvre la fiche."}
           outils={
             <>
-            <label className="tt-recherche cv-recherche" data-tour="page-recherche">
+            <label className="tt-recherche cdv-recherche" data-tour="page-recherche">
               <Search aria-hidden="true" />
               <span className="sr-only">Trouver un client</span>
               <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Trouver un client" />
@@ -174,7 +174,7 @@ export function SocietesPage() {
               ton="sombre"
               aria-label="Filtrer par type de structure"
               icone={<Building2 aria-hidden="true" />}
-              className={cn("cv-filtre", typeFiltre !== "tous" && "is-filtre")}
+              className={cn("cdv-filtre", typeFiltre !== "tous" && "is-filtre")}
               value={typeFiltre}
               onChange={setTypeFiltre}
               options={[{ value: "tous", label: "Tous les types" }, ...THEME_OPTIONS.filter((t) => visibles.some((s) => s.theme === t)).map((t) => ({ value: t, label: t }))]}
@@ -189,9 +189,9 @@ export function SocietesPage() {
               key={o.cle}
               type="button"
               role="tab"
-              id={`cv-onglet-${o.cle}`}
+              id={`cdv-onglet-${o.cle}`}
               aria-selected={rangee === o.cle}
-              aria-controls="cv-rangee"
+              aria-controls="cdv-rangee"
               className={cn("ct-onglet", rangee === o.cle && "is-actif")}
               aria-label={`${o.libelle} ${o.nombre}`}
               onClick={() => setRangeeChoisie(o.cle)}
@@ -209,29 +209,29 @@ export function SocietesPage() {
           ))}
         </div>
 
-        <div className="cv-zone" id="cv-rangee" role="tabpanel" aria-labelledby={`cv-onglet-${rangee}`} tabIndex={0}>
+        <div className="cdv-zone" id="cdv-rangee" role="tabpanel" aria-labelledby={`cdv-onglet-${rangee}`} tabIndex={0}>
           {rangee === "completer" && (
             <>
               {(aCompleter.length > 0 || nouvelleCarte("completer")) && (
-                <ul className="cv-cartes" data-tour="page-primary-action">
+                <ul className="cdv-cartes" data-tour="page-primary-action">
                   {nouvelleCarte("completer")}
                   {aCompleter.map(carte)}
                 </ul>
               )}
-              {aCompleter.length === 0 && !chargement && <p className="cv-vide">{recherche ? `Aucune fiche à compléter ne répond à « ${recherche} ».` : "Toutes les fiches sont complètes."}</p>}
+              {aCompleter.length === 0 && !chargement && <p className="cdv-vide">{recherche ? `Aucune fiche à compléter ne répond à « ${recherche} ».` : "Toutes les fiches sont complètes."}</p>}
             </>
           )}
           {rangee === "completes" && (
             <>
-              <ul className="cv-cartes">
+              <ul className="cdv-cartes">
                 {nouvelleCarte("completes")}
                 {completes.map(carte)}
               </ul>
-              {!chargement && actives === 0 && recherche && <p className="cv-vide">Aucun client ne répond à « {recherche} ».</p>}
+              {!chargement && actives === 0 && recherche && <p className="cdv-vide">Aucun client ne répond à « {recherche} ».</p>}
             </>
           )}
           {rangee === "sommeil" && (
-            sommeil.length > 0 ? <ul className="cv-cartes">{sommeil.map(carte)}</ul> : !chargement && <p className="cv-vide">{recherche ? `Aucune société désactivée ne répond à « ${recherche} ».` : "Aucune société désactivée."}</p>
+            sommeil.length > 0 ? <ul className="cdv-cartes">{sommeil.map(carte)}</ul> : !chargement && <p className="cdv-vide">{recherche ? `Aucune société désactivée ne répond à « ${recherche} ».` : "Aucune société désactivée."}</p>
           )}
         </div>
       </div>
@@ -241,10 +241,11 @@ export function SocietesPage() {
         onFermer={() => setOuverte(null)}
         titre={choisie?.societe.raisonSociale ?? "Société"}
         teinte={choisie ? TEINTE_TYPE[choisie.societe.theme] : undefined}
+        className="cdv-fiche"
       >
         {choisie && <CarteOuverte carte={choisie} droits={droits} toutes={toutes} onFermer={() => setOuverte(null)} />}
       </GrandeCarte>
-      <GrandeCarte ouverte={nouvelle} onFermer={() => setNouvelle(false)} titre="Nouvelle société">
+      <GrandeCarte ouverte={nouvelle} onFermer={() => setNouvelle(false)} titre="Nouvelle société" className="cdv-fiche">
         {nouvelle && (
           <NouvelleCarte
             toutes={toutes}
@@ -375,8 +376,8 @@ function CarteOuverte({
         <FaceCarte face={face}>
         {face === "carte" && (
           <>
-            <div className="cv-grande__tete">
-              <span className="cv-grande__petit" aria-hidden="true">
+            <div className="cdv-grande__tete">
+              <span className="cdv-grande__petit" aria-hidden="true">
                 {monogramme(s.raisonSociale)}
               </span>
               <TexteModifiable
@@ -388,7 +389,7 @@ function CarteOuverte({
                 verifier={(v) => (v.length < 2 ? "La raison sociale compte au moins 2 caractères." : null)}
               />
             </div>
-            {s.statut === "inactif" && <p className="cv-grande__depuis">Société désactivée</p>}
+            {s.statut === "inactif" && <p className="cdv-grande__depuis">Société désactivée</p>}
             <div className="ct-pastilles" role="radiogroup" aria-label="Type de structure">
               {THEME_OPTIONS.map((t) => (
                 <button
@@ -405,7 +406,7 @@ function CarteOuverte({
                 </button>
               ))}
             </div>
-            <dl className="ct-infos cv-infos">
+            <dl className="ct-infos cdv-infos">
               <div>
                 <dt>Code client</dt>
                 <dd>
@@ -456,14 +457,14 @@ function CarteOuverte({
               <div className="is-large">
                 <dt>Suivie par</dt>
                 <dd>
-                  {suivie.length > 0 ? suivie.map((e) => `${e.prenom} ${e.nom}`).join(", ") : <b className="cv-rouge">Aucun collaborateur ne la suit encore</b>}
+                  {suivie.length > 0 ? suivie.map((e) => `${e.prenom} ${e.nom}`).join(", ") : <b className="cdv-rouge">Aucun collaborateur ne la suit encore</b>}
                 </dd>
               </div>
               {collecte && (
                 <div className="is-large">
                   <dt>Collecte du mois</dt>
                   <dd>
-                    <span className={cn("cv-ton", `is-${collecte.ton}`)}>{collecte.libelle}</span>
+                    <span className={cn("cdv-ton", `is-${collecte.ton}`)}>{collecte.libelle}</span>
                   </dd>
                 </div>
               )}
@@ -471,7 +472,7 @@ function CarteOuverte({
           </>
         )}
         {face === "fiscal" && (
-          <dl className="cv-fiscal">
+          <dl className="cdv-fiscal">
             <div>
               <dt>Identifiant RNE</dt>
               <dd>
@@ -535,7 +536,7 @@ function ComptesClient({ societeId, comptes, gere }: { societeId: string; compte
     void c.submit();
   };
   return (
-    <div className="cv-comptes">
+    <div className="cdv-comptes">
       {c.lienAcces && <LienPret acces={c.lienAcces} onFermer={() => c.setLienAcces(null)} />}
       {tries.length ? (
         <ul>
@@ -544,7 +545,7 @@ function ComptesClient({ societeId, comptes, gere }: { societeId: string; compte
             return (
               <li key={e.id}>
                 <span className="ct-ini">{initials(`${e.prenom} ${e.nom}`)}</span>
-                <span className="cv-comptes__qui">
+                <span className="cdv-comptes__qui">
                   <b>
                     {e.prenom} {e.nom}
                   </b>
@@ -554,7 +555,7 @@ function ComptesClient({ societeId, comptes, gere }: { societeId: string; compte
                 </span>
                 <span className={cn("ct-acces", `is-${etat.ton}`)}>{etat.libelle}</span>
                 {gere && e.statut !== "inactif" && (
-                  <button type="button" className="tt-lien cv-comptes__lien" disabled={c.envoiEnCours} onClick={() => void c.envoyerAcces(e)}>
+                  <button type="button" className="tt-lien cdv-comptes__lien" disabled={c.envoiEnCours} onClick={() => void c.envoyerAcces(e)}>
                     <Send aria-hidden="true" />
                     {e.accesActive ? "Nouveau mot de passe" : "Renvoyer le lien"}
                   </button>
@@ -564,11 +565,11 @@ function ComptesClient({ societeId, comptes, gere }: { societeId: string; compte
           })}
         </ul>
       ) : (
-        <p className="cv-doux">Personne chez le client ne peut encore se connecter pour déposer ses pièces.</p>
+        <p className="cdv-doux">Personne chez le client ne peut encore se connecter pour déposer ses pièces.</p>
       )}
       {gere &&
         (c.mode?.kind === "add" ? (
-          <form className="cv-ajout" onSubmit={envoyer} aria-label="Ajouter quelqu'un de la société">
+          <form className="cdv-ajout" onSubmit={envoyer} aria-label="Ajouter quelqu'un de la société">
             <label className="ct-champ">
               Prénom
               <input autoFocus value={c.draft.prenom} onChange={(e) => c.setDraft((d) => ({ ...d, prenom: e.target.value }))} />
@@ -591,7 +592,7 @@ function ComptesClient({ societeId, comptes, gere }: { societeId: string; compte
                 }}
               />
             </label>
-            <div className="ct-pastilles cv-ajout__role" role="radiogroup" aria-label="Rôle dans la société">
+            <div className="ct-pastilles cdv-ajout__role" role="radiogroup" aria-label="Rôle dans la société">
               <button type="button" role="radio" aria-checked={!c.draft.delegue} onClick={() => c.setDraft((d) => ({ ...d, delegue: false }))}>
                 Responsable
               </button>
@@ -600,7 +601,7 @@ function ComptesClient({ societeId, comptes, gere }: { societeId: string; compte
               </button>
             </div>
             {c.error && <p className="ct-erreur" role="alert">{c.error}</p>}
-            <div className="cv-ajout__boutons">
+            <div className="cdv-ajout__boutons">
               <button type="button" className="tt-b is-petit" onClick={c.fermerFormulaire}>
                 Annuler
               </button>
@@ -610,7 +611,7 @@ function ComptesClient({ societeId, comptes, gere }: { societeId: string; compte
             </div>
           </form>
         ) : (
-          <button type="button" className="tt-lien cv-comptes__lien" onClick={c.openAdd}>
+          <button type="button" className="tt-lien cdv-comptes__lien" onClick={c.openAdd}>
             <UserPlus aria-hidden="true" />
             Ajouter quelqu'un de la société
           </button>
@@ -668,9 +669,9 @@ function NouvelleCarte({ toutes, onCreee }: { toutes: Societe[]; onCreee: (id: s
   }
 
   return (
-    <form onSubmit={(e) => void poser(e)} className="cv-nouvelle" style={{ "--ct-teinte": TEINTE_TYPE[theme] } as CSSProperties}>
+    <form onSubmit={(e) => void poser(e)} className="cdv-nouvelle" style={{ "--ct-teinte": TEINTE_TYPE[theme] } as CSSProperties}>
       <header className="ct-grande__tete">
-        <b className="cv-nouvelle__titre">Une nouvelle carte</b>
+        <b className="cdv-nouvelle__titre">Une nouvelle carte</b>
         <ReposerCarte libelle="Reposer la carte vierge" />
       </header>
       <div className="ct-face">
@@ -678,7 +679,7 @@ function NouvelleCarte({ toutes, onCreee }: { toutes: Societe[]; onCreee: (id: s
           Raison sociale
           <input autoFocus value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Par exemple : Atlas Conseil SARL" />
         </label>
-        <label className="ct-champ cv-nouvelle__code">
+        <label className="ct-champ cdv-nouvelle__code">
           Code
           <input value={code} onChange={(e) => setCode(e.target.value)} />
         </label>

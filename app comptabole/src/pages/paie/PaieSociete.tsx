@@ -461,7 +461,7 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
             </section>
           ) : null}
 
-          <h2 className="pa-mobile m-0 text-[22px] text-[color:var(--tt-fort)]">Salariés</h2>
+          <h2 className="pa-mobile m-0 text-[20px] text-[color:var(--tt-fort)]">Salariés</h2>
           <ul className="pa-liste pa-mobile" aria-label="Salariés du mois">
             {lignes.map((l) => {
               const pt = pointsParSalarie.get(l.salarieId);

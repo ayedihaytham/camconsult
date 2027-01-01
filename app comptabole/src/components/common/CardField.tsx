@@ -39,7 +39,7 @@ export function CardField({
       >
         <label
           htmlFor={id}
-          className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground group-focus-within:text-primary"
+          className="block text-[12.5px] font-semibold text-muted-foreground group-focus-within:text-primary"
         >
           {label}
         </label>
@@ -63,7 +63,7 @@ export function CardField({
 export function CardSectionTitle({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center gap-4 pt-2">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+      <p className="text-[12.5px] font-semibold text-muted-foreground">
         {children}
       </p>
       <span className="h-px flex-1 bg-border" aria-hidden="true" />

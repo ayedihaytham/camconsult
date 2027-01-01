@@ -1,13 +1,15 @@
-import { ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
-import { cleMois, MOIS_COURTS, MOIS_LONGS, resumeMois, syntheseParMois } from "@/lib/collecte/moisExercice";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight, Lock, SlidersHorizontal, X } from "lucide-react";
+import { cleMois, moisAVenir, MOIS_LONGS, resumeMois, syntheseParMois } from "@/lib/collecte/moisExercice";
 import { TAB_BY_KEY } from "@/lib/collecte/tabs";
 import type { FiltreEcheanceCollecte, FiltresCollectes, FiltreStatutCollecte } from "@/lib/collecte/enveloppes";
 import type { Collecte } from "@/types";
 
 const NOM = (i: number) => MOIS_LONGS[i].charAt(0).toUpperCase() + MOIS_LONGS[i].slice(1);
 
-/** La bande des mois de l'exercice (app comptabole) : un clic sur un mois ne montre que ses collectes ; le point dit où il en est. */
-export function BandeMois({
+/** Le choix du mois : un bouton qui ouvre la liste des douze mois de l'année. Un mois pas encore arrivé est verrouillé. */
+export function ChoixMois({
+  libelle,
   collectes,
   annee,
   onAnnee,
@@ -15,44 +17,74 @@ export function BandeMois({
   onMois,
   maintenant,
 }: {
+  libelle: string;
   collectes: Collecte[];
   annee: number;
   onAnnee: (a: number) => void;
   mois: string | null;
-  onMois: (m: string | null) => void;
+  onMois: (m: string) => void;
   maintenant: Date;
 }) {
+  const [ouvert, setOuvert] = useState(false);
+  const racine = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!ouvert) return;
+    const dehors = (e: PointerEvent) => {
+      if (!racine.current?.contains(e.target as Node)) setOuvert(false);
+    };
+    const echap = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOuvert(false);
+      racine.current?.querySelector("button")?.focus();
+    };
+    document.addEventListener("pointerdown", dehors);
+    document.addEventListener("keydown", echap, true);
+    return () => {
+      document.removeEventListener("pointerdown", dehors);
+      document.removeEventListener("keydown", echap, true);
+    };
+  }, [ouvert]);
   const synthese = syntheseParMois(collectes, annee, maintenant);
-  const courant = maintenant.getFullYear() === annee ? maintenant.getMonth() : -1;
+  const choisir = (m: string) => {
+    onMois(m);
+    setOuvert(false);
+  };
   return (
-    <div className="ev-mois" role="group" aria-label={`Exercice ${annee}`}>
-      <span className="ev-mois__annee">
-        <button type="button" aria-label="Année précédente" onClick={() => onAnnee(annee - 1)}><ChevronLeft aria-hidden="true" /></button>
-        <b>{annee}</b>
-        <button type="button" aria-label="Année suivante" onClick={() => onAnnee(annee + 1)}><ChevronRight aria-hidden="true" /></button>
-      </span>
-      <button type="button" className="ev-mois__tous" aria-pressed={!mois} onClick={() => onMois(null)}>Tous les mois</button>
-      <ol>
-        {MOIS_COURTS.map((m, i) => {
-          const cle = cleMois(annee, i);
-          const s = synthese[i];
-          return (
-            <li key={cle}>
-              <button
-                type="button"
-                aria-pressed={mois === cle}
-                aria-current={i === courant ? "date" : undefined}
-                aria-label={`${NOM(i)} ${annee} : ${resumeMois(s)}`}
-                title={`${NOM(i)} ${annee} · ${resumeMois(s)}`}
-                onClick={() => onMois(mois === cle ? null : cle)}
-              >
-                {m}
-                {s.etat !== "vide" && <i className={`ev-mois__point is-${s.etat}`} aria-hidden="true" />}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+    <div className="ev-mc" ref={racine}>
+      <button type="button" className="cv-filtre" aria-expanded={ouvert} aria-controls="ev-mc-liste" onClick={() => setOuvert((v) => !v)}>
+        {libelle}
+        <ChevronDown aria-hidden="true" />
+      </button>
+      {ouvert && (
+        <div id="ev-mc-liste" className="ev-mc__carte" role="group" aria-label={`Mois de ${annee}`}>
+          <div className="ev-mc__annee">
+            <button type="button" aria-label="Année précédente" onClick={() => onAnnee(annee - 1)}><ChevronLeft aria-hidden="true" /></button>
+            <b>{annee}</b>
+            <button type="button" aria-label="Année suivante" disabled={annee >= maintenant.getFullYear()} onClick={() => onAnnee(annee + 1)}><ChevronRight aria-hidden="true" /></button>
+          </div>
+          <ul>
+            {synthese.map((s, i) => {
+              const cle = cleMois(annee, i);
+              const verrouille = moisAVenir(cle, maintenant);
+              return (
+                <li key={cle}>
+                  <button type="button" disabled={verrouille} aria-pressed={mois === cle} onClick={() => choisir(cle)}>
+                    <span>{NOM(i)}</span>
+                    {verrouille ? (
+                      <small><Lock aria-hidden="true" />Pas encore arrivé</small>
+                    ) : (
+                      <small className={`is-${s.etat}`}>{resumeMois(s)}</small>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <button type="button" className="ev-mc__tout" aria-pressed={mois === String(annee)} onClick={() => choisir(String(annee))}>Toute l'année {annee}</button>
+        </div>
+      )}
     </div>
   );
 }

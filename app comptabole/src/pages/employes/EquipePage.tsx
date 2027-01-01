@@ -9,7 +9,7 @@ import {
   FaceCarte,
   FacesCarte,
   GrandeCarte,
-  MenuPoints,
+  GestesVisibles,
   RangTable,
   ReposerCarte,
   TexteModifiable,
@@ -255,7 +255,7 @@ function GrandBadge({ e, admin, taches, onFermer }: { e: Employe; admin: boolean
 
   const actions: ActionCarte[] = [
     {
-      libelle: "Dupliquer (mêmes clients et droits)",
+      libelle: "Dupliquer",
       icone: Copy,
       onChoisir: () =>
         void duplicateEmploye(e.id).then(() => {
@@ -264,9 +264,9 @@ function GrandBadge({ e, admin, taches, onFermer }: { e: Employe; admin: boolean
         }),
     },
     e.statut === "inactif"
-      ? { libelle: "Réactiver l'accès", icone: ShieldCheck, onChoisir: () => void enregistrer({ statut: "actif" }) }
-      : { libelle: "Désactiver l'accès", icone: ShieldOff, onChoisir: () => void enregistrer({ statut: "inactif" }) },
-    ...(admin ? [{ libelle: "Retirer du cabinet", icone: Trash2, rouge: true, onChoisir: () => setSupprimer(true) }] : []),
+      ? { libelle: "Réactiver", icone: ShieldCheck, onChoisir: () => void enregistrer({ statut: "actif" }) }
+      : { libelle: "Désactiver", icone: ShieldOff, onChoisir: () => void enregistrer({ statut: "inactif" }) },
+    ...(admin ? [{ libelle: "Retirer", icone: Trash2, rouge: true, onChoisir: () => setSupprimer(true) }] : []),
   ];
 
   const faces = [
@@ -281,9 +281,9 @@ function GrandBadge({ e, admin, taches, onFermer }: { e: Employe; admin: boolean
 
   return (
     <>
-      <header className="ct-grande__tete is-points">
+      <header className="ct-grande__tete is-barre">
         <FacesCarte libelle="Faces du badge" faces={faces} face={face} onFace={setFace} />
-        <MenuPoints libelle={`Autres actions : ${nom}`} actions={actions} />
+        <GestesVisibles libelle={`Autres actions : ${nom}`} gestes={actions} />
         <ReposerCarte libelle="Reposer le badge" />
       </header>
       {supprimer && (

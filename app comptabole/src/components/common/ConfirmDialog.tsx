@@ -97,7 +97,7 @@ export function ConfirmDialog({
         </DialogHeader>
 
         <div className="space-y-4 px-6 pb-5 pt-3">
-          {description && <DialogDescription className="text-[14.5px]">{description}</DialogDescription>}
+          {description && <DialogDescription className="text-[15px]">{description}</DialogDescription>}
           {apercu && <div className="rounded-[calc(var(--radius)+4px)] border border-border bg-ivoire px-4 py-3.5">{apercu}</div>}
 
           {needsPhrase && (

@@ -4,6 +4,7 @@ import { query } from "../db.js";
 import { requireAuth } from "../auth.js";
 import { logAction } from "../journal.js";
 import { notify } from "../notifications.js";
+import { pushToUser } from "../sse.js";
 import { tacheDto } from "../mappers.js";
 import { isPlanningDate, taskPlanningError } from "../../shared/taskPlanning.js";
 import { safeRouter } from "../asyncRoutes.js";
@@ -11,6 +12,19 @@ import { safeRouter } from "../asyncRoutes.js";
 /** Notification liée à une tâche (lien → /taches). */
 const notifT = (userKey, type, titre, corps = "") =>
   notify(userKey, type, titre, corps, "/taches");
+
+/** Signal temps réel : « les tâches ont changé » (jamais leur contenu). Aux administrateurs, aux responsables des collaborateurs et aux
+ * personnes à qui la tâche est ou était confiée, auteur compris. */
+async function diffuserTaches(...assignes) {
+  try {
+    const cibles = new Set(["admin", ...assignes.filter(Boolean)]);
+    const responsables = await query("select id from employes where role = 'responsable_collaborateurs' and statut = 'actif'");
+    for (const r of responsables.rows) cibles.add(r.id);
+    for (const cle of cibles) pushToUser(cle, "taches");
+  } catch {
+    // le signal est un confort : son échec ne doit jamais faire échouer l'opération déjà enregistrée
+  }
+}
 
 export const tachesRouter = safeRouter(Router());
 tachesRouter.use(requireAuth);
@@ -136,6 +150,7 @@ tachesRouter.post("/", async (req, res) => {
       `Société ${soc.raison_sociale} — assignée par ${s.nom}`,
     );
   }
+  void diffuserTaches(v.assigneId);
   res.status(201).json(tacheDto(rows[0]));
 });
 
@@ -254,6 +269,7 @@ tachesRouter.patch("/:id", async (req, res) => {
       );
     }
   }
+  void diffuserTaches(existing.assigne_id, next.assigne_id);
   res.json(tacheDto(rows[0]));
 });
 
@@ -279,5 +295,6 @@ tachesRouter.delete("/:id", async (req, res) => {
       `Par ${s.nom}`,
     );
   }
+  void diffuserTaches(rows[0].assigne_id);
   res.json({ ok: true });
 });

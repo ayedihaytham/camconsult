@@ -32,7 +32,7 @@
 
 /* ---------- La feuille de reprise ---------- */
 .at-avis { width: min(440px, 100%); padding: 26px 26px 24px; border-top: 10px solid var(--cs-tampon); border-radius: 4px; background: var(--tt-carte); color: var(--tt-encre); text-align: left; box-shadow: var(--tt-ombre); }
-.at-avis h1 { margin: 0; font: 800 34px / 0.98 var(--cs-titre); letter-spacing: 0; }
+.at-avis h1 { margin: 0; font: 800 28px / 1.15 var(--cs-titre); letter-spacing: 0; }
 .at-avis p { margin: 10px 0 0; color: var(--tt-gris); font-size: 15px; line-height: 1.5; }
 .at-b { display: inline-flex; height: 40px; align-items: center; gap: 8px; margin-top: 20px; padding: 0 16px; border: 0; border-radius: 10px; background: hsl(var(--sidebar-background)); color: var(--tt-texte); font: 600 15px var(--cs-texte); cursor: pointer; transition: background var(--duree) var(--courbe); }
 .at-b:hover { background: var(--tt-dos); }

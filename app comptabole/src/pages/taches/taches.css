@@ -6,15 +6,15 @@
 }
 
 .kt-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0 18px; }
-.kt-tete h1 { margin: 0 auto 0 0; color: #fff; font: 800 40px/1 var(--cs-titre); }
+.kt-tete h1 { margin: 0 auto 0 0; color: #fff; font: 800 28px/1.15 var(--cs-titre); }
 
-.kt-bouton { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font: 700 14px var(--cs-texte); white-space: nowrap; cursor: pointer; }
+.kt-bouton { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font: 700 13.5px var(--cs-texte); white-space: nowrap; cursor: pointer; }
 .kt-bouton svg { width: 16px; height: 16px; }
 .kt-bouton:hover:not(:disabled) { border-color: rgba(255, 255, 255, .34); }
 .kt-bouton.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; }
 .kt-bouton.is-plein:disabled { border-color: rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .07); color: #8a919b; cursor: default; }
-.kt-bouton.is-petit { min-height: 34px; padding: 0 12px; font-size: 13px; }
-.kt-nb { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 6px; border-radius: 99px; background: #7389f5; color: #0f1318; font-size: 12px; }
+.kt-bouton.is-petit { min-height: 34px; padding: 0 12px; font-size: 13.5px; }
+.kt-nb { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 6px; border-radius: 99px; background: #7389f5; color: #0f1318; font-size: 12.5px; }
 
 .kt-filtres { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .kt-filtres[hidden] { display: none; }
@@ -22,7 +22,7 @@
 /* ---------- Nouvelle tâche : une ligne ---------- */
 .kt-ajout { display: grid; gap: 10px; }
 .kt-ajout__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; border: 1px solid rgba(115, 137, 245, .4); border-radius: 24px; background: rgba(255, 255, 255, .045); }
-.kt-champ, .kt-ajout .tt-choix, .kt-feuille .tt-choix { height: auto; min-height: 44px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 99px; background: rgba(0, 0, 0, .3); color: #fff; font: 600 14px var(--cs-texte); }
+.kt-champ, .kt-ajout .tt-choix, .kt-feuille .tt-choix { height: auto; min-height: 44px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 99px; background: rgba(0, 0, 0, .3); color: #fff; font: 600 13.5px var(--cs-texte); }
 .kt-ajout .tt-choix, .kt-feuille .tt-choix { padding: 6px 14px 6px 16px; }
 .kt-ajout .tt-choix__valeur { white-space: normal; }
 .kt-ajout .tt-choix__fleche { color: #959ca6; }
@@ -36,23 +36,23 @@ input.kt-champ::placeholder { color: #959ca6; font-weight: 400; }
 .kt-champ:focus-visible { outline: 2px solid #7389f5; outline-offset: 1px; }
 .kt-ajout__dates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0 12px; border: 0; color: var(--tt-gris); }
 .kt-ajout__dates[hidden] { display: none; }
-.kt-ajout__dates input, .kt-ajout__precisions { border: 1px solid rgba(255, 255, 255, .12); background: rgba(0, 0, 0, .3); color: #fff; font: 14px var(--cs-texte); color-scheme: dark; }
+.kt-ajout__dates input, .kt-ajout__precisions { border: 1px solid rgba(255, 255, 255, .12); background: rgba(0, 0, 0, .3); color: #fff; font: 13.5px var(--cs-texte); color-scheme: dark; }
 .kt-ajout__dates input { height: 38px; padding: 0 12px; border-radius: 99px; }
 .kt-ajout__dates input[aria-invalid="true"] { border-color: #ef7d66; }
 .kt-ajout__erreur { width: 100%; margin: 0; color: #f3a493; font-size: 13.5px; font-weight: 600; }
 .kt-ajout__precisions { width: 100%; min-height: 84px; padding: 10px 14px; border-radius: 18px; resize: vertical; }
-.kt-ajout__pied { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0 16px; color: var(--tt-gris); font-size: 13px; }
+.kt-ajout__pied { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0 16px; color: var(--tt-gris); font-size: 13.5px; }
 .tt.kt .tt-lien, .kt-feuille .tt-lien { color: #9fb0ff; }
 
 /* ---------- Onglets et recherche ---------- */
 .kt-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 22px; }
 .kt-onglets { display: flex; flex-wrap: wrap; gap: 8px; }
-.kt-onglets button { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 99px; background: none; color: #dce0e6; font: 700 14px var(--cs-texte); white-space: nowrap; cursor: pointer; }
+.kt-onglets button { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 99px; background: none; color: #dce0e6; font: 700 13.5px var(--cs-texte); white-space: nowrap; cursor: pointer; }
 .kt-onglets b { font: 800 20px var(--cs-titre); }
 .kt-onglets button[aria-selected="true"] { border-color: #e9ecf1; background: #e9ecf1; color: #10141a; }
 .kt-chercher { display: flex; width: 260px; min-height: 40px; align-items: center; gap: 8px; margin-left: auto; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 99px; background: rgba(0, 0, 0, .3); color: var(--tt-gris); }
 .kt-chercher svg { width: 16px; height: 16px; flex: none; }
-.kt-chercher input { min-width: 0; flex: 1; border: 0; background: none; color: #fff; font: 14px var(--cs-texte); outline: none; }
+.kt-chercher input { min-width: 0; flex: 1; border: 0; background: none; color: #fff; font: 13.5px var(--cs-texte); outline: none; }
 .kt-chercher:focus-within { border-color: #7389f5; }
 
 .kt-filtre { max-width: 220px; }
@@ -65,19 +65,19 @@ input.kt-champ::placeholder { color: #959ca6; font-weight: 400; }
 .kt-carte.is-en_cours { box-shadow: inset 0 4px 0 hsl(var(--primary)), var(--tt-ombre); }
 .kt-carte.is-termine { background: color-mix(in srgb, var(--tt-carte) 92%, var(--tt-pale)); }
 .kt-carte.is-termine .kt-carte__titre { color: var(--tt-gris); text-decoration: line-through; text-decoration-color: hsl(var(--border)); }
-.kt-carte__titre { margin: 0; color: var(--tt-encre); font-size: 16.5px; font-weight: 600; line-height: 1.3; }
+.kt-carte__titre { margin: 0; color: var(--tt-encre); font-size: 15px; font-weight: 600; line-height: 1.3; }
 /* En tête de carte : le dossier (un lien vers le dossier du client). */
 .kt-carte__haut { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: 8px; min-height: 28px; }
-.kt-carte__societe { display: inline-flex; min-width: 0; align-items: center; gap: 6px; color: var(--tt-gris); font-size: 13px; font-weight: 600; text-decoration: none; }
+.kt-carte__societe { display: inline-flex; min-width: 0; align-items: center; gap: 6px; color: var(--tt-gris); font-size: 13.5px; font-weight: 600; text-decoration: none; }
 .kt-carte__societe span { min-width: 0; overflow-wrap: anywhere; }
 .kt-carte__societe:hover { color: var(--tt-encre); text-decoration: underline; text-underline-offset: 3px; }
-.kt-carte__desc { margin: 0; color: var(--tt-encre); font-size: 14px; line-height: 1.45; opacity: 0.8; white-space: pre-line; }
+.kt-carte__desc { margin: 0; color: var(--tt-encre); font-size: 13.5px; line-height: 1.45; opacity: 0.8; white-space: pre-line; }
 /* Rien n'est coupé sur une carte ; un mot sans espace passe à la ligne au lieu de déborder sur la voisine. */
 .kt-carte { min-width: 0; }
 .kt-carte__titre, .kt-carte__desc { overflow-wrap: anywhere; }
 .kt-carte__societe svg { width: 15px; height: 15px; flex: none; color: var(--tt-gris); }
-.kt-origine { margin-left: 4px; padding: 0 8px; border-radius: 6px; background: color-mix(in srgb, var(--cs-kraft) 30%, white); color: #6b4d17; font-size: 12px; font-weight: 600; }
-.kt-carte__meta { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--tt-gris); font-size: 13px; }
+.kt-origine { margin-left: 4px; padding: 0 8px; border-radius: 6px; background: color-mix(in srgb, var(--cs-kraft) 30%, white); color: #6b4d17; font-size: 12.5px; font-weight: 600; }
+.kt-carte__meta { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--tt-gris); font-size: 13.5px; }
 .kt-module { padding: 1px 8px; border-radius: 6px; background: var(--tt-pale); color: var(--tt-encre); font-weight: 600; }
 .kt-carte > footer { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--tt-filet); font-size: 12.5px; }
 .kt-carte__activite { min-width: 0; color: var(--tt-gris); }
@@ -87,35 +87,35 @@ input.kt-champ::placeholder { color: #959ca6; font-weight: 400; }
 .kt-carte__haut .kt-origine { margin-left: 0; flex: none; }
 .kt-personne { display: inline-flex; align-items: center; gap: 8px; }
 .kt-personne.is-vide { color: var(--tt-gris); font-style: italic; }
-.kt-ini { position: relative; display: inline-grid; width: 28px; height: 28px; flex: none; place-items: center; border-radius: 50%; background: var(--tt-pale); color: var(--tt-encre); font-size: 11.5px; font-weight: 700; }
+.kt-ini { position: relative; display: inline-grid; width: 28px; height: 28px; flex: none; place-items: center; border-radius: 50%; background: var(--tt-pale); color: var(--tt-encre); font-size: 12.5px; font-weight: 700; }
 .kt-ini.is-en-ligne::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border: 2px solid var(--tt-carte); border-radius: 50%; background: hsl(var(--success)); }
 .kt-vide { grid-column: 1 / -1; display: grid; justify-items: center; gap: 6px; padding: 44px 0; color: var(--tt-doux); text-align: center; }
-.kt-vide b { color: var(--tt-fort); font: 700 24px var(--cs-titre); }
+.kt-vide b { color: var(--tt-fort); font: 700 20px var(--cs-titre); }
 .kt-plus { grid-column: 1 / -1; display: flex; justify-content: center; animation: none !important; }
 
 /* ---------- Menu « ⋯ » d'une carte, et confirmation de suppression ---------- */
 .kt-voile { position: fixed; inset: 0; z-index: 60; background: hsl(var(--sidebar-deep) / 0.55); }
 .kt-voile[data-state="open"] { animation: tf-voile 180ms ease-out; }
 .kt-confirmer { position: fixed; z-index: 61; top: 50%; left: 50%; display: grid; width: min(440px, calc(100vw - 24px)); gap: 10px; padding: 22px 24px; border-radius: 16px; background: hsl(var(--card)); color: hsl(var(--card-foreground)); font-family: var(--cs-texte); transform: translate(-50%, -50%); box-shadow: 0 30px 60px -20px hsl(var(--sidebar-deep) / 0.8); }
-.kt-confirmer h2 { margin: 0; font: 800 26px var(--cs-titre); }
+.kt-confirmer h2 { margin: 0; font: 800 20px var(--cs-titre); }
 .kt-confirmer p { margin: 0; color: hsl(var(--muted-foreground)); }
 .kt-confirmer__pied { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 
-/* Les gestes de la carte, en clair au-dessus du pied : boutons discrets alignés à gauche. */
-.kt-carte__gestes { justify-content: flex-start; gap: 2px 6px; margin: auto -6px 0; }
-.kt-carte__gestes .ct-geste { min-height: 32px; padding: 0 6px; border-color: transparent; background: none; font-size: 12.5px; text-decoration: underline; text-decoration-color: var(--tt-filet); text-underline-offset: 4px; }
-.kt-carte__gestes .ct-geste svg { display: none; }
-.kt-carte__gestes .ct-geste:hover:not(:disabled) { border-color: var(--tt-filet); }
+/* Les gestes de la carte, au-dessus du pied : de vrais boutons, la suppression cerclée de rouge. */
+.kt-carte__gestes { justify-content: flex-start; gap: 8px; margin: auto 0 0; }
+.kt-carte__gestes .ct-geste { min-height: 36px; padding: 0 14px; border-radius: 99px; background: none; font-size: 13.5px; }
+.kt-carte__gestes .ct-geste svg { width: 14px; height: 14px; }
+.kt-carte__gestes .ct-geste.is-rouge { border-color: color-mix(in srgb, var(--tt-rouge) 45%, transparent); }
 .kt-carte__gestes + footer { margin-top: 0; }
 
 /* ---------- Temps passé sur la carte (maquette 13) ---------- */
 .kt-temps { display: grid; justify-items: start; gap: 4px; }
-.kt-temps__duree { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+.kt-temps__duree { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 99px; font-size: 13.5px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
 .kt-temps__duree.is-en-cours { background: #e9ecfa; color: #3046b8; }
 .kt-temps__duree.is-fait { background: color-mix(in srgb, hsl(var(--success)) 14%, white); color: hsl(var(--success)); }
 .kt-temps__duree svg { width: 14px; height: 14px; stroke-width: 3; }
 .kt-temps__point { width: 7px; height: 7px; border-radius: 99px; background: currentColor; box-shadow: 0 0 0 3px rgba(48, 70, 184, .18); }
-.kt-temps small { color: var(--tt-gris); font-size: 12px; font-variant-numeric: lining-nums tabular-nums; }
+.kt-temps small { color: var(--tt-gris); font-size: 12.5px; font-variant-numeric: lining-nums tabular-nums; }
 
 .tt.kt .kt-cartes, .tt.kt .kt-plus { font-variant-numeric: lining-nums; }
 .tt.kt .kt-cartes .tt-b { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; }
@@ -154,10 +154,10 @@ input.kt-champ::placeholder { color: #959ca6; font-weight: 400; }
 .tt.kt .kt-rangee .tt-b { border-color: rgba(255, 255, 255, .14); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; }
 .tt.kt .kt-rangee .tt-b.is-plein { border-color: #7389f5; background: #7389f5; color: #0f1318; }
 
-.kt-flottant { position: fixed; z-index: 30; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); left: 14px; min-height: 54px; font-size: 16px; box-shadow: 0 14px 30px -12px #7389f5; }
+.kt-flottant { position: fixed; z-index: 30; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); left: 14px; min-height: 54px; font-size: 15px; box-shadow: 0 14px 30px -12px #7389f5; }
 .kt-feuille { position: fixed; z-index: 61; right: 0; bottom: 0; left: 0; display: grid; max-height: 92dvh; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; border-radius: 26px 26px 0 0; background: linear-gradient(180deg, #232a33, #171c22); color: #eef1f5; font-family: var(--cs-texte); }
-.kt-feuille h2 { margin: 0; font: 800 28px/1 var(--cs-titre); }
-.kt-feuille__fermer { width: 40px; height: 40px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
+.kt-feuille h2 { margin: 0; font: 800 20px/1.15 var(--cs-titre); }
+.kt-feuille__fermer { width: 40px; height: 40px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
 .kt-feuille form { grid-column: 1 / -1; }
 .kt-ajout.is-empile .kt-ajout__ligne { flex-direction: column; align-items: stretch; padding: 0; border: 0; background: none; }
 .kt-ajout.is-empile .kt-ajout__ligne > * { width: 100%; }
@@ -167,7 +167,7 @@ input.kt-champ::placeholder { color: #959ca6; font-weight: 400; }
 
 @media (max-width: 767px) {
   .tt.kt { padding-bottom: 96px; }
-  .kt-tete h1 { font-size: 34px; }
+  .kt-tete h1 { font-size: 28px; }
   .kt-filtres > * { flex: 1 1 100%; }
   .kt-filtre { max-width: none; }
   /* Sur téléphone, le libellé d'un filtre passe à la ligne : il n'est jamais coupé. */
@@ -178,3 +178,9 @@ input.kt-champ::placeholder { color: #959ca6; font-weight: 400; }
   .kt-onglets button { min-height: 44px; flex: 1 1 auto; gap: 6px; padding: 0 6px; font-size: 13.5px; }
   .kt-chercher { width: 100%; min-height: 44px; margin-left: 0; }
 }
+/* Card de tâche (choix B, 01/01/2027) : le titre se lit d'abord. */
+.tt.kt .kt-cartes .kt-carte { min-height: 0; gap: 10px; border-radius: 16px; }
+.tt.kt .kt-carte__titre { font-size: 20px; font-weight: 700; }
+.tt.kt .kt-cartes .kt-carte__gestes .ct-geste { border-color: rgba(255, 255, 255, .16); background: none; color: var(--tt-texte); }
+.tt.kt .kt-cartes .kt-carte__gestes .ct-geste.is-rouge { border-color: rgba(243, 164, 147, .45); color: #f3a493; }
+.tt.kt .kt-cartes .kt-carte__gestes .ct-geste.is-rouge svg { color: #f3a493; }

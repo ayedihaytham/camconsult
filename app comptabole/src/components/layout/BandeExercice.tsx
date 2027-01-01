@@ -190,7 +190,7 @@ export function BandeExercice({
               {MOIS_LONGS.map((nom, i) => (
                 <button key={nom} type="button" onClick={() => ouvrirMois(i, anneeVue)} className={cn("rounded-xl border px-2 py-1.5 text-left text-xs font-bold capitalize transition-colors hover:bg-muted", i === moisVu ?"border-primary bg-primary text-primary-foreground hover:bg-primary" : synthese[i].etat === "retard" ? "border-destructive/50" : "border-border", i > moisCourant && "opacity-50")}>
                   {nom}
-                  <span className={cn("block text-[10.5px] font-medium normal-case", i === moisVu ? "text-primary-foreground/80" : "text-muted-foreground")}>{resumeMois(synthese[i])}</span>
+                  <span className={cn("block text-[12.5px] font-medium normal-case", i === moisVu ? "text-primary-foreground/80" : "text-muted-foreground")}>{resumeMois(synthese[i])}</span>
                 </button>
               ))}
             </div>

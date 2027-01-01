@@ -170,7 +170,7 @@ export function DataTable<T>({
                       type="button"
                       onClick={() => toggleSort(col.id)}
                       className={cn(
-                        "-ml-1 inline-flex items-center gap-1 rounded px-1 py-0.5 text-xs font-semibold uppercase tracking-wide transition-colors hover:text-foreground",
+                        "-ml-1 inline-flex items-center gap-1 rounded px-1 py-0.5 text-xs font-semibold transition-colors hover:text-foreground",
                         col.align === "right" && "ml-auto flex-row-reverse",
                         isSorted && "text-foreground",
                       )}

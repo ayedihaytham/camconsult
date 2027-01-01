@@ -232,8 +232,11 @@ function DataBoundary({ children }: { children: React.ReactNode }) {
       onCollecte: (id) => void useCollectes.getState().synchroniser(id),
       // Structuration : un dossier ou un fichier ajouté, déplacé ou supprimé ailleurs apparaît tout de suite.
       onNoeuds: () => void useData.getState().refreshNoeuds(),
+      onTaches: () => void useData.getState().refreshTaches(),
       onResync: (raison) => {
         void useCollectes.getState().synchroniser();
+        // Filet de sécurité : les tâches aussi, même si le flux en direct est mort.
+        void useData.getState().refreshTaches();
         // L'arborescence (plusieurs milliers de dossiers) a son propre signal en direct (onNoeuds) :
         // on ne la relit en entier qu'au retour d'une vraie absence, jamais toutes les 30 s.
         // La présence a sa propre relecture toutes les 30 s ci-dessous : ne la redemander qu'au retour sur l'onglet.

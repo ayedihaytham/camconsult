@@ -131,7 +131,7 @@ export type FiltreStatutCollecte = "tous" | Collecte["statut"];
 export type FiltreEcheanceCollecte = "toutes" | "retard" | "aujourdhui" | "avenir" | "sans";
 
 export interface FiltresCollectes {
-  /** Mois de la bande d'exercice (AAAA-MM), ou null pour tous les mois. */
+  /** Mois de la bande d'exercice (AAAA-MM), une année entière (AAAA), ou null pour toutes les années. */
   mois: string | null;
   statut: FiltreStatutCollecte;
   echeance: FiltreEcheanceCollecte;
@@ -143,11 +143,11 @@ export const FILTRES_COLLECTES_VIDES: FiltresCollectes = { mois: null, statut: "
 
 /** Les filtres de la liste des collectes d'app comptabole : mois de l'exercice, statut, échéance et type de tableau. */
 export function filtrerCollectes(collectes: Collecte[], f: FiltresCollectes, maintenant: Date): Collecte[] {
-  const mois = f.mois ? /^(\d{4})-(\d{2})$/.exec(f.mois) : null;
+  const mois = f.mois ? /^(\d{4})(?:-(\d{2}))?$/.exec(f.mois) : null;
   return collectes.filter((c) => {
     if (mois) {
       const m = moisDeCollecte(c);
-      if (!m || m.annee !== Number(mois[1]) || m.mois !== Number(mois[2]) - 1) return false;
+      if (!m || m.annee !== Number(mois[1]) || (mois[2] && m.mois !== Number(mois[2]) - 1)) return false;
     }
     if (f.statut !== "tous" && c.statut !== f.statut) return false;
     if (f.tableau && !c.onglets.includes(f.tableau)) return false;

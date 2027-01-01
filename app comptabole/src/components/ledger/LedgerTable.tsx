@@ -169,7 +169,7 @@ function SortableTh({
         width: width ? `${width}px` : undefined,
       }}
       className={cn(
-        "relative whitespace-nowrap border-b border-border px-3 py-3 text-[0.66rem] font-bold uppercase tracking-wide text-muted-foreground",
+        "relative whitespace-nowrap border-b border-border px-3 py-3 text-[12.5px] font-bold text-muted-foreground",
         alignClass[align],
         isDragging && "z-20 bg-secondary",
         headerClassName,
@@ -430,7 +430,7 @@ export function LedgerTable<T>({
                             width: colWidths[col.id] ? `${colWidths[col.id]}px` : undefined,
                           }}
                           className={cn(
-                            "whitespace-nowrap border-b border-border px-3 text-[0.66rem] font-bold uppercase tracking-wide text-muted-foreground",
+                            "whitespace-nowrap border-b border-border px-3 text-[12.5px] font-bold text-muted-foreground",
                             headerPad,
                             alignClass[col.align ?? "left"],
                             col.headerClassName,
@@ -462,7 +462,7 @@ export function LedgerTable<T>({
                       width: colWidths[col.id] ? `${colWidths[col.id]}px` : undefined,
                     }}
                     className={cn(
-                      "relative whitespace-nowrap border-b border-border px-3 text-[0.66rem] font-bold uppercase tracking-wide text-muted-foreground",
+                      "relative whitespace-nowrap border-b border-border px-3 text-[12.5px] font-bold text-muted-foreground",
                       headerPad,
                       alignClass[col.align ?? "left"],
                       col.headerClassName,

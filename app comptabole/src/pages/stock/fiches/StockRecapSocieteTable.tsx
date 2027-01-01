@@ -27,7 +27,7 @@ const TEXTE_MINIMUM_DOUANE = 108;
 
 const TITRE_COURT: Record<string, string> = { Quantité: "Qté", "Taux de change": "Taux", "N° déclaration": "N° décl.", Fournisseur: "Fourn.", "Valeur (TND)": "Valeur TND" };
 
-const th = "border-b border-primary-foreground/20 px-1 py-2 text-[0.6875rem] font-semibold leading-tight align-bottom";
+const th = "border-b border-primary-foreground/20 px-1 py-2 text-[12.5px] font-semibold leading-tight align-bottom";
 const num = "text-right tabular-nums";
 /** Filet vertical qui sépare les blocs. */
 const bloc = "border-l-2 border-l-primary/30";
@@ -64,7 +64,7 @@ function Cote({ c, nature, achat, td, voir, monnaie, mixte }: { c: CoteRecap; na
   return (
     <>
       <td {...ou(achat ? "Achat du" : "Vente du")} className={cn(td, "tabular-nums", achat && bloc)}>{dateJourMoisAnnee(c.date) || vide}</td>
-      <td {...ou("Facture")} className={cn(td, "break-all font-mono text-[0.6875rem]")}>{c.numFacture || vide}</td>
+      <td {...ou("Facture")} className={cn(td, "break-all font-mono text-[12.5px]")}>{c.numFacture || vide}</td>
       <td {...ou("Marchandise")} className={td}>{c.present ? <Nature valeur={nature} /> : vide}</td>
       <td {...ou(achat ? "Fournisseur" : "Client")} className={td}><Texte valeur={c.tiers} /></td>
       <td {...ou("Quantité")} className={cn(td, num)}>{!c.present ? vide : mixte && c.unites?.length ? dites(c.unites) : fmtQuantite(c.quantite)}</td>
@@ -80,7 +80,7 @@ function Douane({ l, td }: { l: LigneRecapSociete; td: string }) {
   const d = l.douane;
   return (
     <>
-      <td data-bloc="douane" data-l="N° déclaration" className={cn(td, bloc, "break-all font-mono text-[0.6875rem]")}>{d.numDeclaration || vide}</td>
+      <td data-bloc="douane" data-l="N° déclaration" className={cn(td, bloc, "break-all font-mono text-[12.5px]")}>{d.numDeclaration || vide}</td>
       <td data-bloc="douane" data-l="Date de douane" className={cn(td, "tabular-nums")}>{dateJourMoisAnnee(d.date) || vide}</td>
       <td data-bloc="douane" data-l="Type" className={td}>{d.type || vide}</td>
       <td data-bloc="douane" data-l="Taux" className={cn(td, num)}>{d.tauxChange ? d.tauxChange.toLocaleString("fr-FR", { maximumFractionDigits: 5 }) : vide}</td>
@@ -117,7 +117,7 @@ export function StockRecapSocieteTable({
   const colonnes = COLONNES_RECAP.filter((c) => (douane || c.bloc !== "douane") && !masquees?.has(c.id));
   const voirVente = (id: string) => !masquees?.has(`vente.${id}`);
   const voirAchat = (id: string) => !masquees?.has(`achat.${id}`);
-  const td = "px-1 py-1.5 align-middle text-[0.6875rem]";
+  const td = "px-1 py-1.5 align-middle text-[12.5px]";
   const nbTextes = colonnes.filter((c) => LARGEUR[c.id] === undefined).length;
   const fixe = LARGEUR_RANG + colonnes.reduce((s, c) => s + (LARGEUR[c.id] ?? 0), 0);
   const largeurMin = fixe + nbTextes * (douane ? TEXTE_MINIMUM_DOUANE : TEXTE_MINIMUM);

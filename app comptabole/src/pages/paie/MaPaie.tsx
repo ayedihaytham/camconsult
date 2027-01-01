@@ -150,7 +150,7 @@ export function MaPaie({ societe, saisie = false }: { societe: Societe; saisie?:
         </header>
 
         {saisie ? <SalariesSociete societe={societe} /> : null}
-        {saisie ? <h2 className="m-0 text-[26px] text-[color:var(--tt-fort)]">Bulletins mis à disposition</h2> : null}
+        {saisie ? <h2 className="m-0 text-[28px] text-[color:var(--tt-fort)]">Bulletins mis à disposition</h2> : null}
 
         {!donnees ? null : moisDispo.length === 0 ? (
           <p className="pa-vide">Aucune paie n'est encore à votre disposition. Le cabinet la publie ici une fois le mois clôturé.</p>
@@ -209,7 +209,7 @@ export function MaPaie({ societe, saisie = false }: { societe: Societe; saisie?:
               <aside className="pa-cote">
                 {bulletins.length > 1 ? (
                   <>
-                    <h2 className="m-0 text-[22px] text-[color:var(--tt-fort)]">Les autres bulletins</h2>
+                    <h2 className="m-0 text-[20px] text-[color:var(--tt-fort)]">Les autres bulletins</h2>
                     <ul className="pa-liste">
                       {bulletins
                         .filter((b) => b !== courant)
@@ -226,7 +226,7 @@ export function MaPaie({ societe, saisie = false }: { societe: Societe; saisie?:
                     </ul>
                   </>
                 ) : null}
-                <h2 className="m-0 text-[22px] text-[color:var(--tt-fort)]">Documents du mois</h2>
+                <h2 className="m-0 text-[20px] text-[color:var(--tt-fort)]">Documents du mois</h2>
                 <div className="pa-liens">
                   <button type="button" className="pa-liens__lien" onClick={() => mois && void telechargerBulletins(entete, mois, toutes)}>
                     Tous les bulletins <small>{toutes.length} · A4</small>

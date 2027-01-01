@@ -10,10 +10,10 @@
 .mb-resultats svg { width: 17px; height: 17px; flex: none; color: var(--tt-gris); }
 .mb-resultats span { display: grid; min-width: 0; }
 .mb-resultats small, .mb-fichier small { overflow: hidden; color: var(--tt-gris); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
-.mb-resultats__vide { padding: 12px; color: var(--tt-gris); font-size: 14px; }
+.mb-resultats__vide { padding: 12px; color: var(--tt-gris); font-size: 13.5px; }
 .mb-choix { display: flex; align-items: center; gap: 10px; color: var(--tt-doux); font-weight: 600; }
 .mb-choix > :last-child { min-width: min(300px, 100%); }
-.mb-vide { margin: 0; padding: 18px 4px; color: var(--tt-gris); font-size: 14px; list-style: none; }
+.mb-vide { margin: 0; padding: 18px 4px; color: var(--tt-gris); font-size: 13.5px; list-style: none; }
 .mb-vide.is-sombre { color: var(--tt-doux); }
 
 /* Le meuble */
@@ -26,7 +26,7 @@
 .mb-exercices { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--tt-profond); }
 .mb-exercices button { height: 34px; padding: 0 16px; border: 0; border-radius: 9px; background: none; color: var(--tt-doux); font: 800 20px var(--cs-titre); cursor: pointer; }
 .mb-exercices button[aria-pressed="true"] { background: var(--tt-carte); color: var(--tt-encre); }
-.mb-plaque { padding: 5px 14px; border-radius: 4px; background: var(--cs-kraft); color: var(--cs-encre); font: 800 18px var(--cs-titre); letter-spacing: 0.06em; box-shadow: inset 0 -2px 0 var(--cs-kraft-2); }
+.mb-plaque { padding: 5px 14px; border-radius: 4px; background: var(--cs-kraft); color: var(--cs-encre); font: 800 15px var(--cs-titre); letter-spacing:0; box-shadow: inset 0 -2px 0 var(--cs-kraft-2); }
 .mb-tiroirs { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; margin: 0; padding: 18px 20px 0; list-style: none; }
 .mb-tiroir {
   position: relative; display: grid; width: 100%; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "sigle nom compte" "mois mois mois";
@@ -38,11 +38,11 @@
 .mb-tiroir:focus-visible { outline: 3px solid var(--cs-kraft); outline-offset: 2px; }
 .mb-tiroir.is-survol { box-shadow: inset 0 0 0 3px hsl(var(--primary)), 0 18px 26px -14px var(--tt-profond); }
 .mb-tiroir__poignee { position: absolute; top: 0; left: 50%; width: 64px; height: 8px; border-radius: 0 0 8px 8px; background: var(--tt-filet); transform: translateX(-50%); }
-.mb-tiroir__sigle { grid-area: sigle; display: grid; min-width: 54px; height: 40px; place-items: center; padding: 0 8px; border: 2px solid var(--tt-encre); border-radius: 6px; font: 800 20px var(--cs-titre); letter-spacing: 0.05em; }
+.mb-tiroir__sigle { grid-area: sigle; display: grid; min-width: 54px; height: 40px; place-items: center; padding: 0 8px; border: 2px solid var(--tt-encre); border-radius: 6px; font: 800 20px var(--cs-titre); letter-spacing:0; }
 .mb-tiroir__nom { grid-area: nom; display: grid; min-width: 0; }
-.mb-tiroir__nom b { overflow: hidden; font: 800 22px/1.05 var(--cs-titre); text-overflow: ellipsis; white-space: nowrap; }
-.mb-tiroir__nom small { color: var(--tt-gris); font-size: 13px; }
-.mb-tiroir__compte { grid-area: compte; font: 800 30px var(--cs-titre); font-variant-numeric: tabular-nums; }
+.mb-tiroir__nom b { overflow: hidden; font: 800 20px/1.15 var(--cs-titre); text-overflow: ellipsis; white-space: nowrap; }
+.mb-tiroir__nom small { color: var(--tt-gris); font-size: 13.5px; }
+.mb-tiroir__compte { grid-area: compte; font: 800 28px var(--cs-titre); font-variant-numeric: tabular-nums; }
 .mb-tiroir__mois { grid-area: mois; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
 .mb-tiroir__mois i { height: 8px; border-radius: 2px; background: var(--tt-filet); }
 .mb-tiroir__mois i.is-plein { background: var(--tt-encre); }
@@ -57,12 +57,12 @@
 .mb-nouveau input { flex: 1; }
 .mb-nouveau input:focus, .mb-renommer input:focus, .mb-champ input:focus { border-color: hsl(var(--ring)); outline: none; box-shadow: 0 0 0 3px hsl(var(--ring) / 0.18); }
 .mb-chemises { margin-top: 26px; }
-.mb-chemises h2 { margin: 0 0 10px; color: var(--tt-fort); font: 800 26px var(--cs-titre); }
+.mb-chemises h2 { margin: 0 0 10px; color: var(--tt-fort); font: 800 20px var(--cs-titre); }
 .mb-chemises ul { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .mb-chemise { display: grid; min-width: 220px; padding: 16px 18px 14px; border: 0; border-radius: 4px 14px 10px 10px; background: var(--cs-kraft); color: var(--cs-encre); text-align: left; cursor: pointer; box-shadow: 0 12px 20px -14px var(--tt-profond); transition: transform 0.18s var(--cs-courbe); }
 .mb-chemise:hover { transform: translateY(-3px) rotate(-0.6deg); }
-.mb-chemise b { font: 800 22px var(--cs-titre); }
-.mb-chemise small { font-size: 13px; }
+.mb-chemise b { font: 800 20px var(--cs-titre); }
+.mb-chemise small { font-size: 13.5px; }
 .mb-poser { display: grid; justify-items: start; gap: 12px; max-width: 640px; margin-top: 24px; padding: 20px; border-radius: 14px; background: var(--tt-carte); color: var(--tt-encre); }
 .mb-poser p { margin: 0; }
 
@@ -73,23 +73,23 @@
 .ct-grande.mb-grande.is-apercu { width: min(1180px, calc(100vw - 24px)); height: calc(100dvh - 32px); }
 .mb-carte__tete { display: flex; align-items: flex-start; gap: 10px; padding: 22px 18px 10px 34px; }
 .mb-carte__tete > div { min-width: 0; flex: 1; }
-.mb-carte__tete h2 { margin: 0; overflow-wrap: anywhere; font: 800 32px/1 var(--cs-titre); }
-.mb-carte__tete p { margin: 6px 0 0; color: var(--tt-gris); font-size: 14px; }
+.mb-carte__tete h2 { margin: 0; overflow-wrap: anywhere; font: 800 28px/1.15 var(--cs-titre); }
+.mb-carte__tete p { margin: 6px 0 0; color: var(--tt-gris); font-size: 13.5px; }
 .mb-carte__note { margin: 0 18px 8px 34px; color: var(--tt-gris); }
 .mb-carte__geste { margin: 0 18px 8px 34px; }
 .mb-carte__geste .ct-confirme { margin: 0; }
 .mb-carte__corps { display: grid; gap: 12px; padding: 6px 18px 22px 34px; }
-.mb-fil { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 6px; color: var(--tt-gris); font-size: 14px; }
+.mb-fil { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 6px; color: var(--tt-gris); font-size: 13.5px; }
 .mb-fil > span { display: inline-flex; align-items: center; gap: 2px; }
 .mb-fil svg { width: 14px; height: 14px; }
 .mb-fil b { color: var(--tt-encre); font-weight: 600; }
 .mb-mois { display: flex; gap: 4px; margin: 0 18px 6px 34px; padding-bottom: 4px; overflow-x: auto; scrollbar-width: thin; }
-.mb-mois button { display: grid; flex: none; justify-items: center; min-width: 50px; padding: 5px 8px; border: 1px solid var(--tt-filet); border-radius: 9px; background: var(--tt-carte); color: var(--tt-encre); font-size: 13px; font-weight: 600; cursor: pointer; }
-.mb-mois button small { color: var(--tt-gris); font-size: 12px; font-variant-numeric: tabular-nums; }
+.mb-mois button { display: grid; flex: none; justify-items: center; min-width: 50px; padding: 5px 8px; border: 1px solid var(--tt-filet); border-radius: 9px; background: var(--tt-carte); color: var(--tt-encre); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.mb-mois button small { color: var(--tt-gris); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .mb-mois button.is-trou { border-color: var(--cs-kraft-2); background: color-mix(in srgb, var(--cs-kraft) 22%, var(--tt-carte)); }
 .mb-mois button[aria-pressed="true"] { border-color: var(--tt-encre); background: var(--tt-encre); color: var(--tt-sur-encre, var(--tt-carte)); }
 .mb-mois button[aria-pressed="true"] small { color: inherit; opacity: 0.75; }
-.mb-depot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border: 2px dashed var(--tt-filet); border-radius: 12px; color: var(--tt-gris); font-size: 14px; transition: border-color 0.15s, background 0.15s; }
+.mb-depot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border: 2px dashed var(--tt-filet); border-radius: 12px; color: var(--tt-gris); font-size: 13.5px; transition: border-color 0.15s, background 0.15s; }
 .mb-depot.is-survol { border-color: hsl(var(--primary)); background: hsl(var(--primary) / 0.08); color: var(--tt-encre); }
 .mb-depot > span { flex: 1 1 280px; }
 .mb-depot__mois { color: var(--tt-encre); }
@@ -129,7 +129,7 @@
 .mb-renommer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--tt-pale); }
 .mb-renommer label { flex: 1 1 100%; font-size: 13.5px; font-weight: 600; }
 .mb-renommer input { flex: 1 1 240px; }
-.mb-champ { display: grid; gap: 6px; max-width: 200px; font-size: 14px; font-weight: 600; }
+.mb-champ { display: grid; gap: 6px; max-width: 200px; font-size: 13.5px; font-weight: 600; }
 .mb-preparer__pied { display: flex; justify-content: flex-end; }
 
 @media (max-width: 767px) {
@@ -148,7 +148,7 @@
 
 /* Sélection de plusieurs pièces (21/12/2026) : la barre au-dessus de la liste, une case par pièce. Les noms passent à la ligne. */
 .mb-lot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 4px 0 6px; }
-.mb-lot__tout { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.mb-lot__tout { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .mb-lot .tt-b svg { width: 15px; height: 15px; }
 .mb-lot input, .mb-fichiers__case { width: 18px; height: 18px; flex: none; accent-color: #7389f5; cursor: pointer; }
 .mb-fichiers > li.is-choisi { background: color-mix(in srgb, #7389f5 10%, transparent); }
@@ -159,7 +159,7 @@
 .mb-grande .ct-points { display: none; }
 /* Ordinateur : les gestes restent nommés, sur une seule ligne, sans cadre. */
 .mb-grande .ct-gestes { flex-wrap: nowrap; gap: 0; }
-.mb-grande .ct-geste { gap: 5px; min-height: 34px; padding: 0 8px; border-color: transparent; background: none; font-size: 13px; font-weight: 600; }
+.mb-grande .ct-geste { gap: 5px; min-height: 34px; padding: 0 8px; border-color: transparent; background: none; font-size: 13.5px; font-weight: 600; }
 .mb-grande .ct-geste svg { width: 15px; height: 15px; }
 .mb-grande .ct-geste:hover:not(:disabled) { border-color: transparent; background: var(--tt-pale); }
 .mb-grande .ct-geste.is-rouge:hover:not(:disabled) { border-color: transparent; }

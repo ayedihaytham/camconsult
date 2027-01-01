@@ -16,8 +16,8 @@
   :root,
   [data-theme="registre"] {
     /* Typographie */
-    --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-    --font-display: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+    --font-sans: "Familjen Grotesk", "Familjen Repli", "Segoe UI", sans-serif;
+    --font-display: "Familjen Grotesk", "Familjen Repli", "Segoe UI", sans-serif;
     --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
     /* Mouvement */
@@ -476,8 +476,6 @@
   color: hsl(var(--muted-foreground));
   font-size: 0.65rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .ledger-work-surface .ledger-work-table table.ledger-table-density thead th > button {
@@ -859,10 +857,10 @@
 .bande-exercice__fil { display: flex; min-width: 0; flex: 1 1 120px; align-items: center; }
 .bande-exercice__mois { display: none; align-items: center; gap: 12px; }
 @media (min-width: 1280px) { .bande-exercice__mois { display: flex; } }
-.bande-exercice__titre { font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+.bande-exercice__titre { font-size: 12.5px; font-weight: 700; color: hsl(var(--muted-foreground)); white-space: nowrap; }
 .bande-exercice__mois ol { display: flex; margin: 0; padding: 3px; gap: 2px; list-style: none; border-radius: calc(var(--radius) + 4px); background: hsl(var(--sheet)); }
 .bande-exercice__mois li { display: block; }
-.bande-exercice__mois li button { position: relative; display: grid; min-width: 40px; height: 28px; place-items: center; border-radius: 8px; padding: 0 4px 3px; font-size: 11px; font-weight: 700; letter-spacing: .02em; color: hsl(var(--muted-foreground) / .55); cursor: pointer; transition: background .15s; }
+.bande-exercice__mois li button { position: relative; display: grid; min-width: 40px; height: 28px; place-items: center; border-radius: 8px; padding: 0 4px 3px; font-size: 12.5px; font-weight: 700; letter-spacing: .02em; color: hsl(var(--muted-foreground) / .55); cursor: pointer; transition: background .15s; }
 .bande-exercice__mois li button:hover { background: hsl(var(--card)); }
 .bande-exercice__mois li button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
 .bande-exercice__mois li[data-etat="passe"] button { color: hsl(var(--primary)); }
@@ -879,11 +877,11 @@
 .bande-selecteur { display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) + 4px); background: hsl(var(--card)); }
 .bande-selecteur__fleche { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 8px; color: hsl(var(--muted-foreground)); }
 .bande-selecteur__fleche:hover { background: hsl(var(--sheet)); color: hsl(var(--primary)); }
-.bande-selecteur__valeur { min-width: 9.5rem; padding: 0 10px; font-family: var(--font-display); font-size: 13.5px; font-weight: 700; color: hsl(var(--primary)); white-space: nowrap; text-align: center; }
+.bande-selecteur__valeur { min-width: 9.5rem; padding: 0 10px; font-family: var(--font-display); font-size: 15px; font-weight: 700; color: hsl(var(--primary)); white-space: nowrap; text-align: center; }
 .bande-selecteur button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; border-radius: 8px; }
 .bande-exercice__circuit { display: none; gap: 6px; }
 @media (min-width: 1100px) { .bande-exercice__circuit { display: flex; } }
-.bande-statut { display: flex; height: 28px; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--card)); color: hsl(var(--foreground-soft)); font-size: 12px; font-weight: 600; white-space: nowrap; transition: border-color var(--duree-rapide) var(--courbe); }
+.bande-statut { display: flex; height: 28px; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--card)); color: hsl(var(--foreground-soft)); font-size: 12.5px; font-weight: 600; white-space: nowrap; transition: border-color var(--duree-rapide) var(--courbe); }
 .bande-statut::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--point, hsl(var(--faint))); }
 .bande-statut b { color: hsl(var(--foreground)); font-weight: 700; font-variant-numeric: tabular-nums; }
 .bande-statut:hover { border-color: hsl(var(--faint)); }

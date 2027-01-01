@@ -113,7 +113,7 @@ export function LedgerSearchFilter({
         onChange={(event) => onValueChange(event.target.value)}
         placeholder={isMobile ? mobilePlaceholder ?? placeholder : placeholder}
         aria-label={searchLabel}
-        className={cn("h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-2 shadow-none focus-visible:border-transparent focus-visible:ring-0", cartes && "px-2 text-[14px] placeholder:text-faint")}
+        className={cn("h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-2 shadow-none focus-visible:border-transparent focus-visible:ring-0", cartes && "px-2 text-[13.5px] placeholder:text-faint")}
       />
       {value && onClearSearch && (
         <button
@@ -139,7 +139,7 @@ export function LedgerSearchFilter({
           filterButtonText && "lg:w-auto lg:gap-2 lg:px-3",
           open && "bg-muted text-foreground",
           activeFilterCount > 0 && "text-primary",
-          cartes && "h-8 w-auto gap-1.5 rounded-lg border-l-0 px-3 text-[14px] font-bold text-primary hover:bg-muted hover:text-primary lg:w-auto [&_svg]:size-[15px]",
+          cartes && "h-8 w-auto gap-1.5 rounded-lg border-l-0 px-3 text-[13.5px] font-bold text-primary hover:bg-muted hover:text-primary lg:w-auto [&_svg]:size-[15px]",
         )}
         aria-label={`${filterLabel}${activeFilterCount > 0 ? ` (${activeFilterCount} critères actifs)` : ""}`}
         aria-expanded={open}
@@ -151,7 +151,7 @@ export function LedgerSearchFilter({
         <Filter className="size-4" aria-hidden="true" />
         {cartes ? <span className="hidden sm:inline">{filterButtonText ?? "Filtres"}</span> : filterButtonText && <span className="hidden text-sm font-semibold lg:inline">{filterButtonText}</span>}
         {activeFilterCount > 0 && (
-          <span className="absolute right-0 top-0 z-10 flex h-3.5 min-w-3.5 -translate-y-1/3 translate-x-1/3 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-semibold leading-none text-primary-foreground tabular-nums">
+          <span className="absolute right-0 top-0 z-10 flex h-3.5 min-w-3.5 -translate-y-1/3 translate-x-1/3 items-center justify-center rounded-full bg-primary px-1 text-[12.5px] font-semibold leading-none text-primary-foreground tabular-nums">
             {activeFilterCount}
           </span>
         )}
@@ -213,7 +213,7 @@ export function LedgerSearchFilter({
         {cartes ? (
           <>
             <div className="flex items-center justify-between border-b border-secondary bg-muted px-4 py-2.5">
-              <h2 id={`${panelId}-title`} className="flex items-center gap-2 text-[14px] font-bold text-primary">
+              <h2 id={`${panelId}-title`} className="flex items-center gap-2 text-[13.5px] font-bold text-primary">
                 <Filter className="size-4 text-accent-ink" aria-hidden="true" />
                 Filtres avancés
               </h2>
@@ -230,7 +230,7 @@ export function LedgerSearchFilter({
                     Réinitialiser
                   </button>
                 )}
-                <button type="button" onClick={() => setOpen(false)} className="h-8 rounded-lg bg-primary px-4 text-[13px] font-bold text-primary-foreground hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                <button type="button" onClick={() => setOpen(false)} className="h-8 rounded-lg bg-primary px-4 text-[13.5px] font-bold text-primary-foreground hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                   Appliquer
                 </button>
               </div>

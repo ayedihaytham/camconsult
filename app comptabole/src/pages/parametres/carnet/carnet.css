@@ -12,7 +12,7 @@
 .pm-onglets button[aria-current="page"] { border-color:var(--tt-vif); background:var(--tt-vif); color:var(--tt-vif-texte); }
 .pm-onglets button:disabled { cursor:not-allowed; opacity:.45; }
 .pm-onglets button:focus-visible { outline:2px solid var(--clair); outline-offset:2px; }
-.pm-verrou { margin:10px 0 0; padding:9px 11px; border-radius:9px; background:var(--ambre-pale); color:var(--clair); font-size:13px; }
+.pm-verrou { margin:10px 0 0; padding:9px 11px; border-radius:9px; background:var(--ambre-pale); color:var(--clair); font-size:13.5px; }
 
 .pm-page { min-width:0; margin-top:16px; padding:6px 24px; border-radius:16px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); }
 .pm-page > .pm-form { padding:18px 0; }
@@ -20,7 +20,7 @@
 .pm-ligne:first-child { border-top:0; }
 .pm-ligne > h2 { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; font-size:15px; font-weight:700; }
 .pm-ligne__valeur { display:grid; gap:2px; min-width:0; overflow-wrap:anywhere; }
-.pm-ligne__valeur small { color:var(--gris); font-size:13px; }
+.pm-ligne__valeur small { color:var(--gris); font-size:13.5px; }
 .pm-ligne__geste .efq-b { justify-content:center; min-width:110px; }
 .pm-ligne__geste .efq-b.is-vif { border-color:var(--bleu); background:var(--bleu); color:var(--carte); }
 .pm-ligne__form { grid-column:1 / -1; padding:16px; border-radius:12px; background:var(--pale); }
@@ -54,7 +54,7 @@
 
 /* Étapes ouvertes sur place. */
 .pm-etape { display:grid; gap:12px; padding:16px; border:1px solid var(--encre); border-radius:12px; animation:q-fondu .18s ease-out; }
-.pm-etape h3 { margin:0; font:800 21px/1.1 var(--titre); }
+.pm-etape h3 { margin:0; font:800 20px/1.15 var(--titre); }
 .pm-etape p { margin:0; }
 .pm-etape.is-sous { margin:8px 0 4px 48px; }
 .pm-etape.is-garde { border-color:var(--ambre); box-shadow:inset 4px 0 0 var(--ambre); }
@@ -70,7 +70,7 @@
 .pm-qr { width:176px; padding:8px; border:1px solid var(--filet); border-radius:10px; background:#fff; color:#000; }
 .pm-qr svg { display:block; width:100%; height:auto; }
 .pm-cle { display:block; margin-top:4px; overflow-wrap:anywhere; user-select:all; }
-.pm-code-otp { max-width:12ch; font-family:ui-monospace, "Cascadia Mono", Consolas, monospace; font-size:18px !important; letter-spacing:.2em; }
+.pm-code-otp { max-width:12ch; font-family:ui-monospace, "Cascadia Mono", Consolas, monospace; font-size:15px !important; letter-spacing:.2em; }
 .pm-codes { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px 24px; margin:0; padding:12px 14px; border-radius:10px; background:var(--pale); font-family:ui-monospace, "Cascadia Mono", Consolas, monospace; list-style:none; user-select:all; }
 .pm-coche { display:flex; align-items:flex-start; gap:8px; font-weight:600; cursor:pointer; }
 .pm-coche input { width:17px; height:17px; margin-top:2px; flex:none; accent-color:var(--encre); }
@@ -82,7 +82,7 @@
 .pm-admin { display:grid; grid-template-columns:36px minmax(0, 1fr) auto 36px; align-items:center; gap:12px; }
 .pm-ini { display:grid; width:36px; height:36px; place-items:center; border-radius:50%; background:var(--pale); color:var(--encre-2); font-size:12.5px; font-weight:700; }
 .pm-admin__nom { display:grid; min-width:0; }
-.pm-admin__nom small { color:var(--gris); font-size:13px; overflow-wrap:anywhere; }
+.pm-admin__nom small { color:var(--gris); font-size:13.5px; overflow-wrap:anywhere; }
 .pm-admin__reperes { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; }
 .pm-acces { display:grid; gap:6px; margin:0; padding:12px 14px; border-radius:10px; background:var(--pale); }
 .pm-acces > div { display:flex; align-items:center; justify-content:space-between; gap:12px; }

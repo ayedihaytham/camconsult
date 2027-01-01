@@ -46,7 +46,7 @@ export function AppLayout() {
         Aller au contenu
       </a>
       {environnement === "test" && (
-        <div role="status" className="no-print pointer-events-none fixed bottom-3 left-3 z-[60] rounded-full bg-accent px-2.5 py-px text-[9.5px] font-bold uppercase tracking-[0.14em] text-accent-foreground shadow-md">
+        <div role="status" className="no-print pointer-events-none fixed bottom-3 left-3 z-[60] rounded-full bg-accent px-2.5 py-px text-[12.5px] font-bold uppercase tracking-[0.14em] text-accent-foreground shadow-md">
           Environnement de test
         </div>
       )}

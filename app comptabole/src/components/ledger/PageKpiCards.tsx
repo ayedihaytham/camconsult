@@ -34,8 +34,8 @@ export function PageKpiCards({ metrics, className }: { metrics: LedgerCompactMet
               m.active && "ring-2 ring-accent",
             )}
           >
-            <dt className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{m.label}</dt>
-            <dd className={cn("m-0 font-display text-[1.3rem] font-bold sm:text-[1.7rem] leading-none tracking-tight tabular-nums", TON[m.tone ?? "default"])}>
+            <dt className="text-[12.5px] font-bold text-muted-foreground">{m.label}</dt>
+            <dd className={cn("m-0 font-display text-[20px] font-bold sm:text-[28px] leading-none tracking-tight tabular-nums", TON[m.tone ?? "default"])}>
               {m.loading ? <><span className="sr-only">Chargement</span><SqueletteOr className="inline-block h-6 w-16" /></> : m.value}
             </dd>
           </div>

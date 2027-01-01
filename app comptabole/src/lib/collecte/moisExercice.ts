@@ -48,6 +48,9 @@ export function syntheseParMois(collectes: Collecte[], annee: number, maintenant
 
 export const cleMois = (annee: number, mois: number) => `${annee}-${String(mois + 1).padStart(2, "0")}`;
 
+/** Vrai si le mois « AAAA-MM » n'a pas encore commencé. */
+export const moisAVenir = (cle: string, maintenant: Date): boolean => cle > cleMois(maintenant.getFullYear(), maintenant.getMonth());
+
 export function resumeMois(s: SyntheseMois): string {
   const parts = [
     s.enRetard ? `${s.enRetard} en retard` : "",

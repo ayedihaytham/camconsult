@@ -14,12 +14,12 @@
 .visite:focus { outline: none; }
 @keyframes visite-pose { from { opacity: 0; transform: translateY(6px); } }
 .visite::before { content: ""; position: absolute; top: 0; left: 20px; width: 56px; height: 5px; border-radius: 0 0 4px 4px; background: var(--cs-kraft); }
-.visite__pas { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--tt-gris); font-size: 13px; }
+.visite__pas { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--tt-gris); font-size: 13.5px; }
 .visite__barres { display: flex; gap: 4px; }
 .visite__barres i { width: 18px; height: 4px; border-radius: 99px; background: var(--tt-filet); }
 .visite__barres i.is-fait { background: var(--tt-encre); }
-.visite__titre { margin: 8px 0 0; font: 800 26px/1.05 var(--cs-titre); }
-.visite__texte { margin: 6px 0 0; color: var(--tt-gris); font-size: 14.5px; line-height: 1.5; }
+.visite__titre { margin: 8px 0 0; font: 800 20px/1.15 var(--cs-titre); }
+.visite__texte { margin: 6px 0 0; color: var(--tt-gris); font-size: 15px; line-height: 1.5; }
 .visite__pied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
 .visite__quitter { margin-right: auto; padding: 6px 2px; border: 0; background: none; color: var(--tt-gris); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .visite__quitter:hover { color: var(--tt-encre); text-decoration: underline; }

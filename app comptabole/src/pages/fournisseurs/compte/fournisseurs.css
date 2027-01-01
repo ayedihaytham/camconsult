@@ -6,7 +6,7 @@
 .fo-sans h2 { display:flex; align-items:center; gap:8px; margin:0 0 6px; font-size:15px; font-weight:700; }
 .fo-sans h2 svg { width:18px; height:18px; color:var(--bleu); }
 .fo-sans ul { display:grid; margin:0; padding:0; list-style:none; }
-.fo-sans li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 14px; padding:8px 0; border-top:1px solid var(--filet); font-size:14px; }
+.fo-sans li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 14px; padding:8px 0; border-top:1px solid var(--filet); font-size:13.5px; }
 .fo-sans li b { font-variant-numeric:tabular-nums; }
 
 /* La feuille des comptes. */
@@ -27,12 +27,12 @@
 .fo-ligne h3 button:focus-visible { outline:none; }
 .fo-ligne h3 button:focus-visible::after { outline:2px solid var(--bleu); outline-offset:-3px; }
 .fo-ligne:hover h3 button { text-decoration:underline; text-underline-offset:4px; }
-.fo-ligne__n { color:var(--gris); font-size:13px; white-space:nowrap; }
+.fo-ligne__n { color:var(--gris); font-size:13.5px; white-space:nowrap; }
 .fo-ligne__mt { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; margin:0; }
 .fo-ligne__mt > div { display:grid; justify-items:end; min-width:0; }
-.fo-ligne__mt dt { color:var(--gris); font-size:11.5px; font-weight:600; }
+.fo-ligne__mt dt { color:var(--gris); font-size:12.5px; font-weight:600; }
 .fo-ligne__mt dd { max-width:100%; margin:0; font-weight:700; font-variant-numeric:tabular-nums; text-align:right; overflow-wrap:anywhere; }
-.fo-ligne__mt .is-fort dd { color:var(--rouge, #b3361f); font-size:14.5px; }
+.fo-ligne__mt .is-fort dd { color:var(--rouge, #b3361f); font-size:15px; }
 .fo-ligne__marques { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; }
 .fo-ligne__marques .efq-ton { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
 .fo-ligne__marques svg { width:13px; height:13px; }
@@ -43,7 +43,7 @@
 /* Le grand-livre. */
 .fo-livre { display:grid; gap:12px; }
 .fo-alertes, .fo-banque { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
-.fo-alertes li, .fo-banque li { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:10px; font-size:14px; }
+.fo-alertes li, .fo-banque li { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:10px; font-size:13.5px; }
 .fo-alertes li { background:var(--rouge-pale); }
 .fo-alertes li > svg { flex:none; width:17px; height:17px; color:var(--rouge); }
 .fo-alertes li.is-ambre { background:var(--ambre-pale); }
@@ -60,12 +60,12 @@
 .fo-table .efq-ton { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
 .fo-table .efq-ton svg { width:13px; height:13px; }
 .fo-table tfoot th, .fo-table tfoot td { padding-top:10px; border-top:2px solid var(--encre); border-bottom:0; font-weight:800; }
-.fo-table tfoot .fo-solde { font:800 19px var(--titre); }
+.fo-table tfoot .fo-solde { font:800 15px var(--titre); }
 .fo-ambre { color:var(--ambre) !important; font-weight:600; }
 .fo-dbl { width:14px; height:14px; margin-left:5px; color:var(--rouge); vertical-align:-2px; }
 .fo-detail > td { padding:10px 12px 14px !important; background:var(--pale); }
 .fo-dl { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px 16px; margin:0 0 10px; }
-.fo-dl dt { color:var(--gris); font-size:12px; font-weight:600; }
+.fo-dl dt { color:var(--gris); font-size:12.5px; font-weight:600; }
 .fo-dl dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
 .fo-livre__pied { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; }
 .fo-livre__pied .efq-lien { display:inline-flex; align-items:center; gap:6px; }
@@ -73,13 +73,13 @@
 
 /* Le suivi d'une facture, dans sa ligne. */
 .fo-suivi { display:grid; gap:10px; }
-.fo-suivi h4 { margin:0; font:800 18px var(--titre); }
+.fo-suivi h4 { margin:0; font:800 15px var(--titre); }
 .fo-suivi__champs { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px 12px; }
 
 /* Les proformas : la quantité annoncée et ce qui en est facturé. */
 .fo-pros { display:grid; gap:4px; padding:12px 14px; border-radius:12px; background:var(--pale); }
-.fo-pros h4 { margin:0 0 4px; font-size:14.5px; }
-.fo-pro { display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(120px, 1fr) auto auto; align-items:center; gap:12px; padding:6px 0; border-top:1px solid var(--filet); font-size:14px; }
+.fo-pros h4 { margin:0 0 4px; font-size:15px; }
+.fo-pro { display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(120px, 1fr) auto auto; align-items:center; gap:12px; padding:6px 0; border-top:1px solid var(--filet); font-size:13.5px; }
 .fo-pro > span:first-child { display:grid; min-width:0; }
 .fo-pro small { color:var(--gris); }
 .fo-pro__n { font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -90,7 +90,7 @@
 /* Le règlement composé sur place. */
 .fo-regl { display:grid; gap:14px; padding:14px; border:2px dashed var(--ligne); border-radius:12px; background:var(--carte); animation:q-pose .22s ease-out; }
 .fo-regl > header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
-.fo-regl h4 { margin:0; font:800 21px var(--titre); }
+.fo-regl h4 { margin:0; font:800 20px var(--titre); }
 .fo-regl .efq-ton { display:inline-flex; align-items:center; gap:5px; }
 .fo-regl .efq-ton svg { width:14px; height:14px; }
 .fo-regl__factures { display:grid; gap:6px; margin:0; padding:0; border:0; }
@@ -99,7 +99,7 @@
 .fo-regl__factures > div.is-coche { border-color:var(--encre); }
 .fo-regl__factures label { display:flex; align-items:flex-start; gap:10px; min-width:0; cursor:pointer; }
 .fo-regl__factures input[type="checkbox"] { width:18px; height:18px; margin-top:2px; flex:none; accent-color:var(--encre); }
-.fo-regl__factures label > span { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; min-width:0; font-size:14px; }
+.fo-regl__factures label > span { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; min-width:0; font-size:13.5px; }
 .fo-regl__factures label small { flex-basis:100%; color:var(--gris); font-variant-numeric:tabular-nums; }
 .fo-regl__factures .efq-ton svg { width:13px; height:13px; }
 .fo-regl__mt { width:150px; height:36px; padding:0 10px; border:1px solid var(--ligne); border-radius:9px; background:var(--carte); color:var(--encre); font:inherit; text-align:right; font-variant-numeric:tabular-nums; }
@@ -112,10 +112,10 @@
 .fo-regl__calcul { display:flex; flex-wrap:wrap; gap:8px 30px; margin:0; padding:10px 12px; border-radius:10px; background:var(--pale); }
 .fo-regl__calcul dt { color:var(--gris); font-size:12.5px; font-weight:600; }
 .fo-regl__calcul dd { margin:0; font-weight:700; font-variant-numeric:tabular-nums; }
-.fo-regl__calcul .is-fort dd { font:800 22px var(--titre); }
-.fo-regl__calcul small { color:var(--gris); font:500 13px var(--corps); }
+.fo-regl__calcul .is-fort dd { font:800 20px var(--titre); }
+.fo-regl__calcul small { color:var(--gris); font:500 13.5px var(--corps); }
 .fo-tnd { display:block; }
-.fo-alerte { display:flex; align-items:flex-start; gap:8px; margin:0; padding:10px 12px; border-radius:10px; background:var(--ambre-pale); font-size:14px; }
+.fo-alerte { display:flex; align-items:flex-start; gap:8px; margin:0; padding:10px 12px; border-radius:10px; background:var(--ambre-pale); font-size:13.5px; }
 .fo-alerte svg { flex:none; width:16px; height:16px; margin-top:2px; color:var(--ambre); }
 .fo-regl__pied { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
 
@@ -126,14 +126,14 @@
 .fo-radios label:has(input:checked) { border-color:var(--encre); box-shadow:inset 0 0 0 1px var(--encre); }
 .fo-radios input { width:18px; height:18px; accent-color:var(--encre); }
 .fo-radios small { color:var(--gris); font-variant-numeric:tabular-nums; }
-.fo-fusions h3 { margin:0 0 6px; font-size:14.5px; }
+.fo-fusions h3 { margin:0 0 6px; font-size:15px; }
 .fo-fusions ul { display:grid; margin:0; padding:0; list-style:none; }
-.fo-fusions li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; padding:8px 0; border-top:1px solid var(--filet); font-size:14px; }
+.fo-fusions li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; padding:8px 0; border-top:1px solid var(--filet); font-size:13.5px; }
 
 /* Importer un état : une feuille du classeur par section. */
 .fo-feuille { display:grid; gap:8px; padding:12px 0; border-top:1px solid var(--filet); }
 .fo-feuille header { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; }
-.fo-feuille h3 { margin:0; font:800 19px var(--titre); }
+.fo-feuille h3 { margin:0; font:800 15px var(--titre); }
 .fo-feuille header small { color:var(--gris); }
 .fo-gris > * { color:var(--gris); }
 .bq-case-seule { width:18px; height:18px; accent-color:var(--encre); }
@@ -165,8 +165,8 @@
   .fo-ligne { padding:12px; }
   .fo-ligne h3 button { font-size:15px; }
   .fo-ligne__marques { grid-column:1 / -1; grid-row:4; justify-content:flex-start; }
-  .fo-ligne__mt .is-fort dd { font-size:17px; }
-  .fo-ligne__mt dd { overflow:visible; text-overflow:clip; white-space:normal; font-size:13px; }
+  .fo-ligne__mt .is-fort dd { font-size:15px; }
+  .fo-ligne__mt dd { overflow:visible; text-overflow:clip; white-space:normal; font-size:13.5px; }
   .fo-ouvert { padding:0 10px 14px; }
   .fo-regl, .fo-suivi__champs, .fo-regl__champs { grid-template-columns:minmax(0, 1fr); }
   .fo-regl__factures > div { grid-template-columns:minmax(0, 1fr); }
@@ -192,9 +192,9 @@
   .fo-table tr > td:nth-child(7) { grid-area:solde; }
   .fo-table tr > td:nth-child(8) { grid-area:etat; justify-self:end; }
   .fo-table tr > td:nth-child(9) { grid-area:menu; }
-  .fo-table tr.is-facture > td:nth-child(4)::before { content:"Facturé "; color:var(--gris); font-size:12px; }
-  .fo-table tr.is-reglement > td:nth-child(5)::before { content:"Réglé "; color:var(--gris); font-size:12px; }
-  .fo-table tr > td:nth-child(7)::before { content:"Dû "; color:var(--gris); font-size:12px; }
+  .fo-table tr.is-facture > td:nth-child(4)::before { content:"Facturé "; color:var(--gris); font-size:12.5px; }
+  .fo-table tr.is-reglement > td:nth-child(5)::before { content:"Réglé "; color:var(--gris); font-size:12.5px; }
+  .fo-table tr > td:nth-child(7)::before { content:"Dû "; color:var(--gris); font-size:12.5px; }
   .fo-table tr.fo-detail { display:block; }
   /* Pied : « Solde dû à … » et le solde, sur une ligne ; facturé et réglé sont déjà dans l'en-tête du fournisseur. */
   .fo-table tfoot tr { grid-template-areas:"lib solde"; grid-template-columns:minmax(0, 1fr) auto; align-items:baseline; border-top:2px solid var(--encre); }
@@ -210,20 +210,20 @@
 
 /* Présentation du 31/12/2026 (maquette validée) : lignes épurées, gestes visibles, bleu pour agir et rouge pour supprimer. */
 .fo-socs { margin-top:12px; }
-.fo-socs h2 { margin:0 0 8px; font:800 19px var(--titre); }
+.fo-socs h2 { margin:0 0 8px; font:800 15px var(--titre); }
 .fo-socs ul { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
 .fo-soc { display:grid; grid-template-columns:40px minmax(0, 1fr) auto auto; align-items:center; gap:16px; padding:12px 16px; border:1px solid rgba(255,255,255,.1); border-radius:14px; background:rgba(255,255,255,.04); color:#eef1f5; text-decoration:none; }
 .fo-soc:hover { border-color:rgba(255,255,255,.28); }
-.fo-soc__ini { display:grid; place-items:center; width:40px; height:40px; border-radius:10px; background:var(--rg-teinte, rgba(255,255,255,.1)); color:#fff; font:800 14px var(--titre); }
+.fo-soc__ini { display:grid; place-items:center; width:40px; height:40px; border-radius:10px; background:var(--rg-teinte, rgba(255,255,255,.1)); color:#fff; font:800 15px var(--titre); }
 .fo-soc__nom { display:grid; gap:1px; min-width:0; }
 .fo-soc__nom b { font-size:15px; overflow-wrap:anywhere; }
 .fo-soc__nom small { color:var(--tt-gris); font-size:12.5px; overflow-wrap:anywhere; }
 .fo-soc__nom small.fo-soc__banque { display:flex; align-items:center; gap:6px; color:#ebb85f; font-weight:700; }
 .fo-soc__banque::before { content:""; width:7px; height:7px; border-radius:50%; background:#ebb85f; }
 .fo-soc__mt { display:grid; justify-items:end; gap:2px; font-variant-numeric:lining-nums tabular-nums; white-space:nowrap; }
-.fo-soc__mt b { font:800 24px var(--titre); }
-.fo-soc__mt small { color:var(--tt-gris); font-size:12px; font-weight:700; }
-.fo-soc__ouvrir { display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:0 14px; border:1px solid rgba(255,255,255,.2); border-radius:10px; background:rgba(255,255,255,.07); font-weight:700; font-size:13px; }
+.fo-soc__mt b { font:800 20px var(--titre); }
+.fo-soc__mt small { color:var(--tt-gris); font-size:12.5px; font-weight:700; }
+.fo-soc__ouvrir { display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:0 14px; border:1px solid rgba(255,255,255,.2); border-radius:10px; background:rgba(255,255,255,.07); font-weight:700; font-size:13.5px; }
 
 /* Compteurs de même taille. */
 .tt.fo .em-ruban__case { flex:1 1 0 !important; }
@@ -240,7 +240,7 @@
 .tt.fo .pl-plateau .efq-b.is-plein { border-color:#7389f5; border-radius:10px; background:#7389f5; color:#0f1318; }
 
 /* Comptes : solde neutre, boutons encadrés. */
-.tt.fo .fo-ligne__mt .is-fort dd { color:var(--encre); font:800 22px var(--titre); }
+.tt.fo .fo-ligne__mt .is-fort dd { color:var(--encre); font:800 20px var(--titre); }
 .tt.fo .fo-ligne__mt dd { font-variant-numeric:lining-nums tabular-nums; }
 .tt.fo .fo-piece { min-height:30px; padding:0 10px; border:1px solid rgba(255,255,255,.2); border-radius:8px; background:none; color:var(--encre); font:inherit; font-weight:700; white-space:nowrap; }
 .tt.fo .fo-regler { border-color:#7389f5; background:rgba(115,137,245,.22); }
@@ -282,7 +282,7 @@
   .tt.fo .em-compte { grid-template-columns:minmax(0, 1fr); }
   .tt.fo .fo-ligne__mt { grid-template-columns:minmax(0, 1fr); gap:4px; }
   .tt.fo .fo-ligne__mt > div { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
-  .tt.fo .fo-ligne__mt dd { font-size:14px; }
+  .tt.fo .fo-ligne__mt dd { font-size:13.5px; }
   .tt.fo .fo-ligne__mt .is-fort dd { font-size:20px; }
 }
 
@@ -290,12 +290,12 @@
 .tt.fo .pl-plateau { align-items:center; gap:12px; margin-top:12px; padding:8px 14px; border-radius:12px; }
 .tt.fo .pl-plateau__signe { width:30px; height:30px; }
 .tt.fo .pl-plateau__signe svg { width:15px; height:15px; }
-.tt.fo .pl-plateau h2 { margin:0; font-size:11.5px; }
+.tt.fo .pl-plateau h2 { margin:0; font-size:12.5px; }
 .tt.fo .pl-plateau li { padding:2px 0; gap:6px 14px; }
 .tt.fo .pl-plateau li + li { margin-top:4px; padding-top:6px; }
 .tt.fo .pl-plateau p { font-size:12.5px; line-height:1.4; }
-.tt.fo .pl-plateau p b { font-size:13px; }
-.tt.fo .pl-plateau .efq-b { height:32px; min-height:32px; padding:0 14px; font-size:13px; }
+.tt.fo .pl-plateau p b { font-size:13.5px; }
+.tt.fo .pl-plateau .efq-b { height:32px; min-height:32px; padding:0 14px; font-size:13.5px; }
 @media (max-width:767px) {
   .tt.fo .pl-plateau { align-items:flex-start; gap:10px; padding:10px 12px; }
   .tt.fo .pl-plateau__actions { margin-left:-40px; }

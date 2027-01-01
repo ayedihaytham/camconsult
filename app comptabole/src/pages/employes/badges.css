@@ -1,5 +1,5 @@
 /* Équipe : les badges (docs/cartes-table.md). Jetons de la table (tapis.css) et des cartes (cartes.css). */
-.bd-recherche input { width: 260px; font-size: 16px; }
+.bd-recherche input { width: 260px; font-size: 15px; }
 
 .bd-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
 .bd-badge {
@@ -10,13 +10,13 @@
 .bd-badge::after { content: ""; position: absolute; inset: auto 0 0 0; height: 7px; background: var(--ct-teinte); }
 .bd-badge:hover { transform: translateY(-4px) rotate(0.8deg); }
 .bd-badge__fente { position: absolute; top: 10px; left: 50%; width: 38px; height: 7px; border-radius: 99px; background: var(--tt-profond); box-shadow: inset 0 1px 2px hsl(var(--sidebar-deep) / 0.6); transform: translateX(-50%); }
-.bd-badge__visage { display: grid; width: 72px; height: 72px; margin: 8px 0 6px; place-items: center; border-radius: 18px; background: var(--ct-teinte); color: #fff; font: 800 31px var(--cs-titre); }
-.bd-badge__nom { font: 800 23px/1 var(--cs-titre); }
-.bd-badge__fonction { color: var(--tt-gris); font-size: 13px; }
-.bd-badge__pied { margin-top: auto; padding-top: 8px; font-size: 13px; font-weight: 600; }
+.bd-badge__visage { display: grid; width: 72px; height: 72px; margin: 8px 0 6px; place-items: center; border-radius: 18px; background: var(--ct-teinte); color: #fff; font: 800 28px var(--cs-titre); }
+.bd-badge__nom { font: 800 20px/1.15 var(--cs-titre); }
+.bd-badge__fonction { color: var(--tt-gris); font-size: 13.5px; }
+.bd-badge__pied { margin-top: auto; padding-top: 8px; font-size: 13.5px; font-weight: 600; }
 .bd-codes { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
-.bd-codes b { padding: 0 5px; border-radius: 5px; background: var(--tt-pale); font-size: 11.5px; letter-spacing: 0.04em; }
-.bd-codes em { color: var(--tt-gris); font-size: 12px; font-style: normal; }
+.bd-codes b { padding: 2px 9px; border-radius: 99px; background: rgba(115, 137, 245, .18); color: #aab6ff; font-size: 12.5px; letter-spacing: 0.04em; }
+.bd-codes em { color: var(--tt-gris); font-size: 12.5px; font-style: normal; }
 .bd-badge__acces { width: 100%; margin-bottom: 6px; padding-top: 8px; border-top: 1px dashed var(--tt-filet); font-size: 12.5px; font-weight: 600; }
 .bd-badge__acces.is-actif { color: hsl(var(--success)); }
 .bd-badge__acces.is-lien { color: hsl(var(--warning)); }
@@ -27,7 +27,7 @@
 .bd-badge.is-nouveau::after { display: none; }
 .bd-badge.is-nouveau:hover { border-color: var(--tt-vif); }
 .bd-badge.is-nouveau svg { width: 30px; height: 30px; color: var(--tt-vif); }
-.bd-badge.is-nouveau b { font: 800 24px var(--cs-titre); }
+.bd-badge.is-nouveau b { font: 800 20px var(--cs-titre); }
 .bd-badge.is-nouveau small { color: var(--tt-doux); }
 .bd-badge.is-nouveau .bd-badge__fente { background: var(--tt-trait); }
 .bd-rouge { color: var(--tt-rouge); }
@@ -35,22 +35,22 @@
 .bd-explique { margin: 0 0 16px; }
 
 /* Badge ouvert */
-.bd-resp { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--tt-gris); font-size: 14px; }
+.bd-resp { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--tt-gris); font-size: 13.5px; }
 .bd-resp input { width: 16px; height: 16px; accent-color: hsl(var(--primary)); }
-.bd-doux { margin: 0; color: var(--tt-gris); font-size: 14px; }
+.bd-doux { margin: 0; color: var(--tt-gris); font-size: 13.5px; }
 .bd-chercher { display: flex; height: 40px; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--tt-filet); border-radius: 10px; color: var(--tt-gris); }
 .bd-chercher input { min-width: 0; flex: 1; border: 0; background: none; color: var(--tt-encre); outline: none; }
 .bd-chercher:focus-within { border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.18); }
 .bd-coches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; max-height: 280px; margin: 0; padding: 0; overflow: auto; list-style: none; }
-.bd-coches button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--tt-filet); background: none; color: var(--tt-encre); text-align: left; font-size: 14px; cursor: pointer; }
-.bd-coches button b { min-width: 52px; font: 800 16px var(--cs-titre); letter-spacing: 0.04em; }
+.bd-coches button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--tt-filet); background: none; color: var(--tt-encre); text-align: left; font-size: 13.5px; cursor: pointer; }
+.bd-coches button b { min-width: 52px; font: 800 15px var(--cs-titre); letter-spacing:0; }
 .bd-coche { display: grid; width: 20px; height: 20px; flex: none; place-items: center; border: 1.5px solid var(--tt-filet); border-radius: 6px; color: transparent; }
 .bd-coche svg { width: 14px; height: 14px; }
 .bd-coches button[aria-checked="true"] .bd-coche { border-color: var(--tt-encre); background: var(--tt-encre); color: var(--tt-sur-encre, var(--tt-carte)); }
 .bd-droits { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.bd-droits button { display: flex; width: 100%; align-items: center; gap: 12px; padding: 9px 2px; border: 0; border-bottom: 1px solid var(--tt-filet); background: none; color: var(--tt-encre); text-align: left; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.bd-droits button { display: flex; width: 100%; align-items: center; gap: 12px; padding: 9px 2px; border: 0; border-bottom: 1px solid var(--tt-filet); background: none; color: var(--tt-encre); text-align: left; font-size: 15px; font-weight: 600; cursor: pointer; }
 .bd-droits button span { flex: 1; }
-.bd-droits button small { width: 28px; color: var(--tt-gris); font-size: 13px; }
+.bd-droits button small { width: 28px; color: var(--tt-gris); font-size: 13.5px; }
 .bd-droits i { position: relative; width: 40px; height: 24px; flex: none; border-radius: 99px; background: var(--tt-filet); transition: background 0.18s; }
 .bd-droits i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px hsl(var(--foreground) / 0.3); transition: transform 0.18s var(--cs-courbe, ease); }
 .bd-droits button[aria-checked="true"] i { background: var(--tt-encre); }
@@ -71,7 +71,7 @@
 .bd-appareils li > span { display: grid; flex: 1; }
 .bd-appareils small { color: var(--tt-gris); font-size: 12.5px; }
 .bd-nouveau { display: contents; }
-.bd-nouveau__titre { margin-right: auto; font: 800 26px var(--cs-titre); }
+.bd-nouveau__titre { margin-right: auto; font: 800 20px var(--cs-titre); }
 .bd-nouveau__champs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 .bd-nouveau__large { grid-column: 1 / -1; }
 
@@ -79,8 +79,8 @@
 .bd-trousseaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
 .bd-trousseau { display: grid; gap: 8px; align-content: start; padding: 16px 18px; border-radius: 14px; background: var(--tt-carte); color: var(--tt-encre); box-shadow: var(--tt-ombre); }
 .bd-trousseau header { display: flex; align-items: center; gap: 10px; }
-.bd-trousseau__code { font: 800 24px var(--cs-titre); letter-spacing: 0.06em; }
-.bd-trousseau h3 { margin: 0; color: var(--tt-gris); font-size: 14px; font-weight: 600; }
+.bd-trousseau__code { font: 800 20px var(--cs-titre); letter-spacing:0; }
+.bd-trousseau h3 { margin: 0; color: var(--tt-gris); font-size: 13.5px; font-weight: 600; }
 .bd-trousseau ul { margin: 0; padding: 0; list-style: none; }
 .bd-trousseau li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 0; border-bottom: 1px solid var(--tt-filet); }
 .bd-trousseau li:last-child { border-bottom: 0; }
@@ -94,8 +94,8 @@
   .bd-recherche, .bd-recherche input { width: 100%; }
   .bd-badges { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .bd-badge { min-height: 240px; }
-  .bd-badge__visage { width: 56px; height: 56px; font-size: 24px; }
-  .bd-badge__nom { font-size: 19px; }
+  .bd-badge__visage { width: 56px; height: 56px; font-size: 20px; }
+  .bd-badge__nom { font-size: 20px; }
   .bd-coches, .bd-nouveau__champs, .bd-trousseaux { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -109,3 +109,9 @@
 .tt .bd-badge .bd-rouge { color:#f7b3a4; }
 .tt .bd-badge .bd-badge__acces.is-actif { color:#8edcb9; }
 .tt .bd-badge .bd-badge__acces.is-lien { color:#e9bd70; }
+
+/* La fiche d'une personne : assez large pour les quatre faces et les actions sur une ligne. */
+.ct-grande.ct-grande.bd-grand { width: min(880px, calc(100vw - 24px)); }
+@media (max-width: 767px) {
+  .ct-grande.ct-grande.bd-grand .ct-grande__tete.is-barre .ct-faces button { padding: 0 3px; font-size: 12.5px; }
+}

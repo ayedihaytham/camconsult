@@ -22,7 +22,7 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         // CTA principale de l'app — or sur marine (identité CAMCONSULT).
         ledger:
-          "bg-accent text-[13px] font-bold text-accent-foreground hover:bg-accent/85",
+          "bg-accent text-[13.5px] font-bold text-accent-foreground hover:bg-accent/85",
         "ledger-text":
           "h-auto rounded-sm bg-transparent p-0 text-xs font-bold text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground active:scale-100",
       },

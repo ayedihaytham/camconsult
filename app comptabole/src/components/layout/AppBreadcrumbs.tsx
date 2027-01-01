@@ -78,7 +78,7 @@ export function AppBreadcrumbs({ clair = false }: { clair?: boolean }) {
               >
                 {isCurrent ? (
                   <BreadcrumbPage
-                    className={cn("block max-w-[9rem] truncate font-semibold sm:max-w-[14rem] lg:max-w-[22rem]", clair ? "text-[0.9rem] text-primary" : "text-[1.05rem] text-white")}
+                    className={cn("block max-w-[9rem] truncate font-semibold sm:max-w-[14rem] lg:max-w-[22rem]", clair ? "text-[13.5px] text-primary" : "text-[15px] text-white")}
                     title={crumb.label}
                   >
                     {crumb.label}
@@ -87,7 +87,7 @@ export function AppBreadcrumbs({ clair = false }: { clair?: boolean }) {
                   <BreadcrumbLink asChild>
                     <Link
                       to={crumb.to ?? "/"}
-                      className={cn("block max-w-[8rem] truncate text-[0.8125rem] transition-colors sm:max-w-[12rem]", clair ? "text-muted-foreground hover:text-primary" : "text-sidebar-muted hover:text-white")}
+                      className={cn("block max-w-[8rem] truncate text-[13.5px] transition-colors sm:max-w-[12rem]", clair ? "text-muted-foreground hover:text-primary" : "text-sidebar-muted hover:text-white")}
                       title={crumb.label}
                     >
                       {crumb.label}

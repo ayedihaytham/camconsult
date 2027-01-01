@@ -45,8 +45,8 @@
   border: 4px solid rgba(255, 255, 255, .12); border-top-color: var(--nm-encre); border-radius: 50%;
   animation: notif-modale-tourne .8s linear infinite;
 }
-.notif-modale__titre { margin: 0; padding-right: 36px; color: #fff; font: 700 26px / 1.05 "Big Shoulders Display", var(--cs-titre, sans-serif); letter-spacing: 0; }
-.notif-modale__message { margin-top: 5px; color: var(--nm-doux); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.notif-modale__titre { margin: 0; padding-right: 36px; color: #fff; font: 700 20px / 1.15 var(--cs-titre, sans-serif); letter-spacing: 0; }
+.notif-modale__message { margin-top: 5px; color: var(--nm-doux); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
 .notif-modale__message p { margin: 0; }
 .notif-modale__detail { margin-top: 4px !important; color: var(--nm-gris); font-size: 13.5px; }
 .notif-modale__fermer {
@@ -57,7 +57,7 @@
 .notif-modale__fermer svg { width: 15px; height: 15px; }
 .notif-modale__fermer:hover { background: rgba(255, 255, 255, .1); color: #fff; }
 .notif-modale__actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 20px; }
-.notif-modale__bouton, .notif-modale__secondaire { height: 38px; padding: 0 18px; border-radius: 99px; font: 700 14px "Familjen Grotesk", sans-serif; }
+.notif-modale__bouton, .notif-modale__secondaire { height: 38px; padding: 0 18px; border-radius: 99px; font: 700 13.5px "Familjen Grotesk", sans-serif; }
 .notif-modale__bouton { border: 0; background: #e9ecf1; color: #10141a; }
 .notif-modale__bouton:hover { background: #fff; }
 .notif-modale__secondaire { border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06); color: #fff; }
@@ -88,10 +88,10 @@
 .notif-pilule__pastille svg { width: 19px; height: 19px; stroke-width: 2.6; }
 .notif-pilule__texte { min-width: 0; padding-right: 4px; }
 .notif-pilule__texte p { margin: 0; }
-.notif-pilule__titre { color: #fff; font: 700 19px / 1.05 "Big Shoulders Display", var(--cs-titre, sans-serif); }
+.notif-pilule__titre { color: #fff; font: 700 15px / 1.15 var(--cs-titre, sans-serif); }
 .notif-pilule__message { margin-top: 1px !important; color: var(--nm-doux); font-size: 13.5px; line-height: 1.35; overflow-wrap: anywhere; }
 .notif-pilule__detail { color: var(--nm-gris); font-size: 12.5px; overflow-wrap: anywhere; }
-.notif-pilule__action { flex: none; height: 32px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font: 700 13px "Familjen Grotesk", sans-serif; }
+.notif-pilule__action { flex: none; height: 32px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 99px; background: rgba(255, 255, 255, .06); color: #fff; font: 700 13.5px "Familjen Grotesk", sans-serif; }
 .notif-pilule__action:hover { background: rgba(255, 255, 255, .1); }
 .notif-pilule__fermer {
   display: grid; flex: none; width: 32px; height: 32px; place-items: center;

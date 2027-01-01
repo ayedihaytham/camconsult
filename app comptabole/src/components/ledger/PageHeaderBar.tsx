@@ -120,7 +120,7 @@ export function PageHeaderBar({
       type="button"
       onClick={action.onClick}
       aria-label={action.label}
-      className="flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-[13px] font-bold text-accent-foreground transition-colors hover:bg-accent/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-[13.5px] font-bold text-accent-foreground transition-colors hover:bg-accent/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       <Plus className="size-4" aria-hidden="true" />
       <span>{action.label}</span>

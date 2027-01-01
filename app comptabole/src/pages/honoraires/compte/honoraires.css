@@ -6,7 +6,7 @@
 .hb-choix { display:flex; flex-wrap:wrap; gap:4px; justify-self:start; padding:3px; border-radius:10px; background:var(--pale); }
 .hb-choix > button { height:32px; padding:0 12px; border:0; border-radius:7px; background:none; color:var(--gris); font-weight:600; font-size:13.5px; }
 .hb-choix > button[aria-pressed="true"] { background:var(--encre); color:var(--sur-encre, var(--carte)); }
-.hb-note { display:flex; align-items:flex-start; gap:8px; margin:0; padding:10px 12px; border-radius:10px; background:var(--ambre-pale); font-size:14px; }
+.hb-note { display:flex; align-items:flex-start; gap:8px; margin:0; padding:10px 12px; border-radius:10px; background:var(--ambre-pale); font-size:13.5px; }
 .hb-note svg { flex:none; width:16px; height:16px; margin-top:2px; color:var(--ambre); }
 
 /* La feuille des clients. */
@@ -16,31 +16,31 @@
 .hb-client:first-child { border-radius:18px 18px 0 0; }
 .hb-client.is-ouvert { border-left-color:var(--encre); background:linear-gradient(var(--pale), var(--carte) 160px); }
 .hb-client__ligne { position:relative; display:grid; grid-template-columns:64px minmax(0, 1.1fr) minmax(0, 2fr) auto; align-items:center; gap:14px; padding:8px 14px 8px 0; }
-.hb-code { align-self:stretch; display:grid; place-items:center; border-right:2px dotted var(--ligne); color:var(--kraft-2); font:800 14px var(--titre); overflow-wrap:anywhere; text-align:center; }
+.hb-code { align-self:stretch; display:grid; place-items:center; border-right:2px dotted var(--ligne); color:var(--kraft-2); font:800 15px var(--titre); overflow-wrap:anywhere; text-align:center; }
 .hb-client__ligne h2 { min-width:0; margin:0; font:inherit; }
-.hb-client__ligne h2 button { padding:0; border:0; background:none; color:inherit; font:800 17px/1.15 var(--titre); text-align:left; overflow-wrap:anywhere; }
+.hb-client__ligne h2 button { padding:0; border:0; background:none; color:inherit; font:800 15px/1.15 var(--titre); text-align:left; overflow-wrap:anywhere; }
 .hb-client__ligne h2 button::after { content:""; position:absolute; inset:0; }
 .hb-client__ligne h2 button:focus-visible { outline:none; }
 .hb-client__ligne h2 button:focus-visible::after { outline:2px solid var(--bleu); outline-offset:-3px; }
 .hb-client__ligne:hover h2 button { text-decoration:underline; text-underline-offset:4px; }
 .hb-client__ligne dl { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; margin:0; }
 .hb-client__ligne dl > div { display:grid; justify-items:end; min-width:0; }
-.hb-client__ligne dt, .hb-resume dt { color:var(--gris); font-size:11px; font-weight:600; }
+.hb-client__ligne dt, .hb-resume dt { color:var(--gris); font-size:12.5px; font-weight:600; }
 .hb-client__ligne dd { max-width:100%; margin:0; overflow:hidden; font-weight:600; font-variant-numeric:tabular-nums; text-overflow:ellipsis; white-space:nowrap; }
 .hb-client__ligne dd { font-size:13.5px; }
-.hb-client__ligne .is-fort dd { font:800 17px/1.15 var(--titre); }
+.hb-client__ligne .is-fort dd { font:800 15px/1.15 var(--titre); }
 .hb-client__ligne .is-du dd, .hb-resume .is-du dd { color:var(--rouge); }
 .hb-nom { display:grid; gap:0; min-width:0; }
-.hb-dernier { color:var(--gris); font-size:12px; }
+.hb-dernier { color:var(--gris); font-size:12.5px; }
 .hb-dernier.is-ancien { color:var(--ambre); font-weight:600; }
 .hb-ouvrir { color:var(--bleu); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
 .hb-groupe { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:0 0 8px; }
-.hb-groupe h3 { margin:0; font:800 18px/1.15 var(--titre); }
-.hb-groupe > span { color:var(--gris); font-size:13px; }
+.hb-groupe h3 { margin:0; font:800 15px/1.15 var(--titre); }
+.hb-groupe > span { color:var(--gris); font-size:13.5px; }
 .hb-deplier { display:none; margin-left:auto; padding:0 4px; min-height:32px; border:0; background:none; color:var(--bleu); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
 .hb-sans { margin-top:10px; padding:10px 12px; border:1px solid var(--filet); border-radius:18px; }
 .hb-noms { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin:0; padding:0; list-style:none; }
-.hb-noms button { width:100%; height:100%; min-height:32px; padding:4px 10px; font-size:13px; border:1px solid var(--filet); border-radius:10px; background:var(--pale); color:inherit; font-weight:600; text-align:left; overflow-wrap:anywhere; }
+.hb-noms button { width:100%; height:100%; min-height:32px; padding:4px 10px; font-size:13.5px; border:1px solid var(--filet); border-radius:10px; background:var(--pale); color:inherit; font-weight:600; text-align:left; overflow-wrap:anywhere; }
 .hb-noms button:hover { border-color:var(--bleu); }
 .hb-noms button.hb-autres { border-style:dashed; }
 .hb-noms li.is-replie { display:none; }
@@ -50,12 +50,12 @@
 .hb-feuille { display:grid; gap:14px; margin-top:22px; padding:16px 18px 18px; border-radius:6px 18px 18px 18px; background:var(--carte); color:var(--encre); box-shadow:var(--ombre); }
 .hb-resume { display:flex; gap:26px; margin:0; }
 .hb-resume > div { display:grid; }
-.hb-resume dd { margin:0; font:800 22px/1.1 var(--titre); font-variant-numeric:tabular-nums; }
+.hb-resume dd { margin:0; font:800 20px/1.15 var(--titre); font-variant-numeric:tabular-nums; }
 
 /* Le compte d'un client. */
 .hb-compte { display:grid; gap:12px; min-width:0; }
 .hb-gestes-compte { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-.hb-depuis { margin-left:auto; color:var(--gris); font-size:14px; }
+.hb-depuis { margin-left:auto; color:var(--gris); font-size:13.5px; }
 .hb-depuis b { color:var(--rouge); }
 .hb-table tbody th { min-width:200px; white-space:normal; }
 .hb-table tbody th small { display:block; font-weight:400; }
@@ -66,7 +66,7 @@
 .hb-solde { font-weight:700; }
 .hb-solde.is-du { color:var(--rouge); }
 .hb-table tfoot th, .hb-table tfoot td { padding-top:10px; border-top:2px solid var(--encre); border-bottom:0; font-weight:800; }
-.hb-table tfoot .hb-solde { font:800 19px var(--titre); }
+.hb-table tfoot .hb-solde { font:800 15px var(--titre); }
 .hb-gestes { width:1%; text-align:right; white-space:nowrap; }
 .hb-gestes > * { display:inline-flex; vertical-align:middle; }
 .hb-gestes .ct-gestes { flex-wrap:nowrap; }
@@ -78,12 +78,12 @@
 
 /* Saisies sur place. */
 .hb-saisie { display:grid; gap:12px; padding:14px 16px; border:2px dashed var(--ligne); border-radius:14px; background:var(--carte); color:var(--encre); animation:q-pose .22s ease-out; }
-.hb-saisie h4 { margin:0; font:800 22px/1.05 var(--titre); }
+.hb-saisie h4 { margin:0; font:800 20px/1.15 var(--titre); }
 .hb-saisie__champs { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px 14px; }
 .hb-nature { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .hb-nature input { width:110px; height:38px; padding:0 10px; border:1px solid var(--ligne); border-radius:9px; background:var(--carte); color:var(--encre); font:inherit; }
 .hb-nature input:focus, .hb-envoi textarea:focus { border-color:var(--encre); outline:2px solid var(--bleu-pale); }
-.hb-piece { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; font-size:14px; }
+.hb-piece { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; font-size:13.5px; }
 .hb-piece > svg { width:16px; height:16px; color:var(--gris); }
 .hb-piece small { color:var(--gris); }
 .hb-joindre { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border:1px dashed var(--ligne); border-radius:10px; background:none; color:var(--gris); }
@@ -91,11 +91,11 @@
 .hb-joindre svg { width:16px; height:16px; }
 .hb-saisie__pied { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 12px; }
 .hb-total { margin-right:auto; color:var(--gris); }
-.hb-total b { color:var(--encre); font:800 22px var(--titre); font-variant-numeric:tabular-nums; }
+.hb-total b { color:var(--encre); font:800 20px var(--titre); font-variant-numeric:tabular-nums; }
 .hb-total.is-erreur b { color:var(--rouge); }
 .hb-regl { display:grid; grid-template-columns:auto 170px 170px minmax(0, 1fr); align-items:end; gap:10px 12px; padding:12px 14px; border:2px solid var(--vert); border-radius:14px; background:var(--carte); color:var(--encre); animation:q-pose .22s ease-out; }
 .hb-regl > svg { align-self:center; width:22px; height:22px; color:var(--vert); }
-.hb-regl__reste { grid-column:2 / 4; color:var(--gris); font-size:14px; }
+.hb-regl__reste { grid-column:2 / 4; color:var(--gris); font-size:13.5px; }
 .hb-regl__reste b { color:var(--encre); font-variant-numeric:tabular-nums; }
 .hb-regl__pied { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
 .hb-envoi { display:grid; gap:10px; padding:12px 14px; border:2px solid var(--bleu); border-radius:14px; background:var(--carte); color:var(--encre); animation:q-pose .22s ease-out; }
@@ -122,7 +122,7 @@
   .hb-client__ligne { grid-template-columns:minmax(0, 1fr) auto; padding:9px 11px; }
   .hb-code, .hb-ouvrir, .hb-large { display:none; }
   .hb-nom { grid-column:1; grid-row:1; }
-  .hb-client__ligne h2 button { font-size:16px; }
+  .hb-client__ligne h2 button { font-size:15px; }
   .hb-client__ligne dl { grid-column:2; grid-row:1; grid-template-columns:auto; }
   .hb-client__ligne dl > div:not(.is-fort) { display:none; }
   .hb-client.is-ouvert .hb-client__ligne dl { grid-column:1 / -1; grid-row:2; grid-template-columns:repeat(2, minmax(0, 1fr)); }
@@ -159,7 +159,7 @@
   .hb-table tbody tr.is-regl td:nth-child(6) { grid-column:1; grid-row:3; text-align:left; }
   .hb-table tbody tr.is-regl td:nth-child(6)::before { content:"Reçu "; color:var(--gris); font-weight:500; }
   .hb-table tbody td:nth-child(7) { grid-column:2; grid-row:1; }
-  .hb-table tbody td:nth-child(7)::before { content:"Solde "; color:var(--gris); font-size:12px; font-weight:500; }
+  .hb-table tbody td:nth-child(7)::before { content:"Solde "; color:var(--gris); font-size:12.5px; font-weight:500; }
   .hb-table tbody td:nth-child(8) { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; grid-column:1 / -1; grid-row:4; width:auto; }
   .hb-table tfoot tr { border-top:2px solid var(--encre); border-bottom:0; }
   .hb-table tfoot tr > :nth-child(2), .hb-table tfoot tr > :nth-child(3), .hb-table tfoot tr > :nth-child(4), .hb-table tfoot tr > :nth-child(6) { display:none; }
@@ -170,8 +170,8 @@
 }
 
 /* Taux de recouvrement (app comptabole). */
-.hb-recouvrement { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin:0 0 10px; color:var(--gris); font-size:14px; font-variant-numeric:lining-nums tabular-nums; }
+.hb-recouvrement { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin:0 0 10px; color:var(--gris); font-size:13.5px; font-variant-numeric:lining-nums tabular-nums; }
 .hb-recouvrement b { color:var(--encre); }
 .hb-recouvrement span { display:block; width:120px; height:6px; overflow:hidden; border-radius:999px; background:var(--pale); }
 .hb-recouvrement i { display:block; height:100%; border-radius:999px; background:hsl(var(--success)); }
-.hb-recouvrement small { font-size:13px; }
+.hb-recouvrement small { font-size:13.5px; }

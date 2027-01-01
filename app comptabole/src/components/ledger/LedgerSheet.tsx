@@ -34,7 +34,7 @@ export function LedgerSheetHeader({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-primary/10 px-[18px] py-3.5">
-      <h2 className="font-display text-[0.95rem] font-bold text-primary">{title}</h2>
+      <h2 className="font-display text-[15px] font-bold text-primary">{title}</h2>
       {action}
     </div>
   );

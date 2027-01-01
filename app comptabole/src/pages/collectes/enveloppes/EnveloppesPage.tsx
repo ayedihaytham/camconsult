@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Bell, ChevronDown, ChevronRight, Plus, Search } from "lucide-react";
+import { Bell, ChevronRight, Plus, Search } from "lucide-react";
 import { PagesRegistre } from "@/components/layout/tapis/RegistreSocietes";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
 import { GrandeCarte } from "@/components/layout/tapis/Cartes";
@@ -11,8 +11,8 @@ import { dateCourte, FILTRES_COLLECTES_VIDES, filtrerCollectes, nombreFiltresCol
 import { useCollectes } from "@/store/collectes";
 import { useSocietes } from "@/store/data";
 import { useSocieteActiveStore } from "@/store/societeActive";
-import { MOIS_LONGS } from "@/lib/collecte/moisExercice";
-import { BandeMois, BoutonFiltres, PanneauFiltres } from "./BandeMois";
+import { moisAVenir, MOIS_LONGS } from "@/lib/collecte/moisExercice";
+import { ChoixMois, BoutonFiltres, PanneauFiltres } from "./BandeMois";
 import { NouvelleEnveloppe } from "./NouvelleEnveloppe";
 import { PiecesClient } from "./PiecesClient";
 import "./enveloppes.css";
@@ -57,7 +57,6 @@ function Enveloppes() {
   const [choix, setChoix] = useState<Vue | null>(null);
   const [relance, setRelance] = useState<string | null>(null);
   const [page, setPage] = useState(0);
-  const [voirMois, setVoirMois] = useState(false);
 
   useEffect(() => {
     void fetchList();
@@ -81,8 +80,8 @@ function Enveloppes() {
   const filtreNom = societeFiltre ? societes.find((s) => s.id === societeFiltre)?.raisonSociale : null;
 
   const maintenant = useMemo(() => new Date(), []);
-  // Bande des mois (?mois=AAAA-MM, comme app comptabole) et filtres de statut, d'échéance et de tableau.
-  const moisParam = /^(20\d{2})-(0[1-9]|1[0-2])$/.test(params.get("mois") ?? "") ? params.get("mois") : null;
+  // Choix du mois (?mois=AAAA-MM, comme app comptabole) et filtres de statut, d'échéance et de tableau.
+  const moisParam = /^20\d{2}(-(0[1-9]|1[0-2]))?$/.test(params.get("mois") ?? "") ? params.get("mois") : null;
   const [annee, setAnnee] = useState(() => (moisParam ? Number(moisParam.slice(0, 4)) : new Date().getFullYear()));
   useEffect(() => {
     if (moisParam) setAnnee(Number(moisParam.slice(0, 4)));
@@ -96,6 +95,12 @@ function Enveloppes() {
     if (m) q.set("mois", m);
     else q.delete("mois");
     setParams(q, { replace: true });
+  };
+  // Changer d'année change aussi la liste : le même mois dans l'autre année s'il est arrivé, sinon toute cette année.
+  const choisirAnnee = (a: number) => {
+    setAnnee(a);
+    const meme = moisParam && moisParam.length > 4 ? `${a}${moisParam.slice(4)}` : null;
+    choisirMois(meme && !moisAVenir(meme, maintenant) ? meme : String(a));
   };
   const changerFiltres = (f: FiltresCollectes) => {
     const { mois, ...reste } = f;
@@ -137,7 +142,7 @@ function Enveloppes() {
   // Pendant une recherche ou un filtre, toutes les collectes qui répondent se montrent, quel que soit leur état.
   const liste = tout ? [...examiner, ...client, ...preparer, ...validees] : groupes[vue];
   const pageVue = Math.min(page, Math.max(0, Math.ceil(liste.length / PAR_PAGE) - 1));
-  const libelleMois = moisParam ? `${MOIS_LONGS[Number(moisParam.slice(5)) - 1]} ${moisParam.slice(0, 4)}` : "Tous les mois";
+  const libelleMois = !moisParam ? "Tous les mois" : moisParam.length === 4 ? `Année ${moisParam}` : `${MOIS_LONGS[Number(moisParam.slice(5)) - 1].replace(/^./, (c) => c.toUpperCase())} ${moisParam.slice(0, 4)}`;
 
   const ligne = (e: Enveloppe) => {
     const c = e.collecte;
@@ -227,23 +232,13 @@ function Enveloppes() {
           <div className="cv-filtres__vues" role="group" aria-label="Les collectes, par état">
             {compteurs.map((k) => (
               <button key={k.vue} type="button" className="cv-filtre" aria-pressed={!tout && vue === k.vue} onClick={() => (setChoix(k.vue), setPage(0))}>
-                {k.lib} {chargement && collectes.length === 0 ? "–" : k.nb}
+                <span>{k.lib}</span>{" "}<span className="ev-compte">{chargement && collectes.length === 0 ? "–" : k.nb}</span>
               </button>
             ))}
           </div>
-          <button type="button" className="cv-filtre" aria-expanded={voirMois} onClick={() => setVoirMois((v) => !v)}>{libelleMois}<ChevronDown aria-hidden="true" /></button>
+          <ChoixMois libelle={libelleMois} collectes={duClient} annee={annee} onAnnee={choisirAnnee} mois={moisParam} onMois={choisirMois} maintenant={maintenant} />
           <BoutonFiltres ouvert={voirFiltres} actifs={nbFiltres} onClick={() => setVoirFiltres((v) => !v)} />
         </div>
-        {voirMois && (
-          <div className="cv-mois">
-            <BandeMois collectes={duClient} annee={annee} onAnnee={setAnnee} mois={moisParam} onMois={choisirMois} maintenant={maintenant} />
-            <p className="ev-legende" aria-label="Signification des points de la bande des mois">
-              <span><i className="is-retard" aria-hidden="true" />en retard</span>
-              <span><i className="is-en_cours" aria-hidden="true" />en cours</span>
-              <span><i className="is-validees" aria-hidden="true" />tout validé</span>
-            </p>
-          </div>
-        )}
         {voirFiltres && <PanneauFiltres filtres={filtres} onFiltres={changerFiltres} collectes={duClient} resultat={nbAffichees} onEffacer={effacerFiltres} />}
         {nbFiltres > 0 && !voirFiltres && (
           <button type="button" className="tt-lien" onClick={effacerFiltres}>Effacer les filtres ({nbAffichees} affichée{nbAffichees > 1 ? "s" : ""})</button>

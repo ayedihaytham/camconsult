@@ -2,12 +2,9 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
-// Polices auto-hébergées (latin chargé seul grâce à unicode-range) : interface, titres, codes.
-import "@fontsource-variable/ibm-plex-sans/wght.css";
-import "@fontsource-variable/source-serif-4/opsz.css";
+// Polices auto-hébergées (latin chargé seul grâce à unicode-range). À l'écran : Familjen Grotesk seule ; Big Shoulders ne sert qu'aux impressions.
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
-// Casier de tri (barre des modules, tableau de bord) : titres en Big Shoulders, texte en Familjen Grotesk.
 import "@fontsource/big-shoulders-display/700";
 import "@fontsource/big-shoulders-display/800";
 import "@fontsource/familjen-grotesk/400";

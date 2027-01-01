@@ -95,7 +95,7 @@ export function DataTable<TData>({
           <TableHeader
             className={cn(
               isRegisterDesktop
-                ? "[&_tr]:bg-transparent [&_tr]:hover:bg-transparent [&_th]:h-8 [&_th]:px-3 [&_th]:text-[0.65rem] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-[0.08em] [&_th]:text-muted-foreground"
+                ? "[&_tr]:bg-transparent [&_tr]:hover:bg-transparent [&_th]:h-8 [&_th]:px-3 [&_th]:text-[12.5px] [&_th]:font-semibold [&_th]:text-muted-foreground"
                 : isLedgerDensity
                   ? "bg-accent/[0.08]"
                   : "bg-accent/[0.08] [&_th]:!h-9 [&_th]:!px-3 [&_th]:!text-xs [&_th]:!font-semibold [&_th]:!normal-case [&_th]:!tracking-normal",

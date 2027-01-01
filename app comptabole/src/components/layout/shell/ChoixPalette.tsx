@@ -38,7 +38,7 @@ export function ChoixPalette({ surFonce = false, className }: { surFonce?: boole
             onClick={() => setTheme(t.id as ThemeId)}
             onKeyDown={(e) => surTouche(e, i)}
             className={cn(
-              "group inline-flex h-9 items-center gap-2 rounded-md border px-2.5 text-[13px] font-medium transition-colors duration-rapide focus-visible:outline-none focus-visible:ring-2",
+              "group inline-flex h-9 items-center gap-2 rounded-md border px-2.5 text-[13.5px] font-medium transition-colors duration-rapide focus-visible:outline-none focus-visible:ring-2",
               surFonce
                 ? "border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent focus-visible:ring-sidebar-ring aria-checked:border-sidebar-primary aria-checked:text-white"
                 : "border-border text-foreground-soft hover:bg-muted focus-visible:ring-ring aria-checked:border-primary aria-checked:text-foreground",

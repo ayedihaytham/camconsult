@@ -7,6 +7,8 @@ interface LiveEventHandlers {
   onCollecte?: (id: string) => void;
   /** L'arborescence (dossiers, fichiers) a changé chez quelqu'un d'autre : la liste se relit sans rechargement de page. */
   onNoeuds?: () => void;
+  /** Une tâche a été ajoutée, modifiée ou supprimée : la liste se relit sans rechargement de page. */
+  onTaches?: () => void;
   /** Retour sur l'onglet après une vraie absence (« retour ») ou filet de sécurité périodique (« veille ») :
    * ce qui est affiché peut avoir changé. Les relectures lourdes se réservent au « retour ». */
   onResync?: (raison: "retour" | "veille") => void;
@@ -155,6 +157,7 @@ function handleFrame(frame: string, handlers: LiveEventHandlers) {
     if (payload.type === "message") handlers.onMessage?.();
     else if (payload.type === "notification") handlers.onNotification?.();
     else if (payload.type === "noeuds") handlers.onNoeuds?.();
+    else if (payload.type === "taches") handlers.onTaches?.();
     else if (payload.type === "collecte" && typeof payload.id === "string") handlers.onCollecte?.(payload.id);
   } catch {
     // trame malformée — ignorée

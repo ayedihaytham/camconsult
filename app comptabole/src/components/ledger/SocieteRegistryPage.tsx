@@ -43,7 +43,7 @@ const STATUS: Record<Statut, { label: string; tone: StatusTone }> = {
 
 function SocietyStatus({ statut }: { statut: Societe["statut"] }) {
   const item = STATUS[statut];
-  return <StatusDot tone={item.tone} label={item.label} className="text-[11px] font-semibold text-foreground/80" />;
+  return <StatusDot tone={item.tone} label={item.label} className="text-[12.5px] font-semibold text-foreground/80" />;
 }
 
 function SocietyMonogram({ name }: { name: string }) {
@@ -198,11 +198,11 @@ export function SocieteRegistryPage({
         <OperationalMobileUtility label={searchLabel}>{searchControl(searchPlaceholder)}</OperationalMobileUtility>
         <OperationalContentHeader>
           <div className="flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
-            <h2 className="shrink-0 text-[10px] font-bold uppercase tracking-[0.11em] text-primary">{registryLabel}</h2>
-            <p className="min-w-0 truncate text-[11px] text-muted-foreground">{registryDescription}</p>
+            <h2 className="shrink-0 text-[12.5px] font-bold text-primary">{registryLabel}</h2>
+            <p className="min-w-0 truncate text-[12.5px] text-muted-foreground">{registryDescription}</p>
           </div>
           {hydrated && (
-            <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground" aria-live="polite">
+            <span className="shrink-0 whitespace-nowrap text-[12.5px] tabular-nums text-muted-foreground" aria-live="polite">
               {filtered.length} société{filtered.length === 1 ? "" : "s"} visible{filtered.length === 1 ? "" : "s"}
             </span>
           )}
@@ -249,7 +249,7 @@ export function SocieteRegistryPage({
                   </span>
                   <span className="flex w-[6.5rem] shrink-0 flex-col items-end gap-2">
                     <SocietyStatus statut={societe.statut} />
-                    <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-primary underline-offset-4 group-hover:underline group-focus-visible:underline">
+                    <span className="inline-flex items-center gap-0.5 text-[12.5px] font-semibold text-primary underline-offset-4 group-hover:underline group-focus-visible:underline">
                       Ouvrir <ArrowUpRight className="size-3.5" aria-hidden="true" />
                     </span>
                   </span>

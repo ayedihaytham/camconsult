@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Building2, Copy, FolderOpen, Mail, MapPin, Phone, Plus, Power, PowerOff, Search, Send, Trash2, UserPlus } from "lucide-react";
+import { Building2, Copy, FolderOpen, Mail, Phone, Plus, Power, PowerOff, Search, Send, Trash2, UserPlus } from "lucide-react";
 import { EnteteModule } from "@/components/layout/tapis/EnteteModule";
 import { ChoixTable } from "@/components/layout/tapis/ChoixTable";
 import { CoinTable } from "@/components/layout/tapis/CoinTable";
@@ -10,9 +10,8 @@ import {
   FaceCarte,
   FacesCarte,
   GrandeCarte,
-  MenuPoints,
+  GestesVisibles,
   ReposerCarte,
-  TexteModifiable,
   type ActionCarte,
 } from "@/components/layout/tapis/Cartes";
 import { LienPret } from "@/components/layout/tapis/LienPret";
@@ -22,7 +21,6 @@ import { provisionnerArborescenceSociete } from "@/lib/classement";
 import { periodeMois } from "@/lib/collecte/periodes";
 import { THEME_OPTIONS } from "@/lib/societeTheme";
 import {
-  adresseComposee,
   enPhrase,
   rangerCartes,
   TEINTE_TYPE,
@@ -34,10 +32,9 @@ import { nextSocieteCode, useData, useSocietes } from "@/store/data";
 import { logJournal } from "@/store/journal";
 import type { Employe, Societe, SocieteTheme } from "@/types";
 import { useComptesSociete } from "./useComptesSociete";
+import { FicheFormulaire, FicheLecture } from "./FicheSociete";
 import "./cartes-de-visite.css";
 import { lienSociete } from "@/lib/societeContext";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Monogramme d'une société, comme le visage d'un badge : initiales des deux premiers mots (lettres seulement, sans « (démo) »). */
 function monogramme(nom: string): string {
@@ -47,7 +44,7 @@ function monogramme(nom: string): string {
 
 /**
  * Sociétés : « les cartes de visite » (docs/cartes-table.md). Une carte par client sur la table, les fiches incomplètes devant avec ce
- * qui leur manque ; la carte s'ouvre en grand et se retourne (la carte, le fiscal, les accès) ; on corrige un texte en cliquant dessus.
+ * qui leur manque ; la carte s'ouvre en grand et se retourne (la carte, le fiscal, les accès) ; on consulte la fiche, puis « Modifier » ouvre ses champs.
  */
 export function SocietesPage() {
   const toutes = useSocietes();
@@ -284,6 +281,7 @@ function CarteOuverte({
   const [occupe, setOccupe] = useState(false);
   const [impact, setImpact] = useState<string | null>(null);
   const m = droits.modifier;
+  const [edition, setEdition] = useState(false);
 
   useEffect(() => {
     if (!supprimer) return;
@@ -298,16 +296,11 @@ function CarteOuverte({
   }, [supprimer, s.id]);
 
   const enregistrer = (patch: Partial<Societe>) => updateSociete(s.id, patch).then(() => toast.success("Enregistré"));
-  const adresse = (champ: "adresseRue" | "codePostal" | "ville") => (v: string) => {
-    const suite = { adresseRue: s.adresseRue ?? "", codePostal: s.codePostal ?? "", ville: s.ville ?? "", [champ]: v };
-    return enregistrer({ [champ]: v, adresse: adresseComposee(suite.adresseRue, suite.codePostal, suite.ville) });
-  };
-
   const actions: ActionCarte[] = [
     ...(droits.creer
       ? [
           {
-            libelle: "Dupliquer la carte",
+            libelle: "Dupliquer",
             icone: Copy,
             onChoisir: () =>
               void duplicateSociete(s.id, nextSocieteCode(toutes)).then(() => {
@@ -320,11 +313,11 @@ function CarteOuverte({
     ...(m
       ? [
           s.statut === "inactif"
-            ? { libelle: "Réactiver la société", icone: Power, onChoisir: () => void enregistrer({ statut: "actif" }) }
-            : { libelle: "Désactiver la société", icone: PowerOff, onChoisir: () => void enregistrer({ statut: "inactif" }) },
+            ? { libelle: "Réactiver", icone: Power, onChoisir: () => void enregistrer({ statut: "actif" }) }
+            : { libelle: "Désactiver", icone: PowerOff, onChoisir: () => void enregistrer({ statut: "inactif" }) },
         ]
       : []),
-    ...(droits.supprimer ? [{ libelle: "Supprimer définitivement", icone: Trash2, rouge: true, onChoisir: () => setSupprimer(true) }] : []),
+    ...(droits.supprimer ? [{ libelle: "Supprimer", icone: Trash2, rouge: true, onChoisir: () => setSupprimer(true) }] : []),
   ];
 
   async function confirmerSuppression() {
@@ -339,21 +332,24 @@ function CarteOuverte({
     }
   }
 
-  const depuis = new Date(s.creeLe).getFullYear();
+  const suiviePar = suivie.map((e) => `${e.prenom} ${e.nom}`).join(", ");
   return (
     <>
-      <header className="ct-grande__tete is-points">
+      <header className="ct-grande__tete is-barre">
         <FacesCarte
           libelle="Faces de la carte"
           face={face}
-          onFace={setFace}
+          onFace={(f) => {
+            setEdition(false);
+            setFace(f);
+          }}
           faces={[
             { id: "carte", libelle: "La carte", court: "Carte" },
             { id: "fiscal", libelle: "Le fiscal", court: "Fiscal" },
             { id: "acces", libelle: `Les accès (${comptes.length})`, court: `Accès (${comptes.length})` },
           ]}
         />
-        <MenuPoints libelle={`Autres actions : ${s.raisonSociale}`} actions={actions} />
+        <GestesVisibles libelle={`Autres actions : ${s.raisonSociale}`} gestes={actions} />
         <ReposerCarte libelle="Reposer la carte" />
       </header>
       {supprimer && (
@@ -369,154 +365,29 @@ function CarteOuverte({
           {m && s.statut !== "inactif" && <p>Pour la garder sans la suivre, désactivez-la plutôt.</p>}
         </ConfirmationCarte>
       )}
-      <div className="ct-corps">
-        <span className="ct-visage" aria-hidden="true">
-          {monogramme(s.raisonSociale)}
-        </span>
+      <div className="cdv-f">
         <FaceCarte face={face}>
-        {face === "carte" && (
-          <>
-            <div className="cdv-grande__tete">
-              <span className="cdv-grande__petit" aria-hidden="true">
-                {monogramme(s.raisonSociale)}
-              </span>
-              <TexteModifiable
-                className="ct-nom"
-                valeur={s.raisonSociale}
-                onEnregistrer={(v) => enregistrer({ raisonSociale: v })}
-                libelle="Raison sociale"
-                modifiable={m}
-                verifier={(v) => (v.length < 2 ? "La raison sociale compte au moins 2 caractères." : null)}
-              />
-            </div>
-            {s.statut === "inactif" && <p className="cdv-grande__depuis">Société désactivée</p>}
-            <div className="ct-pastilles" role="radiogroup" aria-label="Type de structure">
-              {THEME_OPTIONS.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  role="radio"
-                  aria-checked={s.theme === t}
-                  disabled={!m}
-                  onClick={() => s.theme !== t && void enregistrer({ theme: t })}
-                  style={{ "--ct-teinte": TEINTE_TYPE[t] } as CSSProperties}
-                >
-                  <i aria-hidden="true" />
-                  {t}
-                </button>
-              ))}
-            </div>
-            <dl className="ct-infos cdv-infos">
-              <div>
-                <dt>Code client</dt>
-                <dd>
-                  <TexteModifiable
-                    valeur={s.code}
-                    onEnregistrer={(v) => enregistrer({ code: v })}
-                    libelle="Code"
-                    vide="CODE"
-                    modifiable={m}
-                    verifier={(v) => (v.length < 2 ? "Le code compte au moins 2 caractères." : null)}
-                  />
-                </dd>
-              </div>
-              <div>
-                <dt>Cliente depuis</dt>
-                <dd>{depuis}</dd>
-              </div>
-              <div>
-                <dt>Téléphone</dt>
-                <dd>
-                  <Phone aria-hidden="true" />
-                  <TexteModifiable valeur={s.telephone} onEnregistrer={(v) => enregistrer({ telephone: v })} libelle="Téléphone" modifiable={m} type="tel" />
-                </dd>
-              </div>
-              <div>
-                <dt>E-mail</dt>
-                <dd>
-                  <Mail aria-hidden="true" />
-                  <TexteModifiable
-                    valeur={s.email}
-                    onEnregistrer={(v) => enregistrer({ email: v })}
-                    libelle="E-mail"
-                    modifiable={m}
-                    type="email"
-                    verifier={(v) => (v && !EMAIL_RE.test(v) ? "Cette adresse e-mail n'est pas valide." : null)}
-                  />
-                </dd>
-              </div>
-              <div className="is-large">
-                <dt>Adresse</dt>
-                <dd>
-                  <MapPin aria-hidden="true" />
-                  <TexteModifiable valeur={s.adresseRue || (s.ville || s.codePostal ? "" : s.adresse)} onEnregistrer={adresse("adresseRue")} libelle="Adresse" vide="Adresse à compléter" modifiable={m} />
-                  <TexteModifiable valeur={s.codePostal ?? ""} onEnregistrer={adresse("codePostal")} libelle="Code postal" vide="code postal" modifiable={m} />
-                  <TexteModifiable valeur={s.ville ?? ""} onEnregistrer={adresse("ville")} libelle="Ville" vide="ville" modifiable={m} />
-                </dd>
-              </div>
-              <div className="is-large">
-                <dt>Suivie par</dt>
-                <dd>
-                  {suivie.length > 0 ? suivie.map((e) => `${e.prenom} ${e.nom}`).join(", ") : <b className="cdv-rouge">Aucun collaborateur ne la suit encore</b>}
-                </dd>
-              </div>
-              {collecte && (
-                <div className="is-large">
-                  <dt>Collecte du mois</dt>
-                  <dd>
-                    <span className={cn("cdv-ton", `is-${collecte.ton}`)}>{collecte.libelle}</span>
-                  </dd>
-                </div>
-              )}
-            </dl>
-          </>
-        )}
-        {face === "fiscal" && (
-          <dl className="cdv-fiscal">
-            <div>
-              <dt>Identifiant RNE</dt>
-              <dd>
-                <TexteModifiable valeur={s.rne} onEnregistrer={(v) => enregistrer({ rne: v })} libelle="Identifiant RNE" modifiable={m} />
-              </dd>
-            </div>
-            <div>
-              <dt>Matricule fiscal</dt>
-              <dd>
-                <TexteModifiable
-                  valeur={s.tva}
-                  onEnregistrer={(v) => enregistrer({ tva: v })}
-                  libelle="Matricule fiscal"
-                  vide={s.theme === "Association" ? "Non assujettie" : "À compléter"}
-                  modifiable={m}
-                />
-              </dd>
-            </div>
-            <div>
-              <dt>Pays</dt>
-              <dd>
-                <TexteModifiable
-                  valeur={s.pays ?? "TN"}
-                  onEnregistrer={(v) => enregistrer({ pays: v.toUpperCase() })}
-                  libelle="Pays (code à 2 lettres)"
-                  modifiable={m}
-                  verifier={(v) => (/^[A-Za-z]{2}$/.test(v) ? null : "Code pays à 2 lettres, par exemple TN.")}
-                />
-              </dd>
-            </div>
-          </dl>
-        )}
-        {face === "acces" && <ComptesClient societeId={s.id} comptes={comptes} gere={droits.comptes} />}
+          {face === "acces" ? (
+            <ComptesClient societeId={s.id} comptes={comptes} gere={droits.comptes} />
+          ) : edition && m ? (
+            <FicheFormulaire key={face} societe={s} volet={face === "fiscal" ? "fiscal" : "carte"} onEnregistrer={enregistrer} onAnnuler={() => setEdition(false)} />
+          ) : (
+            <FicheLecture
+              societe={s}
+              volet={face === "fiscal" ? "fiscal" : "carte"}
+              suiviePar={suiviePar}
+              collecte={collecte ? <span className={cn("cdv-ton", `is-${collecte.ton}`)}>{collecte.libelle}</span> : undefined}
+              onModifier={m ? () => setEdition(true) : undefined}
+            />
+          )}
+          {!(edition && m && face !== "acces") && (
+            <Link className="cdv-f__b cdv-f__ouvrir" to={lienSociete(s.id)}>
+              <FolderOpen aria-hidden="true" />
+              Ouvrir la société
+            </Link>
+          )}
         </FaceCarte>
       </div>
-      <footer className="ct-grande__pied">
-        <small>
-          {m ? "Cliquez sur un texte pour le corriger ; il s'enregistre en sortant du champ." : "Lecture seule : la fiche se modifie par un responsable."}
-        </small>
-        <Link className="tt-b is-plein" to={lienSociete(s.id)}>
-          <FolderOpen aria-hidden="true" />
-          Ouvrir la société
-        </Link>
-      </footer>
     </>
   );
 }

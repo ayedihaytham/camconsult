@@ -178,6 +178,7 @@ interface DataState {
   duplicateArborescence: (id: string) => Promise<void>;
   /** Relit l'arborescence auprès du serveur (temps réel, ou réconciliation après un dépôt). Les appels simultanés sont regroupés. */
   refreshNoeuds: () => Promise<void>;
+  refreshTaches: () => Promise<void>;
   deleteNoeudsCascade: (ids: string[]) => Promise<void>;
 
   addMessage: (msg: Omit<Message, "id">) => Promise<void>;
@@ -504,6 +505,14 @@ export const useData = create<DataState>((set, get) => ({
       set((st) => ({ noeuds: [...clones, ...st.noeuds] }));
     } catch (e) {
       fail(e);
+    }
+  },
+  refreshTaches: async () => {
+    try {
+      const taches = await api.get<Tache[]>("/taches");
+      set({ taches });
+    } catch {
+      // lecture de confort : la prochaine relecture rattrapera
     }
   },
   refreshNoeuds: async () => {

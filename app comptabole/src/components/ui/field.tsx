@@ -63,7 +63,7 @@ export function Field({
             *
           </span>
         )}
-        {optional && <span className="text-[12px] font-normal text-muted-foreground">facultatif</span>}
+        {optional && <span className="text-[12.5px] font-normal text-muted-foreground">facultatif</span>}
       </Label>
       {enfant ? (estSelect ? remplacerDeclencheur(enfant, lier) : lier(enfant)) : children}
       {hint && !error && (
@@ -110,7 +110,7 @@ function remplacerDeclencheur(el: ReactElement, lier: (c: ReactElement<ControleP
 export function FieldGroupTitle({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className={cn("flex items-center gap-3 pt-2", className)}>
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</h3>
+      <h3 className="text-[12.5px] font-semibold text-muted-foreground">{children}</h3>
       <span className="h-px flex-1 bg-border" aria-hidden="true" />
     </div>
   );

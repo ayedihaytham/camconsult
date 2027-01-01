@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Collecte } from "@/types";
-import { cleMois, moisDeCollecte, resumeMois, syntheseParMois } from "./moisExercice";
+import { cleMois, moisAVenir, moisDeCollecte, resumeMois, syntheseParMois } from "./moisExercice";
 
 const c = (patch: Partial<Collecte>) => ({ periode: "", statut: "brouillon", echeance: null, creeLe: "2026-03-05T08:00:00Z", ...patch }) as Collecte;
 
@@ -34,5 +34,15 @@ describe("syntheseParMois", () => {
   it("décrit un mois et construit la clé de filtre", () => {
     expect(resumeMois({ etat: "retard", validees: 1, enCours: 0, enRetard: 2 })).toBe("2 en retard · 1 validée");
     expect(cleMois(2026, 9)).toBe("2026-10");
+  });
+});
+
+describe("moisAVenir", () => {
+  it("verrouille les mois qui n'ont pas commencé", () => {
+    const janvier = new Date(2027, 0, 1);
+    expect(moisAVenir("2027-01", janvier)).toBe(false);
+    expect(moisAVenir("2027-02", janvier)).toBe(true);
+    expect(moisAVenir("2026-12", janvier)).toBe(false);
+    expect(moisAVenir("2028-01", janvier)).toBe(true);
   });
 });

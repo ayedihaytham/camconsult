@@ -151,7 +151,8 @@ button.ct-ed:hover { background: hsl(var(--primary) / 0.08); box-shadow: inset 0
   .ct-onglet b { padding: 1px 6px; }
 }
 @media (max-width: 767px) {
-  .tt.cdv .em, .tt.bd .em { display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; align-items: center; gap: 8px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tt.cdv .em, .tt.bd .em { display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; align-items: center; gap: 8px; padding: 12px; border-radius: 22px; }
+  .tt.cdv .em-rangee, .tt.bd .em-rangee { grid-column: 1 / -1; }
   .tt.cdv .em__icone, .tt.bd .em__icone { grid-area: 1 / 1; width: 36px; height: 36px; }
   .tt.cdv .em__texte, .tt.bd .em__texte { grid-area: 1 / 2; }
   .tt.cdv .em h1, .tt.bd .em h1 { font-size: 20px; line-height: 1.1; }

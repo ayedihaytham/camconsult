@@ -219,11 +219,6 @@ function VueMois({ ctx, onMois }: { ctx: ContextePaie; onMois: (m: string) => vo
   if (courante === "variables" || courante === "calcul") {
     if (!lignes.length) {
       consigne = sansBareme ? "Aucun barème ne couvre ce mois." : `Ajoutez les salariés actifs en ${nomMois} pour commencer.`;
-      action = sansBareme ? null : (
-        <button type="button" className="pa-cb is-plein" onClick={() => setFiche({ ouvert: true, salarie: null })}>
-          + Salarié
-        </button>
-      );
     } else {
       consigne = `Saisissez les variables de ${sansVariables} salarié${sansVariables > 1 ? "s" : ""} sur ${lignes.length} : jours, heures supplémentaires, primes et avances. Le calcul suit aussitôt.`;
       action = (

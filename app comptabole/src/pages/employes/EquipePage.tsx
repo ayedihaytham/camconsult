@@ -157,28 +157,30 @@ export function EquipePage() {
             )}
             </>
           }
+          rangee={
+            <div className="ct-onglets" role="group" aria-label="Les badges, cabinet ou clients" data-tour="equipe-onglets">
+              <button type="button" className={cn("ct-onglet", pile === "cabinet" && "is-actif")} aria-pressed={pile === "cabinet"} onClick={() => setPile("cabinet")}>
+                Au cabinet <b>{chargement ? "–" : cabinet.length}</b>
+              </button>
+              {aActiver.length > 0 && (
+                <button
+                  type="button"
+                  className="ct-onglet"
+                  onClick={() => {
+                    setPile("cabinet");
+                    requestAnimationFrame(() => document.getElementById("bd-activer")?.scrollIntoView({ block: "start" }));
+                  }}
+                >
+                  Accès à activer <b>{aActiver.length}</b>
+                </button>
+              )}
+              <button type="button" className={cn("ct-onglet", pile === "clients" && "is-actif")} aria-pressed={pile === "clients"} onClick={() => setPile("clients")}>
+                Chez les clients <b>{chargement ? "–" : clients.length}</b>
+              </button>
+            </div>
+          }
         />
 
-        <div className="ct-onglets" role="group" aria-label="Les badges, cabinet ou clients" data-tour="equipe-onglets">
-          <button type="button" className={cn("ct-onglet", pile === "cabinet" && "is-actif")} aria-pressed={pile === "cabinet"} onClick={() => setPile("cabinet")}>
-            Au cabinet <b>{chargement ? "–" : cabinet.length}</b>
-          </button>
-          {aActiver.length > 0 && (
-            <button
-              type="button"
-              className="ct-onglet"
-              onClick={() => {
-                setPile("cabinet");
-                requestAnimationFrame(() => document.getElementById("bd-activer")?.scrollIntoView({ block: "start" }));
-              }}
-            >
-              Accès à activer <b>{aActiver.length}</b>
-            </button>
-          )}
-          <button type="button" className={cn("ct-onglet", pile === "clients" && "is-actif")} aria-pressed={pile === "clients"} onClick={() => setPile("clients")}>
-            Chez les clients <b>{chargement ? "–" : clients.length}</b>
-          </button>
-        </div>
 
         {pile === "cabinet" ? (
           <>

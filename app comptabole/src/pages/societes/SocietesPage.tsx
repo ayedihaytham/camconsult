@@ -178,33 +178,34 @@ export function SocietesPage() {
             />
             </>
           }
+          rangee={
+            <div className="ct-onglets" role="tablist" aria-label="Les clients, par rangée">
+              {onglets.map((o) => (
+                <button
+                  key={o.cle}
+                  type="button"
+                  role="tab"
+                  id={`cdv-onglet-${o.cle}`}
+                  aria-selected={rangee === o.cle}
+                  aria-controls="cdv-rangee"
+                  className={cn("ct-onglet", rangee === o.cle && "is-actif")}
+                  aria-label={`${o.libelle} ${o.nombre}`}
+                  onClick={() => setRangeeChoisie(o.cle)}
+                >
+                  {o.court ? (
+                    <>
+                      <span className="ct-long">{o.libelle}</span>
+                      <span className="ct-court">{o.court}</span>
+                    </>
+                  ) : (
+                    o.libelle
+                  )}
+                  <b>{chargement ? "–" : o.nombre}</b>
+                </button>
+              ))}
+            </div>
+          }
         />
-
-        <div className="ct-onglets" role="tablist" aria-label="Les clients, par rangée">
-          {onglets.map((o) => (
-            <button
-              key={o.cle}
-              type="button"
-              role="tab"
-              id={`cdv-onglet-${o.cle}`}
-              aria-selected={rangee === o.cle}
-              aria-controls="cdv-rangee"
-              className={cn("ct-onglet", rangee === o.cle && "is-actif")}
-              aria-label={`${o.libelle} ${o.nombre}`}
-              onClick={() => setRangeeChoisie(o.cle)}
-            >
-              {o.court ? (
-                <>
-                  <span className="ct-long">{o.libelle}</span>
-                  <span className="ct-court">{o.court}</span>
-                </>
-              ) : (
-                o.libelle
-              )}
-              <b>{chargement ? "–" : o.nombre}</b>
-            </button>
-          ))}
-        </div>
 
         <div className="cdv-zone" id="cdv-rangee" role="tabpanel" aria-labelledby={`cdv-onglet-${rangee}`} tabIndex={0}>
           {rangee === "completer" && (

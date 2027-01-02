@@ -50,6 +50,14 @@ const REGLES: Regle[] = [
   { cle: "smigMensuel40h", libelle: "SMIG mensuel, régime 40 h", genre: "montant", lire: (b) => b.smigMensuel40h, source: (a) => `Décret SMIG ${a}`, aConfirmer: () => true, vide: "inconnu, contrôle sauté" },
 ];
 
+/** Les règles par sujet, sous leur nom de tous les jours (le libellé complet reste celui du formulaire et de l'historique). */
+const SUJETS: { titre: string; regles: [CleBareme, string][] }[] = [
+  { titre: "Cotisations CNSS", regles: [["cnssSalarieBp", "Part du salarié"], ["cnssPatronaleBp", "Part de l'employeur"], ["fondsPerteEmploiBp", "Fonds perte d'emploi, en ligne séparée"]] },
+  { titre: "Impôt sur le revenu", regles: [["tranches", "Tranches d'imposition"], ["fraisProBp", "Frais professionnels déduits"], ["fraisProPlafond", "Plafond annuel de ces frais"], ["cssBp", "Contribution sociale (CSS)"], ["cssSeuilExoneration", "Pas de CSS jusqu'à (par an)"]] },
+  { titre: "Déductions familiales (par an)", regles: [["deductionChefFamille", "Chef de famille"], ["deductionParEnfant", "Par enfant à charge"], ["enfantsMax", "Enfants comptés au plus"]] },
+  { titre: "SMIG mensuel", regles: [["smigMensuel48h", "Régime 48 heures"], ["smigMensuel40h", "Régime 40 heures"]] },
+];
+
 const LIBELLES = Object.fromEntries(REGLES.map((r) => [r.cle, r.libelle])) as Record<CleBareme, string>;
 const pc = (bp: number) => `${(bp / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 const dateFr = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
@@ -157,7 +165,7 @@ export function ParametresPaie() {
           </span>
           <div className="em__texte">
             <h1>Paramètres de paie</h1>
-            <p className="em__surtitre">Réservé à l'administrateur. Chaque correction est datée, sourcée et inscrite au Journal.</p>
+            <p className="em__surtitre">Les taux et montants qui calculent les bulletins de {annee}.</p>
           </div>
           <div className="pa-annees" role="group" aria-label="Année">
             {annees.map((a) => (
@@ -176,138 +184,101 @@ export function ParametresPaie() {
           </div>
         </header>
 
-        <div className="pa-corps">
-          <section className="pa-principal pa-carte pa-verre" aria-label={`Valeurs ${annee}`}>
-            <div className="pa-defile">
-              <table className="pa-table pa-regles">
-                <thead>
-                  <tr>
-                    <th scope="col" style={{ width: "32%" }}>
-                      Règle
-                    </th>
-                    <th scope="col" style={{ width: "18%" }}>
-                      Valeur
-                    </th>
-                    <th scope="col" style={{ width: "28%" }}>
-                      Source
-                    </th>
-                    <th scope="col" style={{ width: "12%" }}>
-                      Certitude
-                    </th>
-                    <th scope="col" style={{ width: "10%" }}>
-                      <span className="sr-only">Action</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bareme
-                    ? REGLES.map((r) => {
-                        const c = derniere(r.cle);
-                        const v = r.lire(bareme);
-                        return (
-                          <tr key={r.cle} className={cn(choisie?.cle === r.cle && "is-choisie")}>
-                            <th scope="row">{r.libelle}</th>
-                            <td>
-                              {afficher(r, v)}
-                              {r.cle === "smigMensuel48h" && typeof v === "number" ? <small>{enDinars(Math.round(v / 208))} DT de l'heure</small> : null}
-                              {r.cle === "smigMensuel40h" && typeof v === "number" ? <small>{enDinars(Math.round((v * 3) / 520))} DT de l'heure</small> : null}
-                              {r.cle === "tranches" && Array.isArray(v) ? <small>{v.map((t) => pc(t.tauxBp)).join(" · ")}</small> : null}
-                            </td>
-                            <td className="pa-note">{c ? `${c.source} (corrigé le ${dateFr(c.creeLe ?? c.dateEffet)})` : r.source(annee)}</td>
-                            <td>
-                              <span className={cn("pa-certitude", c ? "is-moyenne" : r.aConfirmer(annee) ? "is-confirmer" : "is-moyenne")}>
-                                {c ? "Corrigé" : r.aConfirmer(annee) ? "À confirmer" : "Moyenne"}
-                              </span>
-                            </td>
-                            <td>
-                              <button type="button" className={cn("pa-cb is-petit", choisie?.cle === r.cle && "is-plein")} aria-pressed={choisie?.cle === r.cle} onClick={() => choisir(r)}>
-                                Corriger
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    : null}
-                  <tr>
-                    <th scope="row">TFP · FOPROLOS · accident du travail</th>
-                    <td>Par société</td>
-                    <td className="pa-note">Paramètres employeur de chaque société, dans sa paie</td>
-                    <td>
-                      <span className="pa-certitude is-confirmer">À confirmer</span>
-                    </td>
-                    <td />
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <aside className="pa-cote pa-volet" aria-label={choisie ? `Corriger : ${choisie.libelle}` : "Historique"}>
-            {choisie && bareme ? (
-              <form className="pa-carte is-pad" onSubmit={enregistrer}>
-                <h2 className="mb-1">Corriger : {choisie.libelle}</h2>
-                <p className="pa-note mb-3.5">
-                  Valeur actuelle : {afficher(choisie, choisie.lire(bareme))} depuis le {dateFr(bareme.dateEffet)}
-                </p>
-                <div className="grid gap-3">
-                  <label className="pa-champ">
-                    Nouvelle valeur{choisie.genre === "taux" ? " (%)" : choisie.genre === "montant" ? " (DT)" : ""}
-                    <input value={saisie.valeur} onChange={(e) => setSaisie({ ...saisie, valeur: e.target.value })} placeholder={choisie.vide ? `Vide : ${choisie.vide}` : undefined} />
-                    {choisie.genre === "tranches" ? <small className="font-normal">Borne haute en dinars et taux en %, séparés par « ; » ; la dernière tranche sans borne.</small> : null}
-                    {choisie.cle === "cnssSalarieBp" || choisie.cle === "cnssPatronaleBp" ? <small className="font-normal">Taux total, fonds d'assurance perte d'emploi compris.</small> : null}
-                    {choisie.cle === "fondsPerteEmploiBp" ? (
-                      <small className="font-normal">
-                        Par exemple 0,5 : le bulletin affiche alors CNSS {pc(bareme.cnssSalarieBp - 50)} et fonds 0,5 % (total inchangé, {pc(bareme.cnssSalarieBp)}). 0 : une seule ligne CNSS.
-                      </small>
-                    ) : null}
-                  </label>
-                  <label className="pa-champ">
-                    En vigueur à partir du
-                    <input type="date" required min={`${annee}-01-01`} max={`${annee}-12-31`} value={saisie.date} onChange={(e) => setSaisie({ ...saisie, date: e.target.value })} />
-                  </label>
-                  <label className="pa-champ">
-                    Texte légal ou source
-                    <input required minLength={3} value={saisie.source} onChange={(e) => setSaisie({ ...saisie, source: e.target.value })} placeholder="Ex. : LF 2027, art. …, JORT n° …" />
-                  </label>
-                </div>
-                <p className="pa-encart">Les mois ouverts et la Simulation de paie seront recalculés. Les mois clôturés ne changent pas.</p>
-                <div className="mt-3.5 grid grid-cols-2 gap-2">
-                  <button type="button" className="pa-cb" onClick={() => setChoisie(null)}>
-                    Annuler
-                  </button>
-                  <button type="submit" className="pa-cb is-plein" disabled={envoi}>
-                    Enregistrer
-                  </button>
-                </div>
-              </form>
-            ) : null}
-            <section className="pa-sombre">
-              <h2>Historique</h2>
-              {historique.length ? (
-                <ul className="pa-historique">
-                  {historique.map((c) => (
-                    <li key={c.id ?? `${c.cle}${c.dateEffet}${c.creeLe}`}>
-                      <b>{dateFr(c.creeLe ?? c.dateEffet)}</b> · {LIBELLES[c.cle]} au {dateFr(c.dateEffet)} : {afficher(REGLES.find((r) => r.cle === c.cle) ?? REGLES[0], c.valeur)} · {c.source}
-                      {c.creePar ? ` · ${c.creePar}` : ""}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="m-0 text-sm">Aucune correction : le barème d'origine de l'application s'applique.</p>
-              )}
-              <button type="button" className="pa-b is-nu mt-3" disabled={!historique.length} onClick={() => setRetour(true)}>
-                Revenir au barème d'origine
-              </button>
+        <div className="pp-grille">
+          {SUJETS.map((sujet) => (
+            <section key={sujet.titre} className="pp-carte" aria-label={sujet.titre}>
+              <h2>{sujet.titre}</h2>
+              <ul>
+                {bareme
+                  ? sujet.regles.map(([cle, nom]) => {
+                      const r = REGLES.find((x) => x.cle === cle)!;
+                      const c = derniere(cle);
+                      const v = r.lire(bareme);
+                      const ouverte = choisie?.cle === cle;
+                      return (
+                        <li key={cle} className={cn(ouverte && "is-ouverte")}>
+                          <div className="pp-ligne">
+                            <div className="pp-nom">
+                              <b>{nom}</b>
+                              <small>{c ? `${c.source} (corrigé le ${dateFr(c.creeLe ?? c.dateEffet)})` : r.source(annee)}</small>
+                            </div>
+                            <div className="pp-valeur">
+                              <b>{afficher(r, v)}</b>
+                              {cle === "smigMensuel48h" && typeof v === "number" ? <small>{enDinars(Math.round(v / 208))} DT de l'heure</small> : null}
+                              {cle === "smigMensuel40h" && typeof v === "number" ? <small>{enDinars(Math.round((v * 3) / 520))} DT de l'heure</small> : null}
+                              {cle === "tranches" && Array.isArray(v) ? (
+                                <small>
+                                  de {pc(Math.min(...v.map((t) => t.tauxBp)))} à {pc(Math.max(...v.map((t) => t.tauxBp)))}
+                                </small>
+                              ) : null}
+                              {c ? <span className="pp-marque">Corrigé</span> : r.aConfirmer(annee) ? <span className="pp-marque is-confirmer">À confirmer</span> : null}
+                            </div>
+                            <button type="button" className="pp-b" aria-expanded={ouverte} aria-label={`${ouverte ? "Fermer" : "Corriger"} : ${r.libelle}`} onClick={() => (ouverte ? setChoisie(null) : choisir(r))}>
+                              {ouverte ? "Fermer" : "Corriger"}
+                            </button>
+                          </div>
+                          {ouverte && choisie ? (
+                            <form className="pp-form" aria-label={`Corriger : ${choisie.libelle}`} onSubmit={enregistrer}>
+                              <label className="pa-champ">
+                                Nouvelle valeur{choisie.genre === "taux" ? " (%)" : choisie.genre === "montant" ? " (DT)" : ""}
+                                <input value={saisie.valeur} onChange={(e) => setSaisie({ ...saisie, valeur: e.target.value })} placeholder={choisie.vide ? `Vide : ${choisie.vide}` : undefined} />
+                                {choisie.genre === "tranches" ? <small className="font-normal">Borne haute en dinars et taux en %, séparés par « ; » ; la dernière tranche sans borne.</small> : null}
+                                {choisie.cle === "cnssSalarieBp" || choisie.cle === "cnssPatronaleBp" ? <small className="font-normal">Taux total, fonds d'assurance perte d'emploi compris.</small> : null}
+                                {choisie.cle === "fondsPerteEmploiBp" ? (
+                                  <small className="font-normal">
+                                    Par exemple 0,5 : le bulletin affiche alors CNSS {pc(bareme.cnssSalarieBp - 50)} et fonds 0,5 % (total inchangé, {pc(bareme.cnssSalarieBp)}). 0 : une seule ligne CNSS.
+                                  </small>
+                                ) : null}
+                              </label>
+                              <label className="pa-champ">
+                                En vigueur à partir du
+                                <input type="date" required min={`${annee}-01-01`} max={`${annee}-12-31`} value={saisie.date} onChange={(e) => setSaisie({ ...saisie, date: e.target.value })} />
+                              </label>
+                              <label className="pa-champ">
+                                Texte légal ou source
+                                <input required minLength={3} value={saisie.source} onChange={(e) => setSaisie({ ...saisie, source: e.target.value })} placeholder="Ex. : LF 2027, art. …" />
+                              </label>
+                              <div className="pp-form__pied">
+                                <p>Les mois ouverts sont recalculés ; les mois clôturés ne changent pas.</p>
+                                <button type="submit" className="pp-b is-plein" disabled={envoi}>
+                                  Enregistrer
+                                </button>
+                              </div>
+                            </form>
+                          ) : null}
+                        </li>
+                      );
+                    })
+                  : null}
+              </ul>
+              {sujet.titre === "Cotisations CNSS" ? <p className="pp-note">TFP, FOPROLOS et accident du travail se règlent dans la paie de chaque société (Paramètres employeur).</p> : null}
             </section>
-          </aside>
+          ))}
         </div>
+
+        {historique.length ? (
+          <section className="pp-carte pp-historique" aria-label="Historique">
+            <h2>Historique des corrections</h2>
+            <ul className="pa-historique">
+              {historique.map((c) => (
+                <li key={c.id ?? `${c.cle}${c.dateEffet}${c.creeLe}`}>
+                  <b>{dateFr(c.creeLe ?? c.dateEffet)}</b> · {LIBELLES[c.cle]} au {dateFr(c.dateEffet)} : {afficher(REGLES.find((r) => r.cle === c.cle) ?? REGLES[0], c.valeur)} · {c.source}
+                  {c.creePar ? ` · ${c.creePar}` : ""}
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="pp-b" onClick={() => setRetour(true)}>
+              Revenir au barème d'origine
+            </button>
+          </section>
+        ) : null}
         <CataloguePrimes />
       </div>
       <ConfirmDialog
         open={retour}
         onOpenChange={setRetour}
         title="Revenir au barème d'origine ?"
-        description={`Les ${historique.length} corrections sont retirées. Les mois ouverts et la Simulation de paie reprennent les valeurs de l'application ; les mois clôturés ne changent pas.`}
+        description={`Les ${historique.length} corrections sont retirées. Les mois ouverts reprennent les valeurs de l'application ; les mois clôturés ne changent pas.`}
         confirmLabel="Revenir au barème d'origine"
         destructive
         onConfirm={async () => {

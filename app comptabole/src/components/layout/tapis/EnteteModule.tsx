@@ -41,6 +41,8 @@ type Props = {
   onglets?: { controle: string };
   outils?: ReactNode;
   actions?: ReactNode;
+  /** Les onglets du module : une seconde ligne dans la même capsule, jamais posée dessous. */
+  rangee?: ReactNode;
   /** La capsule ne colle pas en haut (page courte, ou rangée déjà collante ailleurs). */
   fixe?: boolean;
   dataTour?: string;
@@ -73,7 +75,7 @@ function iconeModule(): LucideIcon {
 const TEINTES = ["#7389f5", "#56c2d6", "#5fc79a", "#b18cf2", "#e3b75e"];
 const CORAIL = "#ef7d66";
 
-export function EnteteModule({ titre, phrase, surtitre, totaux = [], libelleTotaux = "Totaux", onglets, outils, actions, fixe, dataTour, tours, className, chargement, leger }: Props) {
+export function EnteteModule({ titre, phrase, surtitre, totaux = [], libelleTotaux = "Totaux", onglets, outils, actions, rangee, fixe, dataTour, tours, className, chargement, leger }: Props) {
   const sentinelle = useRef<HTMLDivElement>(null);
   const [replie, setReplie] = useState(false);
   const Icone = iconeModule();
@@ -186,6 +188,7 @@ export function EnteteModule({ titre, phrase, surtitre, totaux = [], libelleTota
             {actions}
           </div>
         )}
+        {rangee && <div className="em-rangee">{rangee}</div>}
       </header>
       {totaux.length > 0 && (
         <section className={cn("em-ruban", leger && "is-leger", !comptes.length && "sans-segments")} aria-busy={chargement || undefined} data-tour={tours?.totaux}>

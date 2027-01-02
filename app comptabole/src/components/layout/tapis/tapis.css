@@ -224,6 +224,9 @@
   transition: background var(--duree) var(--courbe), box-shadow var(--duree) var(--courbe);
 }
 .em.is-fixe { position: relative; top: auto; }
+.em-rangee { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--tt-trait); }
+.em-rangee > * { flex: 1 1 100%; margin: 0; }
+.em-rangee .ct-onglets, .em .em-rangee > nav { margin: 0; }
 .em.is-replie { background: hsl(var(--sidebar-deep)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tt-fort) 6%, transparent), var(--tt-ombre), 0 24px 40px -24px rgba(0, 0, 0, .9); }
 .em__icone { display: grid; width: 46px; height: 46px; flex: none; place-items: center; border-radius: 99px; background: linear-gradient(140deg, color-mix(in srgb, var(--tt-vif) 80%, white), color-mix(in srgb, var(--tt-vif) 82%, black)); color: hsl(var(--sidebar-deep)); box-shadow: 0 10px 24px -12px var(--tt-vif); }
 .em__icone svg { width: 22px; height: 22px; }

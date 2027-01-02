@@ -73,21 +73,27 @@ export function CarnetPage() {
     <div className="tt ef pm">
       <div className="tt__large">
         <CoinEtats retour={{ libelle: "Accueil", to: "/" }} />
-        <EnteteModule dataTour="page-identity" titre="Paramètres" phrase="Votre compte et le cabinet." />
+        <EnteteModule
+          dataTour="page-identity"
+          titre="Paramètres"
+          phrase="Votre compte et le cabinet."
+          rangee={
+            <nav className="pm-onglets" aria-label="Sujets des paramètres" data-tour="parametres-account">
+              {onglets.map((o) => (
+                <button key={o.k} type="button" aria-current={sujet === o.k ? "page" : undefined} disabled={verrou !== null && sujet !== o.k} onClick={() => choisir(o.k)}>
+                  {o.libelle}
+                </button>
+              ))}
+              {/* Les règles légales de la paie ont leur propre page (Paramètres › Paie, docs/paie/README.md). */}
+              {cheminActif("/paie") && (
+                <button type="button" disabled={verrou !== null} onClick={() => navigate("/paie/parametres")}>
+                  Paie
+                </button>
+              )}
+            </nav>
+          }
+        />
 
-        <nav className="pm-onglets" aria-label="Sujets des paramètres" data-tour="parametres-account">
-          {onglets.map((o) => (
-            <button key={o.k} type="button" aria-current={sujet === o.k ? "page" : undefined} disabled={verrou !== null && sujet !== o.k} onClick={() => choisir(o.k)}>
-              {o.libelle}
-            </button>
-          ))}
-          {/* Les règles légales de la paie ont leur propre page (Paramètres › Paie, docs/paie/README.md). */}
-          {cheminActif("/paie") && (
-            <button type="button" disabled={verrou !== null} onClick={() => navigate("/paie/parametres")}>
-              Paie
-            </button>
-          )}
-        </nav>
         {verrou && <p className="pm-verrou" role="status">{verrou}</p>}
 
         <section className="pm-page" aria-label={onglets.find((o) => o.k === sujet)?.libelle} data-tour="parametres-content">
